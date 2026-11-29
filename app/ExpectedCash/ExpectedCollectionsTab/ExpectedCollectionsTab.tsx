@@ -9,13 +9,11 @@ import MonthDetailsView from './MonthDetailsView';
 import { ExportExcelButton, exportExpectedCollectionsExcel } from '../Export/ExportExcel';
 
 export default function ExpectedCollectionsTab() {
-  const { collections, selectedTags, selectedClasses, selectedCities } = useExpectedCash();
+  const { collections, selectedTags, selectedClasses, selectedCities, sourceFrom: filterFromDate, sourceTo: filterToDate } = useExpectedCash();
   const data = collections.data;
   const error = collections.error;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedMonth, setSelectedMonth] = useState<any>(null);
-  const [filterFromDate, setFilterFromDate] = useState<string>('');
-  const [filterToDate, setFilterToDate] = useState<string>('');
 
   const projectedData = useMemo(() => {
     if (!data || data.length === 0) return [];
@@ -275,31 +273,6 @@ export default function ExpectedCollectionsTab() {
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-3 flex-wrap">
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">Expected Collections</h2>
-          
-          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl ml-2 shadow-sm">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Source From:</span>
-            <input 
-              type="date" 
-              value={filterFromDate}
-              onChange={(e) => setFilterFromDate(e.target.value)}
-              className="text-sm bg-transparent font-medium text-slate-700 focus:outline-none focus:text-indigo-600 cursor-pointer"
-            />
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">To:</span>
-            <input 
-              type="date" 
-              value={filterToDate}
-              onChange={(e) => setFilterToDate(e.target.value)}
-              className="text-sm bg-transparent font-medium text-slate-700 focus:outline-none focus:text-indigo-600 cursor-pointer"
-            />
-            {(filterFromDate || filterToDate) && (
-              <button 
-                onClick={() => { setFilterFromDate(''); setFilterToDate(''); }}
-                className="ml-2 text-[10px] font-bold text-red-500 hover:text-red-700 bg-red-50 px-2 py-1 rounded-md"
-              >
-                CLEAR
-              </button>
-            )}
-          </div>
           
           <ExportExcelButton
             onExport={exportToExcel}

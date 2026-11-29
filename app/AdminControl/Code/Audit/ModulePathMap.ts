@@ -20,6 +20,7 @@ const MODULE_ROUTES: { prefix: string; name: string }[] = [
   { prefix: '/InventoryItemCode', name: 'Inventory Item Code' },
   { prefix: '/InventoryCounting', name: 'Inventory Counting' },
   { prefix: '/InventoryScrap', name: 'Inventory Scrap' },
+  { prefix: '/InventoryTransfer', name: 'Inventory Transfer' },
   { prefix: '/PurchasePriceTracking', name: 'Purchase Price Tracking' },
   { prefix: '/ValueChain', name: 'Value Chain' },
   { prefix: '/Sales', name: 'Sales Analysis' },

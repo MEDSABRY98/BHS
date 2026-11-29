@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { fetchSavedScrapReports, deleteScrapReport, updateProductCosts, saveScrapReportDetails } from '../Service/InventoryScrapService';
-import { Download, Calendar, FileText, Search, Loader2, StickyNote, FileSpreadsheet, Trash2, Pencil } from 'lucide-react';
+import { Download, Calendar, FileText, Search, Loader2, StickyNote, FileSpreadsheet, Trash2, Pencil, Check, Files } from 'lucide-react';
 import EditReportModal from './EditReportModal';
-import { downloadInventoryScrapReportPDF } from '@/app/InventoryScrap/Pdf/InventoryScrapReportPdf';
+import { downloadInventoryScrapReportPDF, downloadCombinedScrapReportsPDF } from '@/app/InventoryScrap/Pdf/InventoryScrapReportPdf';
 import { exportInventoryScrapExcel } from '../Export/ExcelExport';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
@@ -50,6 +50,8 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
   const [reportToDelete, setReportToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [reportToEdit, setReportToEdit] = useState<SavedReport | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   // Missing Costs State
   const [missingCostsItems, setMissingCostsItems] = useState<ReportItem[] | null>(null);
@@ -281,6 +283,46 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
     r.reportId.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
+  const toggleSelected = (id: string) =>
+    setSelectedIds((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  // one PDF = ONE report with the products of every selected report; the reason and disposal are the newest report's
+  const downloadSelected = async () => {
+    const list = reports.filter((r) => selectedIds.has(r.reportId)); // cards are newest first
+    if (list.length === 0) return;
+    const noCost = list.filter((r) => r.items.some((i) => !i.cost || i.cost === 0));
+    if (noCost.length > 0) {
+      toast.error(`These reports have products without a cost (download each once from its card to enter it): ${noCost.map((r) => r.reportId).join(', ')}`);
+      return;
+    }
+    // newest report that has both answers (normally the newest one itself)
+    const source = list.find((r) => r.scrapReason.trim() && r.disposalMethod.trim());
+    if (!source) {
+      toast.error('Fill the reason and disposal first: download one of the selected reports from its card once.');
+      return;
+    }
+    const oldestFirst = [...list].reverse();
+    setBulkBusy(true);
+    try {
+      await downloadCombinedScrapReportsPDF({
+        items: oldestFirst.flatMap((r) => r.items),
+        reason: source.scrapReason.trim(),
+        disposalMethod: source.disposalMethod.trim(),
+        reportNos: oldestFirst.map((r) => r.reportId),
+      });
+    } catch (err) {
+      console.error('Error downloading the combined PDF:', err);
+      toast.error('Could not create the PDF');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const formatDateTime = (dateStr: string) => {
     try {
       const date = new Date(dateStr);
@@ -308,6 +350,18 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">Saved Reports</h1>
         </div>
 
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          {selectedIds.size > 0 && (
+            <button
+              onClick={() => void downloadSelected()}
+              disabled={bulkBusy}
+              title="Download the selected reports in one PDF"
+              className="shrink-0 h-10 px-4 flex items-center gap-2 rounded-xl bg-black hover:bg-zinc-800 text-[#D4AF37] text-xs font-bold shadow-sm disabled:opacity-60"
+            >
+              {bulkBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Files className="w-4 h-4" />}
+              One PDF ({selectedIds.size})
+            </button>
+          )}
         <div className="relative w-full md:w-80">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -317,6 +371,7 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-black/5"
           />
+        </div>
         </div>
       </div>
 
@@ -344,6 +399,14 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
                       </p>
                     </div>
                   </div>
+                  <button
+                    onClick={() => toggleSelected(report.reportId)}
+                    title="Select for one combined PDF"
+                    aria-label={`Select ${report.reportId}`}
+                    className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-colors ${selectedIds.has(report.reportId) ? 'bg-black border-black text-[#D4AF37]' : 'border-slate-300 bg-white hover:border-slate-500'}`}
+                  >
+                    {selectedIds.has(report.reportId) && <Check className="w-4 h-4" />}
+                  </button>
                 </div>
 
                 <div className="space-y-3.5 my-5 text-sm text-slate-600">
@@ -413,7 +476,7 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
       {reportToDownload && (
         <div className="fixed inset-0 z-[600] flex items-center justify-center p-6 animate-in fade-in duration-200">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={closeDownloadModal} />
-          <div className="bg-white rounded-[2.5rem] p-8 border border-slate-100/60 shadow-2xl relative w-full max-w-md z-10 animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-[2.5rem] p-8 border border-slate-100/60 shadow-2xl relative w-full max-w-2xl z-10 animate-in zoom-in-95 duration-200">
             <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-[#D4AF37] mb-4">
               <StickyNote className="w-6 h-6" />
             </div>
@@ -426,9 +489,9 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                rows={2}
+                rows={5}
                 placeholder="E.g., Expired, damaged during storage..."
-                className="w-full resize-none bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-black/5"
+                className="w-full resize-none bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-base text-slate-800 focus:outline-none focus:ring-2 focus:ring-black/5"
                 autoFocus
               />
             </div>
@@ -440,9 +503,9 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
               <textarea
                 value={disposalMethod}
                 onChange={(e) => setDisposalMethod(e.target.value)}
-                rows={2}
+                rows={5}
                 placeholder="E.g., Sent to recycling, destroyed in warehouse..."
-                className="w-full resize-none bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-black/5"
+                className="w-full resize-none bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-base text-slate-800 focus:outline-none focus:ring-2 focus:ring-black/5"
               />
             </div>
 

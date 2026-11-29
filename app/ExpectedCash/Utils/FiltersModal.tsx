@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Filter, Tag, LayoutGrid, ChevronDown, Check, MapPin, RotateCcw } from 'lucide-react';
+import { X, Filter, Tag, LayoutGrid, ChevronDown, Check, MapPin, RotateCcw, CalendarDays } from 'lucide-react';
 import { useExpectedCash } from '../Context/ExpectedCashContext';
 
 interface FiltersModalProps {
   onClose: () => void;
+  /** The customer filters (city / tags / class) belong to the Expected Collections tab only; the date range is for both. */
+  showCustomerFilters: boolean;
 }
 
 function MultiSelectDropdown({ 
@@ -103,12 +105,14 @@ function MultiSelectDropdown({
   );
 }
 
-export default function FiltersModal({ onClose }: FiltersModalProps) {
-  const { collections, selectedTags, setSelectedTags, selectedClasses, setSelectedClasses, selectedCities, setSelectedCities } = useExpectedCash();
+export default function FiltersModal({ onClose, showCustomerFilters }: FiltersModalProps) {
+  const { collections, selectedTags, setSelectedTags, selectedClasses, setSelectedClasses, selectedCities, setSelectedCities, sourceFrom, setSourceFrom, sourceTo, setSourceTo } = useExpectedCash();
   const data = collections.data;
   const [draftTags, setDraftTags] = useState<string[]>(selectedTags);
   const [draftClasses, setDraftClasses] = useState<string[]>(selectedClasses);
   const [draftCities, setDraftCities] = useState<string[]>(selectedCities);
+  const [draftFrom, setDraftFrom] = useState(sourceFrom);
+  const [draftTo, setDraftTo] = useState(sourceTo);
 
   // the choices come from the loaded customers data
   const { availableCities, availableTags, availableClasses } = useMemo(() => {
@@ -128,6 +132,8 @@ export default function FiltersModal({ onClose }: FiltersModalProps) {
     setSelectedTags(draftTags);
     setSelectedClasses(draftClasses);
     setSelectedCities(draftCities);
+    setSourceFrom(draftFrom);
+    setSourceTo(draftTo);
     onClose();
   };
 
@@ -138,6 +144,10 @@ export default function FiltersModal({ onClose }: FiltersModalProps) {
     setSelectedClasses([]);
     setDraftCities([]);
     setSelectedCities([]);
+    setDraftFrom('');
+    setSourceFrom('');
+    setDraftTo('');
+    setSourceTo('');
     onClose();
   };
 
@@ -160,6 +170,38 @@ export default function FiltersModal({ onClose }: FiltersModalProps) {
         </div>
         
         <div className="p-6 space-y-5 relative z-10">
+          <div className="space-y-5">
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 text-slate-400" />
+              Source Date
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <span className="block text-[11px] font-bold text-slate-400 mb-1">From</span>
+                <input
+                  type="date"
+                  value={draftFrom}
+                  max={draftTo || undefined}
+                  onChange={(e) => setDraftFrom(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white/50 px-3 py-3 text-[15px] font-semibold text-slate-900 shadow-sm outline-none focus:border-[#D4AF37] focus:bg-white focus:ring-4 focus:ring-[#D4AF37]/15"
+                />
+              </div>
+              <div>
+                <span className="block text-[11px] font-bold text-slate-400 mb-1">To</span>
+                <input
+                  type="date"
+                  value={draftTo}
+                  min={draftFrom || undefined}
+                  onChange={(e) => setDraftTo(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white/50 px-3 py-3 text-[15px] font-semibold text-slate-900 shadow-sm outline-none focus:border-[#D4AF37] focus:bg-white focus:ring-4 focus:ring-[#D4AF37]/15"
+                />
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400">Only invoices dated inside this range are shown.</p>
+          </div>
+
+          {showCustomerFilters && (
           <div className="space-y-4">
             <div className="relative z-30">
               <MultiSelectDropdown 
@@ -193,6 +235,8 @@ export default function FiltersModal({ onClose }: FiltersModalProps) {
                 placeholder="Select classes"
               />
             </div>
+          </div>
+          )}
           </div>
         </div>
 

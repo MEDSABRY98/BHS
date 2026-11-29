@@ -14,7 +14,7 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   onRefresh: () => void;
   refreshing: boolean;
-  /** Filters (tags / classes / cities): only the Expected Collections tab has them */
+  /** Filters (source date range for both tabs; city / tags / class for Expected Collections) */
   onOpenFilters?: () => void;
   filtersActive?: boolean;
 }

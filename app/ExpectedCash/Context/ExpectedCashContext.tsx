@@ -32,6 +32,11 @@ interface ExpectedCashContextType {
   setSelectedClasses: (v: string[]) => void;
   selectedCities: string[];
   setSelectedCities: (v: string[]) => void;
+  /** Source (invoice date) range — applies to both tabs: only invoices dated inside it are shown. */
+  sourceFrom: string;
+  setSourceFrom: (v: string) => void;
+  sourceTo: string;
+  setSourceTo: (v: string) => void;
 }
 
 const Ctx = createContext<ExpectedCashContextType | undefined>(undefined);
@@ -51,6 +56,8 @@ export function ExpectedCashProvider({ children }: { children: ReactNode }) {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [sourceFrom, setSourceFrom] = useState('');
+  const [sourceTo, setSourceTo] = useState('');
 
   const started = useRef<Record<ExpectedCashTab, boolean>>({ collections: false, payments: false });
 
@@ -130,8 +137,12 @@ export function ExpectedCashProvider({ children }: { children: ReactNode }) {
       setSelectedClasses,
       selectedCities,
       setSelectedCities,
+      sourceFrom,
+      setSourceFrom,
+      sourceTo,
+      setSourceTo,
     }),
-    [collectionsData, collectionsStatus, collectionsError, collectionsRefreshing, suppliers, transactions, paymentsStatus, paymentsError, paymentsRefreshing, ensure, refresh, selectedTags, selectedClasses, selectedCities],
+    [collectionsData, collectionsStatus, collectionsError, collectionsRefreshing, suppliers, transactions, paymentsStatus, paymentsError, paymentsRefreshing, ensure, refresh, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

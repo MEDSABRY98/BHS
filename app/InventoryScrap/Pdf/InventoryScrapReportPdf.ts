@@ -27,23 +27,11 @@ function formatScrapCost(value: number): string {
   });
 }
 
-/**
- * Downloads an Inventory Scrap Report PDF named with the report serial
- * (e.g. SCR-2026-0001.pdf).
- */
-export async function downloadInventoryScrapReportPDF(
-  items: ScrapReportPdfItem[],
-  reason: string = '',
-  reportNo: string,
-  disposalMethod: string = '',
-) {
-  const jsPDFModule = await import('jspdf');
-  const doc = new jsPDFModule.default({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4',
-  });
+type ScrapReportData = { items: ScrapReportPdfItem[]; reason: string; reportNo: string; disposalMethod: string };
 
+/** Draws one report (header, table, totals, reason, disposal) from the top of the current page. Returns where it ended. */
+function drawReport(doc: any, data: ScrapReportData) {
+  const { items, reason, reportNo, disposalMethod } = data;
   const W = doc.internal.pageSize.getWidth();
   const M = 16;
   // text boxes grow with their text (8pt lines) instead of a fixed height
@@ -221,10 +209,18 @@ export async function downloadInventoryScrapReportPDF(
   if (disposalLines.length) doc.text(disposalLines, M + 3, y + 5, { lineHeightFactor: LINE_FACTOR });
   y += disposalHeight + 10;
 
-  // ── Signatures: fixed ──
-  y = drawSignatures(doc, SCRAP_SIGNERS, { y: y + 4, margin: M, heading: 'Authorized Signatures', footer: 14 });
+  return { y, totalQty, totalCost };
+}
 
-  // ── Footer: page X of Y on every page ───────────────────
+async function newDoc() {
+  const jsPDFModule = await import('jspdf');
+  return new jsPDFModule.default({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+}
+
+/** "Page X of Y" on every page, then save. */
+function finishAndSave(doc: any, fileName: string) {
+  const W = doc.internal.pageSize.getWidth();
+  const M = 16;
   const pages = doc.getNumberOfPages();
   const H = doc.internal.pageSize.getHeight();
   for (let p = 1; p <= pages; p++) {
@@ -235,6 +231,38 @@ export async function downloadInventoryScrapReportPDF(
     doc.text(`Page ${p} of ${pages}`, W - M, H - 8, { align: 'right' });
   }
 
+  saveTrackedPdf(doc, fileName);
+}
+
+/**
+ * Downloads an Inventory Scrap Report PDF named with the report serial
+ * (e.g. SCR-2026-0001.pdf).
+ */
+export async function downloadInventoryScrapReportPDF(
+  items: ScrapReportPdfItem[],
+  reason: string = '',
+  reportNo: string,
+  disposalMethod: string = '',
+) {
+  const doc = await newDoc();
+  const { y } = drawReport(doc, { items, reason, reportNo, disposalMethod });
+  drawSignatures(doc, SCRAP_SIGNERS, { y: y + 4, margin: 16, heading: 'Authorized Signatures', footer: 14 });
   const safeName = String(reportNo || 'Scrap_Report').replace(/[\\/:*?"<>|]+/g, '_');
-  saveTrackedPdf(doc, `${safeName}.pdf`);
+  finishAndSave(doc, `${safeName}.pdf`);
+}
+
+/**
+ * Several saved reports printed as ONE report: all their products in one table, one total,
+ * the reason / disposal given (the caller passes the newest report's), and the signatures once.
+ */
+export async function downloadCombinedScrapReportsPDF(data: { items: ScrapReportPdfItem[]; reason: string; disposalMethod: string; reportNos: string[] }) {
+  if (!data.items.length) return;
+  const doc = await newDoc();
+  const nos = data.reportNos;
+  const reportNo = nos.length <= 3 ? nos.join(' + ') : `${nos[0]} … ${nos[nos.length - 1]} (${nos.length} reports)`;
+  const { y } = drawReport(doc, { items: data.items, reason: data.reason, reportNo, disposalMethod: data.disposalMethod });
+  drawSignatures(doc, SCRAP_SIGNERS, { y: y + 4, margin: 16, heading: 'Authorized Signatures', footer: 14 });
+  const d = new Date();
+  const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  finishAndSave(doc, `Scrap_Reports_${nos.length}_${stamp}.pdf`);
 }

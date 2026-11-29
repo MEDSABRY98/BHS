@@ -195,6 +195,7 @@ export const SYSTEMS = [
     { id: 'inventory-item-code', label: 'Inventory Item Code' },
     { id: 'inventory-counting', label: 'Inventory Counting' },
     { id: 'inventory-scrap', label: 'Inventory Scrap' },
+    { id: 'inventory-transfer', label: 'Inventory Transfer' },
     { id: 'purchase-price-tracking', label: 'Purchase Price Tracking' },
     { id: 'purchase-planning', label: 'Purchase Planning' },
     { id: 'sales', label: 'Sales Analysis' },
@@ -280,6 +281,10 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'archives', label: 'Archives' },
         { id: 'reports', label: 'Reports' },
         { id: 'close_session', label: 'Close Count Session' },
+    ],
+    'inventory-transfer': [
+        { id: 'new', label: 'New Transfer' },
+        { id: 'archive', label: 'Transfer Archive' },
     ],
     'inventory-scrap': [
         { id: 'record', label: 'Log Scrap' },
@@ -442,6 +447,9 @@ const SYSTEM_ACTIONS: Record<string, { id: string; label: string; icon: string }
     'inventory-scrap': [
         { id: 'delete', label: 'Delete Reports', icon: '🗑️' }
     ],
+    'inventory-transfer': [
+        { id: 'delete', label: 'Delete Transfers', icon: '🗑️' }
+    ],
 };
 
 const getSystemIcon = (id: string) => {
@@ -454,6 +462,7 @@ const getSystemIcon = (id: string) => {
         case 'inventory-item-code': return <Hash className="w-5 h-5 text-blue-500" />;
         case 'inventory-counting': return <ListChecks className="w-5 h-5 text-blue-500" />;
         case 'inventory-scrap': return <Trash2 className="w-5 h-5 text-orange-500" />;
+        case 'inventory-transfer': return <Trash2 className="w-5 h-5 text-orange-500" />;
         case 'customers-documents': return <FileCheck className="w-5 h-5 text-pink-500" />;
         case 'documents-tracking': return <ClipboardList className="w-5 h-5 text-violet-500" />;
         case 'lpo-management': return <ShoppingCart className="w-5 h-5 text-fuchsia-500" />;

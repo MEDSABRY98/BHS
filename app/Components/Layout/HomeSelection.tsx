@@ -157,6 +157,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'inventory-item-code', title: 'Inventory Item Code', path: '/InventoryItemCode', color: 'blue' },
     { id: 'inventory-counting', title: 'Inventory Counting', path: '/InventoryCounting', color: 'blue' },
     { id: 'inventory-scrap', title: 'Inventory Scrap', path: '/InventoryScrap', color: 'orange' },
+    { id: 'inventory-transfer', title: 'Inventory Transfer', path: '/InventoryTransfer', color: 'orange' },
     { id: 'purchase-price-tracking', title: 'Purchase Price Tracking', path: '/PurchasePriceTracking', color: 'yellow' },
     { id: 'purchase-planning', title: 'Purchase Planning', path: '/PurchasePlanning', color: 'purple' },
     { id: 'sales', title: 'Sales Analysis', path: '/Sales', color: 'green' },

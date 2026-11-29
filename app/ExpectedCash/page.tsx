@@ -39,7 +39,7 @@ function allowedTabs(user: any): ExpectedCashTab[] {
 }
 
 function Shell({ visibleTabs }: { visibleTabs: ExpectedCashTab[] }) {
-  const { collections, payments, ensure, refresh, selectedTags, selectedClasses, selectedCities } = useExpectedCash();
+  const { collections, payments, ensure, refresh, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo } = useExpectedCash();
   const [activeTab, setActiveTab] = useState<ExpectedCashTab>(visibleTabs[0]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -72,7 +72,7 @@ function Shell({ visibleTabs }: { visibleTabs: ExpectedCashTab[] }) {
 
   const state = activeTab === 'collections' ? collections : payments;
   const hasRows = activeTab === 'collections' ? collections.data.length > 0 : payments.suppliers.length > 0 || payments.transactions.length > 0;
-  const filtersActive = activeTab === 'collections' && (selectedTags.length > 0 || selectedClasses.length > 0 || selectedCities.length > 0);
+  const filtersActive = !!sourceFrom || !!sourceTo || (activeTab === 'collections' && (selectedTags.length > 0 || selectedClasses.length > 0 || selectedCities.length > 0));
 
   const body = () => {
     if (state.status === 'idle' || state.status === 'loading') return <TabLoader className="!min-h-full flex-1" />;
@@ -104,7 +104,7 @@ function Shell({ visibleTabs }: { visibleTabs: ExpectedCashTab[] }) {
     visibleTabs,
     onRefresh: () => void refresh(activeTab),
     refreshing: state.refreshing,
-    onOpenFilters: activeTab === 'collections' ? () => setFiltersOpen(true) : undefined,
+    onOpenFilters: () => setFiltersOpen(true),
     filtersActive,
   };
 
@@ -130,7 +130,7 @@ function Shell({ visibleTabs }: { visibleTabs: ExpectedCashTab[] }) {
         <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full relative flex flex-col">{body()}</div>
       </div>
 
-      {filtersOpen && <FiltersModal onClose={() => setFiltersOpen(false)} />}
+      {filtersOpen && <FiltersModal onClose={() => setFiltersOpen(false)} showCustomerFilters={activeTab === 'collections'} />}
     </div>
   );
 }

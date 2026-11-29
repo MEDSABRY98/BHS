@@ -15,6 +15,7 @@ export * from './InventoryCountingTabAudit';
 export * from './InventoryItemCodeTabAudit';
 
 export * from './InventoryScrapTabAudit';
+export * from './InventoryTransferTabAudit';
 export * from './InvoicesTrackingTabAudit';
 export * from './PettyCashTabAudit';
 export * from './PurchasePriceTrackingTabAudit';
