@@ -1,36 +1,55 @@
 'use client';
 
-// Reports: ready reports, one folder per report (app/Reports/<ReportName>/). Pick a report in the sidebar,
-// set its options and download the Excel. Which reports a user sees: Admin Control → Reports.
+// Reports: ready reports (one folder per report, app/Reports/<ReportName>/) + Scheduled Reports (emailed automatically,
+// app/Reports/Scheduled) + its Send Log. Which reports a user sees: Admin Control → Reports.
+// The last two tabs are for admins of this module only.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
+import { isAdminRole } from '@/lib/AdminRole';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/AdminControl/Code/Audit/useModuleTabAudit';
-import ReportsSidebar from './Utils/Sidebar';
+import ReportsSidebar, { type ReportsTabId } from './Utils/Sidebar';
 import { REPORTS } from './Utils/ReportsRegistry';
 import { getAllowedReports } from './Service/ReportsAccess';
+import ScheduledTab from './Scheduled/Components/ReportsTab';
+import LogTab from './Scheduled/Components/LogTab';
+import { getScheduledReportsAccess, listScheduledReportLog, listScheduledReports } from './Scheduled/Service/ScheduledReportsService';
+import type { ReportLogRow, ScheduledReport } from './Scheduled/Utils/Types';
+
+const MODULE_ID = 'reports';
+const TAB_TITLES: Record<ReportsTabId, string> = { reports: 'Reports', scheduled: 'Scheduled Reports', log: 'Send Log' };
 
 export default function ReportsPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
-  const [, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<any>(null);
   useSyncLiveUser(setCurrentUser);
 
   const [allowedIds, setAllowedIds] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<ReportsTabId>('reports');
+
+  // Scheduled Reports + Send Log (admins of this module only)
+  const [access, setAccess] = useState<{ canEdit: boolean; canDelete: boolean } | null>(null);
+  const [scheduled, setScheduled] = useState<ScheduledReport[] | null>(null);
+  const [setup, setSetup] = useState({ mailReady: false, mailFrom: null as string | null, cronReady: false });
+  const [log, setLog] = useState<ReportLogRow[] | null>(null);
+  const [scheduledError, setScheduledError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const isModuleAdmin = isAdminRole(currentUser, MODULE_ID);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const reports = useMemo(() => REPORTS.filter((r) => allowedIds?.includes(r.id)), [allowedIds]);
   const opened = reports.find((r) => r.id === openId);
-  useModuleTabAudit(opened ? `Reports · ${opened.title}` : 'Reports');
+  useModuleTabAudit(activeTab === 'reports' && opened ? `Reports · ${opened.title}` : TAB_TITLES[activeTab]);
 
   useEffect(() => {
     try {
@@ -59,6 +78,35 @@ export default function ReportsPage() {
     }
   };
 
+  const loadScheduled = useCallback(async (silent = false) => {
+    if (silent) setRefreshing(true);
+    try {
+      const [acc, list, rows] = await Promise.all([getScheduledReportsAccess(), listScheduledReports(), listScheduledReportLog()]);
+      setAccess(acc);
+      setScheduled(list.reports);
+      setSetup({ mailReady: list.mailReady, mailFrom: list.mailFrom, cronReady: list.cronReady });
+      setLog(rows);
+      setScheduledError(null);
+    } catch (e: any) {
+      setScheduledError(e?.message || 'Could not load the scheduled reports');
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  const loadLog = useCallback(async () => {
+    try {
+      setLog(await listScheduledReportLog());
+    } catch {
+      // the log tab keeps the old rows
+    }
+  }, []);
+
+  // the scheduled data loads the first time one of its tabs is opened
+  useEffect(() => {
+    if (isAuthenticated && isModuleAdmin && activeTab !== 'reports' && !scheduled && !scheduledError) void loadScheduled();
+  }, [isAuthenticated, isModuleAdmin, activeTab, scheduled, scheduledError, loadScheduled]);
+
   useEffect(() => {
     (async () => {
       try {
@@ -86,15 +134,26 @@ export default function ReportsPage() {
 
   const Report = opened?.Component;
 
+  const sidebarProps = {
+    activeTab,
+    showScheduled: isModuleAdmin,
+    onTabChange: (tab: ReportsTabId) => {
+      setActiveTab(tab);
+      if (tab === 'log') void loadLog();
+    },
+    onRefresh: isModuleAdmin && activeTab !== 'reports' ? () => void loadScheduled(true) : undefined,
+    refreshing,
+  };
+
   return (
     <div className="flex min-h-screen bg-[#F8F9FA] text-black">
       <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-[#0a0f1d] text-white shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
-        <ReportsSidebar isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebar} />
+        <ReportsSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebar} />
       </aside>
 
       {isMobileSidebarOpen && <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setIsMobileSidebarOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-[#0a0f1d] text-white transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
-        <ReportsSidebar isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
+        <ReportsSidebar {...sidebarProps} isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
       </aside>
 
       <div className={`flex-1 flex flex-col min-w-0 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'} transition-all duration-300`}>
@@ -103,12 +162,33 @@ export default function ReportsPage() {
             <button onClick={() => setIsMobileSidebarOpen(true)} className="p-2.5 text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-all">
               <Menu className="w-6 h-6" />
             </button>
-            <span className="ml-3 text-lg font-extrabold text-slate-800 tracking-tight">Reports</span>
+            <span className="ml-3 text-lg font-extrabold text-slate-800 tracking-tight">{TAB_TITLES[activeTab]}</span>
           </div>
         </header>
 
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-6 pb-12 flex-1 w-full flex flex-col space-y-5">
-          {error && !allowedIds ? (
+        <div className={`${activeTab === 'reports' ? 'max-w-[1200px]' : 'max-w-[1600px]'} mx-auto px-4 sm:px-6 pt-6 pb-12 flex-1 w-full flex flex-col space-y-5`}>
+          {activeTab !== 'reports' ? (
+            !isModuleAdmin ? (
+              <div className="p-20 text-center font-bold text-slate-400">Only admins can use Scheduled Reports.</div>
+            ) : scheduledError && !scheduled ? (
+              <TabFetchError message={scheduledError} onRetry={() => void loadScheduled()} className="min-h-[60vh]" />
+            ) : !scheduled || !access || !log ? (
+              <TabLoader className="!min-h-[70vh] flex-1" />
+            ) : activeTab === 'scheduled' ? (
+              <ScheduledTab
+                reports={scheduled}
+                mailReady={setup.mailReady}
+                mailFrom={setup.mailFrom}
+                cronReady={setup.cronReady}
+                canEdit={access.canEdit}
+                canDelete={access.canDelete}
+                onChange={setScheduled}
+                onSent={() => void loadLog()}
+              />
+            ) : (
+              <LogTab rows={log} />
+            )
+          ) : error && !allowedIds ? (
             <TabFetchError message={error} onRetry={() => void loadAccess()} className="min-h-[60vh]" />
           ) : !allowedIds ? (
             <TabLoader className="!min-h-[70vh] flex-1" />

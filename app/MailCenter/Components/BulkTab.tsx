@@ -8,7 +8,7 @@ import { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, Search, Send, Square, XCircle } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import NiceSelect from '@/app/ScheduledReports/Components/NiceSelect';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import Choice from './Choice';
 
 type Mode = 'customer' | 'tag';

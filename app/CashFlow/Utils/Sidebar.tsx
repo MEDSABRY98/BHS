@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, Filter, Landmark, RefreshCcw, X } from 'lucide-react';
-import { EXPECTED_CASH_TABS } from './ExpectedCashTabs';
-import type { ExpectedCashTab } from '../Context/ExpectedCashContext';
+import { CASH_FLOW_TABS } from './CashFlowTabs';
+import type { CashFlowTab } from '../Context/CashFlowContext';
 
 interface SidebarProps {
-  activeTab: ExpectedCashTab;
-  onTabChange: (tab: ExpectedCashTab) => void;
-  visibleTabs: ExpectedCashTab[];
+  activeTab: CashFlowTab;
+  onTabChange: (tab: CashFlowTab) => void;
+  visibleTabs: CashFlowTab[];
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   onCloseMobile?: () => void;
@@ -19,7 +19,7 @@ interface SidebarProps {
   filtersActive?: boolean;
 }
 
-export default function ExpectedCashSidebar({
+export default function CashFlowSidebar({
   activeTab,
   onTabChange,
   visibleTabs,
@@ -32,7 +32,7 @@ export default function ExpectedCashSidebar({
   filtersActive = false,
 }: SidebarProps) {
   const [hoveredTab, setHoveredTab] = useState<{ label: string; top: number } | null>(null);
-  const tabs = EXPECTED_CASH_TABS.filter((t) => visibleTabs.includes(t.id));
+  const tabs = CASH_FLOW_TABS.filter((t) => visibleTabs.includes(t.id));
 
   return (
     <div className="flex flex-col h-full bg-white text-slate-800 border-r border-slate-200">
@@ -63,7 +63,7 @@ export default function ExpectedCashSidebar({
           </div>
           {!isCollapsed && (
             <div className="animate-in fade-in duration-300">
-              <h2 className="text-lg font-bold tracking-tight text-slate-900">Expected Cash</h2>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900">Cash Flow</h2>
             </div>
           )}
         </div>

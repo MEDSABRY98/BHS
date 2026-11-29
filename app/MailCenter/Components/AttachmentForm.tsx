@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Loader2, Paperclip } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import NiceSelect from '@/app/ScheduledReports/Components/NiceSelect';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import Choice from './Choice';
 import { downloadFiles } from './Download';
 import { previewAttachment } from '../Service/MailService';

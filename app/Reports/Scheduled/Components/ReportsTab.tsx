@@ -83,6 +83,23 @@ export default function ReportsTab({ reports, mailReady, mailFrom, cronReady, ca
     }
   };
 
+  // the report's own sub page (new / edit) instead of a popup
+  if (modal) {
+    return (
+      <ReportModal
+        key={modal.report?.id ?? 'new'}
+        report={modal.report}
+        canEdit={canEdit}
+        onClose={() => setModal(null)}
+        onSaved={(r) => {
+          upsert(r);
+          setModal(null);
+        }}
+        onSent={onSent}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="bg-white rounded-3xl shadow-sm border border-slate-200/60 p-5 md:p-6">
@@ -211,19 +228,6 @@ export default function ReportsTab({ reports, mailReady, mailFrom, cronReady, ca
             );
           })}
         </div>
-      )}
-
-      {modal && (
-        <ReportModal
-          report={modal.report}
-          canEdit={canEdit}
-          onClose={() => setModal(null)}
-          onSaved={(r) => {
-            upsert(r);
-            setModal(null);
-          }}
-          onSent={onSent}
-        />
       )}
 
       {confirmDelete && (

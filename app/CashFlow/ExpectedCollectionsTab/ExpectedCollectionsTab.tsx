@@ -2,14 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import NoData from '../../Components/DataState/NoDataTab';
-import { useExpectedCash } from '../Context/ExpectedCashContext';
+import { useCashFlow } from '../Context/CashFlowContext';
 import { Search } from 'lucide-react';
 import { parseDate } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/DateUtils';
 import MonthDetailsView from './MonthDetailsView';
 import { ExportExcelButton, exportExpectedCollectionsExcel } from '../Export/ExportExcel';
 
 export default function ExpectedCollectionsTab() {
-  const { collections, selectedTags, selectedClasses, selectedCities, sourceFrom: filterFromDate, sourceTo: filterToDate } = useExpectedCash();
+  const { collections, selectedTags, selectedClasses, selectedCities, sourceFrom: filterFromDate, sourceTo: filterToDate } = useCashFlow();
   const data = collections.data;
   const error = collections.error;
   const [searchTerm, setSearchTerm] = useState('');

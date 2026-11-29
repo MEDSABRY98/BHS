@@ -1,6 +1,6 @@
 'use client';
 
-// Expected Cash — one place for the two forecasts:
+// Cash Flow — one place for the two forecasts:
 //   • collections: what customers are expected to pay (customers ledger, same data as Customers Analysis)
 //   • payments:    what we are expected to pay suppliers (suppliers ledger)
 // Each dataset is loaded the first time its tab opens (ensure) and can be refreshed on its own.
@@ -15,16 +15,16 @@ import {
   type SupplierTransaction,
 } from '@/app/SuppliersAnalysis/Service/suppliers_service';
 
-export type ExpectedCashTab = 'collections' | 'payments';
+export type CashFlowTab = 'collections' | 'payments';
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-interface ExpectedCashContextType {
+interface CashFlowContextType {
   collections: { data: InvoiceRow[]; status: LoadStatus; error: string | null; refreshing: boolean };
   payments: { suppliers: SupplierRecord[]; transactions: SupplierTransaction[]; status: LoadStatus; error: string | null; refreshing: boolean };
   /** Loads the tab's data the first time (does nothing when it is already loaded / loading). */
-  ensure: (tab: ExpectedCashTab) => void;
+  ensure: (tab: CashFlowTab) => void;
   /** Reloads the tab's data (the old numbers stay on screen meanwhile). */
-  refresh: (tab: ExpectedCashTab) => Promise<void>;
+  refresh: (tab: CashFlowTab) => Promise<void>;
   /** Filters of the Expected Collections tab. */
   selectedTags: string[];
   setSelectedTags: (v: string[]) => void;
@@ -39,9 +39,9 @@ interface ExpectedCashContextType {
   setSourceTo: (v: string) => void;
 }
 
-const Ctx = createContext<ExpectedCashContextType | undefined>(undefined);
+const Ctx = createContext<CashFlowContextType | undefined>(undefined);
 
-export function ExpectedCashProvider({ children }: { children: ReactNode }) {
+export function CashFlowProvider({ children }: { children: ReactNode }) {
   const [collectionsData, setCollectionsData] = useState<InvoiceRow[]>([]);
   const [collectionsStatus, setCollectionsStatus] = useState<LoadStatus>('idle');
   const [collectionsError, setCollectionsError] = useState<string | null>(null);
@@ -59,7 +59,7 @@ export function ExpectedCashProvider({ children }: { children: ReactNode }) {
   const [sourceFrom, setSourceFrom] = useState('');
   const [sourceTo, setSourceTo] = useState('');
 
-  const started = useRef<Record<ExpectedCashTab, boolean>>({ collections: false, payments: false });
+  const started = useRef<Record<CashFlowTab, boolean>>({ collections: false, payments: false });
 
   const loadCollections = useCallback(async (silent: boolean) => {
     if (silent) setCollectionsRefreshing(true);
@@ -107,7 +107,7 @@ export function ExpectedCashProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const ensure = useCallback(
-    (tab: ExpectedCashTab) => {
+    (tab: CashFlowTab) => {
       if (started.current[tab]) return;
       started.current[tab] = true;
       void (tab === 'collections' ? loadCollections(false) : loadPayments(false));
@@ -116,7 +116,7 @@ export function ExpectedCashProvider({ children }: { children: ReactNode }) {
   );
 
   const refresh = useCallback(
-    async (tab: ExpectedCashTab) => {
+    async (tab: CashFlowTab) => {
       started.current[tab] = true;
       // after an error there is nothing on screen yet: reload with the loader; otherwise refresh quietly
       if (tab === 'collections') await loadCollections(collectionsStatus === 'ready');
@@ -125,7 +125,7 @@ export function ExpectedCashProvider({ children }: { children: ReactNode }) {
     [loadCollections, loadPayments, collectionsStatus, paymentsStatus],
   );
 
-  const value = useMemo<ExpectedCashContextType>(
+  const value = useMemo<CashFlowContextType>(
     () => ({
       collections: { data: collectionsData, status: collectionsStatus, error: collectionsError, refreshing: collectionsRefreshing },
       payments: { suppliers, transactions, status: paymentsStatus, error: paymentsError, refreshing: paymentsRefreshing },
@@ -148,8 +148,8 @@ export function ExpectedCashProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-export function useExpectedCash() {
+export function useCashFlow() {
   const ctx = useContext(Ctx);
-  if (!ctx) throw new Error('useExpectedCash must be used within an ExpectedCashProvider');
+  if (!ctx) throw new Error('useCashFlow must be used within an CashFlowProvider');
   return ctx;
 }

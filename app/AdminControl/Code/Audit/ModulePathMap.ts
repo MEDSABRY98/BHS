@@ -11,7 +11,7 @@ const MODULE_ROUTES: { prefix: string; name: string }[] = [
   { prefix: '/CustomersAnalysis', name: 'Customers Analysis' },
   { prefix: '/SuppliersAnalysis', name: 'Suppliers Analysis' },
   { prefix: '/CollectionsAnalysis', name: 'Collections Analysis' },
-  { prefix: '/ExpectedCash', name: 'Expected Cash' },
+  { prefix: '/CashFlow', name: 'Cash Flow' },
   { prefix: '/SalespersonAnalysis', name: 'Salesperson Analysis' },
   { prefix: '/CustomersDocuments', name: 'Customers Documents' },
   { prefix: '/FinancialModel', name: 'Financial Model' },
@@ -29,7 +29,6 @@ const MODULE_ROUTES: { prefix: string; name: string }[] = [
   { prefix: '/DataUpdate', name: 'Data Update' },
   { prefix: '/MailCenter', name: 'Mail Center' },
   { prefix: '/CustomersDiscounts', name: 'Customers Discounts' },
-  { prefix: '/ScheduledReports', name: 'Scheduled Reports' },
   { prefix: '/Reports', name: 'Reports' },
   { prefix: '/ToDoList', name: 'To Do List' },
 ];

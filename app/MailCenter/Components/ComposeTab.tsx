@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, FileText, Loader2, Paperclip, Send, Trash2, Users, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import NiceSelect from '@/app/ScheduledReports/Components/NiceSelect';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import EmailInput from './EmailInput';
 import AttachmentForm from './AttachmentForm';
 import Modal from './Modal';

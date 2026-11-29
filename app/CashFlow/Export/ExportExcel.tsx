@@ -1,6 +1,6 @@
 'use client';
 
-// Expected Cash — Excel helpers:
+// Cash Flow — Excel helpers:
 //  • ExportExcelButton — the green icon-only Export button used by the tabs
 //  • exportExpectedCollectionsExcel — the Expected Collections sheet
 // (the Expected Payments tab exports its own sheet from its tab file)

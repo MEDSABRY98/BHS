@@ -202,7 +202,7 @@ export const SYSTEMS = [
     { id: 'lpo-management', label: 'Invoices Tracking' },
     { id: 'customers-discounts', label: 'Customers Discounts' },
     { id: 'collections-analysis', label: 'Collections Analysis' },
-    { id: 'expected-cash', label: 'Expected Cash' },
+    { id: 'expected-cash', label: 'Cash Flow' },
     { id: 'salesperson-analysis', label: 'Salesperson Analysis' },
     { id: 'roi', label: 'ROI' },
     { id: 'value-chain', label: 'Value Chain' },
@@ -215,7 +215,6 @@ export const SYSTEMS = [
     { id: 'analytic-allocation', label: 'Analytic Allocation' },
     { id: 'analytic-reports', label: 'Analytic Reports' },
     { id: 'forms', label: 'Forms' },
-    { id: 'scheduled-reports', label: 'Scheduled Reports' },
     { id: 'reports', label: 'Reports' },
     { id: 'todo-list', label: 'To Do List' },
     { id: 'database', label: 'Database' },
@@ -361,16 +360,18 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'add', label: 'Add Tasks' },
         { id: 'tasks', label: 'Tasks' },
     ],
-    // Reports: each id is a ready report (app/Reports/Utils/ReportsList.ts)
+    // Reports: each id is a ready report (app/Reports/Utils/ReportsList.ts).
+    // Scheduled Reports + Send Log are for admins / Module Admins of Reports (Edit / Delete rights from Module Admins).
     'reports': [
         { id: 'products-cost', label: 'Products Cost' },
+        { id: 'salespersons-debit', label: 'Salespersons Debit & Collections' },
         { id: 'suppliers-payables', label: 'Suppliers Payables' },
     ],
     'suppliers-analysis': [
         { id: 'suppliers', label: 'Suppliers Analysis' },
         { id: 'aging', label: 'Aging Analysis' },
     ],
-    // same ids as app/ExpectedCash/Utils/ExpectedCashTabs.ts
+    // same ids as app/CashFlow/Utils/CashFlowTabs.ts (permission id stays 'expected-cash')
     'expected-cash': [
         { id: 'collections', label: 'Expected Collections' },
         { id: 'payments', label: 'Expected Payments' },

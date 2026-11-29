@@ -1,7 +1,7 @@
 'use server';
 
 // Scheduled Reports — server actions for the module screen.
-// Admins only (or an admin of the module: Admin Control → Module Admins; Edit = add / change, Delete = delete).
+// Admins only (or an admin of the Reports module: Admin Control → Module Admins; Edit = add / change, Delete = delete).
 
 import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
@@ -19,7 +19,8 @@ import { mailStatus } from '../Server/Mailer';
 import { listAllSalespersons } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 import { connectZoho, disconnectZoho, getZohoConnection, zohoClientReady, zohoScopes } from '../Server/ZohoMail';
 
-const MODULE_ID = 'scheduled-reports';
+// Scheduled Reports is a tab of the Reports module: the same module id (admins / Module Admins of Reports)
+const MODULE_ID = 'reports';
 
 async function requireReportsAdmin(action?: 'edit' | 'delete'): Promise<SessionUserRecord> {
   const user = await getSessionUser();

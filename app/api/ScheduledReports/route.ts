@@ -1,7 +1,7 @@
 // Scheduled Reports timer: Supabase pg_cron calls this every 5 minutes
 // (Authorization: Bearer <CRON_SECRET>). Sends the reports whose time has come.
 import { NextResponse } from 'next/server';
-import { runDueReports } from '@/app/ScheduledReports/Server/Runner';
+import { runDueReports } from '@/app/Reports/Scheduled/Server/Runner';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;

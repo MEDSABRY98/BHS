@@ -1,14 +1,28 @@
 'use client';
 import { useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, FileSpreadsheet, LayoutGrid, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, ChevronLeft, ChevronRight, FileSpreadsheet, LayoutGrid, History, X, RefreshCw } from 'lucide-react';
+
+export type ReportsTabId = 'reports' | 'scheduled' | 'log';
 
 interface Props {
+  activeTab: ReportsTabId;
+  onTabChange: (tab: ReportsTabId) => void;
+  /** the Scheduled Reports + Send Log tabs (admins of the module only) */
+  showScheduled: boolean;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   onCloseMobile?: () => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
-export default function ReportsSidebar({ isCollapsed, onToggleCollapse, onCloseMobile }: Props) {
+const TABS = [
+  { id: 'reports' as const, label: 'Reports', icon: LayoutGrid, admin: false },
+  { id: 'scheduled' as const, label: 'Scheduled Reports', icon: CalendarClock, admin: true },
+  { id: 'log' as const, label: 'Send Log', icon: History, admin: true },
+];
+
+export default function ReportsSidebar({ activeTab, onTabChange, showScheduled, isCollapsed, onToggleCollapse, onCloseMobile, onRefresh, refreshing = false }: Props) {
   const [hovered, setHovered] = useState<{ label: string; top: number } | null>(null);
 
   return (
@@ -44,20 +58,35 @@ export default function ReportsSidebar({ isCollapsed, onToggleCollapse, onCloseM
       </div>
 
       <nav className="flex-1 mt-4 overflow-y-auto no-scrollbar px-3 space-y-1">
-        <button
-          onMouseEnter={(e) => {
-            if (isCollapsed) {
-              const rect = e.currentTarget.getBoundingClientRect();
-              setHovered({ label: 'Reports', top: rect.top + rect.height / 2 - 12 });
-            }
-          }}
-          onMouseLeave={() => setHovered(null)}
-          onClick={() => onCloseMobile?.()}
-          className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'px-4'} py-3.5 rounded-xl relative bg-gradient-to-r from-amber-600 to-yellow-600 text-white shadow-lg shadow-amber-950/40 border-l-4 border-amber-400 font-bold`}
-        >
-          <LayoutGrid className={`w-5 h-5 shrink-0 text-white ${isCollapsed ? '' : 'mr-3'}`} />
-          {!isCollapsed && <span className="text-sm tracking-wide whitespace-nowrap overflow-hidden text-left">Reports</span>}
-        </button>
+        {TABS.filter((t) => showScheduled || !t.admin).map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onMouseEnter={(e) => {
+                if (isCollapsed) {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setHovered({ label: tab.label, top: rect.top + rect.height / 2 - 12 });
+                }
+              }}
+              onMouseLeave={() => setHovered(null)}
+              onClick={() => {
+                onTabChange(tab.id);
+                if (onCloseMobile) onCloseMobile();
+              }}
+              className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'px-4'} py-3.5 rounded-xl transition-all duration-200 group relative ${
+                isActive
+                  ? 'bg-gradient-to-r from-amber-600 to-yellow-600 text-white shadow-lg shadow-amber-950/40 border-l-4 border-amber-400 font-bold'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <Icon className={`w-5 h-5 shrink-0 ${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-white' : 'group-hover:text-white'}`} />
+              {!isCollapsed && <span className="text-sm tracking-wide whitespace-nowrap overflow-hidden text-left">{tab.label}</span>}
+              {!isCollapsed && isActive && <ChevronRight className="w-4 h-4 ml-auto text-amber-300" />}
+            </button>
+          );
+        })}
       </nav>
 
       <div className={`p-4 border-t border-white/5 mt-auto flex ${isCollapsed ? 'flex-col items-center gap-3' : 'justify-center gap-3'} shrink-0`}>
@@ -68,6 +97,16 @@ export default function ReportsSidebar({ isCollapsed, onToggleCollapse, onCloseM
         >
           {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
         </button>
+        {onRefresh && (
+          <button
+            onClick={onRefresh}
+            disabled={refreshing}
+            className="flex items-center justify-center w-10 h-10 hover:bg-white/10 rounded-xl transition-all duration-200 text-emerald-400 disabled:opacity-50"
+            title="Refresh Data"
+          >
+            <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
+          </button>
+        )}
       </div>
 
       {hovered && isCollapsed && (

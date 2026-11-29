@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import NoData from '../../Components/DataState/NoDataTab';
-import { useExpectedCash } from '../Context/ExpectedCashContext';
+import { useCashFlow } from '../Context/CashFlowContext';
 import { Search } from 'lucide-react';
 import { exportStyledExcel } from '../../Components/Export/ExcelExport';
 import { ExportExcelButton } from '../Export/ExportExcel';
@@ -10,7 +10,7 @@ import { ExportExcelButton } from '../Export/ExportExcel';
 import MonthDetailsModal from './Modal/MonthDetailsModal';
 
 export default function ExpectedPaymentsTab() {
-  const { payments, sourceFrom: filterFromDate, sourceTo: filterToDate } = useExpectedCash();
+  const { payments, sourceFrom: filterFromDate, sourceTo: filterToDate } = useCashFlow();
   const { suppliers, transactions } = payments;
   const error = payments.error;
   const [searchTerm, setSearchTerm] = useState('');

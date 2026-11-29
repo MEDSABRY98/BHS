@@ -17,7 +17,7 @@ import { generateSingleCustomerExcelBlob } from '@/app/CustomersAnalysis/Custome
 import { buildSupplierStatement, formatStatementDate, safeFileName, type SupplierStatementRow } from '@/app/SuppliersAnalysis/SuppliersTab/Statement/StatementData';
 import { buildSupplierStatementDoc } from '@/app/SuppliersAnalysis/SuppliersTab/Statement/StatementPdfCore';
 import type { SupplierTransaction } from '@/app/SuppliersAnalysis/Service/suppliers_service';
-import { addArabicFontServer } from '@/app/ScheduledReports/Server/ServerFont';
+import { addArabicFontServer } from '@/app/Reports/Scheduled/Server/ServerFont';
 import { formatAmount, formatDate, uaeToday, type AttachmentSpec } from '../Utils/MailTypes';
 
 export type MailFile = { filename: string; content: Buffer; contentType: string };

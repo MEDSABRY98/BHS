@@ -2,12 +2,13 @@
 
 import { isAdminRole } from '@/lib/AdminRole';
 import {
+  ArrowLeft,
   ArrowRight,
   LogOut,
   Search,
   Sparkles,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import './HomeSelection.css';
 
 interface HomeSelectionProps {
@@ -26,8 +27,41 @@ interface SystemItem {
   color: CardColor;
 }
 
+/**
+ * Main cards that hold related modules. Click a group → its modules open inside the home screen.
+ * To move a module: change which group's `modules` list holds its id. A module in no group stays a normal card.
+ * A group is shown only when the user may open at least one of its modules.
+ */
+interface SystemGroup {
+  id: string;
+  title: string;
+  color: CardColor;
+  modules: string[]; // ids from ALL_SYSTEMS
+}
+
+// Step 1 of the grouping: only Money Control for now (the other modules stay normal cards).
+// Next groups: move them from GROUPS_DRAFT below into GROUPS.
+const GROUPS: SystemGroup[] = [
+  { id: 'money-control', title: 'Money Control', color: 'teal', modules: ['petty-cash', 'transfer-requests', 'vouchers'] },
+];
+
+const GROUPS_DRAFT: SystemGroup[] = [
+  { id: 'inventory', title: 'Inventory', color: 'blue', modules: ['inventory-item-code', 'inventory-counting', 'inventory-scrap', 'inventory-transfer'] },
+  { id: 'cash', title: 'Cash & Payments', color: 'teal', modules: ['expected-cash', 'collections-analysis'] },
+  { id: 'customers', title: 'Customers', color: 'red', modules: ['customers-analysis', 'customers-documents', 'customers-discounts', 'salesperson-analysis', 'debit-notes', 'credit-notes'] },
+  { id: 'purchasing', title: 'Suppliers & Purchasing', color: 'orange', modules: ['suppliers-analysis', 'purchase-price-tracking', 'purchase-planning', 'lpo-management'] },
+  { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'analytic-reports', 'financial-model', 'roi', 'value-chain'] },
+  { id: 'data', title: 'Data & Tools', color: 'sky', modules: ['database', 'data-update', 'mail-center'] },
+];
+
+void GROUPS_DRAFT; // kept for later
+
+const OPEN_GROUP_KEY = 'homeOpenGroup';
+
 interface SystemCardProps {
   title: string;
+  /** small line under the title (a group shows how many modules it holds) */
+  subtitle?: string;
   onClick: () => void;
   color: CardColor;
   delay?: number;
@@ -56,7 +90,7 @@ function getModuleLetter(title: string): string {
   return words[0].charAt(0).toUpperCase();
 }
 
-function SystemCard({ title, onClick, color, delay = 0 }: SystemCardProps) {
+function SystemCard({ title, subtitle, onClick, color, delay = 0 }: SystemCardProps) {
   const styles = COLOR_MAP[color] ?? COLOR_MAP.blue;
   const letter = getModuleLetter(title);
 
@@ -95,6 +129,7 @@ function SystemCard({ title, onClick, color, delay = 0 }: SystemCardProps) {
         <h3 className="text-[13px] sm:text-[15px] font-bold text-slate-800 leading-snug tracking-tight group-hover:text-slate-900 line-clamp-2 mt-3">
           {title}
         </h3>
+        {subtitle && <p className="text-[11px] font-semibold text-slate-400 mt-1">{subtitle}</p>}
       </div>
     </button>
   );
@@ -102,6 +137,26 @@ function SystemCard({ title, onClick, color, delay = 0 }: SystemCardProps) {
 
 export default function HomeSelection({ currentUser, onLogout }: HomeSelectionProps) {
   const [search, setSearch] = useState('');
+  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+
+  // coming back from a module (Back Home) lands in the same group
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(OPEN_GROUP_KEY);
+      if (saved && GROUPS.some((g) => g.id === saved)) setOpenGroupId(saved);
+    } catch {
+      // ignore
+    }
+  }, []);
+  const openGroup = (id: string | null) => {
+    setOpenGroupId(id);
+    try {
+      if (id) sessionStorage.setItem(OPEN_GROUP_KEY, id);
+      else sessionStorage.removeItem(OPEN_GROUP_KEY);
+    } catch {
+      // ignore
+    }
+  };
 
   const nav = (path: string) => () => { window.location.href = path; };
 
@@ -115,8 +170,6 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
       'customers-analysis': ['debit'],
     };
     if ([systemId, ...(aliases[systemId] || [])].some((id) => adminOf[id])) return true;
-    // admins only (and admins of this module, handled above)
-    if (systemId === 'scheduled-reports') return false;
 
     try {
       const roleStr = currentUser?.role || '';
@@ -148,7 +201,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'customers-analysis', title: 'Customers Analysis', path: '/CustomersAnalysis', color: 'red' },
     { id: 'suppliers-analysis', title: 'Suppliers Analysis', path: '/SuppliersAnalysis', color: 'orange' },
     { id: 'collections-analysis', title: 'Collections Analysis', path: '/CollectionsAnalysis', color: 'emerald' },
-    { id: 'expected-cash', title: 'Expected Cash', path: '/ExpectedCash', color: 'teal' },
+    { id: 'expected-cash', title: 'Cash Flow', path: '/CashFlow', color: 'teal' },
     { id: 'salesperson-analysis', title: 'Salesperson Analysis', path: '/SalespersonAnalysis', color: 'violet' },
     { id: 'roi', title: 'ROI', path: '/ROI', color: 'emerald' },
     { id: 'value-chain', title: 'Value Chain', path: '/ValueChain', color: 'yellow' },
@@ -174,7 +227,6 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'analytic-allocation', title: 'Analytic Allocation', path: '/AnalyticAllocation', color: 'yellow' },
     { id: 'analytic-reports', title: 'Analytic Reports', path: '/AnalyticReports', color: 'yellow' },
     { id: 'forms', title: 'Forms', path: '/Forms', color: 'violet' },
-    { id: 'scheduled-reports', title: 'Scheduled Reports', path: '/ScheduledReports', color: 'yellow' },
     { id: 'reports', title: 'Reports', path: '/Reports', color: 'sky' },
     { id: 'todo-list', title: 'To Do List', path: '/ToDoList', color: 'emerald' },
   ];
@@ -190,6 +242,28 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     return allowedSystems.filter(sys => sys.title.toLowerCase().includes(q));
   }, [allowedSystems, search]);
 
+  // main view: a card per group (that has an allowed module) + the modules that are in no group
+  const groupedIds = useMemo(() => new Set(GROUPS.flatMap((g) => g.modules)), []);
+  const visibleGroups = useMemo(
+    () =>
+      GROUPS.map((g) => ({ ...g, items: allowedSystems.filter((s) => g.modules.includes(s.id)) }))
+        .filter((g) => g.items.length > 0)
+        .sort((a, b) => a.title.localeCompare(b.title)),
+    [allowedSystems],
+  );
+  const looseSystems = useMemo(() => allowedSystems.filter((s) => !groupedIds.has(s.id)), [allowedSystems, groupedIds]);
+  // the group cards and the loose modules together, in one alphabetical order
+  const mainCards = useMemo(
+    () =>
+      [
+        ...visibleGroups.map((g) => ({ kind: 'group' as const, title: g.title, group: g })),
+        ...looseSystems.map((sys) => ({ kind: 'sys' as const, title: sys.title, sys })),
+      ].sort((a, b) => a.title.localeCompare(b.title)),
+    [visibleGroups, looseSystems],
+  );
+  const currentGroup = visibleGroups.find((g) => g.id === openGroupId) || null;
+  const searching = !!search.trim();
+
   const showAdmin = isAdminRole(currentUser);
   const adminMatches = !search.trim() || 'admin control'.includes(search.trim().toLowerCase());
 
@@ -200,7 +274,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
       <div className="relative z-10 max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
         <header className="home-enter pt-6 sm:pt-8 pb-6">
           <div className="home-header rounded-2xl px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 sm:gap-4">
+            <div className="flex items-center flex-wrap gap-3 sm:gap-4">
               <div className="relative w-11 h-11 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center shrink-0">
                 <span className="text-sm font-black bg-gradient-to-br from-[#f5e6a8] via-[#d4af37] to-[#a8861e] bg-clip-text text-transparent">
                   BHS
@@ -214,6 +288,21 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
                   BHS Analysis
                 </h1>
               </div>
+              <div className="relative ml-1 sm:ml-4 w-44 sm:w-72">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search modules..."
+                  className="home-search w-full h-10 pl-10 pr-3 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400"
+                />
+              </div>
+              <p className="hidden md:block text-xs text-slate-400 font-medium whitespace-nowrap">
+                {searching
+                  ? `${filteredSystems.length + (showAdmin && adminMatches ? 1 : 0)} modules found`
+                  : `${allowedSystems.length + (showAdmin ? 1 : 0)} modules available`}
+              </p>
             </div>
 
             {currentUser && (
@@ -239,41 +328,52 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
           </div>
         </header>
 
-        <div className="home-enter mb-6 sm:mb-8" style={{ animationDelay: '80ms' }}>
-          <div className="relative max-w-md">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-slate-400 pointer-events-none" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search modules..."
-              className="home-search w-full h-12 pl-11 pr-4 rounded-2xl text-sm font-medium text-slate-800 placeholder-slate-400"
-            />
+        {/* inside a group: back button + its modules */}
+        {!searching && currentGroup && (
+          <div className="home-enter mb-4 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => openGroup(null)}
+              className="h-10 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-sm font-bold flex items-center gap-2 cursor-pointer shadow-sm"
+            >
+              <ArrowLeft className="w-4 h-4" /> All modules
+            </button>
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">{currentGroup.title}</h2>
+            <span className="text-xs font-semibold text-slate-400">{currentGroup.items.length} modules</span>
           </div>
-          <p className="text-xs text-slate-400 font-medium mt-3 ml-1">
-            {filteredSystems.length + (showAdmin && adminMatches ? 1 : 0)} modules available
-          </p>
-        </div>
+        )}
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
-          {showAdmin && adminMatches && (
-            <SystemCard
-              title="Admin Control"
-              onClick={nav('/AdminControl')}
-              color="indigo"
-              delay={50}
-            />
+          {searching ? (
+            <>
+              {showAdmin && adminMatches && <SystemCard title="Admin Control" onClick={nav('/AdminControl')} color="indigo" delay={50} />}
+              {filteredSystems.map((sys, index) => (
+                <SystemCard key={sys.id} title={sys.title} onClick={nav(sys.path)} color={sys.color} delay={80 + index * 30} />
+              ))}
+            </>
+          ) : currentGroup ? (
+            currentGroup.items.map((sys, index) => (
+              <SystemCard key={sys.id} title={sys.title} onClick={nav(sys.path)} color={sys.color} delay={index * 30} />
+            ))
+          ) : (
+            <>
+              {showAdmin && <SystemCard title="Admin Control" onClick={nav('/AdminControl')} color="indigo" delay={50} />}
+              {mainCards.map((c, index) =>
+                c.kind === 'group' ? (
+                  <SystemCard
+                    key={c.group.id}
+                    title={c.group.title}
+                    subtitle={`${c.group.items.length} module${c.group.items.length === 1 ? '' : 's'}`}
+                    onClick={() => openGroup(c.group.id)}
+                    color={c.group.color}
+                    delay={80 + index * 30}
+                  />
+                ) : (
+                  <SystemCard key={c.sys.id} title={c.sys.title} onClick={nav(c.sys.path)} color={c.sys.color} delay={80 + index * 30} />
+                ),
+              )}
+            </>
           )}
-
-          {filteredSystems.map((sys, index) => (
-            <SystemCard
-              key={sys.id}
-              title={sys.title}
-              onClick={nav(sys.path)}
-              color={sys.color}
-              delay={80 + index * 30}
-            />
-          ))}
         </div>
 
         {filteredSystems.length === 0 && !(showAdmin && adminMatches) && (

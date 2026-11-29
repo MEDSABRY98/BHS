@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Filter, Tag, LayoutGrid, ChevronDown, Check, MapPin, RotateCcw, CalendarDays } from 'lucide-react';
-import { useExpectedCash } from '../Context/ExpectedCashContext';
+import { useCashFlow } from '../Context/CashFlowContext';
 
 interface FiltersModalProps {
   onClose: () => void;
@@ -106,7 +106,7 @@ function MultiSelectDropdown({
 }
 
 export default function FiltersModal({ onClose, showCustomerFilters }: FiltersModalProps) {
-  const { collections, selectedTags, setSelectedTags, selectedClasses, setSelectedClasses, selectedCities, setSelectedCities, sourceFrom, setSourceFrom, sourceTo, setSourceTo } = useExpectedCash();
+  const { collections, selectedTags, setSelectedTags, selectedClasses, setSelectedClasses, selectedCities, setSelectedCities, sourceFrom, setSourceFrom, sourceTo, setSourceTo } = useCashFlow();
   const data = collections.data;
   const [draftTags, setDraftTags] = useState<string[]>(selectedTags);
   const [draftClasses, setDraftClasses] = useState<string[]>(selectedClasses);
