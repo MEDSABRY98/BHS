@@ -43,14 +43,14 @@ interface SystemGroup {
 // Next groups: move them from GROUPS_DRAFT below into GROUPS.
 const GROUPS: SystemGroup[] = [
   { id: 'money-control', title: 'Money Control', color: 'teal', modules: ['petty-cash', 'transfer-requests', 'vouchers'] },
+  { id: 'inventory-control', title: 'Inventory Control', color: 'blue', modules: ['inventory-item-code', 'inventory-counting', 'inventory-scrap', 'inventory-transfer', 'value-chain'] },
 ];
 
 const GROUPS_DRAFT: SystemGroup[] = [
-  { id: 'inventory', title: 'Inventory', color: 'blue', modules: ['inventory-item-code', 'inventory-counting', 'inventory-scrap', 'inventory-transfer'] },
   { id: 'cash', title: 'Cash & Payments', color: 'teal', modules: ['expected-cash', 'collections-analysis'] },
-  { id: 'customers', title: 'Customers', color: 'red', modules: ['customers-analysis', 'customers-documents', 'customers-discounts', 'salesperson-analysis', 'debit-notes', 'credit-notes'] },
+  { id: 'customers', title: 'Customers', color: 'red', modules: ['customers-analysis', 'customers-discounts', 'salesperson-analysis', 'debit-notes', 'credit-notes'] },
   { id: 'purchasing', title: 'Suppliers & Purchasing', color: 'orange', modules: ['suppliers-analysis', 'purchase-price-tracking', 'purchase-planning', 'lpo-management'] },
-  { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'analytic-reports', 'financial-model', 'roi', 'value-chain'] },
+  { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'analytic-reports', 'financial-model', 'roi'] },
   { id: 'data', title: 'Data & Tools', color: 'sky', modules: ['database', 'data-update', 'mail-center'] },
 ];
 
@@ -205,7 +205,6 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'salesperson-analysis', title: 'Salesperson Analysis', path: '/SalespersonAnalysis', color: 'violet' },
     { id: 'roi', title: 'ROI', path: '/ROI', color: 'emerald' },
     { id: 'value-chain', title: 'Value Chain', path: '/ValueChain', color: 'yellow' },
-    { id: 'customers-documents', title: 'Customers Documents', path: '/CustomersDocuments', color: 'indigo' },
 
     { id: 'inventory-item-code', title: 'Inventory Item Code', path: '/InventoryItemCode', color: 'blue' },
     { id: 'inventory-counting', title: 'Inventory Counting', path: '/InventoryCounting', color: 'blue' },

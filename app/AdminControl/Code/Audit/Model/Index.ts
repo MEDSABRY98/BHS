@@ -1,7 +1,6 @@
 export * from './CashHandoverTabAudit';
 export * from './CashReceiptTabAudit';
 export * from './CustomersDiscountsTabAudit';
-export * from './CustomersDocumentsTabAudit';
 export * from './CustomersSummariesTabAudit';
 export * from './DataBaseTabAudit';
 export * from './DebitInsightsTabAudit';

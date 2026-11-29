@@ -30,7 +30,6 @@ const PATH_SYSTEMS: { prefix: string; ids: string[] }[] = [
   { prefix: '/SuppliersAnalysis', ids: ['suppliers-analysis'] },
   { prefix: '/CollectionsAnalysis', ids: ['collections-analysis'] },
   { prefix: '/SalespersonAnalysis', ids: ['salesperson-analysis'] },
-  { prefix: '/CustomersDocuments', ids: ['customers-documents'] },
   { prefix: '/FinancialModel', ids: ['financial-model'] },
   { prefix: '/TransferRequests', ids: ['transfer-requests'] },
   { prefix: '/PurchasePlanning', ids: ['purchase-planning'] },

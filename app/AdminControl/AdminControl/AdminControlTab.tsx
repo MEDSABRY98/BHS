@@ -191,7 +191,6 @@ export const SYSTEMS = [
     { id: 'cash-handover', label: 'Payment Vouchers (OUT)' },
     { id: 'documents-tracking', label: 'Documents Tracking' },
     { id: 'debit', label: 'Customers Analysis' },
-    { id: 'customers-documents', label: 'Customers Documents' },
     { id: 'inventory-item-code', label: 'Inventory Item Code' },
     { id: 'inventory-counting', label: 'Inventory Counting' },
     { id: 'inventory-scrap', label: 'Inventory Scrap' },
