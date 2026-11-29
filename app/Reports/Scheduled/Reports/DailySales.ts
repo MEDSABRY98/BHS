@@ -10,7 +10,7 @@
 import type { DailySalesLine, DailySalesReportData, DailyTotals } from '@/app/SalespersonAnalysis/Utils/DailyTypes';
 import { buildDailySalesReportData } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 import { addArabicFontServer } from '../Server/ServerFont';
-import { attachmentName, change as changeText, esc, money as moneyText, periodText, salespersonNames, type Builder } from './Shared';
+import { attachmentName, change as changeText, esc, money as moneyText, periodText, salespersonNames, scopeLabel, type Builder } from './Shared';
 
 type RGB = [number, number, number];
 const C = {
@@ -121,10 +121,11 @@ export async function buildDailySalesReportPdf(
   data: DailySalesReportData,
   addFont: (doc: any) => Promise<void>,
   /** includeSalespersonSections=false: all salespersons without the per-salesperson sections (each one in his own PDF) */
-  opts: { includeSalespersonSections?: boolean } = {},
+  opts: { includeSalespersonSections?: boolean; companyLabel?: string } = {},
 ): Promise<{ doc: any; fileName: string }> {
   const { period, prevPeriod, lines, showCosts } = data;
   const oneDay = period.start === period.end;
+  const companyLabel = opts.companyLabel || 'All Salespersons';
   const total = totalsOf(lines);
   const prev = data.prevTotals;
   const custName = (id: string) => data.customers[id]?.name || id || '-';
@@ -603,7 +604,7 @@ export async function buildDailySalesReportPdf(
     }
   } else {
     // ════════════════ COMPANY OVERVIEW ════════════════
-    newPage('All Salespersons');
+    newPage(companyLabel);
     kpiCards(total, prev);
 
     // ── salespersons ranking ──
@@ -653,27 +654,27 @@ export async function buildDailySalesReportPdf(
 
     // ── by day (several days only) ──
     if (!oneDay) {
-      newPage('All Salespersons');
+      newPage(companyLabel);
       byDayTable(lines);
     }
 
     // each part on its own page so the sections never run into each other
-    newPage('All Salespersons');
+    newPage(companyLabel);
     cityTable(lines, total);
-    newPage('All Salespersons');
+    newPage(companyLabel);
     customersTable(lines, total, true);
-    newPage('All Salespersons');
+    newPage(companyLabel);
     decliningTable(lines, null, true);
-    newPage('All Salespersons');
+    newPage(companyLabel);
     missedTable(null, true);
-    newPage('All Salespersons');
+    newPage(companyLabel);
     categoryTable(lines, total);
-    newPage('All Salespersons');
+    newPage(companyLabel);
     productsTable(lines, total);
 
     // ── returns ──
     if (lines.some((l) => l.amount < 0)) {
-      newPage('All Salespersons');
+      newPage(companyLabel);
       returnsTable(lines, total, true);
     }
 
@@ -700,20 +701,25 @@ export async function buildDailySalesReportPdf(
 }
 
 // ════════════════ EMAIL ════════════════
-export const DailySalesReport: Builder = async (range, reportName, salespersonId) => {
+export const DailySalesReport: Builder = async (range, reportName, salespersonIds) => {
   // a salesperson's own copy: his sales only, without the profit cards / columns (the product Margin columns still show)
-  const data = await buildDailySalesReportData({ start: range.start, end: range.end, onlySalespersonId: salespersonId, showCosts: !salespersonId });
-  let scope = 'All salespersons';
-  if (salespersonId) {
-    const names = await salespersonNames();
-    scope = names.get(salespersonId.trim().toUpperCase()) || salespersonId;
-  }
+  // several salespersons (a supervisor): the company part over them only + one PDF each, no profit
+  const salespersonId = salespersonIds.length === 1 ? salespersonIds[0] : null;
+  const multi = salespersonIds.length > 1;
+  const data = await buildDailySalesReportData({
+    start: range.start,
+    end: range.end,
+    onlySalespersonId: salespersonId,
+    onlySalespersonIds: multi ? salespersonIds : undefined,
+    showCosts: !salespersonIds.length,
+  });
+  const scope = salespersonIds.length ? scopeLabel(salespersonIds, await salespersonNames()) : 'All salespersons';
   if (!data.lines.length) return { scope, skip: 'No sales in this period' };
 
   // all salespersons: first PDF = the company part, then one PDF per salesperson (A-Z), all in the same email
   const toPdf = (d: any) => Buffer.from(d.output('arraybuffer') as ArrayBuffer);
-  const { doc } = await buildDailySalesReportPdf(data, addArabicFontServer, { includeSalespersonSections: !!salespersonId });
-  const fileName = attachmentName(salespersonId ? scope : 'All Salespersons', 'Daily_Sales');
+  const { doc } = await buildDailySalesReportPdf(data, addArabicFontServer, { includeSalespersonSections: !!salespersonId, companyLabel: multi ? 'Selected Salespersons' : undefined });
+  const fileName = attachmentName(salespersonId ? scope : multi ? 'Selected Salespersons' : 'All Salespersons', 'Daily_Sales');
   const pdf = toPdf(doc);
   const extraPdfs: { fileName: string; pdf: Buffer }[] = [];
   if (!salespersonId) {
@@ -752,7 +758,7 @@ export const DailySalesReport: Builder = async (range, reportName, salespersonId
   const net = gross - returns;
   const top = [...bySp.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const when = periodText(range);
-  const title = salespersonId ? `${reportName} — ${scope}` : reportName;
+  const title = salespersonId ? `${reportName} — ${scope}` : multi ? `${reportName} — ${salespersonIds.length} salespersons` : reportName;
 
   const row = (label: string, value: string, extra = '') =>
     `<tr><td style="padding:6px 12px;color:#64748b;font-size:13px">${label}</td><td style="padding:6px 12px;font-weight:700;font-size:14px;color:#0f172a;text-align:right">${value}</td><td style="padding:6px 12px;font-size:12px;color:#64748b;text-align:right">${extra}</td></tr>`;

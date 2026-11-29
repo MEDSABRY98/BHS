@@ -365,23 +365,32 @@ export default function TasksTab({ ctx, reloadKey }: { ctx: TodoContext; reloadK
                     </div>
                   </div>
 
-                  {admin && c.assigneeName && (
-                    <div className="flex items-center gap-2 text-sm text-slate-600">
-                      <UserRound className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span className="font-semibold text-slate-800 truncate" dir="auto">{c.assigneeName}</span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> {done} Done
-                    </span>
-                    {notDone > 0 && (
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${past ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-600'}`}>
-                        {past ? <XCircle className="w-3.5 h-3.5" /> : null} {notDone} {past ? 'Missed' : 'Pending'}
-                      </span>
-                    )}
-                  </div>
+                  {(() => {
+                    const badges = (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold whitespace-nowrap">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> {done} Done
+                        </span>
+                        {notDone > 0 && (
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ${past ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-600'}`}>
+                            {past ? <XCircle className="w-3.5 h-3.5" /> : null} {notDone} {past ? 'Missed' : 'Pending'}
+                          </span>
+                        )}
+                      </div>
+                    );
+                    // admin: the counts sit next to the user's name; a normal user has no name row, so they stay on their own row
+                    return admin && c.assigneeName ? (
+                      <div className="flex items-center justify-between gap-2 text-sm text-slate-600">
+                        <span className="flex items-center gap-2 min-w-0">
+                          <UserRound className="w-4 h-4 text-slate-400 shrink-0" />
+                          <span className="font-semibold text-slate-800 truncate" dir="auto">{c.assigneeName}</span>
+                        </span>
+                        {badges}
+                      </div>
+                    ) : (
+                      badges
+                    );
+                  })()}
                   <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                     <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
                   </div>

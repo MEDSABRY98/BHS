@@ -122,10 +122,27 @@ export async function sendScheduledReportNow(id: number, onlyTo?: string): Promi
   if (onlyTo !== undefined) {
     const to = String(onlyTo).trim().toLowerCase();
     if (!EMAIL_RE.test(to)) throw new Error('Enter a valid email for the test');
-    // a test copy of each different scope (all / each salesperson) to this one email
-    const scopes = [...new Set(report.recipients.map((r) => r.salespersonId || ''))];
-    report.recipients = scopes.map((s) => ({ email: to, salespersonId: s || null }));
-    report.emails = [to];
+    // a test copy of each different thing the report sends (all / one salesperson / a set of salespersons) to this one email
+    const sets = new Map<string, string[]>();
+    const byEmail = new Map<string, { all: boolean; ids: Set<string> }>();
+    for (const r of report.recipients) {
+      const e = byEmail.get(r.email) || { all: false, ids: new Set<string>() };
+      if (r.salespersonId) e.ids.add(r.salespersonId);
+      else e.all = true;
+      byEmail.set(r.email, e);
+    }
+    for (const e of byEmail.values()) {
+      const ids = e.all || !e.ids.size ? [] : [...e.ids].sort();
+      sets.set(ids.join(','), ids);
+    }
+    const results: { status: string; message: string | null }[] = [];
+    for (const ids of sets.values()) {
+      const part: ScheduledReport = { ...report, emails: [to], recipients: (ids.length ? ids : [null]).map((id) => ({ email: to, salespersonId: id })) };
+      const res = await runReport(part, { trigger: 'manual', sentBy: user.name });
+      results.push({ status: res.status, message: res.message });
+    }
+    const status = results.some((r) => r.status === 'sent') ? 'sent' : results.some((r) => r.status === 'failed') ? 'failed' : 'skipped';
+    return { status, message: results.map((r) => r.message).filter(Boolean).join(' — ') || null };
   }
   const out = await runReport(report, { trigger: 'manual', sentBy: user.name });
   return { status: out.status, message: out.message };

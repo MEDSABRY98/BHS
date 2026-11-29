@@ -89,6 +89,8 @@ export async function buildDailySalesReportData(opts: {
   start: string;
   end: string;
   onlySalespersonId: string | null;
+  /** several salespersons (a supervisor's copy): the report covers only these, laid out like "all salespersons" */
+  onlySalespersonIds?: string[];
   showCosts: boolean;
 }): Promise<DailySalesReportData> {
   const start = String(opts.start || '');
@@ -101,7 +103,9 @@ export async function buildDailySalesReportData(opts: {
 
   const [{ idByKey, nameById }, customers] = await Promise.all([loadUsers(), loadCustomers()]);
   const allSalespersons = !opts.onlySalespersonId;
-  const ownId = opts.onlySalespersonId ? idByKey.get(norm(opts.onlySalespersonId)) || norm(opts.onlySalespersonId) : '';
+  const pickedIds = new Set(
+    [...(opts.onlySalespersonId ? [opts.onlySalespersonId] : []), ...(opts.onlySalespersonIds || [])].map((id) => idByKey.get(norm(id)) || norm(id)),
+  );
   const showCosts = !!opts.showCosts;
 
   const salespersons: Record<string, string> = {};
@@ -124,7 +128,7 @@ export async function buildDailySalesReportData(opts: {
     if (!date || date > end || (date < prevStart && date < historyStart)) continue;
     const cust = customers.get(norm(s.customerId));
     const spId = cust?.rep ? idByKey.get(cust.rep) || cust.rep : UNASSIGNED;
-    if (!allSalespersons && spId !== ownId) continue;
+    if (pickedIds.size && !pickedIds.has(spId)) continue;
 
     // buying pattern (all lines from historyStart to the end)
     const histId = cust ? cust.id : String(s.customerId ?? '').trim();

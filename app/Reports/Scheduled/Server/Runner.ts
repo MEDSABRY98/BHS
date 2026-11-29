@@ -6,6 +6,7 @@ import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { EMAIL_RE, TIME_RE, type Recipient, type ReportLogRow, type ScheduledReport } from '../Utils/Types';
 import { dubaiNow, periodRange, toMinutes } from './Dubai';
 import { REPORT_BUILDERS } from './Builders';
+import { scopeLabel } from '../Reports/Shared';
 import { mailStatus, sendMail } from './Mailer';
 import { listAllSalespersons } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 
@@ -106,7 +107,8 @@ async function writeLog(entry: {
 /**
  * Builds the report for the period of `today` (Dubai) and emails it. Never throws.
  * The recipients are grouped by what they receive: one email for "all salespersons",
- * and one email per salesperson (with only his own sales). Each group gets its own log row.
+ * one email per single salesperson (only his sales), and one email per SET of salespersons
+ * (a supervisor: only those salespersons, laid out like the "all" email). Each group gets its own log row.
  */
 export async function runReport(
   report: ScheduledReport,
@@ -125,12 +127,20 @@ export async function runReport(
   const log = (emails: string[], scope: string | null, status: ReportLogRow['status'], message: string | null) =>
     writeLog({ report, range, emails, scope, status, message, trigger: opts.trigger, sentBy: opts.sentBy ?? null });
 
-  // group the emails: key '' = all salespersons, otherwise the salesperson id
-  const groups = new Map<string, Set<string>>();
+  // what every email receives: a null entry = all salespersons, otherwise the set of his salespersons
+  const perEmail = new Map<string, { all: boolean; ids: Set<string> }>();
   for (const r of report.recipients) {
     const email = r.email.trim().toLowerCase();
     if (!EMAIL_RE.test(email)) continue;
-    const key = r.salespersonId || '';
+    const e = perEmail.get(email) || { all: false, ids: new Set<string>() };
+    if (r.salespersonId) e.ids.add(r.salespersonId.trim());
+    else e.all = true;
+    perEmail.set(email, e);
+  }
+  // group the emails that receive the same thing: key '' = all salespersons, otherwise the sorted ids joined by ','
+  const groups = new Map<string, Set<string>>();
+  for (const [email, e] of perEmail) {
+    const key = e.all || !e.ids.size ? '' : [...e.ids].sort((a, b) => a.toUpperCase().localeCompare(b.toUpperCase())).join(',');
     if (!groups.has(key)) groups.set(key, new Set());
     groups.get(key)!.add(email);
   }
@@ -162,15 +172,16 @@ export async function runReport(
   const notes: string[] = [];
   for (const [key, set] of groups) {
     const emails = [...set];
-    let scope: string | null = key ? key : 'All salespersons';
-    const knownScope = key ? names.get(key.trim().toUpperCase()) || key : 'All salespersons';
+    const ids = key ? key.split(',') : [];
+    let scope: string | null = key ? scopeLabel(ids, new Map()) : 'All salespersons';
+    const knownScope = scopeLabel(ids, names);
     if (opts.done?.has(copyKey(knownScope, emails))) continue; // sent earlier today
     if (opts.deadline && Date.now() > opts.deadline) {
       partial = true; // the rest goes out on the next run
       break;
     }
     try {
-      const built = await builder(range, report.name, key || null);
+      const built = await builder(range, report.name, ids);
       scope = built.scope;
       if ('skip' in built) {
         skipped++;

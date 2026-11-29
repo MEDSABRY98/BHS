@@ -28,8 +28,20 @@ export type BuiltReport =
       text: string;
     };
 
-/** salespersonId null = every salesperson; otherwise only that salesperson's sales. */
-export type Builder = (range: { start: string; end: string }, reportName: string, salespersonId: string | null) => Promise<BuiltReport>;
+/**
+ * salespersonIds: [] = every salesperson; one id = only that salesperson's copy;
+ * several ids = one email for a supervisor: the company part over THESE salespersons + one PDF each.
+ */
+export type Builder = (range: { start: string; end: string }, reportName: string, salespersonIds: string[]) => Promise<BuiltReport>;
+
+/** The scope text of a copy (also written in the log): the salespersons' names A-Z, or "All salespersons". */
+export function scopeLabel(ids: string[], names: Map<string, string>): string {
+  if (!ids.length) return 'All salespersons';
+  return ids
+    .map((id) => names.get(id.trim().toUpperCase()) || id)
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+    .join(', ');
+}
 
 export const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);

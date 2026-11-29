@@ -19,7 +19,7 @@ import type { AgingMode, Period, SalespersonData } from '@/app/SalespersonAnalys
 import { BuildSalespersonData, LoadSalespersonInputs } from '@/app/SalespersonAnalysis/Service/SalespersonData';
 import { listAllSalespersons } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 import { addArabicFontServer } from '../Server/ServerFont';
-import { attachmentName, change, esc, money as moneyText, periodText, type Builder } from './Shared';
+import { attachmentName, change, esc, money as moneyText, periodText, scopeLabel, type Builder } from './Shared';
 
 const TOP = 10;
 export const ALL_SALESPERSONS_ID = '__ALL__';
@@ -128,6 +128,8 @@ export async function BuildDebitCollectionsReportPdf(
     agingMode?: AgingMode;
     /** false = all salespersons: the summary + company pages only (each salesperson in his own PDF) */
     includeSections?: boolean;
+    /** the company pages' header (default "All Salespersons") */
+    companyLabel?: string;
   },
   addFont: (doc: any) => Promise<void>,
 ): Promise<{ doc: any; fileName: string }> {
@@ -502,7 +504,7 @@ export async function BuildDebitCollectionsReportPdf(
       .map((d) => ({ name: d.salesperson.name, t: DebitCollectionsTotals(d, agingMode) }))
       .sort((a, b) => b.t.openDebit - a.t.openDebit);
 
-    y = newPage('All Salespersons', 'Summary');
+    y = newPage(input.companyLabel || 'All Salespersons', 'Summary');
     sectionTitle('Company Overview', 'Debit as of today · collections in the period');
     cards([
       { label: 'Open Debit', value: money(t.openDebit), foot: `${whole(t.debitCustomers)} customers`, accent: C.gold },
@@ -595,17 +597,19 @@ function sharedInputs() {
 // debit aging: invoice month + payment term (months), from the 1st of the next month
 const DEBIT_AGING_MODE = 'months' as const;
 
-export const DebitCollectionsReport: Builder = async (range, reportName, salespersonId) => {
+export const DebitCollectionsReport: Builder = async (range, reportName, salespersonIds) => {
   const period = { start: range.start, end: range.end };
   const inputs = await sharedInputs();
   const everyone = await listAllSalespersons();
+  // one id = his own copy; several = a supervisor's email (summary + company over them only, one PDF each); none = everyone
+  const salespersonId = salespersonIds.length === 1 ? salespersonIds[0] : null;
+  const multi = salespersonIds.length > 1;
 
-  let scope = 'All salespersons';
+  const nameOf = (id: string) => everyone.find((s) => s.id.trim().toUpperCase() === id.trim().toUpperCase())?.name || inputs.nameById.get(id.trim().toUpperCase()) || id;
+  const scope = salespersonIds.length ? scopeLabel(salespersonIds, new Map(salespersonIds.map((id) => [id.trim().toUpperCase(), nameOf(id)]))) : 'All salespersons';
   let sections: SalespersonData[];
-  if (salespersonId) {
-    const id = salespersonId.trim().toUpperCase();
-    scope = everyone.find((s) => s.id.trim().toUpperCase() === id)?.name || inputs.nameById.get(id) || salespersonId;
-    sections = [await BuildSalespersonData({ salespersonId, period, showCosts: false, inputs })];
+  if (salespersonIds.length) {
+    sections = await mapLimit(salespersonIds, 4, (id) => BuildSalespersonData({ salespersonId: id, period, showCosts: false, inputs }));
   } else {
     sections = await mapLimit(everyone, 4, (sp) => BuildSalespersonData({ salespersonId: sp.id, period, showCosts: false, inputs }));
   }
@@ -615,11 +619,11 @@ export const DebitCollectionsReport: Builder = async (range, reportName, salespe
   // all salespersons: first PDF = summary + company, then one PDF per salesperson (A-Z), all in the same email
   const toPdf = (doc: any) => Buffer.from(doc.output('arraybuffer') as ArrayBuffer);
   const { doc } = await BuildDebitCollectionsReportPdf(
-    { period, sections, allSalespersons: !salespersonId, agingMode: DEBIT_AGING_MODE, includeSections: !!salespersonId },
+    { period, sections, allSalespersons: !salespersonId, agingMode: DEBIT_AGING_MODE, includeSections: !!salespersonId, companyLabel: multi ? 'Selected Salespersons' : undefined },
     addArabicFontServer,
   );
   const pdf = toPdf(doc);
-  const fileName = attachmentName(salespersonId ? scope : 'All Salespersons', 'Debit_Collections');
+  const fileName = attachmentName(salespersonId ? scope : multi ? 'Selected Salespersons' : 'All Salespersons', 'Debit_Collections');
   const extraPdfs: { fileName: string; pdf: Buffer }[] = [];
   if (!salespersonId) {
     const az = [...sections].sort((a, b) => a.salesperson.name.localeCompare(b.salesperson.name, undefined, { sensitivity: 'base' }));
@@ -638,7 +642,7 @@ export const DebitCollectionsReport: Builder = async (range, reportName, salespe
         .sort((a, b) => b.t.openDebit - a.t.openDebit)
         .slice(0, 5);
   const when = periodText(range);
-  const title = salespersonId ? `${reportName} — ${scope}` : reportName;
+  const title = salespersonId ? `${reportName} — ${scope}` : multi ? `${reportName} — ${salespersonIds.length} salespersons` : reportName;
   const rate = t.collectionRate === null || !Number.isFinite(t.collectionRate) ? '-' : `${t.collectionRate.toFixed(1)}%`;
 
   const row = (label: string, value: string, extra = '') =>
