@@ -6,7 +6,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, FileSpreadsheet, Loader2, Search } from 'lucide-react';
-import NiceSelect from '@/app/ScheduledReports/Components/NiceSelect';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';

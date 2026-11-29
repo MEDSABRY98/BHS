@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Boxes, CalendarDays, History, Layers, Scale, Tag, Truck, X } from 'lucide-react';
-import NiceSelect from '@/app/ScheduledReports/Components/NiceSelect';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { UseValueChain } from '../Context/ValueChainContext';
 import { PRICE_BASES, PRICE_MODES, PROFIT_FILTERS, type PriceBasis, type ValueChainPeriods, type PriceMode, type ProfitFilter } from '../Utils/Types';
 

@@ -11,7 +11,7 @@ import { amountToWords, formatAmount, formatDate, round2, uaeToday } from '../Sh
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { PAYMENT_METHODS, SUPPLIER_PAYMENT_FORM_ID, type PaymentMethod, type SupplierPayment } from './SupplierPaymentTypes';
 import { listPaymentSuppliers, type PaymentSupplier } from './Service/SupplierPaymentService';
-import NiceSelect from '@/app/ScheduledReports/Components/NiceSelect';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 
 export default function SupplierPaymentPage() {
   return (
