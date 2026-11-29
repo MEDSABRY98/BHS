@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Trash2, Loader2, Search, FileText } from 'lucide-react';
+import { Download, Trash2, Loader2, Search, FileText, FileSpreadsheet } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { deleteTransfer, listTransfers } from '../Service/InventoryTransferService';
 import { downloadInventoryTransferPDF } from '../Pdf/InventoryTransferPdf';
+import { exportInventoryTransferExcel } from '../Export/ExcelExport';
 import type { TransferRecord } from '../Utils/InventoryTransferTypes';
 
 export default function TransferArchiveTab({ refreshTrigger, canDelete }: { refreshTrigger: number; canDelete: boolean }) {
@@ -16,6 +17,7 @@ export default function TransferArchiveTab({ refreshTrigger, canDelete }: { refr
   const [toDelete, setToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [excelId, setExcelId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -44,6 +46,23 @@ export default function TransferArchiveTab({ refreshTrigger, canDelete }: { refr
       toast.error(e?.message || 'Failed to create the PDF');
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const downloadExcel = async (r: TransferRecord) => {
+    setExcelId(r.transferId);
+    try {
+      const data = r.items.map((it, i) => ({
+        '#': i + 1,
+        'Barcode': it.barcode,
+        'Product Name': it.name,
+        'Qty': it.qty,
+      }));
+      await exportInventoryTransferExcel(data, `${r.transferId}.xlsx`);
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to create the Excel file');
+    } finally {
+      setExcelId(null);
     }
   };
 
@@ -83,9 +102,7 @@ export default function TransferArchiveTab({ refreshTrigger, canDelete }: { refr
         </div>
       </div>
 
-      {loading ? (
-        <TabLoader className="!min-h-[60vh]" />
-      ) : shown.length === 0 ? (
+      {shown.length === 0 ? (
         <NoData title="No Transfers Found" message={search.trim() ? 'No transfer matches your search.' : 'Saved transfers will appear here.'} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -107,6 +124,15 @@ export default function TransferArchiveTab({ refreshTrigger, canDelete }: { refr
               </div>
 
               <div className="pt-4 border-t border-slate-100 mt-5 flex gap-3">
+                <button
+                  onClick={() => downloadExcel(r)}
+                  disabled={excelId === r.transferId}
+                  title={`Download ${r.transferId}.xlsx`}
+                  className="flex-1 py-3 px-2 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl transition-all active:scale-[0.98] cursor-pointer text-xs shadow-sm disabled:opacity-60 disabled:pointer-events-none"
+                >
+                  {excelId === r.transferId ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
+                  Excel
+                </button>
                 <button
                   onClick={() => download(r)}
                   disabled={downloadingId === r.transferId}

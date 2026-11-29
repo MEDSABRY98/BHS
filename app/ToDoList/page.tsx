@@ -15,7 +15,6 @@ import { useModuleTabAudit } from '@/app/AdminControl/Code/Audit/useModuleTabAud
 import TodoSidebar from './Utils/Sidebar';
 import AddTab from './Components/AddTab';
 import TasksTab from './Components/TasksTab';
-import HistoryTab from './Components/HistoryTab';
 import { getTodoContext } from './Service/TodoService';
 import type { TodoContext, TodoTabId } from './Utils/TodoTypes';
 
@@ -32,7 +31,7 @@ export default function ToDoListPage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  useModuleTabAudit(`To Do List · ${activeTab === 'add' ? 'Add Tasks' : activeTab === 'tasks' ? 'Tasks' : 'History'}`);
+  useModuleTabAudit(`To Do List · ${activeTab === 'add' ? 'Add Tasks' : 'Tasks'}`);
 
   useEffect(() => {
     try {
@@ -123,7 +122,7 @@ export default function ToDoListPage() {
           </div>
         </header>
 
-        <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full flex flex-col">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full flex flex-col">
           {error && !ctx ? (
             <TabFetchError message={error} onRetry={() => void loadContext()} className="min-h-[60vh]" />
           ) : !ctx ? (
@@ -141,11 +140,6 @@ export default function ToDoListPage() {
               {visibleTabs.includes('tasks') && mounted('tasks') && (
                 <div className={activeTab === 'tasks' ? 'flex-1 flex flex-col' : 'hidden'}>
                   <TasksTab ctx={ctx} reloadKey={reloadKey} />
-                </div>
-              )}
-              {visibleTabs.includes('history') && mounted('history') && (
-                <div className={activeTab === 'history' ? 'flex-1 flex flex-col' : 'hidden'}>
-                  <HistoryTab ctx={ctx} reloadKey={reloadKey} />
                 </div>
               )}
             </>

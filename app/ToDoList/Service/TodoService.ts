@@ -12,7 +12,7 @@ import { TODO_SYSTEM_ID, byTitle, uaeToday, type TodoContext, type TodoPermissio
 
 const TASKS = 'web_TODO_TASKS';
 const COLUMNS = 'ID, TITLE, NOTES, TASK_DATE, ASSIGNEE_ID, CREATED_BY, IS_DONE, DONE_AT, DONE_BY';
-const ALL_TABS: TodoTabId[] = ['add', 'tasks', 'history'];
+const ALL_TABS: TodoTabId[] = ['add', 'tasks'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function permissionsOf(user: SessionUserRecord): TodoPermissions {
@@ -27,7 +27,8 @@ function permissionsOf(user: SessionUserRecord): TodoPermissions {
   }
   if (Array.isArray(perms.systems) && !perms.systems.includes(TODO_SYSTEM_ID)) return { tabs: [], admin: false };
   const list = perms[TODO_SYSTEM_ID];
-  return { tabs: Array.isArray(list) ? ALL_TABS.filter((t) => list.includes(t)) : [...ALL_TABS], admin: false };
+  // the old 'history' permission now opens Tasks (History was merged into it)
+  return { tabs: Array.isArray(list) ? ALL_TABS.filter((t) => list.includes(t) || (t === 'tasks' && list.includes('history'))) : [...ALL_TABS], admin: false };
 }
 
 async function requireTab(tab: TodoTabId) {
@@ -157,12 +158,59 @@ export async function deleteTask(id: string): Promise<{ success: true }> {
   return { success: true };
 }
 
-/** History: every finished task and every task of a day that has passed (newest first, the last 2000) */
-export async function listTaskHistory(): Promise<TodoTask[]> {
-  const { perms, me } = await requireTab('history');
-  let q = getSupabaseAdmin().from(TASKS).select(COLUMNS).or(`TASK_DATE.lt.${uaeToday()},IS_DONE.eq.true`);
+// ─────────────────────────────────────────────────────────────
+//  Tasks tab = day cards (today and the coming days)
+// ─────────────────────────────────────────────────────────────
+
+/** Every task (the admin: everyone's), newest day first — the Tasks tab builds the day cards from it (the last 2000 tasks). */
+export async function listAllTasks(): Promise<TodoTask[]> {
+  const { perms, me } = await requireTab('tasks');
+  let q = getSupabaseAdmin().from(TASKS).select(COLUMNS);
   if (!perms.admin) q = q.eq('ASSIGNEE_ID', me.ID);
   const { data, error } = await q.order('TASK_DATE', { ascending: false }).order('CREATED_AT', { ascending: false }).range(0, 1999);
   if (error) throw tableError(error);
   return toTasks(data || [], [me]);
+}
+
+/** Adds one task to a day card (the day + the person of the card). The admin can use any person, the others only themselves. */
+export async function addTaskToDay(input: { TASK_DATE: string; ASSIGNEE_ID: string; TITLE: string; NOTES?: string }): Promise<TodoTask> {
+  const { perms, me } = await requireTab('tasks');
+  const TITLE = String(input?.TITLE ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!TITLE) throw new Error('Write the task first');
+  const TASK_DATE = String(input?.TASK_DATE || '');
+  if (!DATE_RE.test(TASK_DATE)) throw new Error('Invalid date');
+  const ASSIGNEE_ID = perms.admin ? String(input?.ASSIGNEE_ID || me.ID) : me.ID;
+  const NOTES = String(input?.NOTES || '').trim().slice(0, 1000);
+  const { data, error } = await getSupabaseAdmin().from(TASKS).insert({ TITLE, NOTES, TASK_DATE, ASSIGNEE_ID, CREATED_BY: me.ID }).select(COLUMNS).single();
+  if (error) throw tableError(error);
+  return (await toTasks([data], [me]))[0];
+}
+
+/** Changes the wording of a task. Only the one who wrote it (or the admin). */
+export async function updateTask(id: string, input: { TITLE: string; NOTES?: string }): Promise<TodoTask> {
+  const { perms, me } = await requireTab('tasks');
+  const TITLE = String(input?.TITLE ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!TITLE) throw new Error('Write the task first');
+  const NOTES = String(input?.NOTES || '').trim().slice(0, 1000);
+  const db = getSupabaseAdmin();
+  const { data: row, error: getErr } = await db.from(TASKS).select('CREATED_BY').eq('ID', id).single();
+  if (getErr) throw tableError(getErr);
+  if (!perms.admin && String(row.CREATED_BY) !== me.ID) throw new UnauthorizedError('Only the one who wrote the task (or the admin) can edit it.');
+  const { data, error } = await db.from(TASKS).update({ TITLE, NOTES }).eq('ID', id).select(COLUMNS).single();
+  if (error) throw tableError(error);
+  return (await toTasks([data], [me]))[0];
+}
+
+/** Deletes the whole card: every task of that day for that person. Admin: all of them; others: only the ones they wrote. */
+export async function deleteDayTasks(date: string, assigneeId: string): Promise<{ deleted: number }> {
+  const { perms, me } = await requireTab('tasks');
+  if (!DATE_RE.test(String(date))) throw new Error('Invalid date');
+  const assignee = perms.admin ? String(assigneeId || '') : me.ID;
+  if (!assignee) throw new Error('Invalid person');
+  let q = getSupabaseAdmin().from(TASKS).delete().eq('TASK_DATE', date).eq('ASSIGNEE_ID', assignee);
+  if (!perms.admin) q = q.eq('CREATED_BY', me.ID);
+  const { data, error } = await q.select('ID');
+  if (error) throw tableError(error);
+  if (!data?.length) throw new UnauthorizedError('Only the one who wrote the tasks (or the admin) can delete them.');
+  return { deleted: data.length };
 }

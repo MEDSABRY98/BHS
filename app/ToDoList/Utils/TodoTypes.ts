@@ -2,7 +2,7 @@
 
 export const TODO_SYSTEM_ID = 'todo-list';
 
-export type TodoTabId = 'add' | 'tasks' | 'history';
+export type TodoTabId = 'add' | 'tasks'; // (the old History tab is part of Tasks now)
 
 export interface TodoPermissions {
   tabs: TodoTabId[];
@@ -57,4 +57,11 @@ export function formatDateTime(iso: string | null | undefined): string {
   const dt = new Date(iso);
   if (isNaN(dt.getTime())) return '';
   return dt.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Dubai' });
+}
+
+/** Readable ID of a day card, e.g. TD-20261129 (the admin's cards are per person: TD-20261129-A1B2). */
+export function dayCardId(date: string, assigneeId: string, perPerson: boolean): string {
+  const day = String(date).replace(/-/g, '');
+  const who = perPerson ? `-${String(assigneeId).replace(/\W/g, '').slice(-4).toUpperCase()}` : '';
+  return `TD-${day}${who}`;
 }

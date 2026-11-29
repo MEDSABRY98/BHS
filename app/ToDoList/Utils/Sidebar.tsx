@@ -1,12 +1,11 @@
 'use client';
 import { useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, History, ListChecks, PlusCircle, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, ListChecks, PlusCircle, RefreshCw, X } from 'lucide-react';
 import type { TodoTabId } from './TodoTypes';
 
 const TABS: { id: TodoTabId; label: string; icon: typeof ListChecks }[] = [
   { id: 'add', label: 'Add Tasks', icon: PlusCircle },
   { id: 'tasks', label: 'Tasks', icon: ListChecks },
-  { id: 'history', label: 'History', icon: History },
 ];
 
 interface Props {

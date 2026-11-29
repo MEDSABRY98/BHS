@@ -356,11 +356,10 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'vehicle-expenses', label: 'Vehicle Expenses' },
         { id: 'vehicle-expenses-archive', label: 'Vehicle Expenses · Archive' },
     ],
-    // To Do List: tasks of the day and the history
+    // To Do List: add tasks, and the day cards (history is part of them)
     'todo-list': [
         { id: 'add', label: 'Add Tasks' },
         { id: 'tasks', label: 'Tasks' },
-        { id: 'history', label: 'History' },
     ],
     // Reports: each id is a ready report (app/Reports/Utils/ReportsList.ts)
     'reports': [

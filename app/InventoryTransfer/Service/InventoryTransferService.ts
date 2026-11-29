@@ -20,7 +20,7 @@ import {
 const TABLE = 'web_INVENTORY_TRANSFER';
 
 function permissionsOf(user: SessionUserRecord): TransferPermissions {
-  if (isAdminUser(user, SYSTEM_ID)) return { tabs: [...ALL_TABS], canDelete: true };
+  if (isAdminUser(user, SYSTEM_ID)) return { tabs: [...ALL_TABS], canDelete: isAdminUser(user, SYSTEM_ID, 'delete') };
 
   const raw = String(user.role || '').trim();
   let perms: Record<string, unknown> = {};
