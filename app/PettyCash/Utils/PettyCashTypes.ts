@@ -13,7 +13,7 @@ export const STATUS_META: Record<PettyCashStatus, { label: string; badge: string
   SETTLED: { label: 'Closed', badge: 'bg-blue-100 text-blue-700', dot: 'bg-blue-500' },
 };
 
-export type PettyCashTabId = 'new' | 'records' | 'analysis' | 'accounts'; // analysis + accounts: admin only
+export type PettyCashTabId = 'new' | 'records' | 'analysis' | 'accounts' | 'beneficiaries'; // analysis + accounts + beneficiaries: admin only
 
 export interface PettyCashPermissions {
   tabs: PettyCashTabId[];

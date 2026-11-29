@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ArrowLeft, Wallet, ChevronLeft, ChevronRight, FilePlus2, LayoutGrid, X, RefreshCw, BarChart3, Layers } from 'lucide-react';
+import { ArrowLeft, Wallet, ChevronLeft, ChevronRight, FilePlus2, LayoutGrid, X, RefreshCw, BarChart3, Layers, Users } from 'lucide-react';
 import type { PettyCashTabId } from './PettyCashTypes';
 
 interface PettyCashSidebarProps {
@@ -19,6 +19,7 @@ const ALL_TABS = [
   { id: 'records' as const, label: 'My Petty Cash', icon: LayoutGrid },
   { id: 'analysis' as const, label: 'Analysis', icon: BarChart3 },
   { id: 'accounts' as const, label: 'Accounts', icon: Layers },
+  { id: 'beneficiaries' as const, label: 'Beneficiaries', icon: Users },
 ];
 
 export default function PettyCashSidebar({

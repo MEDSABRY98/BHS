@@ -36,7 +36,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 //  Permissions (Admin Control → 'petty-cash', tabs: new / records)
 // ─────────────────────────────────────────────────────────────
 function permissionsOf(user: SessionUserRecord): PettyCashPermissions {
-  if (isAdminUser(user, PETTY_CASH_SYSTEM_ID)) return { tabs: [...ALL_TABS, 'analysis', 'accounts'], viewAll: true }; // Analysis (upload an Excel) + Accounts (merge): admin only
+  if (isAdminUser(user, PETTY_CASH_SYSTEM_ID)) return { tabs: [...ALL_TABS, 'analysis', 'accounts', 'beneficiaries'], viewAll: true }; // Analysis (upload an Excel) + Accounts / Beneficiaries (merge): admin only
 
   const raw = String(user.role || '').trim();
   if (!raw) return { tabs: [...ALL_TABS], viewAll: false };
@@ -397,6 +397,51 @@ export async function mergeAccounts(from: string[], to: string): Promise<{ succe
   const sources = Array.from(new Set((Array.isArray(from) ? from : []).map((s) => String(s ?? '')).filter((s) => s.trim()))).slice(0, 300);
   if (sources.length === 0) throw new Error('Select the accounts to merge');
   const { error } = await getSupabaseAdmin().from('web_PETTY_CASH_LINES').update({ ACCOUNT: target }).in('ACCOUNT', sources);
+  if (error) throw new Error(error.message);
+  return { success: true };
+}
+
+export type BeneficiarySummary = { name: string; lines: number; total: number };
+
+/** Admin: every beneficiary written on the rows (exactly as saved, so different spellings stay separate) + rows without one. */
+export async function listBeneficiariesSummary(): Promise<{ beneficiaries: BeneficiarySummary[]; withoutBeneficiary: { lines: number; total: number } }> {
+  await requireTab('beneficiaries');
+  const db = getSupabaseAdmin();
+  const map = new Map<string, BeneficiarySummary>();
+  const none = { lines: 0, total: 0 };
+  const PAGE = 1000;
+  for (let from = 0; from < 100000; from += PAGE) {
+    const { data, error } = await db.from('web_PETTY_CASH_LINES').select('ID, BENEFICIARY, AMOUNT').order('ID').range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    for (const r of data || []) {
+      const raw = String((r as any).BENEFICIARY ?? '');
+      const amount = Number((r as any).AMOUNT) || 0;
+      if (!raw.trim()) {
+        none.lines += 1;
+        none.total += amount;
+        continue;
+      }
+      const e = map.get(raw) || { name: raw, lines: 0, total: 0 };
+      e.lines += 1;
+      e.total += amount;
+      map.set(raw, e);
+    }
+    if (!data || data.length < PAGE) break;
+  }
+  const beneficiaries = Array.from(map.values())
+    .map((b) => ({ ...b, total: round2(b.total) }))
+    .sort((a, b) => a.name.trim().localeCompare(b.name.trim()));
+  return { beneficiaries, withoutBeneficiary: { lines: none.lines, total: round2(none.total) } };
+}
+
+/** Admin: every row that has one of the `from` beneficiaries gets the `to` beneficiary (merge / rename). */
+export async function mergeBeneficiaries(from: string[], to: string): Promise<{ success: true }> {
+  await requireTab('beneficiaries');
+  const target = String(to || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!target) throw new Error('Write the beneficiary name');
+  const sources = Array.from(new Set((Array.isArray(from) ? from : []).map((s) => String(s ?? '')).filter((s) => s.trim()))).slice(0, 300);
+  if (sources.length === 0) throw new Error('Select the beneficiaries to merge');
+  const { error } = await getSupabaseAdmin().from('web_PETTY_CASH_LINES').update({ BENEFICIARY: target }).in('BENEFICIARY', sources);
   if (error) throw new Error(error.message);
   return { success: true };
 }
