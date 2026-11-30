@@ -42,15 +42,15 @@ interface SystemGroup {
 // Step 1 of the grouping: only Money Control for now (the other modules stay normal cards).
 // Next groups: move them from GROUPS_DRAFT below into GROUPS.
 const GROUPS: SystemGroup[] = [
-  { id: 'money-control', title: 'Money Control', color: 'teal', modules: ['petty-cash', 'transfer-requests', 'vouchers'] },
+  { id: 'money-control', title: 'Money Control', color: 'teal', modules: ['petty-cash', 'transfer-requests', 'vouchers', 'money-tracking'] },
   { id: 'inventory-control', title: 'Inventory Control', color: 'blue', modules: ['inventory-item-code', 'inventory-counting', 'inventory-scrap', 'inventory-transfer', 'value-chain'] },
-  { id: 'customers-suppliers', title: 'Customers & Suppliers', color: 'red', modules: ['customers-analysis', 'suppliers-analysis', 'collections-analysis', 'lpo-management'] },
+  { id: 'customers-suppliers', title: 'Customers & Suppliers', color: 'red', modules: ['customers-analysis', 'suppliers-analysis', 'collections-analysis', 'lpo-management', 'customers-discounts'] },
   { id: 'purchases', title: 'Purchases', color: 'orange', modules: ['purchase-price-tracking', 'purchase-planning'] },
 ];
 
 const GROUPS_DRAFT: SystemGroup[] = [
   { id: 'cash', title: 'Cash & Payments', color: 'teal', modules: ['expected-cash'] },
-  { id: 'customers', title: 'Customers', color: 'red', modules: ['customers-discounts', 'salesperson-analysis', 'debit-notes', 'credit-notes'] },
+  { id: 'customers', title: 'Customers', color: 'red', modules: ['salesperson-analysis', 'debit-notes', 'credit-notes'] },
   { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'analytic-reports', 'financial-model', 'roi'] },
   { id: 'data', title: 'Data & Tools', color: 'sky', modules: ['database', 'data-update', 'mail-center'] },
 ];
@@ -210,6 +210,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'inventory-item-code', title: 'Inventory Item Code', path: '/InventoryItemCode', color: 'blue' },
     { id: 'inventory-counting', title: 'Inventory Counting', path: '/InventoryCounting', color: 'blue' },
     { id: 'inventory-scrap', title: 'Inventory Scrap', path: '/InventoryScrap', color: 'orange' },
+    { id: 'money-tracking', title: 'Money Tracking', path: '/MoneyTracking', color: 'teal' },
     { id: 'inventory-transfer', title: 'Inventory Transfer', path: '/InventoryTransfer', color: 'orange' },
     { id: 'purchase-price-tracking', title: 'Purchase Price Tracking', path: '/PurchasePriceTracking', color: 'yellow' },
     { id: 'purchase-planning', title: 'Purchase Planning', path: '/PurchasePlanning', color: 'purple' },

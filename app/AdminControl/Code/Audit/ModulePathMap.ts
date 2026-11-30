@@ -2,6 +2,7 @@ const MODULE_ROUTES: { prefix: string; name: string }[] = [
   // AdminControl is intentionally excluded — no activity tracking for the admin panel.
   { prefix: '/Vouchers', name: 'Vouchers' },
   { prefix: '/PettyCash', name: 'Petty Cash' },
+  { prefix: '/MoneyTracking', name: 'Money Tracking' },
   { prefix: '/DebitNotes', name: 'Debit Notes' },
   { prefix: '/CreditNotes', name: 'Credit Notes' },
   { prefix: '/AnalyticAllocation', name: 'Analytic Allocation' },

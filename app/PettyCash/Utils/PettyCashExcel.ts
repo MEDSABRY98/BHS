@@ -24,19 +24,19 @@ export async function exportPettyCashExcel(items: PettyCash[], opts: { period?: 
 
   // Account column: admin exports only
   const withAccount = !!opts.showAccount && items.some((p) => p.LINES.some((l) => String(l.ACCOUNT || '').trim()));
-  // Same column order as the PDF, then the extra Excel columns
+  // Order: #, Employee, (Claim No.), date, description, (Account), Beneficiary, amount, invoice
   const headers = [
     '#',
+    'Employee',
     ...(single ? [] : ['Claim No.']),
     'Invoice Date',
     'Description',
+    ...(withAccount ? ['Account'] : []),
     'Beneficiary',
     'Amount (AED)',
     'Has Invoice',
-    'Employee',
-    ...(withAccount ? ['Account'] : []),
   ];
-  const widths = [8, ...(single ? [] : [14]), 16, 42, 28, 18, 14, 22, ...(withAccount ? [26] : [])];
+  const widths = [8, 22, ...(single ? [] : [14]), 16, 42, ...(withAccount ? [26] : []), 28, 18, 14];
   ws.columns = headers.map((h, i) => ({ header: h, width: widths[i] }));
   const lastCol = headers.length;
   const amountCol = headers.indexOf('Amount (AED)') + 1;
@@ -45,14 +45,14 @@ export async function exportPettyCashExcel(items: PettyCash[], opts: { period?: 
   allRows.forEach(({ p, l }, i) => {
     ws.addRow([
       i + 1,
+      p.EMPLOYEE_NAME || p.CREATED_BY,
       ...(single ? [] : [p.ID]),
       formatDate(l.INVOICE_DATE),
       l.DESCRIPTION,
+      ...(withAccount ? [String(l.ACCOUNT || '').trim()] : []),
       l.BENEFICIARY,
       l.AMOUNT,
       l.HAS_INVOICE ? 'Yes' : 'No',
-      p.EMPLOYEE_NAME || p.CREATED_BY,
-      ...(withAccount ? [String(l.ACCOUNT || '').trim()] : []),
     ]);
   });
   const lastData = ws.lastRow!.number;
