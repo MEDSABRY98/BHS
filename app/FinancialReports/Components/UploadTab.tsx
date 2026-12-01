@@ -3,13 +3,13 @@
 // Upload tab: one card per month. Create a card (name it), then upload that month's accounts (Excel).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, Check, Download, FileUp, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { CalendarDays, Check, Download, FileUp, Loader2, Plus, Trash2, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
-import { createMonthCard, deleteMonthCard, getSectionNames, listMonthCards, renameMonthCard, uploadMonthAccounts } from '../Service/FinancialReportsService';
+import { createMonthCard, deleteMonthCard, getMapping, getSectionNames, listMonthCards, renameMonthCard, uploadMonthAccounts } from '../Service/FinancialReportsService';
 import type { MonthCard, UploadRow } from '../Utils/FinancialReportsTypes';
 
 const HEADERS = ['Account Name', 'Amount (AED)', 'Income Statement Line'] as const;
@@ -72,6 +72,36 @@ async function downloadTemplate() {
   saveTrackedAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Financial_Reports_Accounts_Template.xlsx');
 }
 
+/** Download one card's accounts in the same 3-column format the upload reads (so it can be edited and re-uploaded). */
+async function downloadCard(card: MonthCard) {
+  const data = await getMapping();
+  const secName = new Map(data.sections.map((s) => [s.key, s.name]));
+  const secIdx = new Map(data.sections.map((s, i) => [s.key, i]));
+  const rows = data.accounts
+    .filter((a) => a.amounts[card.id] !== undefined)
+    .sort((a, b) => (a.line ? secIdx.get(a.line) ?? 999 : -1) - (b.line ? secIdx.get(b.line) ?? 999 : -1) || a.order - b.order || a.account.localeCompare(b.account));
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Accounts', { views: [{ state: 'frozen', ySplit: 1, showGridLines: false }] });
+  ws.columns = HEADERS.map((h, i) => ({ header: h, width: [46, 18, 36][i] }));
+  const head = ws.getRow(1);
+  head.height = 25;
+  head.eachCell((c) => {
+    c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF000000' } };
+    c.alignment = { vertical: 'middle', horizontal: 'center' };
+    c.border = { bottom: { style: 'medium', color: { argb: 'FFC9A84C' } } };
+  });
+  rows.forEach((a) => {
+    const r = ws.addRow([a.account, a.amounts[card.id], a.line ? secName.get(a.line) || a.line : '']);
+    r.eachCell({ includeEmpty: true }, (c) => (c.alignment = { vertical: 'middle', horizontal: 'center' }));
+    r.getCell(2).numFmt = '#,##0.00;-#,##0.00';
+  });
+  const buffer = await wb.xlsx.writeBuffer();
+  const safe = card.name.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'Month';
+  saveTrackedAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Financial_Reports_${safe}.xlsx`);
+}
+
 async function readFile(file: File): Promise<UploadRow[]> {
   const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook();
@@ -123,6 +153,7 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
   const [confirmDel, setConfirmDel] = useState<number | null>(null);
   const [target, setTarget] = useState<number | null>(null);
+  const [downloading, setDownloading] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -148,6 +179,17 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
       toast.error(e?.message || 'Could not add the card');
     } finally {
       setAdding(false);
+    }
+  };
+
+  const onDownload = async (c: MonthCard) => {
+    setDownloading(c.id);
+    try {
+      await downloadCard(c);
+    } catch (e: any) {
+      toast.error(e?.message || 'Download failed');
+    } finally {
+      setDownloading(null);
     }
   };
 
@@ -249,7 +291,7 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
             const loading = busy === c.id;
             return (
               <div key={c.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex flex-col gap-4">
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="w-11 h-11 rounded-2xl bg-[#D4AF37]/10 text-[#B8932F] flex items-center justify-center shrink-0">
                       <CalendarDays className="w-5 h-5" />
@@ -266,7 +308,17 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
                         className="min-w-0 flex-1 px-3 py-1.5 border border-slate-200 rounded-lg text-sm font-bold focus:outline-none focus:border-[#D4AF37]"
                       />
                     ) : (
-                      <h3 className="text-lg font-black text-slate-900 truncate">{c.name}</h3>
+                      canEdit ? (
+                        <h3
+                          onClick={() => setRenaming({ id: c.id, name: c.name })}
+                          title="Click to rename"
+                          className="text-lg font-black text-slate-900 truncate cursor-text rounded-lg px-1 -mx-1 hover:bg-slate-50"
+                        >
+                          {c.name}
+                        </h3>
+                      ) : (
+                        <h3 className="text-lg font-black text-slate-900 truncate">{c.name}</h3>
+                      )
                     )}
                   </div>
                   {canEdit && (
@@ -291,9 +343,6 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
                         </>
                       ) : (
                         <>
-                          <button type="button" onClick={() => setRenaming({ id: c.id, name: c.name })} className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-50" title="Rename">
-                            <Pencil className="w-4 h-4" />
-                          </button>
                           <button type="button" onClick={() => setConfirmDel(c.id)} className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -314,16 +363,32 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
                   </div>
                 </div>
 
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={() => pickFile(c.id)}
-                    disabled={loading}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-slate-200 text-slate-600 hover:border-[#D4AF37] hover:bg-amber-50/40 text-sm font-bold transition-all disabled:opacity-50"
-                  >
-                    {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
-                    {c.accounts ? 'Replace accounts (Excel)' : 'Upload accounts (Excel)'}
-                  </button>
+                {(canEdit || c.accounts > 0) && (
+                  <div className="flex items-stretch gap-2">
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => pickFile(c.id)}
+                        disabled={loading}
+                        className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-slate-200 text-slate-600 hover:border-[#D4AF37] hover:bg-amber-50/40 text-sm font-bold transition-all disabled:opacity-50"
+                      >
+                        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
+                        {c.accounts ? 'Replace accounts (Excel)' : 'Upload accounts (Excel)'}
+                      </button>
+                    )}
+                    {c.accounts > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onDownload(c)}
+                        disabled={downloading === c.id}
+                        title="Download this month's data (Excel)"
+                        className={`inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-200 text-slate-600 hover:border-[#D4AF37] hover:bg-amber-50/40 text-sm font-bold transition-all disabled:opacity-50 ${canEdit ? 'px-4' : 'flex-1 py-3'}`}
+                      >
+                        {downloading === c.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                        {!canEdit && 'Download (Excel)'}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             );
