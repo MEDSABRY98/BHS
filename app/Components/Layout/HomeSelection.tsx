@@ -51,7 +51,7 @@ const GROUPS: SystemGroup[] = [
 const GROUPS_DRAFT: SystemGroup[] = [
   { id: 'cash', title: 'Cash & Payments', color: 'teal', modules: ['expected-cash'] },
   { id: 'customers', title: 'Customers', color: 'red', modules: ['salesperson-analysis', 'debit-notes', 'credit-notes'] },
-  { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'analytic-reports', 'financial-model', 'roi'] },
+  { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'analytic-reports', 'roi'] },
   { id: 'data', title: 'Data & Tools', color: 'sky', modules: ['database', 'data-update', 'mail-center'] },
 ];
 
@@ -220,7 +220,6 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'data-update', title: 'Data Update', path: '/DataUpdate', color: 'sky' },
     { id: 'mail-center', title: 'Mail Center', path: '/MailCenter', color: 'indigo' },
     { id: 'customers-discounts', title: 'Customers Discounts', path: '/CustomersDiscounts', color: 'yellow' },
-    { id: 'financial-model', title: 'Financial Model', path: '/FinancialModel', color: 'pink' },
     { id: 'transfer-requests', title: 'Transfer Requests', path: '/TransferRequests', color: 'emerald' },
     { id: 'petty-cash', title: 'Petty Cash', path: '/PettyCash', color: 'teal' },
     { id: 'debit-notes', title: 'Debit Notes', path: '/DebitNotes', color: 'indigo' },

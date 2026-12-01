@@ -14,7 +14,6 @@ const MODULE_ROUTES: { prefix: string; name: string }[] = [
   { prefix: '/CollectionsAnalysis', name: 'Collections Analysis' },
   { prefix: '/CashFlow', name: 'Cash Flow' },
   { prefix: '/SalespersonAnalysis', name: 'Salesperson Analysis' },
-  { prefix: '/FinancialModel', name: 'Financial Model' },
   { prefix: '/PurchasePlanning', name: 'Purchase Planning' },
 
   { prefix: '/InventoryItemCode', name: 'Inventory Item Code' },

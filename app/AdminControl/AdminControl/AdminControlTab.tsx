@@ -205,7 +205,6 @@ export const SYSTEMS = [
     { id: 'salesperson-analysis', label: 'Salesperson Analysis' },
     { id: 'roi', label: 'ROI' },
     { id: 'value-chain', label: 'Value Chain' },
-    { id: 'financial-model', label: 'Financial Model' },
     { id: 'suppliers-analysis', label: 'Suppliers Analysis' },
     { id: 'transfer-requests', label: 'Transfer Requests' },
     { id: 'petty-cash', label: 'Petty Cash' },
@@ -292,15 +291,6 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'record', label: 'Log Scrap' },
         { id: 'sessions', label: 'View Sessions' },
         { id: 'history', label: 'Saved Reports' },
-    ],
-    // same ids as app/FinancialModel/Utils/Sidebar.tsx
-    'financial-model': [
-        { id: 'dashboard', label: 'P&L Dashboard' },
-        { id: 'income_statement', label: 'P&L Statement' },
-        { id: 'break_even', label: 'Break-Even Point' },
-        { id: 'data_entry', label: 'P&L Data Entry' },
-        { id: 'cf_statement', label: 'Cash Flow Statement' },
-        { id: 'cf_data_entry', label: 'Cash Flow Data Entry' },
     ],
     'transfer-requests': [
         { id: 'new', label: 'New Request' },
@@ -477,7 +467,6 @@ const getSystemIcon = (id: string) => {
         case 'cash-handover': return <CreditCard className="w-5 h-5 text-amber-600" />;
         case 'purchase-price-tracking': return <Layers className="w-5 h-5 text-blue-600" />;
         case 'customers-discounts': return <Shield className="w-5 h-5 text-amber-500" />;
-        case 'financial-model': return <BarChart3 className="w-5 h-5 text-emerald-500" />;
         case 'suppliers-analysis': return <Truck className="w-5 h-5 text-indigo-400" />;
         case 'expected-cash': return <Wallet className="w-5 h-5 text-teal-500" />;
         case 'transfer-requests': return <CreditCard className="w-5 h-5 text-emerald-500" />;
