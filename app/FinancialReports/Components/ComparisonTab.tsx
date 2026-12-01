@@ -194,10 +194,10 @@ function ChartModal({ label, points, onClose }: { label: string; points: { name:
         </div>
         <div className="p-6 h-[380px]">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={points} margin={{ top: 24, right: 16, left: 8, bottom: 8 }}>
+            <BarChart data={points} margin={{ top: 24, right: 16, left: 8, bottom: 12 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-              <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 12, fontWeight: 700, fill: '#475569' }} />
-              <YAxis tickLine={false} axisLine={false} width={64} tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={(v: number) => short(v)} />
+              <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={12} tick={{ fontSize: 12, fontWeight: 700, fill: '#475569' }} />
+              <YAxis tickLine={false} axisLine={false} width={64} domain={[(min: number) => (min < 0 ? min * 1.2 : 0), (max: number) => (max > 0 ? max * 1.2 : 0)]} tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={(v: number) => short(v)} />
               <Tooltip cursor={{ fill: 'rgba(212,175,55,0.08)' }} formatter={(v: any) => [fmtVal(Number(v)), metric === 'aed' ? 'AED' : '% of Sales']} labelStyle={{ fontWeight: 800 }} />
               <Bar dataKey={metric} radius={[8, 8, 0, 0]} maxBarSize={80}>
                 {points.map((p, i) => (
