@@ -25,6 +25,7 @@ export interface PettyCashLine {
   PETTY_CASH_ID: string;
   LINE_NO: number;
   INVOICE_DATE: string;     // yyyy-mm-dd
+  CLAIM_DATE?: string | null; // analysis upload only: the settlement (claim) date
   DESCRIPTION: string;      // البيان
   BENEFICIARY: string;      // المستفيد
   AMOUNT: number;

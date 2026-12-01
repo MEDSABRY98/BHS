@@ -1,7 +1,7 @@
 'use client';
 
 // Analysis tab (admin): upload an Excel of petty cash rows and download the Analysis PDF.
-// Nothing is saved and the rows are not shown — template → upload → PDF.
+// Nothing is saved and the rows are not shown — template → upload → PDF (the PDF starts with the petty cash details).
 
 import { useRef, useState } from 'react';
 import { BarChart3, CheckCircle2, Download, FileUp, Loader2, X } from 'lucide-react';
@@ -10,10 +10,11 @@ import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
 import { generatePettyCashAnalysisPdf } from '../Utils/PettyCashAnalysisPdf';
 import { round2, type PettyCash } from '../Utils/PettyCashTypes';
 
-const HEADERS = ['Employee', 'Invoice Date', 'Description', 'Account', 'Beneficiary', 'Amount (AED)'] as const;
-type Field = 'employee' | 'date' | 'description' | 'account' | 'beneficiary' | 'amount';
+const HEADERS = ['Employee', 'Claim Date', 'Invoice Date', 'Description', 'Account', 'Beneficiary', 'Amount (AED)'] as const;
+type Field = 'employee' | 'claimDate' | 'date' | 'description' | 'account' | 'beneficiary' | 'amount';
 const ALIASES: Record<Field, string[]> = {
   employee: ['employee', 'employeename', 'custodian'],
+  claimDate: ['claimdate', 'settlementdate'],
   date: ['invoicedate', 'date'],
   description: ['description', 'label'],
   account: ['account', 'accountname'],
@@ -27,7 +28,7 @@ const HEADER_TEXT = 'FFFFFFFF';
 const GOLD_BORDER = 'FFC9A84C';
 const NUM_FMT = '#,##0.00;-#,##0.00;"-"';
 
-type Row = { employee: string; date: string; description: string; account: string; beneficiary: string; amount: number };
+type Row = { employee: string; claimDate: string | null; date: string; description: string; account: string; beneficiary: string; amount: number };
 type Loaded = { fileName: string; rows: Row[]; errors: { row: number; message: string }[] };
 
 const key = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -82,7 +83,7 @@ async function downloadTemplate() {
   const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Petty Cash', { views: [{ state: 'frozen', ySplit: 1, showGridLines: false }] });
-  const widths = [22, 16, 42, 26, 28, 18];
+  const widths = [22, 16, 16, 42, 26, 28, 18];
   ws.columns = HEADERS.map((h, i) => ({ header: h, width: widths[i] }));
   const head = ws.getRow(1);
   head.height = 25;
@@ -96,7 +97,8 @@ async function downloadTemplate() {
     const row = ws.getRow(r);
     for (let c = 1; c <= HEADERS.length; c++) row.getCell(c).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
     row.getCell(2).numFmt = 'dd/mm/yyyy';
-    row.getCell(6).numFmt = NUM_FMT;
+    row.getCell(3).numFmt = 'dd/mm/yyyy';
+    row.getCell(7).numFmt = NUM_FMT;
   }
   const buffer = await wb.xlsx.writeBuffer();
   saveTrackedAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'PettyCash_Analysis_Template.xlsx');
@@ -136,12 +138,17 @@ async function readFile(file: File): Promise<Loaded> {
       const rawAmount = get(row, 'amount');
       if (!text(rawDate) && !(plain(rawDate) instanceof Date) && !description && !beneficiary && amountOf(rawAmount) === null) continue; // empty row
 
+      const rawClaim = get(row, 'claimDate');
+      const hasClaim = !!text(rawClaim) || plain(rawClaim) instanceof Date || typeof plain(rawClaim) === 'number';
+      const claimDate = hasClaim ? isoDate(rawClaim) : null;
+      if (hasClaim && !claimDate) { errors.push({ row: r, message: 'Invalid claim date' }); continue; }
       const date = isoDate(rawDate);
       const amount = amountOf(rawAmount);
       if (!date) { errors.push({ row: r, message: 'Invalid or missing invoice date' }); continue; }
       if (amount === null || amount <= 0) { errors.push({ row: r, message: 'Amount must be a number greater than zero' }); continue; }
       rows.push({
         employee: text(get(row, 'employee')) || 'Unspecified',
+        claimDate,
         date,
         description: description || '-',
         account: text(get(row, 'account')),
@@ -175,6 +182,7 @@ function toGroups(rows: Row[]): PettyCash[] {
       PETTY_CASH_ID: employee,
       LINE_NO: i + 1,
       INVOICE_DATE: r.date,
+      CLAIM_DATE: r.claimDate,
       DESCRIPTION: r.description,
       BENEFICIARY: r.beneficiary,
       AMOUNT: r.amount,

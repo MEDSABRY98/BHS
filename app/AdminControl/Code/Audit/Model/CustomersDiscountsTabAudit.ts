@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { TrackModuleSubTab } from '@/app/AdminControl/Code/Audit/ActivityQueue';
 
-export type CustomersDiscountsViewId = 'grid' | 'add' | 'details' | 'months' | 'stats' | 'values';
+export type CustomersDiscountsViewId = 'grid' | 'add' | 'details' | 'months' | 'stats' | 'values' | 'breakdown';
 export type CustomersDiscountsDetailsTabId = 'details' | 'pending' | 'semi' | 'settled';
 export type CustomersDiscountsMonthsTabId = 'pending' | 'semi' | 'settled';
 
@@ -14,6 +14,7 @@ export const DISCOUNTS_VIEW_LABELS: Record<CustomersDiscountsViewId, string> = {
   months: 'Months Overview',
   stats: 'Statistics',
   values: 'Values',
+  breakdown: 'Breakdown',
 };
 
 export const DISCOUNTS_DETAILS_TAB_LABELS: Record<CustomersDiscountsDetailsTabId, string> = {

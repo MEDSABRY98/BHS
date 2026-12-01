@@ -13,6 +13,7 @@ import {
   Users,
   Filter,
   RefreshCw,
+  Table2,
 } from 'lucide-react';
 import { getAllowedModuleTabIds } from '@/app/AdminControl/AdminControl/AdminControlTab';
 import CustomersFilterModal from '../Modals/CustomersFilterModal';
@@ -20,8 +21,8 @@ import CustomersFilterModal from '../Modals/CustomersFilterModal';
 interface SidebarProps {
   isSidebarOpen: boolean;
   setIsSidebarOpen: (val: boolean) => void;
-  currentView: 'grid' | 'add' | 'details' | 'months' | 'stats' | 'values';
-  setCurrentView: (view: 'grid' | 'add' | 'details' | 'months' | 'stats' | 'values') => void;
+  currentView: 'grid' | 'add' | 'details' | 'months' | 'stats' | 'values' | 'breakdown';
+  setCurrentView: (view: 'grid' | 'add' | 'details' | 'months' | 'stats' | 'values' | 'breakdown') => void;
   setSelectedCustomer: (val: null) => void;
   currentUser?: any;
   selectedCity: string;
@@ -33,10 +34,11 @@ interface SidebarProps {
   refreshing?: boolean;
 }
 
-export const CUSTOMERS_DISCOUNTS_TAB_IDS = ['grid', 'months', 'stats', 'values', 'add'] as const;
+export const CUSTOMERS_DISCOUNTS_TAB_IDS = ['grid', 'breakdown', 'months', 'stats', 'values', 'add'] as const;
 
 const TABS = [
   { id: 'grid' as const, label: 'Customers List', icon: Users, match: (v: string) => v === 'grid' || v === 'details' },
+  { id: 'breakdown' as const, label: 'Breakdown', icon: Table2, match: (v: string) => v === 'breakdown' },
   { id: 'months' as const, label: 'Monthly Overview', icon: Calendar, match: (v: string) => v === 'months' },
   { id: 'stats' as const, label: 'Statistics', icon: BarChart3, match: (v: string) => v === 'stats' },
   { id: 'values' as const, label: 'Values', icon: Calculator, match: (v: string) => v === 'values' },

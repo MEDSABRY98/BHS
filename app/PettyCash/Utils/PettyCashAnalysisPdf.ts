@@ -8,7 +8,7 @@ import autoTable from 'jspdf-autotable';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
-import { COMPANY_NAME, compareLines, type PettyCash } from './PettyCashTypes';
+import { COMPANY_NAME, compareLines, formatAmount, formatDate, round2, type PettyCash } from './PettyCashTypes';
 
 type RGB = [number, number, number];
 const C = {
@@ -327,6 +327,118 @@ function decorate(doc: jsPDF, period: string) {
   }
 }
 
+const ARABIC_RE = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
+
+/** The petty cash rows (same columns / look as the normal Petty Cash PDF) + the total. */
+function pettyCashRowsPage(doc: jsPDF, items: PettyCash[], groupLabel: 'Claim' | 'Employee') {
+  const rows = items
+    .flatMap((p) => p.LINES.map((l) => ({ l })))
+    .sort((a, b) => (a.l.INVOICE_DATE < b.l.INVOICE_DATE ? -1 : a.l.INVOICE_DATE > b.l.INVOICE_DATE ? 1 : a.l.LINE_NO - b.l.LINE_NO));
+  const total = round2(rows.reduce((s, { l }) => s + l.AMOUNT, 0));
+
+  // Settlements = distinct claim dates (uploaded "Claim Date" column); falls back to invoice dates
+  const claimDates = Array.from(new Set(rows.map(({ l }) => String(l.CLAIM_DATE || '').slice(0, 10)).filter(Boolean)));
+  // Summary block: whose custody, which period, how many settlements
+  const employees = Array.from(new Set(items.map((p) => p.EMPLOYEE_NAME || p.CREATED_BY).filter(Boolean)));
+  const dates = Array.from(new Set(rows.map(({ l }) => String(l.INVOICE_DATE || '').slice(0, 10)).filter(Boolean))).sort();
+  const period = dates.length ? (dates.length === 1 ? fd(dates[0]) : `${fd(dates[0])}  to  ${fd(dates[dates.length - 1])}`) : '-';
+
+  // ── Cover page ──
+  const cx = PW / 2;
+  let cy = 92;
+  doc.setFillColor(...C.gold);
+  doc.rect(cx - 15, cy - 14, 30, 1.2, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(28);
+  doc.setTextColor(...C.black);
+  doc.text('Petty Cash Analysis', cx, cy, { align: 'center' });
+  cy += 14;
+  const empText = employees.join(', ') || '-';
+  doc.setFont(hasArabic(empText) ? 'Amiri' : 'helvetica', 'normal');
+  doc.setFontSize(17);
+  doc.setTextColor(...C.black);
+  (doc.splitTextToSize(empText, CW) as string[]).forEach((ln) => {
+    doc.text(ln, cx, cy, { align: 'center' });
+    cy += 8;
+  });
+  cy += 4;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...C.grey);
+  doc.text('PERIOD', cx, cy, { align: 'center' });
+  cy += 6;
+  doc.setFontSize(13);
+  doc.setTextColor(...C.black);
+  doc.text(period, cx, cy, { align: 'center' });
+  cy += 14;
+  doc.setFontSize(8);
+  doc.setTextColor(...C.grey);
+  doc.text('SETTLEMENTS', cx, cy, { align: 'center' });
+  cy += 7;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(20);
+  doc.setTextColor(...C.black);
+  doc.text(String(claimDates.length || dates.length), cx, cy, { align: 'center' });
+  doc.setFillColor(...C.gold);
+  doc.rect(cx - 15, cy + 12, 30, 1.2, 'F');
+
+  // ── Details page ──
+  doc.addPage();
+  let y = 28;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(...C.black);
+  doc.text('Petty Cash Details', M, y);
+  const titleW = doc.getTextWidth('Petty Cash Details');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...C.grey);
+  doc.text(`${rows.length} row${rows.length === 1 ? '' : 's'} · AED ${formatAmount(total)}`, M + titleW + 4, y);
+  y += 5;
+
+  const head = [['#', 'Invoice Date', 'Description', 'Beneficiary', 'Amount']];
+  const body = rows.map(({ l }, i) => [
+    String(i + 1),
+    formatDate(l.INVOICE_DATE),
+    l.DESCRIPTION,
+    l.BENEFICIARY,
+    formatAmount(l.AMOUNT),
+  ]);
+  const amountCol = head[0].length - 1;
+  const foot = [[{ content: 'Total', colSpan: amountCol, styles: { halign: 'right' as const } }, formatAmount(total)]];
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: M, right: M, top: 22, bottom: 22 },
+    showFoot: 'lastPage',
+    head,
+    body,
+    foot,
+    theme: 'plain',
+    styles: {
+      halign: 'center',
+      valign: 'middle',
+      font: 'helvetica',
+      fontSize: 8.5,
+      cellPadding: { top: 2.4, bottom: 2.4, left: 2, right: 2 },
+      textColor: C.black,
+      lineColor: C.line,
+      lineWidth: { bottom: 0.2 } as any,
+    },
+    headStyles: { fillColor: C.black, textColor: C.gold, fontStyle: 'bold', fontSize: 7.5 },
+    footStyles: { fillColor: C.panel, textColor: C.black, fontStyle: 'bold', fontSize: 9.5 },
+    columnStyles: { 0: { cellWidth: 8, textColor: C.grey }, [amountCol]: { cellWidth: 24, fontStyle: 'bold' } },
+    didParseCell: (data) => {
+      if (data.section !== 'body') return;
+      if (ARABIC_RE.test(String(data.cell.raw ?? ''))) {
+        data.cell.styles.font = 'Amiri';
+        data.cell.styles.fontStyle = 'normal';
+        data.cell.styles.fontSize = 9;
+      }
+    },
+  });
+}
+
 /**
  * Admin analysis report for one or more petty cash claims.
  * groupLabel 'Employee': items are grouped per employee (uploaded Excel), not saved claims.
@@ -346,6 +458,10 @@ export async function generatePettyCashAnalysisPdf(items: PettyCash[], opts: { g
   }
   const custodian = D.employees.length === 1 ? D.employees[0] : D.employees.length ? `${D.employees.length} employees` : '';
   doc.setProperties({ title: `Petty Cash Analysis${custodian ? ' - ' + custodian : ''}${D.period ? ' - ' + D.period : ''}`, author: COMPANY_NAME });
+
+  // ── Petty cash details first (the rows, like the normal Petty Cash PDF) ──
+  pettyCashRowsPage(doc, items, groupLabel);
+  doc.addPage();
 
   // ── Title + KPIs ───────────────────────────────────────────
   let y = 28;

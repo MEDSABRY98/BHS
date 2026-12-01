@@ -14,6 +14,7 @@ import CustomerDetails from "./CustomerDetails/CustomerDetails";
 import MonthsOverview from "./MonthsOverview/MonthsOverview";
 import Statistics from "./Statistics/Statistics";
 import DiscountValues from "./Values/DiscountValues";
+import Breakdown from "./Breakdown/Breakdown";
 import TabFetchError from "@/app/Components/DataState/TabFetchError";
 import {
   buildMonthGroups,
@@ -182,7 +183,7 @@ function collectTaxRebateGroups(list: CustomerView[]): { tag: string; group: Cus
 
 export default function CustomerDiscountsPage() {
   // Navigation State
-  const [currentView, setCurrentView] = useState<"grid" | "add" | "details" | "months" | "stats" | "values">("grid");
+  const [currentView, setCurrentView] = useState<"grid" | "add" | "details" | "months" | "stats" | "values" | "breakdown">("grid");
   const [currentUser, setCurrentUser] = useState<any>(null);
   useSyncLiveUser(setCurrentUser);
 
@@ -1080,6 +1081,10 @@ export default function CustomerDiscountsPage() {
 
         {currentView === "values" && (
           <DiscountValues customers={scopedCustomers} refreshKey={valuesRefreshKey} />
+        )}
+
+        {currentView === "breakdown" && (
+          <Breakdown customers={scopedCustomers} />
         )}
         </>
         )}

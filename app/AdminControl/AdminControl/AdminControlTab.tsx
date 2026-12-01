@@ -423,6 +423,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
     'customers-discounts': [
         { id: 'grid', label: 'Customers List' },
+        { id: 'breakdown', label: 'Breakdown' },
         { id: 'months', label: 'Monthly Overview' },
         { id: 'stats', label: 'Statistics' },
         { id: 'values', label: 'Values' },
