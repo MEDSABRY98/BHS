@@ -51,7 +51,7 @@ const GROUPS: SystemGroup[] = [
 const GROUPS_DRAFT: SystemGroup[] = [
   { id: 'cash', title: 'Cash & Payments', color: 'teal', modules: ['expected-cash'] },
   { id: 'customers', title: 'Customers', color: 'red', modules: ['salesperson-analysis', 'debit-notes', 'credit-notes'] },
-  { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'analytic-reports', 'roi'] },
+  { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'analytic-reports', 'financial-reports', 'roi'] },
   { id: 'data', title: 'Data & Tools', color: 'sky', modules: ['database', 'data-update', 'mail-center'] },
 ];
 
@@ -205,6 +205,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'expected-cash', title: 'Cash Flow', path: '/CashFlow', color: 'teal' },
     { id: 'salesperson-analysis', title: 'Salesperson Analysis', path: '/SalespersonAnalysis', color: 'violet' },
     { id: 'roi', title: 'ROI', path: '/ROI', color: 'emerald' },
+    { id: 'financial-reports', title: 'Financial Reports', path: '/FinancialReports', color: 'pink' },
     { id: 'value-chain', title: 'Value Chain', path: '/ValueChain', color: 'yellow' },
 
     { id: 'inventory-item-code', title: 'Inventory Item Code', path: '/InventoryItemCode', color: 'blue' },

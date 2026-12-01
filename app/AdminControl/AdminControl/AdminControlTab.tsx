@@ -204,6 +204,7 @@ export const SYSTEMS = [
     { id: 'expected-cash', label: 'Cash Flow' },
     { id: 'salesperson-analysis', label: 'Salesperson Analysis' },
     { id: 'roi', label: 'ROI' },
+    { id: 'financial-reports', label: 'Financial Reports' },
     { id: 'value-chain', label: 'Value Chain' },
     { id: 'suppliers-analysis', label: 'Suppliers Analysis' },
     { id: 'transfer-requests', label: 'Transfer Requests' },
@@ -282,6 +283,13 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
     'money-tracking': [
         { id: 'tracking', label: 'Money Tracking' },
+    ],
+    'financial-reports': [
+        { id: 'upload', label: 'Upload' },
+        { id: 'mapping', label: 'Mapping' },
+        { id: 'manage', label: 'Manage' },
+        { id: 'pnl', label: 'P&L' },
+        { id: 'comparison', label: 'Comparison' },
     ],
     'inventory-transfer': [
         { id: 'new', label: 'New Transfer' },
@@ -447,12 +455,16 @@ const SYSTEM_ACTIONS: Record<string, { id: string; label: string; icon: string }
     'money-tracking': [
         { id: 'edit', label: 'Edit Links', icon: '✏️' }
     ],
+    'financial-reports': [
+        { id: 'edit', label: 'Edit Data', icon: '✏️' }
+    ],
 };
 
 const getSystemIcon = (id: string) => {
     switch (id) {
         case 'cash-receipt': return <CreditCard className="w-5 h-5 text-amber-500" />;
         case 'petty-cash': return <Wallet className="w-5 h-5 text-emerald-500" />;
+        case 'financial-reports': return <BarChart3 className="w-5 h-5 text-pink-500" />;
         case 'money-tracking': return <ListChecks className="w-5 h-5 text-teal-500" />;
         case 'debit': return <BarChart3 className="w-5 h-5 text-rose-500" />;
         case 'sales': return <TrendingUp className="w-5 h-5 text-blue-500" />;

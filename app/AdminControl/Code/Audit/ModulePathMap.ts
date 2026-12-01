@@ -3,6 +3,7 @@ const MODULE_ROUTES: { prefix: string; name: string }[] = [
   { prefix: '/Vouchers', name: 'Vouchers' },
   { prefix: '/PettyCash', name: 'Petty Cash' },
   { prefix: '/MoneyTracking', name: 'Money Tracking' },
+  { prefix: '/FinancialReports', name: 'Financial Reports' },
   { prefix: '/DebitNotes', name: 'Debit Notes' },
   { prefix: '/CreditNotes', name: 'Credit Notes' },
   { prefix: '/AnalyticAllocation', name: 'Analytic Allocation' },

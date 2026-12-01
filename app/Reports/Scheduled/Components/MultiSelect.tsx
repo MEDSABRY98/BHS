@@ -18,9 +18,14 @@ interface Props {
   disabled?: boolean;
   searchPlaceholder?: string;
   className?: string;
+  noun?: string; // 'salespersons' by default ("3 salespersons")
+  hideAll?: boolean; // no "all" row (an empty pick then just means nothing is picked)
+  icon?: React.ReactNode;
+  emptyText?: string; // footer text when nothing is picked
+  hideFooter?: boolean; // no "N selected" / Done bar
 }
 
-export default function MultiSelect({ value, options, onChange, allLabel = 'All salespersons', allHint = 'The full report', disabled, searchPlaceholder = 'Search...', className = '' }: Props) {
+export default function MultiSelect({ value, options, onChange, allLabel = 'All salespersons', allHint = 'The full report', disabled, searchPlaceholder = 'Search...', className = '', noun = 'salespersons', hideAll = false, icon, emptyText = 'Everyone', hideFooter = false }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean } | null>(null);
@@ -81,7 +86,7 @@ export default function MultiSelect({ value, options, onChange, allLabel = 'All 
   const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
 
   const all = value.length === 0;
-  const text = all ? allLabel : value.length === 1 ? labelOf(value[0]) : `${value.length} salespersons`;
+  const text = all ? allLabel : value.length === 1 ? labelOf(value[0]) : `${value.length} ${noun}`;
   const title = all ? allLabel : value.map(labelOf).join(', ');
 
   const row = (key: string, selected: boolean, onClick: () => void, icon: React.ReactNode, label: string, hint?: string) => (
@@ -116,7 +121,7 @@ export default function MultiSelect({ value, options, onChange, allLabel = 'All 
           open ? 'border-[#D4AF37] ring-4 ring-[#D4AF37]/15 bg-white' : all ? 'border-slate-200 bg-white text-slate-800 hover:border-slate-300' : 'border-amber-200 bg-amber-50 text-amber-800 hover:border-amber-300'
         } ${className}`}
       >
-        <Users className={`w-4 h-4 shrink-0 ${all ? 'text-slate-500' : 'text-amber-600'}`} />
+        {icon ?? <Users className={`w-4 h-4 shrink-0 ${all ? 'text-slate-500' : 'text-amber-600'}`} />}
         <span className="flex-1 min-w-0 truncate" dir="auto">
           {text}
         </span>
@@ -143,16 +148,18 @@ export default function MultiSelect({ value, options, onChange, allLabel = 'All 
             </div>
           </div>
           <div className="max-h-64 overflow-y-auto p-1.5">
-            {!query.trim() && row('__all', all, () => onChange([]), <Users className="w-4 h-4 text-slate-500 shrink-0" />, allLabel, allHint)}
+            {!hideAll && !query.trim() && row('__all', all, () => onChange([]), <Users className="w-4 h-4 text-slate-500 shrink-0" />, allLabel, allHint)}
             {filtered.map((o) => row(o.value, value.includes(o.value), () => toggle(o.value), o.icon, o.label, o.hint))}
             {filtered.length === 0 && <p className="px-3 py-5 text-center text-xs font-bold text-slate-400">No matches</p>}
           </div>
-          <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-slate-100 bg-slate-50">
-            <span className="text-[11px] font-bold text-slate-400">{all ? 'Everyone' : `${value.length} selected`}</span>
-            <button type="button" onClick={() => setOpen(false)} className="h-8 px-4 rounded-lg bg-[#0a0f1d] text-[#D4AF37] text-xs font-black">
-              Done
-            </button>
-          </div>
+          {!hideFooter && (
+            <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-slate-100 bg-slate-50">
+              <span className="text-[11px] font-bold text-slate-400">{all ? emptyText : `${value.length} selected`}</span>
+              <button type="button" onClick={() => setOpen(false)} className="h-8 px-4 rounded-lg bg-[#0a0f1d] text-[#D4AF37] text-xs font-black">
+                Done
+              </button>
+            </div>
+          )}
         </div>,
         document.body,
       )}
