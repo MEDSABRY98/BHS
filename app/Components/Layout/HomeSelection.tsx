@@ -51,7 +51,7 @@ const GROUPS: SystemGroup[] = [
 const GROUPS_DRAFT: SystemGroup[] = [
   { id: 'cash', title: 'Cash & Payments', color: 'teal', modules: ['expected-cash'] },
   { id: 'customers', title: 'Customers', color: 'red', modules: ['salesperson-analysis', 'debit-notes', 'credit-notes'] },
-  { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'analytic-reports', 'financial-reports', 'roi'] },
+  { id: 'analysis', title: 'Analysis & Reports', color: 'violet', modules: ['sales', 'reports', 'analytic-allocation', 'financial-reports', 'roi'] },
   { id: 'data', title: 'Data & Tools', color: 'sky', modules: ['database', 'data-update', 'mail-center'] },
 ];
 
@@ -226,7 +226,6 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'debit-notes', title: 'Debit Notes', path: '/DebitNotes', color: 'indigo' },
     { id: 'credit-notes', title: 'Credit Notes', path: '/CreditNotes', color: 'emerald' },
     { id: 'analytic-allocation', title: 'Analytic Allocation', path: '/AnalyticAllocation', color: 'yellow' },
-    { id: 'analytic-reports', title: 'Analytic Reports', path: '/AnalyticReports', color: 'yellow' },
     { id: 'forms', title: 'Forms', path: '/Forms', color: 'violet' },
     { id: 'reports', title: 'Reports', path: '/Reports', color: 'sky' },
     { id: 'todo-list', title: 'To Do List', path: '/ToDoList', color: 'emerald' },

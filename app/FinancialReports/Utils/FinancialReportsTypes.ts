@@ -4,8 +4,8 @@
 
 export const FIN_REPORTS_SYSTEM_ID = 'financial-reports';
 
-export type FinReportsTabId = 'upload' | 'mapping' | 'manage' | 'pnl' | 'comparison';
-export const FIN_REPORTS_TABS: FinReportsTabId[] = ['upload', 'mapping', 'manage', 'pnl', 'comparison'];
+export type FinReportsTabId = 'upload' | 'mapping' | 'manage' | 'pnl' | 'comparison' | 'breakeven';
+export const FIN_REPORTS_TABS: FinReportsTabId[] = ['upload', 'mapping', 'manage', 'pnl', 'comparison', 'breakeven'];
 
 export type FinReportsPermissions = { tabs: FinReportsTabId[]; canEdit: boolean };
 

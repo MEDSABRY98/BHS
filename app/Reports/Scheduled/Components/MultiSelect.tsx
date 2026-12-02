@@ -23,9 +23,10 @@ interface Props {
   icon?: React.ReactNode;
   emptyText?: string; // footer text when nothing is picked
   hideFooter?: boolean; // no "N selected" / Done bar
+  single?: boolean; // pick one: choosing a row replaces the pick and closes the list
 }
 
-export default function MultiSelect({ value, options, onChange, allLabel = 'All salespersons', allHint = 'The full report', disabled, searchPlaceholder = 'Search...', className = '', noun = 'salespersons', hideAll = false, icon, emptyText = 'Everyone', hideFooter = false }: Props) {
+export default function MultiSelect({ value, options, onChange, allLabel = 'All salespersons', allHint = 'The full report', disabled, searchPlaceholder = 'Search...', className = '', noun = 'salespersons', hideAll = false, icon, emptyText = 'Everyone', hideFooter = false, single = false }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean } | null>(null);
@@ -83,7 +84,14 @@ export default function MultiSelect({ value, options, onChange, allLabel = 'All 
     };
   }, [open]);
 
-  const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  const toggle = (v: string) => {
+    if (single) {
+      onChange([v]);
+      setOpen(false);
+      return;
+    }
+    onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  };
 
   const all = value.length === 0;
   const text = all ? allLabel : value.length === 1 ? labelOf(value[0]) : `${value.length} ${noun}`;

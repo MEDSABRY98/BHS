@@ -7,6 +7,7 @@ import MappingTab from '@/app/FinancialReports/Components/MappingTab';
 import PnlTab from '@/app/FinancialReports/Components/PnlTab';
 import ManageTab from '@/app/FinancialReports/Components/ManageTab';
 import ComparisonTab from '@/app/FinancialReports/Components/ComparisonTab';
+import BreakEvenTab from '@/app/FinancialReports/Components/BreakEvenTab';
 import { getFinancialReportsPermissions } from '@/app/FinancialReports/Service/FinancialReportsService';
 import { useFinancialReportsTabAudit } from '@/app/AdminControl/Code/Audit/Model/FinancialReportsTabAudit';
 import Login from '@/app/Components/Auth/Login';
@@ -25,6 +26,7 @@ import {
   FileText,
   Settings2,
   GitCompare,
+  Target,
   RefreshCw
 } from 'lucide-react';
 import type { FinancialReportsTabId } from '@/app/AdminControl/Code/Audit/Model/FinancialReportsTabAudit';
@@ -37,6 +39,7 @@ const FIN_TABS: { id: FinancialReportsTabId; label: string; icon: typeof Plus }[
   { id: 'manage', label: 'Manage', icon: Settings2 },
   { id: 'pnl', label: 'P&L', icon: FileText },
   { id: 'comparison', label: 'Comparison', icon: GitCompare },
+  { id: 'breakeven', label: 'Break-Even Point', icon: Target },
 ];
 const FIN_TAB_IDS = FIN_TABS.map((tab) => tab.id);
 
@@ -277,14 +280,13 @@ export default function MoneyTrackingPage() {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/5 mt-auto flex flex-col items-center gap-2 shrink-0">
+        <div className={`p-4 border-t border-white/5 mt-auto flex ${isCollapsed ? 'flex-col' : 'flex-row'} items-center justify-center gap-2 shrink-0`}>
           <button
             onClick={refreshAll}
-            className={`flex items-center justify-center ${isCollapsed ? 'w-10 h-10' : 'w-full gap-2 h-10'} hover:bg-white/10 rounded-xl transition-all duration-200 text-slate-400 hover:text-white cursor-pointer`}
+            className="flex items-center justify-center w-10 h-10 hover:bg-white/10 rounded-xl transition-all duration-200 text-slate-400 hover:text-white cursor-pointer"
             title="Refresh data"
           >
             <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
-            {!isCollapsed && <span className="text-sm font-semibold">Refresh</span>}
           </button>
           <button
             onClick={toggleSidebar}
@@ -407,6 +409,11 @@ export default function MoneyTrackingPage() {
             {visited.has('comparison') && (
               <div className={activeSubTab === 'comparison' ? '' : 'hidden'}>
                 <ComparisonTab reloadKey={reloadKey} />
+              </div>
+            )}
+            {visited.has('breakeven') && (
+              <div className={activeSubTab === 'breakeven' ? '' : 'hidden'}>
+                <BreakEvenTab reloadKey={reloadKey} />
               </div>
             )}
             {visited.has('pnl') && (

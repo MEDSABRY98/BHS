@@ -290,7 +290,7 @@ export async function moveLine(key: string, direction: 'up' | 'down'): Promise<{
   [group[i], group[j]] = [group[j], group[i]];
   const { error } = await getSupabaseAdmin()
     .from(SECTIONS)
-    .upsert(group.map((s, k) => ({ KEY: s.key, ORDER_INDEX: k + 1 })), { onConflict: 'KEY' });
+    .upsert(group.map((s, k) => sectionRow({ ...s, order: k + 1 })), { onConflict: 'KEY' }); // full rows: an upsert tries an INSERT first, so NAME / BLOCK / SIGN can't be left out
   if (error) throw new Error(error.message);
   return { success: true };
 }

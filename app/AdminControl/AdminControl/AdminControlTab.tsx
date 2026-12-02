@@ -290,6 +290,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'manage', label: 'Manage' },
         { id: 'pnl', label: 'P&L' },
         { id: 'comparison', label: 'Comparison' },
+        { id: 'breakeven', label: 'Break-Even Point' },
     ],
     'inventory-transfer': [
         { id: 'new', label: 'New Transfer' },
@@ -374,6 +375,8 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
     // same ids as app/CashFlow/Utils/CashFlowTabs.ts (permission id stays 'expected-cash')
     'expected-cash': [
+        { id: 'summary', label: 'Monthly Summary' },
+        { id: 'expenses', label: 'Other Expenses' },
         { id: 'collections', label: 'Expected Collections' },
         { id: 'payments', label: 'Expected Payments' },
     ],
@@ -457,6 +460,9 @@ const SYSTEM_ACTIONS: Record<string, { id: string; label: string; icon: string }
     ],
     'financial-reports': [
         { id: 'edit', label: 'Edit Data', icon: '✏️' }
+    ],
+    'expected-cash': [
+        { id: 'edit', label: 'Edit Other Expenses', icon: '✏️' }
     ],
 };
 

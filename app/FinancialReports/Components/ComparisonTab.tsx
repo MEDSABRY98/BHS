@@ -4,7 +4,7 @@
 // (AED and % of net sales for each month, plus the change from the first to the last month picked).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, BarChart3, CalendarDays, X } from 'lucide-react';
+import { AlertTriangle, BarChart3, CalendarDays, FileSpreadsheet, FileText, Loader2, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import MultiSelect from '@/app/Reports/Scheduled/Components/MultiSelect';
 import TabLoader from '@/app/Components/Loading/TabLoader';
@@ -12,6 +12,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { getComparisonData } from '../Service/FinancialReportsService';
 import { buildStatement } from '../Utils/IncomeStatement';
+import { exportComparisonExcel, exportComparisonPdf } from '../Utils/ComparisonExport';
 import type { MappingData } from '../Utils/FinancialReportsTypes';
 
 const fmt = (n: number) => {
@@ -30,6 +31,7 @@ export default function ComparisonTab({ reloadKey }: { reloadKey: number }) {
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<number[] | null>(null);
   const [chartRow, setChartRow] = useState<number | null>(null); // index of the row whose chart is open
+  const [exporting, setExporting] = useState<'excel' | 'pdf' | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -62,6 +64,19 @@ export default function ComparisonTab({ reloadKey }: { reloadKey: number }) {
   const last = statements[statements.length - 1];
   const showChange = statements.length >= 2;
 
+  const runExport = async (kind: 'excel' | 'pdf') => {
+    if (exporting || statements.length === 0) return;
+    setExporting(kind);
+    try {
+      if (kind === 'excel') await exportComparisonExcel(statements);
+      else await exportComparisonPdf(statements, data.sections);
+    } catch (e) {
+      console.error(`${kind} export failed:`, e);
+    } finally {
+      setExporting(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-4">
@@ -78,6 +93,28 @@ export default function ComparisonTab({ reloadKey }: { reloadKey: number }) {
             icon={<CalendarDays className="w-4 h-4 shrink-0 text-slate-500" />}
             searchPlaceholder="Search month..."
           />
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void runExport('excel')}
+            disabled={!!exporting || statements.length === 0}
+            className="flex items-center justify-center w-10 h-10 shrink-0 text-[#166534] bg-[#dcfce7] hover:bg-[#bbf7d0] border border-[#86efac] rounded-xl transition-all duration-200 shadow-sm hover:shadow active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            title="Export to Excel"
+            aria-label="Export to Excel"
+          >
+            {exporting === 'excel' ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileSpreadsheet className="w-5 h-5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => void runExport('pdf')}
+            disabled={!!exporting || statements.length === 0}
+            className="flex items-center justify-center w-10 h-10 shrink-0 text-[#991b1b] bg-[#fee2e2] hover:bg-[#fecaca] border border-[#fca5a5] rounded-xl transition-all duration-200 shadow-sm hover:shadow active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            title="Export to PDF"
+            aria-label="Export to PDF"
+          >
+            {exporting === 'pdf' ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileText className="w-5 h-5" />}
+          </button>
         </div>
       </div>
 

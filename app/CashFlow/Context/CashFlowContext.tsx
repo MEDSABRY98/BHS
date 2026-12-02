@@ -15,7 +15,7 @@ import {
   type SupplierTransaction,
 } from '@/app/SuppliersAnalysis/Service/suppliers_service';
 
-export type CashFlowTab = 'collections' | 'payments';
+export type CashFlowTab = 'summary' | 'expenses' | 'collections' | 'payments';
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface CashFlowContextType {
@@ -59,7 +59,7 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
   const [sourceFrom, setSourceFrom] = useState('');
   const [sourceTo, setSourceTo] = useState('');
 
-  const started = useRef<Record<CashFlowTab, boolean>>({ collections: false, payments: false });
+  const started = useRef<Record<CashFlowTab, boolean>>({ summary: false, expenses: false, collections: false, payments: false });
 
   const loadCollections = useCallback(async (silent: boolean) => {
     if (silent) setCollectionsRefreshing(true);
@@ -108,9 +108,16 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
 
   const ensure = useCallback(
     (tab: CashFlowTab) => {
-      if (started.current[tab]) return;
-      started.current[tab] = true;
-      void (tab === 'collections' ? loadCollections(false) : loadPayments(false));
+      if (tab === 'expenses') return; // the expenses tab loads its own data
+      // the summary needs both datasets
+      if ((tab === 'collections' || tab === 'summary') && !started.current.collections) {
+        started.current.collections = true;
+        void loadCollections(false);
+      }
+      if ((tab === 'payments' || tab === 'summary') && !started.current.payments) {
+        started.current.payments = true;
+        void loadPayments(false);
+      }
     },
     [loadCollections, loadPayments],
   );
@@ -118,9 +125,12 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(
     async (tab: CashFlowTab) => {
       started.current[tab] = true;
+      if (tab === 'expenses') return;
       // after an error there is nothing on screen yet: reload with the loader; otherwise refresh quietly
-      if (tab === 'collections') await loadCollections(collectionsStatus === 'ready');
-      else await loadPayments(paymentsStatus === 'ready');
+      const jobs: Promise<void>[] = [];
+      if (tab !== 'payments') { started.current.collections = true; jobs.push(loadCollections(collectionsStatus === 'ready')); }
+      if (tab !== 'collections') { started.current.payments = true; jobs.push(loadPayments(paymentsStatus === 'ready')); }
+      await Promise.all(jobs);
     },
     [loadCollections, loadPayments, collectionsStatus, paymentsStatus],
   );
