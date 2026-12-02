@@ -17,6 +17,7 @@ import {
   type FinReportsPermissions,
   type FinReportsTabId,
   type MappingData,
+  type MonthDetail,
   type MonthCard,
   type Section,
   type SectionBlock,
@@ -256,6 +257,80 @@ export async function uploadMonthAccounts(id: number, rows: UploadRow[]): Promis
     added: newAccounts.length,
     unmapped: entryRows.filter((e) => !lineMap.get(e.ACCOUNT)).length,
   };
+}
+
+// ── Upload tab → one card: its accounts (add / edit / delete) ───────────
+
+export async function getMonthDetail(monthId: number): Promise<MonthDetail> {
+  await requireUser(['upload', 'mapping'], false);
+  const db = getSupabaseAdmin();
+  const { data: month } = await db.from(MONTHS).select('ID, NAME').eq('ID', monthId).maybeSingle();
+  if (!month) throw new Error('This card no longer exists');
+  const [entries, accounts, sections] = await Promise.all([
+    (async () => {
+      const out: any[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await db.from(ENTRIES).select('ACCOUNT, AMOUNT').eq('MONTH_ID', monthId).order('ACCOUNT', { ascending: true }).range(from, from + 999);
+        if (error) throw new Error(error.message);
+        out.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return out;
+    })(),
+    readAll(ACCOUNTS, 'ACCOUNT, LINE, ORDER_INDEX', 'ORDER_INDEX'),
+    readSections(),
+  ]);
+  const info = new Map<string, { line: string | null; order: number }>(accounts.map((a: any) => [String(a.ACCOUNT), { line: a.LINE || null, order: Number(a.ORDER_INDEX) || 0 }]));
+  const secIdx = new Map(sections.map((x, i) => [x.key, i]));
+  const rows = entries
+    .map((e: any) => ({ account: String(e.ACCOUNT), amount: Number(e.AMOUNT) || 0, line: info.get(String(e.ACCOUNT))?.line || null, order: info.get(String(e.ACCOUNT))?.order || 0 }))
+    .sort((a, b) => (a.line ? secIdx.get(a.line) ?? 999 : -1) - (b.line ? secIdx.get(b.line) ?? 999 : -1) || a.order - b.order || a.account.localeCompare(b.account));
+  return { id: Number(month.ID), name: String(month.NAME), sections, entries: rows };
+}
+
+/** Adds an account to the card (oldAccount = null) or edits one of its rows. The account's section is the shared mapping. */
+export async function saveMonthEntry(monthId: number, oldAccount: string | null, account: string, amount: number, line: string | null): Promise<{ success: true }> {
+  await requireUser('upload', true);
+  const n = String(account || '').replace(/\s+/g, ' ').trim();
+  const value = Math.round(Number(amount) * 100) / 100;
+  if (!n) throw new Error('Please enter the account name');
+  if (!Number.isFinite(value)) throw new Error('Please enter a valid amount');
+  const db = getSupabaseAdmin();
+  const { data: month } = await db.from(MONTHS).select('ID').eq('ID', monthId).maybeSingle();
+  if (!month) throw new Error('This card no longer exists');
+  const target = line ? sectionKeyOf(await readSections(), line) : null;
+  if (line && !target) throw new Error('Unknown section');
+
+  const { data: hit } = await db.from(ACCOUNTS).select('ACCOUNT, LINE').ilike('ACCOUNT', n.replace(/[%_\\]/g, (c) => `\\${c}`)).maybeSingle();
+  const name = hit ? String(hit.ACCOUNT) : n;
+  const renamed = !!oldAccount && oldAccount !== name;
+  if (!oldAccount || renamed) {
+    const { data: dup } = await db.from(ENTRIES).select('ACCOUNT').eq('MONTH_ID', monthId).eq('ACCOUNT', name).maybeSingle();
+    if (dup) throw new Error('This account is already in this month');
+  }
+  if (!hit) {
+    const { data: last } = await db.from(ACCOUNTS).select('ORDER_INDEX').order('ORDER_INDEX', { ascending: false }).limit(1).maybeSingle();
+    const ins = await db.from(ACCOUNTS).insert({ ACCOUNT: name, LINE: target, ORDER_INDEX: (Number(last?.ORDER_INDEX) || 0) + 1 });
+    if (ins.error) throw new Error(ins.error.message);
+  } else if (oldAccount || target) {
+    const u = await db.from(ACCOUNTS).update({ LINE: target }).eq('ACCOUNT', name);
+    if (u.error) throw new Error(u.error.message);
+  }
+  if (renamed) {
+    const d = await db.from(ENTRIES).delete().eq('MONTH_ID', monthId).eq('ACCOUNT', oldAccount);
+    if (d.error) throw new Error(d.error.message);
+  }
+  const e = await db.from(ENTRIES).upsert({ MONTH_ID: monthId, ACCOUNT: name, AMOUNT: value }, { onConflict: 'MONTH_ID,ACCOUNT' });
+  if (e.error) throw new Error(e.error.message);
+  return { success: true };
+}
+
+/** Removes the account from this card only (it stays in the other months and in the mapping list). */
+export async function deleteMonthEntry(monthId: number, account: string): Promise<{ success: true }> {
+  await requireUser('upload', true);
+  const { error } = await getSupabaseAdmin().from(ENTRIES).delete().eq('MONTH_ID', monthId).eq('ACCOUNT', account);
+  if (error) throw new Error(error.message);
+  return { success: true };
 }
 
 // ── Mapping tab ──────────────────────────────────────────────

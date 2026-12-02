@@ -94,3 +94,7 @@ export function sortByMonth<T extends { id: number; name: string }>(list: T[]): 
     return ka - kb || a.id - b.id;
   });
 }
+
+/** One account row of one month card (Upload tab → open a card). */
+export type MonthEntry = { account: string; amount: number; line: string | null; order: number };
+export type MonthDetail = { id: number; name: string; sections: Section[]; entries: MonthEntry[] };

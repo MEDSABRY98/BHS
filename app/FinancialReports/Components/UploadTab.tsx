@@ -10,6 +10,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
 import { createMonthCard, deleteMonthCard, getMapping, getSectionNames, listMonthCards, renameMonthCard, uploadMonthAccounts } from '../Service/FinancialReportsService';
+import MonthAccounts from './MonthAccounts';
 import type { MonthCard, UploadRow } from '../Utils/FinancialReportsTypes';
 
 const HEADERS = ['Account Name', 'Amount (AED)', 'Income Statement Line'] as const;
@@ -153,6 +154,7 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
   const [confirmDel, setConfirmDel] = useState<number | null>(null);
   const [target, setTarget] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
   const [downloading, setDownloading] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -240,6 +242,7 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
     }
   };
 
+  if (openId !== null && cards?.some((c) => c.id === openId)) return <MonthAccounts monthId={openId} canEdit={canEdit} onBack={() => setOpenId(null)} onChanged={onChanged} />;
   if (error && !cards) return <TabFetchError message={error} onRetry={() => void load()} />;
   if (!cards) return <TabLoader />;
 
@@ -290,7 +293,7 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
           {cards.map((c) => {
             const loading = busy === c.id;
             return (
-              <div key={c.id} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex flex-col gap-4">
+              <div key={c.id} onClick={() => setOpenId(c.id)} title="Open the accounts" className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex flex-col gap-4 cursor-pointer hover:border-[#D4AF37] hover:shadow-md transition-all">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="w-11 h-11 rounded-2xl bg-[#D4AF37]/10 text-[#B8932F] flex items-center justify-center shrink-0">
@@ -299,6 +302,7 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
                     {renaming?.id === c.id ? (
                       <input
                         autoFocus
+                        onClick={(e) => e.stopPropagation()}
                         value={renaming.name}
                         onChange={(e) => setRenaming({ id: c.id, name: e.target.value })}
                         onKeyDown={(e) => {
@@ -310,8 +314,11 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
                     ) : (
                       canEdit ? (
                         <h3
-                          onClick={() => setRenaming({ id: c.id, name: c.name })}
-                          title="Click to rename"
+                          onDoubleClick={(e) => {
+                            e.stopPropagation();
+                            setRenaming({ id: c.id, name: c.name });
+                          }}
+                          title="Double-click to rename"
                           className="text-lg font-black text-slate-900 truncate cursor-text rounded-lg px-1 -mx-1 hover:bg-slate-50"
                         >
                           {c.name}
@@ -322,7 +329,7 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
                     )}
                   </div>
                   {canEdit && (
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                       {renaming?.id === c.id ? (
                         <>
                           <button type="button" onClick={() => void rename()} className="p-2 rounded-lg text-emerald-600 hover:bg-emerald-50" title="Save">
@@ -364,7 +371,7 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
                 </div>
 
                 {(canEdit || c.accounts > 0) && (
-                  <div className="flex items-stretch gap-2">
+                  <div className="flex items-stretch gap-2" onClick={(e) => e.stopPropagation()}>
                     {canEdit && (
                       <button
                         type="button"

@@ -1,0 +1,243 @@
+'use client';
+
+// Upload tab → one month card opened: its accounts as a table (add / edit / delete a row).
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Check, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
+import TabLoader from '@/app/Components/Loading/TabLoader';
+import TabFetchError from '@/app/Components/DataState/TabFetchError';
+import { toast } from '@/app/Components/Notification';
+import { deleteMonthEntry, getMonthDetail, saveMonthEntry } from '../Service/FinancialReportsService';
+import type { MonthDetail } from '../Utils/FinancialReportsTypes';
+
+const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cell = 'px-4 py-2.5 text-center align-middle';
+const input = 'w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-center focus:outline-none focus:border-[#D4AF37]';
+
+type Draft = { account: string; amount: string; line: string };
+const EMPTY: Draft = { account: '', amount: '', line: '' };
+
+export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: { monthId: number; canEdit: boolean; onBack: () => void; onChanged: () => void }) {
+  const [data, setData] = useState<MonthDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft>(EMPTY); // the entry row
+  const [editing, setEditing] = useState<{ account: string; d: Draft } | null>(null);
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const accountRef = useRef<HTMLInputElement>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await getMonthDetail(monthId));
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message || 'Could not load the accounts');
+    }
+  }, [monthId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  useEffect(() => {
+    if (data && canEdit) accountRef.current?.focus();
+  }, [!!data, canEdit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sectionName = useMemo(() => new Map((data?.sections || []).map((s) => [s.key, s.name])), [data]);
+  const total = useMemo(() => (data?.entries || []).reduce((s, e) => s + e.amount, 0), [data]);
+  const known = useMemo(() => new Map((data?.entries || []).map((e) => [e.account.toLowerCase(), e.line])), [data]);
+
+  const run = async (fn: () => Promise<unknown>, ok?: () => void) => {
+    setBusy(true);
+    try {
+      await fn();
+      ok?.();
+      await load();
+      onChanged();
+    } catch (e: any) {
+      toast.error(e?.message || 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const add = () => {
+    const amount = Number(draft.amount.replace(/,/g, ''));
+    if (!draft.account.trim()) return toast.error('Please enter the account name');
+    if (!draft.amount.trim() || !Number.isFinite(amount)) return toast.error('Please enter a valid amount');
+    void run(
+      () => saveMonthEntry(monthId, null, draft.account, amount, draft.line || null),
+      () => {
+        setDraft(EMPTY);
+        setTimeout(() => accountRef.current?.focus(), 0);
+      },
+    );
+  };
+
+  const saveEdit = () => {
+    if (!editing) return;
+    const amount = Number(editing.d.amount.replace(/,/g, ''));
+    if (!editing.d.account.trim()) return toast.error('Please enter the account name');
+    if (!editing.d.amount.trim() || !Number.isFinite(amount)) return toast.error('Please enter a valid amount');
+    void run(
+      () => saveMonthEntry(monthId, editing.account, editing.d.account, amount, editing.d.line || null),
+      () => setEditing(null),
+    );
+  };
+
+  const LineSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={input}>
+      <option value="">— Not mapped —</option>
+      {(data?.sections || []).map((s) => (
+        <option key={s.key} value={s.key}>
+          {s.name}
+        </option>
+      ))}
+    </select>
+  );
+
+  if (error && !data) return <TabFetchError message={error} onRetry={() => void load()} />;
+  if (!data) return <TabLoader />;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={onBack} className="w-10 h-10 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-black hover:border-[#D4AF37] flex items-center justify-center" title="Back">
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{data.name}</h1>
+        <span className="ml-auto text-sm font-bold text-slate-500">
+          {data.entries.length} accounts · Total <span className="text-slate-900 tabular-nums">{fmt(total)}</span>
+        </span>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-[#0a0f1d] text-white text-[11px] uppercase tracking-wider">
+                <th className="px-4 py-3.5 text-center font-bold w-14">#</th>
+                <th className="px-4 py-3.5 text-center font-bold">Account</th>
+                <th className="px-4 py-3.5 text-center font-bold w-52">Amount (AED)</th>
+                <th className="px-4 py-3.5 text-center font-bold w-72">Income Statement Line</th>
+                {canEdit && <th className="px-4 py-3.5 text-center font-bold w-28" />}
+              </tr>
+              <tr>
+                <th colSpan={canEdit ? 5 : 4} className="h-0.5 p-0 bg-[#D4AF37]" />
+              </tr>
+            </thead>
+            <tbody>
+              {canEdit && (
+                <tr className="bg-amber-50/40 border-b border-slate-100">
+                  <td className={`${cell} text-slate-300`}>
+                    <Plus className="w-4 h-4 mx-auto" />
+                  </td>
+                  <td className={cell}>
+                    <input
+                      ref={accountRef}
+                      value={draft.account}
+                      onChange={(e) => setDraft({ ...draft, account: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Enter' && add()}
+                      placeholder="Account name"
+                      dir="auto"
+                      className={input}
+                    />
+                  </td>
+                  <td className={cell}>
+                    <input value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="0.00" inputMode="decimal" className={input} />
+                  </td>
+                  <td className={cell}>
+                    <LineSelect value={draft.line} onChange={(v) => setDraft({ ...draft, line: v })} />
+                  </td>
+                  <td className={cell}>
+                    <button type="button" onClick={add} disabled={busy} className="w-10 h-10 rounded-xl bg-black text-[#D4AF37] hover:brightness-125 disabled:opacity-40 flex items-center justify-center mx-auto" title="Add">
+                      {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                    </button>
+                  </td>
+                </tr>
+              )}
+              {data.entries.length === 0 && (
+                <tr>
+                  <td colSpan={canEdit ? 5 : 4} className="py-10 text-center text-sm font-bold text-slate-400">
+                    No accounts in this month yet
+                  </td>
+                </tr>
+              )}
+              {data.entries.map((e, i) => {
+                const isEdit = editing?.account === e.account;
+                return (
+                  <tr key={e.account} className={`${i % 2 ? 'bg-slate-50/70' : 'bg-white'} border-b border-slate-100`}>
+                    <td className={`${cell} text-slate-400 font-bold`}>{i + 1}</td>
+                    {isEdit ? (
+                      <>
+                        <td className={cell}>
+                          <input autoFocus value={editing.d.account} onChange={(ev) => setEditing({ ...editing, d: { ...editing.d, account: ev.target.value } })} onKeyDown={(ev) => ev.key === 'Enter' && saveEdit()} dir="auto" className={input} />
+                        </td>
+                        <td className={cell}>
+                          <input value={editing.d.amount} onChange={(ev) => setEditing({ ...editing, d: { ...editing.d, amount: ev.target.value } })} onKeyDown={(ev) => ev.key === 'Enter' && saveEdit()} inputMode="decimal" className={input} />
+                        </td>
+                        <td className={cell}>
+                          <LineSelect value={editing.d.line} onChange={(v) => setEditing({ ...editing, d: { ...editing.d, line: v } })} />
+                        </td>
+                        <td className={cell}>
+                          <div className="flex items-center justify-center gap-1">
+                            <button type="button" onClick={saveEdit} disabled={busy} className="p-2 rounded-lg text-emerald-600 hover:bg-emerald-50" title="Save">
+                              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                            </button>
+                            <button type="button" onClick={() => setEditing(null)} className="p-2 rounded-lg text-slate-400 hover:bg-slate-100" title="Cancel">
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td className={`${cell} font-bold text-slate-800`} dir="auto">
+                          {e.account}
+                        </td>
+                        <td className={`${cell} font-black tabular-nums ${e.amount < 0 ? 'text-red-600' : 'text-slate-900'}`}>{fmt(e.amount)}</td>
+                        <td className={cell}>
+                          {e.line ? (
+                            <span className="text-slate-600 font-semibold">{sectionName.get(e.line) || e.line}</span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-600 text-xs font-black">Not mapped</span>
+                          )}
+                        </td>
+                        {canEdit && (
+                          <td className={cell}>
+                            {confirmDel === e.account ? (
+                              <div className="flex items-center justify-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void run(() => deleteMonthEntry(monthId, e.account), () => setConfirmDel(null))}
+                                  className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold"
+                                >
+                                  Delete
+                                </button>
+                                <button type="button" onClick={() => setConfirmDel(null)} className="p-2 rounded-lg text-slate-400 hover:bg-slate-100" title="Cancel">
+                                  <X className="w-4 h-4" />
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-center gap-1">
+                                <button type="button" onClick={() => setEditing({ account: e.account, d: { account: e.account, amount: String(e.amount), line: e.line || '' } })} className="p-2 rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
+                                  <Pencil className="w-4 h-4" />
+                                </button>
+                                <button type="button" onClick={() => setConfirmDel(e.account)} className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        )}
+                      </>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

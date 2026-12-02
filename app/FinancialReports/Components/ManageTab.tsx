@@ -215,8 +215,13 @@ function AccountsPanel({ data, canEdit, onChanged }: { data: MappingData; canEdi
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return data.accounts.filter((a) => !q || a.account.toLowerCase().includes(q)).sort((a, b) => a.account.localeCompare(b.account));
-  }, [data.accounts, search]);
+    // by section (statement order, not mapped last), then by account name
+    const idx = new Map(data.sections.map((s, i) => [s.key, i]));
+    const pos = (line: string | null) => (line && idx.has(line) ? (idx.get(line) as number) : Number.MAX_SAFE_INTEGER);
+    return data.accounts
+      .filter((a) => !q || a.account.toLowerCase().includes(q) || sectionName(a.line).toLowerCase().includes(q))
+      .sort((a, b) => pos(a.line) - pos(b.line) || a.account.localeCompare(b.account));
+  }, [data.accounts, data.sections, search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = async () => {
     setAdding(true);
