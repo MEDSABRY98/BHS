@@ -32,7 +32,7 @@ const ACCOUNTS = 'web_ANALYTIC_ACCOUNTS';
 const PROJECTS = 'web_ANALYTIC_PROJECTS';
 const PEOPLE = 'web_ANALYTIC_PEOPLE';
 const ALLOCATIONS = 'web_ANALYTIC_ALLOCATIONS';
-const ALL_TABS: AnalyticTabId[] = ['accounts', 'projects', 'people', 'allocate', 'archive'];
+const ALL_TABS: AnalyticTabId[] = ['allocate', 'accounts', 'projects', 'people', 'archive'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // ─────────────────────────────────────────────────────────────

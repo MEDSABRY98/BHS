@@ -12,6 +12,7 @@ import { useCashReceiptTabAudit } from '@/app/AdminControl/Code/Audit/Model/Cash
 
 // Unified cash vouchers (Cash In / Cash Out)
 import VoucherEntry from './Components/VoucherEntry';
+import { peekPettyCashLink, type PettyCashLink } from '@/app/PettyCash/Utils/PettyCashLink';
 import VouchersRegister from './Components/VouchersRegister';
 import { getVoucherPermissions } from './Service/cash_voucher_service';
 import type { CashVoucher } from './Utils/voucherTypes';
@@ -32,6 +33,10 @@ export default function VouchersPage() {
   const [permissions, setPermissions] = useState<VoucherPermissions | null>(null);
   const [editVoucher, setEditVoucher] = useState<CashVoucher | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [prefill, setPrefill] = useState<PettyCashLink | null>(null); // opened from Petty Cash
+  useEffect(() => {
+    setPrefill(peekPettyCashLink('voucher'));
+  }, []);
 
   // Auditing
   useCashReceiptTabAudit(activeTab);
@@ -176,6 +181,8 @@ export default function VouchersPage() {
                 {visibleTabs.includes('new') && (
                   <VoucherEntry
                     key={editVoucher?.ID || 'new'}
+                    prefill={prefill}
+                    onPrefillUsed={() => setPrefill(null)}
                     permissions={permissions}
                     currentUserName={currentUser?.name || ''}
                     editVoucher={editVoucher}

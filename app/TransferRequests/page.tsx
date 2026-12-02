@@ -14,6 +14,7 @@ import RequestForm from './Components/RequestForm';
 import RequestsTab from './Components/RequestsTab';
 import BeneficiariesTab from './Components/BeneficiariesTab';
 import { getTransferPermissions, loadTransferData } from './Service/TransferService';
+import { peekPettyCashLink, type PettyCashLink } from '@/app/PettyCash/Utils/PettyCashLink';
 import type { TransferBank, TransferBeneficiary, TransferPermissions, TransferRequest, TransferTabId } from './Utils/TransferTypes';
 
 const NO_ACCESS: TransferPermissions = { tabs: [], viewAll: false };
@@ -45,6 +46,11 @@ export default function TransferRequestsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editRequest, setEditRequest] = useState<TransferRequest | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [prefill, setPrefill] = useState<PettyCashLink | null>(null); // opened from Petty Cash
+
+  useEffect(() => {
+    setPrefill(peekPettyCashLink('transfer'));
+  }, []);
 
   useEffect(() => {
     try {
@@ -179,6 +185,8 @@ export default function TransferRequestsPage() {
               {activeTab === 'new' && visibleTabs.includes('new') && (
                 <RequestForm
                   key={editRequest?.ID || `new-${formKey}`}
+                  prefill={prefill}
+                  onPrefillUsed={() => setPrefill(null)}
                   editRequest={editRequest}
                   banks={banks}
                   beneficiaries={beneficiaries}

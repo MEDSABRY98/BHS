@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Check, CheckCheck, FileSpreadsheet, FileText, Loader2, Pencil, Search, Send, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Check, CheckCheck, FileSpreadsheet, FileText, Loader2, Pencil, Plus, Receipt, Search, Send, Trash2, X } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import EmployeeSelect, { type EmployeeOption } from './EmployeeSelect';
@@ -10,6 +10,12 @@ import { deletePettyCash, setPettyCashStatus, submitPettyCash } from '../Service
 import { generatePettyCashPdf } from '../Utils/PettyCashPdf';
 import { exportPettyCashExcel } from '../Utils/PettyCashExcel';
 import { generatePettyCashAnalysisPdf } from '../Utils/PettyCashAnalysisPdf';
+import { getTransferPdfData } from '@/app/TransferRequests/Service/TransferService';
+import { getVoucherById, getVoucherSignature } from '@/app/Vouchers/Service/cash_voucher_service';
+import LinkedTransferPopup from './LinkedTransferPopup';
+import LinkedVoucherPopup from './LinkedVoucherPopup';
+
+type PettyCashLinkKind = 'transfer' | 'voucher';
 import {
   formatAmount,
   formatDate,
@@ -21,7 +27,7 @@ import {
   type PettyCashStatus,
 } from '../Utils/PettyCashTypes';
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 50;
 
 interface PettyCashCardsProps {
   items: PettyCash[];
@@ -40,6 +46,8 @@ type Kind = 'pdf' | 'xlsx' | 'analysis';
 type Busy = { id: string; kind: Kind } | null;
 
 export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, currentUserName, onDeleted, onChanged }: PettyCashCardsProps) {
+  const [linkPopup, setLinkPopup] = useState<{ p: PettyCash; kind: PettyCashLinkKind } | null>(null);
+  const [pdfBusy, setPdfBusy] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'' | PettyCashStatus>('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -179,6 +187,30 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
 
   const isBusy = (id: string, kind: Kind) => busy?.id === id && busy.kind === kind;
 
+  // Transfer Request (replenishment of the employee) / Payment Voucher: a popup saves it in its module and links its number here
+  // click a number → its PDF, exactly as in its own module
+  const downloadLinked = async (kind: PettyCashLinkKind, no: string) => {
+    const key = `${kind}:${no}`;
+    if (pdfBusy) return;
+    setPdfBusy(key);
+    try {
+      if (kind === 'transfer') {
+        const [data, { generateTransferPdf }] = await Promise.all([getTransferPdfData(no), import('@/app/TransferRequests/Utils/TransferPdf')]);
+        await generateTransferPdf(data);
+      } else {
+        const v = await getVoucherById(no);
+        const [signature, { generateVoucherPdf }] = await Promise.all([getVoucherSignature(no).catch(() => null), import('@/app/Vouchers/Utils/VoucherPdf')]);
+        await generateVoucherPdf(v, { signature, printedBy: currentUserName });
+      }
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not create the PDF');
+    } finally {
+      setPdfBusy(null);
+    }
+  };
+
+  const openLinked = (p: PettyCash, kind: PettyCashLinkKind) => setLinkPopup({ p, kind });
+
   // selected cards, oldest first so the combined file reads in order
   const selectedList = useMemo(
     () => items.filter((p) => selected.has(p.ID)).sort((a, b) => (a.CREATED_AT < b.CREATED_AT ? -1 : 1)),
@@ -311,54 +343,107 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
         })}
       </div>
 
-      {/* Cards: same size, click to open the details */}
+      {/* Table: click a row to open the details */}
       {filtered.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm">
           <NoData title={items.length ? 'NO MATCHING PETTY CASH' : 'NO PETTY CASH YET'} />
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
-          {filtered.slice(0, shown).map((p) => {
-            const isSelected = selected.has(p.ID);
-            const meta = STATUS_META[p.STATUS];
-            return (
-              <div
-                key={p.ID}
-                onClick={() => setOpenId(p.ID)}
-                className={`h-[118px] bg-white rounded-2xl border shadow-sm p-4 flex flex-col justify-between cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md ${
-                  isSelected ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/60' : 'border-slate-100 hover:border-slate-200'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleSelect(p.ID);
-                    }}
-                    className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all ${
-                      isSelected ? 'bg-[#D4AF37] border-[#D4AF37]' : 'border-slate-300 hover:border-[#D4AF37]'
-                    }`}
-                    title={isSelected ? 'Unselect' : 'Select'}
-                  >
-                    {isSelected && <Check className="w-4 h-4 text-[#0a0f1d]" strokeWidth={3} />}
-                  </button>
-                  <span className="text-base font-black text-slate-900 tracking-wide">{p.ID}</span>
-                  <span className={`ml-auto px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${meta.badge}`}>{meta.label}</span>
-                </div>
-                <div className="flex items-end justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-700 truncate" dir="auto">{p.EMPLOYEE_NAME}</p>
-                    <p className="text-xs font-semibold text-slate-400">{formatDate(uaeDateOf(p.CREATED_AT))}</p>
-                  </div>
-                  <p className="text-xl font-black text-slate-900 whitespace-nowrap">
-                    <span className="text-xs text-slate-400 mr-1">AED</span>
-                    {formatAmount(p.TOTAL_AMOUNT)}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)]">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-center border-collapse">
+              <thead>
+                <tr className="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                  <th className="px-4 py-4 w-12">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelected((prev) => {
+                          const next = new Set(prev);
+                          if (allFilteredSelected) filtered.forEach((p) => next.delete(p.ID));
+                          else filtered.forEach((p) => next.add(p.ID));
+                          return next;
+                        })
+                      }
+                      className={`mx-auto w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${allFilteredSelected ? 'bg-[#D4AF37] border-[#D4AF37]' : 'border-slate-500 hover:border-[#D4AF37]'}`}
+                      title={allFilteredSelected ? 'Unselect all' : 'Select all'}
+                    >
+                      {allFilteredSelected && <Check className="w-3.5 h-3.5 text-[#0a0f1d]" strokeWidth={3} />}
+                    </button>
+                  </th>
+                  <th className="px-4 py-4 font-bold text-center">No.</th>
+                  <th className="px-4 py-4 font-bold text-center">Employee</th>
+                  <th className="px-4 py-4 font-bold text-center">Date</th>
+                  <th className="px-4 py-4 font-bold text-center">Rows</th>
+                  <th className="px-4 py-4 font-bold text-center">Total (AED)</th>
+                  <th className="px-4 py-4 font-bold text-center">Status</th>
+                  {viewAll && <th className="px-4 py-4 font-bold text-center">Transfer Request</th>}
+                  {viewAll && <th className="px-4 py-4 font-bold text-center">Payment Voucher</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.slice(0, shown).map((p, idx) => {
+                  const isSelected = selected.has(p.ID);
+                  const meta = STATUS_META[p.STATUS];
+                  const linkCell = (kind: PettyCashLinkKind, nos: string[] | undefined) => (
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex flex-wrap items-center justify-center gap-1.5">
+                        {(nos || []).map((no) => (
+                          <button
+                            key={no}
+                            type="button"
+                            onClick={() => void downloadLinked(kind, no)}
+                            disabled={!!pdfBusy}
+                            title="Download PDF"
+                            className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-xs font-black tracking-wide hover:bg-emerald-100 hover:underline flex items-center gap-1 disabled:opacity-60"
+                          >
+                            {pdfBusy === `${kind}:${no}` && <Loader2 className="w-3 h-3 animate-spin" />}
+                            {no}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => openLinked(p, kind)}
+                          title={kind === 'transfer' ? 'Create a Transfer Request for this petty cash' : 'Create a Payment Voucher for this petty cash'}
+                          className="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:text-[#0a0f1d] hover:bg-[#FBF8EE] hover:border-[#D4AF37] flex items-center justify-center transition-colors"
+                        >
+                          {nos && nos.length ? <Plus className="w-3.5 h-3.5" /> : kind === 'transfer' ? <ArrowLeftRight className="w-3.5 h-3.5" /> : <Receipt className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    </td>
+                  );
+                  return (
+                    <tr
+                      key={p.ID}
+                      onClick={() => setOpenId(p.ID)}
+                      className={`${isSelected ? 'bg-[#FBF8EE]' : idx % 2 ? 'bg-slate-50/70' : 'bg-white'} hover:bg-indigo-50/50 cursor-pointer transition-colors border-b border-slate-100`}
+                    >
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => toggleSelect(p.ID)}
+                          className={`mx-auto w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${isSelected ? 'bg-[#D4AF37] border-[#D4AF37]' : 'border-slate-300 hover:border-[#D4AF37]'}`}
+                          title={isSelected ? 'Unselect' : 'Select'}
+                        >
+                          {isSelected && <Check className="w-3.5 h-3.5 text-[#0a0f1d]" strokeWidth={3} />}
+                        </button>
+                      </td>
+                      <td className="px-4 py-3 font-black text-slate-900 tracking-wide whitespace-nowrap">{p.ID}</td>
+                      <td className="px-4 py-3 font-bold text-slate-700" dir="auto">{p.EMPLOYEE_NAME}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-500 whitespace-nowrap">{formatDate(uaeDateOf(p.CREATED_AT))}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-600 tabular-nums">{p.LINES_COUNT}</td>
+                      <td className="px-4 py-3 font-black text-slate-900 tabular-nums whitespace-nowrap">{formatAmount(p.TOTAL_AMOUNT)}</td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${meta.badge}`}>{meta.label}</span>
+                      </td>
+                      {viewAll && linkCell('transfer', p.TRANSFER_REQUESTS)}
+                      {viewAll && linkCell('voucher', p.VOUCHERS)}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -549,6 +634,29 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
             </button>
           </div>
         </div>
+      )}
+
+      {linkPopup?.kind === 'transfer' && (
+        <LinkedTransferPopup
+          petty={linkPopup.p}
+          onClose={() => setLinkPopup(null)}
+          onSaved={(nos) => {
+            const p = linkPopup.p;
+            onChanged({ ...p, TRANSFER_REQUESTS: [...(p.TRANSFER_REQUESTS || []), ...nos] });
+            setLinkPopup(null);
+          }}
+        />
+      )}
+      {linkPopup?.kind === 'voucher' && (
+        <LinkedVoucherPopup
+          petty={linkPopup.p}
+          onClose={() => setLinkPopup(null)}
+          onSaved={(nos) => {
+            const p = linkPopup.p;
+            onChanged({ ...p, VOUCHERS: [...(p.VOUCHERS || []), ...nos] });
+            setLinkPopup(null);
+          }}
+        />
       )}
 
       <ConfirmDialog

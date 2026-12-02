@@ -15,10 +15,10 @@ interface AnalyticSidebarProps {
 }
 
 const ALL_TABS = [
+  { id: 'allocate' as const, label: 'Allocate', icon: Calculator },
   { id: 'accounts' as const, label: 'Analytic Accounts', icon: Tags },
   { id: 'projects' as const, label: 'Projects', icon: Briefcase },
   { id: 'people' as const, label: 'People', icon: Users },
-  { id: 'allocate' as const, label: 'Allocate', icon: Calculator },
   { id: 'archive' as const, label: 'Archive', icon: Archive },
 ];
 

@@ -176,12 +176,15 @@ export async function saveVoucher(input: VoucherInput): Promise<CashVoucher> {
     }
   }
 
+  // made from a petty cash: keep its number (column PETTY_CASH_ID, see Plan/petty_cash_links.sql)
+  const pettyCashId = /^[A-Za-z0-9-]{1,30}$/.test(String(input.PETTY_CASH_ID || '')) ? String(input.PETTY_CASH_ID) : null;
+
   // New voucher: take the next number; retry if someone else saved the same number meanwhile
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = formatVoucherNumber(type, (await maxNumber(type)) + 1);
     const { data, error } = await db
       .from(TABLE)
-      .insert({ ID: id, ...record, CREATED_BY: user.name, CREATED_BY_ID: user.id })
+      .insert({ ID: id, ...record, ...(pettyCashId ? { PETTY_CASH_ID: pettyCashId } : {}), CREATED_BY: user.name, CREATED_BY_ID: user.id })
       .select('*')
       .single();
     if (!error) return normalizeRow(data);
@@ -200,6 +203,17 @@ export async function deleteVoucher(id: string) {
   const { error: delErr } = await db.from(TABLE).delete().eq('ID', id);
   if (delErr) throw new Error(delErr.message);
   return { success: true };
+}
+
+/** One voucher by its number (opened from the Petty Cash table). */
+export async function getVoucherById(id: string): Promise<CashVoucher> {
+  const user = await requireUser();
+  const { data, error } = await getSupabaseAdmin().from(TABLE).select('*').eq('ID', String(id || '').trim()).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Voucher not found');
+  const v = normalizeRow(data);
+  if (!can(user, v.TYPE, 'saved')) throw new UnauthorizedError("You don't have permission for this action.");
+  return v;
 }
 
 /** Signature printed on the voucher: the user who created it (old vouchers: the admin's signature). */

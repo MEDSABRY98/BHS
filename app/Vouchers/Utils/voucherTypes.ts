@@ -25,6 +25,7 @@ export type CashVoucher = {
   CREATED_AT?: string;
   UPDATED_AT?: string | null;
   LEGACY_SOURCE?: string | null;
+  PETTY_CASH_ID?: string | null; // set when it was made from a petty cash (PC-0001)
 };
 
 export type VoucherInput = Omit<CashVoucher, 'ID' | 'CREATED_BY' | 'CREATED_BY_ID' | 'CREATED_AT' | 'UPDATED_AT' | 'LEGACY_SOURCE' | 'AMOUNT_IN_WORDS'> & {

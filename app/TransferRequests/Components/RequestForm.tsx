@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, CalendarDays, Landmark, Loader2, Printer, X } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, Landmark, Link2, Loader2, Printer, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import SearchSelect from './SearchSelect';
 import BeneficiaryModal from './BeneficiaryModal';
@@ -9,6 +9,7 @@ import BankModal, { Field, inputClass } from './BankModal';
 import CurrencySelect from './CurrencySelect';
 import { saveTransferRequest } from '../Service/TransferService';
 import { generateTransferPdf } from '../Utils/TransferPdf';
+import { clearPettyCashLink, type PettyCashLink } from '@/app/PettyCash/Utils/PettyCashLink';
 import {
   TRANSFER_TYPES,
   amountToWords,
@@ -31,16 +32,24 @@ interface RequestFormProps {
   onCancelEdit: () => void;
   onBankSaved: (bank: TransferBank) => void;
   onBeneficiarySaved: (b: TransferBeneficiary) => void;
+  onPrefillUsed?: () => void;
+  prefill?: PettyCashLink | null; // opened from Petty Cash: amount, reason and employee come filled in
 }
 
-export default function RequestForm({ editRequest, banks, beneficiaries, onSaved, onCancelEdit, onBankSaved, onBeneficiarySaved }: RequestFormProps) {
+export default function RequestForm({ editRequest, banks, beneficiaries, onSaved, onCancelEdit, onBankSaved, onBeneficiarySaved, prefill, onPrefillUsed }: RequestFormProps) {
+  const pre = editRequest ? null : prefill || null;
+  const [linkId, setLinkId] = useState<string | null>(pre?.pettyCashId || null);
   const date = editRequest?.REQUEST_DATE || todayIso(); // automatic: today for a new request
   const [type, setType] = useState<TransferType | null>(editRequest?.TRANSFER_TYPE || null);
   const [bankId, setBankId] = useState<string | null>(editRequest?.BANK_ID || null);
-  const [beneficiaryId, setBeneficiaryId] = useState<string | null>(editRequest?.BENEFICIARY_ID || null);
-  const [amount, setAmount] = useState(editRequest ? String(editRequest.AMOUNT) : '');
+  const [beneficiaryId, setBeneficiaryId] = useState<string | null>(
+    editRequest?.BENEFICIARY_ID ||
+      // the employee is picked when a beneficiary has the same name
+      (pre ? beneficiaries.find((b) => b.IS_ACTIVE && b.NAME.trim().toLowerCase() === pre.employee.trim().toLowerCase())?.ID || null : null),
+  );
+  const [amount, setAmount] = useState(editRequest ? String(editRequest.AMOUNT) : pre ? String(pre.amount) : '');
   const [currency, setCurrency] = useState(editRequest?.CURRENCY || 'AED');
-  const [reason, setReason] = useState(editRequest?.REASON || '');
+  const [reason, setReason] = useState(editRequest?.REASON || pre?.reason || '');
   // the reason box grows with its lines (Enter = new line)
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -82,6 +91,9 @@ export default function RequestForm({ editRequest, banks, beneficiaries, onSaved
     setAmount('');
     setCurrency('AED');
     setReason('');
+    setLinkId(null);
+    clearPettyCashLink();
+    onPrefillUsed?.();
   };
 
   const printPdf = async (r: TransferRequest) => {
@@ -115,6 +127,7 @@ export default function RequestForm({ editRequest, banks, beneficiaries, onSaved
         AMOUNT: amountValue,
         CURRENCY: currency,
         REASON: reason,
+        PETTY_CASH_ID: editRequest ? undefined : linkId,
       });
       onSaved(saved, !editRequest);
       toast.success(editRequest ? `${saved.REQUEST_NO} updated` : `${saved.REQUEST_NO} saved`);
@@ -144,6 +157,28 @@ export default function RequestForm({ editRequest, banks, beneficiaries, onSaved
           )}
         </div>
       </div>
+
+      {linkId && !editRequest && (
+        <div className="flex items-center gap-3 rounded-2xl border border-[#D4AF37]/40 bg-[#FBF8EE] px-4 py-3">
+          <Link2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
+          <p className="flex-1 text-sm font-bold text-slate-700">
+            Replenishment for petty cash <span className="font-black text-slate-900">{linkId}</span>
+            {pre?.employee ? <span className="text-slate-500"> · {pre.employee}</span> : null}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setLinkId(null);
+              clearPettyCashLink();
+              onPrefillUsed?.();
+            }}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+            title="Remove the link"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       <form
         className="space-y-6"

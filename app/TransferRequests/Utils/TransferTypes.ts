@@ -50,6 +50,7 @@ export interface TransferRequest {
   CREATED_BY_NAME: string | null;
   CREATED_AT: string;
   UPDATED_AT?: string;
+  PETTY_CASH_ID?: string | null; // set when it was made from a petty cash (PC-0001)
 }
 
 export interface TransferRequestInput {
@@ -60,6 +61,7 @@ export interface TransferRequestInput {
   AMOUNT: number;
   CURRENCY: string;
   REASON: string;
+  PETTY_CASH_ID?: string | null; // new requests only
 }
 
 export interface TransferPermissions {

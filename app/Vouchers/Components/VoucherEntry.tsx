@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, Hash, Loader2, Plus, Printer, RotateCcw, Save, Trash2, X, Edit } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, Hash, Link2, Loader2, Plus, Printer, RotateCcw, Save, Trash2, X, Edit } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import {
   getNextVoucherNumber,
@@ -22,6 +22,7 @@ import {
   type VoucherType,
 } from '../Utils/voucherTypes';
 import { generateVoucherPdf } from '../Utils/VoucherPdf';
+import { clearPettyCashLink, type PettyCashLink } from '@/app/PettyCash/Utils/PettyCashLink';
 
 function ComboboxInput({
   value,
@@ -101,6 +102,8 @@ type Props = {
   currentUserName: string;
   editVoucher?: CashVoucher | null;
   onDone?: () => void;
+  onPrefillUsed?: () => void;
+  prefill?: PettyCashLink | null; // opened from Petty Cash: paid to the employee, amount and description come filled in
 };
 
 type LineRow = { ref: string; party: string; amount: string };
@@ -110,17 +113,19 @@ const inputCls =
   'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] font-semibold text-slate-900 outline-none transition focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/15 placeholder:text-slate-300 placeholder:font-medium';
 const labelCls = 'mb-1.5 block text-[11px] font-black uppercase tracking-[0.14em] text-slate-500';
 
-export default function VoucherEntry({ permissions, currentUserName, editVoucher, onDone }: Props) {
+export default function VoucherEntry({ permissions, currentUserName, editVoucher, onDone, prefill, onPrefillUsed }: Props) {
   const firstAllowed: VoucherType = permissions.in.create ? 'IN' : 'OUT';
-  const [type, setType] = useState<VoucherType>(editVoucher?.TYPE || firstAllowed);
+  const pre = editVoucher ? null : prefill || null;
+  const [linkId, setLinkId] = useState<string | null>(pre?.pettyCashId || null);
+  const [type, setType] = useState<VoucherType>(editVoucher?.TYPE || (pre && permissions.out.create ? 'OUT' : firstAllowed));
   const [voucherNo, setVoucherNo] = useState(editVoucher?.ID || '');
   const [date, setDate] = useState(editVoucher?.DATE?.slice(0, 10) || today());
-  const [party, setParty] = useState(editVoucher?.PARTY || '');
+  const [party, setParty] = useState(editVoucher?.PARTY || pre?.employee || '');
   const [via, setVia] = useState(editVoucher?.VIA || '');
   const [method, setMethod] = useState(editVoucher?.PAYMENT_METHOD || 'Cash');
   const [reference, setReference] = useState(editVoucher?.REFERENCE || '');
-  const [amount, setAmount] = useState(editVoucher ? String(editVoucher.AMOUNT) : '');
-  const [description, setDescription] = useState(editVoucher?.DESCRIPTION || '');
+  const [amount, setAmount] = useState(editVoucher ? String(editVoucher.AMOUNT) : pre ? String(pre.amount) : '');
+  const [description, setDescription] = useState(editVoucher?.DESCRIPTION || pre?.reason || '');
   const [lines, setLines] = useState<LineRow[]>(
     (editVoucher?.LINES || []).map((l) => ({ ref: l.ref, party: l.party || '', amount: l.amount ? String(l.amount) : '' }))
   );
@@ -201,6 +206,9 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
     setLines([]);
     setInvoiceInput('');
     setDate(today());
+    setLinkId(null);
+    clearPettyCashLink();
+    onPrefillUsed?.();
     if (nextType !== type) setType(nextType);
     else getNextVoucherNumber(nextType).then(setVoucherNo).catch(() => {});
   };
@@ -222,6 +230,7 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
         PAYMENT_METHOD: method,
         REFERENCE: method === 'Cash' ? null : reference || null,
         DESCRIPTION: description || null,
+        PETTY_CASH_ID: isEditing ? undefined : linkId,
         LINES: [...lines, ...splitInvoiceInput(invoiceInput).map((r) => ({ ref: r, party: '', amount: '' }))].map(
           (l): VoucherLine => ({ ref: l.ref, party: l.party || undefined, amount: l.amount === '' ? null : Number(l.amount) })
         ),
@@ -296,6 +305,27 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
 
       {/* ── Form ─────────────────────────────────────────── */}
       <div className="space-y-6">
+        {linkId && !isEditing && (
+          <div className="flex items-center gap-3 rounded-2xl border border-[#D4AF37]/40 bg-[#FBF8EE] px-4 py-3">
+            <Link2 className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+            <p className="flex-1 text-sm font-bold text-slate-700">
+              Voucher for petty cash <span className="font-black text-slate-900">{linkId}</span>
+              {pre?.employee ? <span className="text-slate-500"> · {pre.employee}</span> : null}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setLinkId(null);
+                clearPettyCashLink();
+                onPrefillUsed?.();
+              }}
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+              title="Remove the link"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row">
           {typeButton('IN')}
           {typeButton('OUT')}

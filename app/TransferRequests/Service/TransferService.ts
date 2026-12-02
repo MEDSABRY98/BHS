@@ -123,6 +123,7 @@ function normalizeRequest(r: any, names: Map<string, string>): TransferRequest {
     CREATED_BY_NAME: names.get(String(r.CREATED_BY)) || null,
     CREATED_AT: r.CREATED_AT,
     UPDATED_AT: r.UPDATED_AT,
+    PETTY_CASH_ID: r.PETTY_CASH_ID || null,
   };
 }
 
@@ -163,6 +164,40 @@ export async function loadTransferData(): Promise<{
     beneficiaries: beneficiaries.map(normalizeBeneficiary).sort((a, b) => a.NAME.localeCompare(b.NAME)),
     banks: banks.map(normalizeBank).sort((a, b) => a.NAME.localeCompare(b.NAME)),
     currentUserId: user.id,
+  };
+}
+
+/** Everything the PDF of one transfer request needs (opened from the Petty Cash table by its number). */
+export async function getTransferPdfData(requestNo: string): Promise<{
+  request: TransferRequest;
+  beneficiary: TransferBeneficiary | null;
+  beneficiaryBank: TransferBank | null;
+  transferBank: TransferBank | null;
+}> {
+  await requireTab('requests');
+  const db = getSupabaseAdmin();
+  const { data: row, error } = await db.from(REQUESTS).select('*').eq('REQUEST_NO', String(requestNo || '').trim()).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) throw new Error('Transfer request not found');
+  const request = normalizeRequest(row, await userNames([row.CREATED_BY]));
+  const [{ data: ben }, bankRows] = await Promise.all([db.from(BENEFICIARIES).select('*').eq('ID', row.BENEFICIARY_ID).maybeSingle(), fetchAll(BANKS)]);
+  const banks = new Map<string, TransferBank>(bankRows.map(normalizeBank).map((b) => [b.ID, b]));
+  const beneficiary = ben ? normalizeBeneficiary(ben) : null;
+  return {
+    request,
+    beneficiary,
+    beneficiaryBank: beneficiary?.BANK_ID ? banks.get(beneficiary.BANK_ID) || null : null,
+    transferBank: request.BANK_ID ? banks.get(request.BANK_ID) || null : null,
+  };
+}
+
+/** Beneficiaries + banks only (the Petty Cash popup that creates a transfer request). */
+export async function loadTransferLookups(): Promise<{ beneficiaries: TransferBeneficiary[]; banks: TransferBank[] }> {
+  await requireTab('new');
+  const [beneficiaries, banks] = await Promise.all([fetchAll(BENEFICIARIES), fetchAll(BANKS)]);
+  return {
+    beneficiaries: beneficiaries.map(normalizeBeneficiary).sort((a, b) => a.NAME.localeCompare(b.NAME)),
+    banks: banks.map(normalizeBank).sort((a, b) => a.NAME.localeCompare(b.NAME)),
   };
 }
 
@@ -207,7 +242,13 @@ export async function saveTransferRequest(input: TransferRequestInput): Promise<
     saved = data;
   } else {
     // the date is always today's date (UAE time), set by the server
-    const { data, error } = await db.from(REQUESTS).insert({ ...record, REQUEST_DATE: uaeToday(), CREATED_BY: user.id }).select('*').single();
+    // made from a petty cash: keep its number (column PETTY_CASH_ID, see Plan/petty_cash_links.sql)
+    const pettyCashId = /^[A-Za-z0-9-]{1,30}$/.test(String(input?.PETTY_CASH_ID || '')) ? String(input.PETTY_CASH_ID) : null;
+    const { data, error } = await db
+      .from(REQUESTS)
+      .insert({ ...record, ...(pettyCashId ? { PETTY_CASH_ID: pettyCashId } : {}), REQUEST_DATE: uaeToday(), CREATED_BY: user.id })
+      .select('*')
+      .single();
     if (error) throw new Error(error.message);
     saved = data;
   }

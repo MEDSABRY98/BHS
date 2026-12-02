@@ -26,8 +26,10 @@ import {
   type PettyCashStatus,
   type PettyCashTabId,
 } from '../Utils/PettyCashTypes';
+import type { LinkableRecord, PettyCashLinkKind } from '../Utils/PettyCashLink';
 
 const HEADERS = 'web_PETTY_CASH';
+const LINKS = 'web_PETTY_CASH_LINKS';
 const ALL_TABS: PettyCashTabId[] = ['new', 'records'];
 const SELECT = '*, LINES:web_PETTY_CASH_LINES(*)';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -147,7 +149,40 @@ export async function listPettyCash(): Promise<PettyCash[]> {
     out.push(...(data || []).map((r: any) => normalize(r, perms.viewAll, String(user.id))));
     if (!data || data.length < pageSize) break;
   }
+  if (perms.viewAll) await attachLinks(out);
   return out;
+}
+
+/**
+ * Admin: the transfer requests / payment vouchers linked to each petty cash (table web_PETTY_CASH_LINKS - one record
+ * can be linked to many petty cash). Never breaks the list: before Plan/petty_cash_links_multi.sql is run nothing is attached.
+ */
+async function attachLinks(items: PettyCash[]) {
+  if (!items.length) return;
+  const db = getSupabaseAdmin();
+  const transfers = new Map<string, string[]>();
+  const vouchers = new Map<string, string[]>();
+  const ids = items.map((p) => p.ID);
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    try {
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await db.from(LINKS).select('PETTY_CASH_ID, KIND, REF_NO').in('PETTY_CASH_ID', chunk).order('ID', { ascending: true }).range(from, from + 999);
+        if (error) break;
+        (data || []).forEach((r: any) => {
+          const map = r.KIND === 'transfer' ? transfers : vouchers;
+          map.set(r.PETTY_CASH_ID, [...(map.get(r.PETTY_CASH_ID) || []), String(r.REF_NO)]);
+        });
+        if (!data || data.length < 1000) break;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  items.forEach((p) => {
+    p.TRANSFER_REQUESTS = transfers.get(p.ID) || [];
+    p.VOUCHERS = vouchers.get(p.ID) || [];
+  });
 }
 
 /** Admin only: names for the Employee box - every user + every employee name used before (A-Z). */
@@ -485,4 +520,88 @@ export async function getAccountSuggestions(): Promise<string[]> {
   const { data, error } = await getSupabaseAdmin().from('web_PETTY_CASH_LINES').select('ACCOUNT').not('ACCOUNT', 'is', null).limit(5000);
   if (error) return [];
   return Array.from(new Set((data || []).map((r: any) => String(r.ACCOUNT || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Link an existing transfer request / payment voucher (admin only)
+// ─────────────────────────────────────────────────────────────
+async function requireAdmin() {
+  const user = await requireUser();
+  if (!isAdminUser(user, PETTY_CASH_SYSTEM_ID)) throw new UnauthorizedError("You don't have permission for this action.");
+}
+
+const NEEDS_SQL = 'Run Plan/petty_cash_links_multi.sql in Supabase first.';
+
+/** Recent transfer requests / payment vouchers (OUT) not yet linked to THIS petty cash (others may be linked to other petty cash). */
+export async function listLinkableRecords(kind: PettyCashLinkKind, pettyCashId: string): Promise<LinkableRecord[]> {
+  await requireAdmin();
+  const db = getSupabaseAdmin();
+  const { data: linkRows, error: linkErr } = await db.from(LINKS).select('PETTY_CASH_ID, REF_NO').eq('KIND', kind).limit(20000);
+  if (linkErr) throw new Error(NEEDS_SQL);
+  const mine = new Set<string>();
+  const others = new Map<string, string[]>();
+  (linkRows || []).forEach((r: any) => {
+    const ref = String(r.REF_NO);
+    if (r.PETTY_CASH_ID === pettyCashId) mine.add(ref);
+    else others.set(ref, [...(others.get(ref) || []), String(r.PETTY_CASH_ID)]);
+  });
+  let out: LinkableRecord[];
+  if (kind === 'transfer') {
+    const { data, error } = await db
+      .from('web_TRANSFER_REQUESTS')
+      .select('REQUEST_NO, REQUEST_DATE, AMOUNT, CURRENCY, REASON, BENEFICIARY_ID')
+      .order('REQUEST_DATE', { ascending: false })
+      .order('REQUEST_NO', { ascending: false })
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    const names = new Map<string, string>();
+    const { data: bens } = await db.from('web_TRANSFER_BENEFICIARIES').select('ID, NAME').limit(5000);
+    (bens || []).forEach((b: any) => names.set(String(b.ID), String(b.NAME || '')));
+    out = (data || []).map((r: any) => ({
+      id: String(r.REQUEST_NO),
+      date: String(r.REQUEST_DATE || ''),
+      party: names.get(String(r.BENEFICIARY_ID)) || '',
+      amount: Number(r.AMOUNT) || 0,
+      currency: String(r.CURRENCY || 'AED'),
+      description: String(r.REASON || ''),
+      linkedTo: [],
+    }));
+  } else {
+    const { data, error } = await db
+      .from('web_CASH_VOUCHERS')
+      .select('ID, DATE, PARTY, AMOUNT, DESCRIPTION')
+      .eq('TYPE', 'OUT')
+      .order('DATE', { ascending: false })
+      .order('ID', { ascending: false })
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    out = (data || []).map((r: any) => ({
+      id: String(r.ID),
+      date: String(r.DATE || ''),
+      party: String(r.PARTY || ''),
+      amount: Number(r.AMOUNT) || 0,
+      currency: 'AED',
+      description: String(r.DESCRIPTION || ''),
+      linkedTo: [],
+    }));
+  }
+  return out.filter((r) => !mine.has(r.id)).map((r) => ({ ...r, linkedTo: others.get(r.id) || [] }));
+}
+
+/** Links the chosen records (new or old) to a petty cash. A record can be linked to many petty cash. Returns the numbers linked. */
+export async function linkExistingRecords(kind: PettyCashLinkKind, pettyCashId: string, ids: string[]): Promise<string[]> {
+  await requireAdmin();
+  const clean = Array.from(new Set((ids || []).map((x) => String(x).trim()).filter(Boolean))).slice(0, 200);
+  if (!clean.length) throw new Error('Choose at least one record');
+  const db = getSupabaseAdmin();
+  const { data: pc } = await db.from(HEADERS).select('ID').eq('ID', pettyCashId).maybeSingle();
+  if (!pc) throw new Error('Petty cash not found');
+  const table = kind === 'transfer' ? 'web_TRANSFER_REQUESTS' : 'web_CASH_VOUCHERS';
+  const key = kind === 'transfer' ? 'REQUEST_NO' : 'ID';
+  const { data: found } = await db.from(table).select(key).in(key, clean);
+  const valid = (found || []).map((r: any) => String(r[key]));
+  if (!valid.length) throw new Error('Record not found');
+  const { error } = await db.from(LINKS).upsert(valid.map((ref) => ({ PETTY_CASH_ID: pettyCashId, KIND: kind, REF_NO: ref })), { onConflict: 'PETTY_CASH_ID,KIND,REF_NO', ignoreDuplicates: true });
+  if (error) throw new Error(error.message.includes(LINKS) ? NEEDS_SQL : error.message);
+  return valid;
 }

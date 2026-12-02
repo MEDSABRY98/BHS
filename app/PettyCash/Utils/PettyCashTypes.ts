@@ -52,6 +52,8 @@ export interface PettyCash {
   SETTLED_AT?: string | null;
   MINE: boolean;            // created by the logged-in user (set by the server)
   LINES: PettyCashLine[];
+  TRANSFER_REQUESTS?: string[]; // admin: transfer request numbers made from this petty cash
+  VOUCHERS?: string[];          // admin: payment voucher numbers made from this petty cash
 }
 
 export type PettyCashLineInput = {
