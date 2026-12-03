@@ -1,6 +1,6 @@
 'use client';
 
-// Break-Even Point tab: pick a month (and which costs count as variable) and see the contribution margin,
+// Break-Even Point tab: pick one or two months (and which costs count as variable) and see the contribution margin,
 // the break-even revenue and the revenue-vs-costs chart. The PDF icon downloads the same two pages as a file.
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -28,12 +28,13 @@ import {
 } from '../Utils/BreakEvenCalc';
 import { exportBreakEvenPdf } from '../Utils/BreakEvenExport';
 
+const MAX_MONTHS = 2;
 const shortName = (n: string) => (/cost of goods sold/i.test(n) ? 'COGS' : n);
 
 export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
   const [data, setData] = useState<MappingData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [monthId, setMonthId] = useState<number | null>(null);
+  const [monthIds, setMonthIds] = useState<number[]>([]); // one or more months, shown side by side
   const [picked, setPicked] = useState<string[] | null>(null); // null = the default variable costs
   const [exporting, setExporting] = useState(false);
 
@@ -41,7 +42,10 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
     try {
       const d = await getComparisonData();
       setData(d);
-      setMonthId((cur) => (cur !== null && d.months.some((m) => m.id === cur) ? cur : d.months.length ? d.months[d.months.length - 1].id : null));
+      setMonthIds((cur) => {
+        const keep = cur.filter((id) => d.months.some((m) => m.id === id));
+        return keep.length ? keep : d.months.length ? [d.months[d.months.length - 1].id] : [];
+      });
       setError(null);
     } catch (e: any) {
       setError(e?.message || 'Could not load the data');
@@ -51,25 +55,29 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
     void load();
   }, [load, reloadKey]);
 
-  const month = data?.months.find((m) => m.id === monthId) ?? null;
   const expenses = useMemo(() => (data ? expenseSections(data.sections) : []), [data]);
   const variableKeys = useMemo(() => {
     if (!data) return [];
     const keys = picked ?? defaultVariableKeys(data.sections);
     return keys.filter((k) => expenses.some((s) => s.key === k));
   }, [data, picked, expenses]);
-  const calc = useMemo(() => (data && month ? calcBreakEven(data.accounts, month.id, month.name, data.sections, variableKeys) : null), [data, month, variableKeys]);
-  const unmapped = data && month ? data.accounts.filter((a) => !a.line && a.amounts[month.id] !== undefined).length : 0;
+  // the chosen months in calendar order (data.months is sorted)
+  const calcs = useMemo(
+    () => (data ? data.months.filter((m) => monthIds.includes(m.id)).map((m) => calcBreakEven(data.accounts, m.id, m.name, data.sections, variableKeys)) : []),
+    [data, monthIds, variableKeys],
+  );
+  const unmapped = data ? data.accounts.filter((a) => !a.line && monthIds.some((id) => a.amounts[id] !== undefined)).length : 0;
 
   if (error && !data) return <TabFetchError message={error} onRetry={() => void load()} />;
   if (!data) return <TabLoader />;
   if (data.months.length === 0) return <NoData title="NO MONTHS" message="Add a month card and upload its accounts first." />;
 
   const downloadPdf = async () => {
-    if (!calc || exporting) return;
+    if (!calcs.length || exporting) return;
     setExporting(true);
     try {
-      await exportBreakEvenPdf(calc, calc.variable.map((l) => shortName(l.name)).join(' and '));
+      // one PDF with every selected month (calculation + chart pages of each)
+      await exportBreakEvenPdf(calcs.map((calc) => ({ c: calc, variableNames: calc.variable.map((l) => shortName(l.name)).join(' and ') })));
     } catch (e) {
       console.error('pdf export failed:', e);
     } finally {
@@ -83,12 +91,11 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
         <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">Break-Even Point</h1>
         <div className="w-64">
           <MultiSelect
-            value={monthId === null ? [] : [String(monthId)]}
-            onChange={(v) => v.length && setMonthId(Number(v[v.length - 1]))}
+            value={monthIds.map(String)}
+            onChange={(v) => v.length && setMonthIds(v.slice(-MAX_MONTHS).map(Number))} // a 3rd pick replaces the oldest one
             options={data.months.map((m) => ({ value: String(m.id), label: m.name }))}
-            allLabel="Select month"
+            allLabel="Select up to 2 months"
             hideAll
-            single
             noun="months"
             hideFooter
             icon={<CalendarDays className="w-4 h-4 shrink-0 text-slate-500" />}
@@ -111,7 +118,7 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
         <button
           type="button"
           onClick={() => void downloadPdf()}
-          disabled={!calc || exporting}
+          disabled={!calcs.length || exporting}
           className="flex items-center justify-center w-10 h-10 shrink-0 text-[#991b1b] bg-[#fee2e2] hover:bg-[#fecaca] border border-[#fca5a5] rounded-xl transition-all duration-200 shadow-sm hover:shadow active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           title="Download PDF"
           aria-label="Download PDF"
@@ -127,8 +134,13 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
         </div>
       )}
 
-      {calc && <Calculation c={calc} variableNames={calc.variable.map((l) => shortName(l.name)).join(' and ')} />}
-      {calc && <ChartSection c={calc} />}
+      {calcs.length === 1 && (
+        <>
+          <Calculation c={calcs[0]} variableNames={calcs[0].variable.map((l) => shortName(l.name)).join(' and ')} />
+          <ChartSection c={calcs[0]} />
+        </>
+      )}
+      {calcs.length > 1 && <CompareView cs={calcs} />}
     </div>
   );
 }
@@ -386,5 +398,194 @@ function BreakEvenSvg({ c }: { c: BreakEvenCalc }) {
         </g>
       )}
     </svg>
+  );
+}
+
+// ───────────────────────── two months side by side ─────────────────────────
+
+/** A card with one value per month (the month name on the left, the number on the right). */
+function KpiMulti({ label, rows }: { label: string; rows: { name: string; value: string; tone?: 'bad' | 'good' }[] }) {
+  return (
+    <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-4">
+      <div className="text-xs font-bold text-slate-500 text-center mb-3">{label}</div>
+      <div className="space-y-2">
+        {rows.map((r, i) => (
+          <div key={r.name} className={`flex items-baseline justify-between gap-3 ${i > 0 ? 'border-t border-slate-200 pt-2' : ''}`}>
+            <span className="text-xs text-slate-500 font-semibold">{r.name}</span>
+            <span className={`text-xl sm:text-2xl font-extrabold tabular-nums ${r.tone === 'bad' ? 'text-red-700' : r.tone === 'good' ? 'text-green-700' : 'text-slate-800'}`}>{r.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CompareView({ cs }: { cs: BreakEvenCalc[] }) {
+  const names = cs.map((c) => c.monthName);
+  const gapText = (c: BreakEvenCalc) => (c.gap === null ? 'n/a' : `${fmtSignedInt(c.gap)} (${fmtSignedPct1(c.gapPct as number)})`);
+
+  // cost lines matched by name (a line is listed for a month even when it was moved to fixed)
+  const lineOf = (c: BreakEvenCalc) => new Map([...c.variable, ...c.treatedAsFixed].map((l) => [l.name, l] as const));
+  const maps = cs.map(lineOf);
+  const order: string[] = [];
+  cs.forEach((c) => [...c.variable, ...c.treatedAsFixed].forEach((l) => !order.includes(l.name) && order.push(l.name)));
+  const pair = (f: (c: BreakEvenCalc) => [string, string]) => cs.flatMap((c) => f(c));
+  const rows: { cells: string[]; strong?: boolean }[] = [
+    ...order.map((n) => ({ cells: [shortName(n), ...cs.flatMap((_, k) => (maps[k].get(n) ? [fmt2(maps[k].get(n)!.amount), fmtPct2(maps[k].get(n)!.pct)] : ['-', '-']))] })),
+    { cells: ['Total variable costs', ...pair((c) => [fmt2(c.variableTotal), fmtPct2(c.variablePct)])], strong: true },
+    { cells: ['Contribution margin (1 − variable %)', ...pair((c) => [fmt2(c.contributionMargin), fmtPct2(c.contributionPct)])], strong: true },
+    { cells: ['Fixed costs (total expenses − variable)', ...pair((c) => [fmt2(c.fixedCosts), ''])] },
+    { cells: ['Less: other operating income', ...pair((c) => [fmt2(-c.otherIncome), ''])] },
+    { cells: ['Net fixed costs', ...pair((c) => [fmt2(c.netFixedCosts), ''])], strong: true },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6 space-y-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-xl font-extrabold text-slate-900">Break-Even Calculation</h2>
+          <span className="text-xs text-slate-500">{names.join(' vs ')} · AED</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <KpiMulti label="Revenue" rows={cs.map((c) => ({ name: c.monthName, value: fmtInt(c.revenue) }))} />
+          <KpiMulti label="Total expenses net of other income" rows={cs.map((c) => ({ name: c.monthName, value: fmtInt(c.expensesNetOfOther) }))} />
+          <KpiMulti label="Profit / (loss) after other income" rows={cs.map((c) => ({ name: c.monthName, value: fmtInt(c.result), tone: c.result < 0 ? 'bad' : 'good' }))} />
+        </div>
+
+        <Heading>Contribution Margin</Heading>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="bg-black text-white text-xs">
+                <th rowSpan={2} className="px-4 py-3 text-center font-bold border border-slate-300">Item</th>
+                {names.map((n) => (
+                  <th key={n} colSpan={2} className="px-4 py-2.5 text-center font-bold border border-slate-300">
+                    {n}
+                  </th>
+                ))}
+              </tr>
+              <tr className="bg-black text-white text-xs">
+                {names.flatMap((n) => [
+                  <th key={`${n}-a`} className="px-3 py-2 text-center font-bold border border-slate-300 w-36">
+                    Amount (AED)
+                  </th>,
+                  <th key={`${n}-p`} className="px-3 py-2 text-center font-bold border border-slate-300 w-28">
+                    % of Revenue
+                  </th>,
+                ])}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i} className={r.strong ? 'bg-[#faf7eb] font-bold text-slate-900' : 'text-slate-800'}>
+                  {r.cells.map((cell, j) => (
+                    <td key={j} className="px-4 py-2.5 text-center border border-slate-200 tabular-nums">
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="bg-slate-100 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 space-y-1">
+          {cs.map((c) => (
+            <div key={c.monthName}>
+              {c.breakEven !== null
+                ? `${c.monthName}: Break-even revenue = ${fmt2(c.netFixedCosts)} ÷ ${fmtPct2(c.contributionPct)} ≈ ${fmtInt(c.breakEven)}`
+                : `${c.monthName}: break-even revenue cannot be reached (the contribution margin is zero or negative).`}
+            </div>
+          ))}
+        </div>
+
+        <Heading>Result</Heading>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="bg-black text-white text-xs">
+                <th className="px-4 py-3 text-center font-bold border border-slate-300">Item</th>
+                {names.map((n) => (
+                  <th key={n} className="px-4 py-3 text-center font-bold border border-slate-300 w-56">
+                    {n}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="text-slate-800">
+                <td className="px-4 py-2.5 border border-slate-200 text-center">Revenue</td>
+                {cs.map((c) => (
+                  <td key={c.monthName} className="px-4 py-2.5 border border-slate-200 text-center tabular-nums">
+                    {fmtInt(c.revenue)}
+                  </td>
+                ))}
+              </tr>
+              <tr className="bg-[#faf7eb] font-bold text-slate-900">
+                <td className="px-4 py-2.5 border border-slate-200 text-center">Monthly break-even revenue</td>
+                {cs.map((c) => (
+                  <td key={c.monthName} className="px-4 py-2.5 border border-slate-200 text-center tabular-nums">
+                    {c.breakEven !== null ? fmtInt(c.breakEven) : 'n/a'}
+                  </td>
+                ))}
+              </tr>
+              <tr className="text-slate-800">
+                <td className="px-4 py-2.5 border border-slate-200 text-center">Gap vs revenue</td>
+                {cs.map((c) => (
+                  <td key={c.monthName} className="px-4 py-2.5 border border-slate-200 text-center tabular-nums">
+                    {gapText(c)}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div className="space-y-1 text-sm text-slate-700">
+          {cs.map((c) =>
+            c.breakEven !== null ? (
+              <p key={c.monthName}>
+                <b>{c.monthName}:</b> monthly revenue needs to reach about <b>AED {fmtMillions(c.breakEven)}</b> for revenue after {c.variable.map((l) => shortName(l.name)).join(' and ') || 'variable costs'} to cover the net fixed costs.
+              </p>
+            ) : null,
+          )}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6 space-y-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-xl font-extrabold text-slate-900">Break-Even Chart</h2>
+          <span className="text-xs text-slate-500">{names.join(' vs ')} · AED</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <KpiMulti label="Break-even revenue" rows={cs.map((c) => ({ name: c.monthName, value: c.breakEven !== null ? fmtInt(c.breakEven) : 'n/a' }))} />
+          <KpiMulti label="Revenue" rows={cs.map((c) => ({ name: c.monthName, value: fmtInt(c.revenue) }))} />
+          <KpiMulti
+            label="Gap to break-even"
+            rows={cs.map((c) => ({ name: c.monthName, value: c.gap === null ? 'n/a' : fmtSignedInt(c.gap), tone: c.gap !== null && c.gap > 0 ? 'bad' : c.gap !== null && c.gap < 0 ? 'good' : undefined }))}
+          />
+        </div>
+
+        <Heading>Where you are against break-even</Heading>
+        <div className="space-y-4">
+          {cs.map((c) => (
+            <div key={c.monthName}>
+              <div className="text-sm font-extrabold text-slate-900 mb-1">{c.monthName}</div>
+              <Progress c={c} />
+            </div>
+          ))}
+        </div>
+
+        <Heading>Revenue vs total costs</Heading>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {cs.map((c) => (
+            <div key={c.monthName}>
+              <div className="text-center text-sm font-extrabold text-slate-900 mb-2">{c.monthName}</div>
+              <BreakEvenSvg c={c} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

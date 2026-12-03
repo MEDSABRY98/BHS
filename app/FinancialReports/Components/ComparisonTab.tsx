@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, BarChart3, CalendarDays, FileSpreadsheet, FileText, Loader2, X } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, Cell, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import MultiSelect from '@/app/Reports/Scheduled/Components/MultiSelect';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
@@ -189,6 +189,7 @@ export default function ComparisonTab({ reloadKey }: { reloadKey: number }) {
       {chartRow !== null && first && (
         <ChartModal
           label={first.st.rows[chartRow].label}
+          expense={data.sections.find((x) => x.key === first.st.rows[chartRow].line)?.sign === 'expense'}
           points={statements.map(({ month, st }) => ({ name: month.name, aed: st.rows[chartRow].amount, pct: st.rows[chartRow].pct * 100 }))}
           onClose={() => setChartRow(null)}
         />
@@ -197,7 +198,7 @@ export default function ComparisonTab({ reloadKey }: { reloadKey: number }) {
   );
 }
 
-function ChartModal({ label, points, onClose }: { label: string; points: { name: string; aed: number; pct: number }[]; onClose: () => void }) {
+function ChartModal({ label, points, expense, onClose }: { label: string; points: { name: string; aed: number; pct: number }[]; expense: boolean; onClose: () => void }) {
   const [metric, setMetric] = useState<'aed' | 'pct'>('aed');
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -205,6 +206,20 @@ function ChartModal({ label, points, onClose }: { label: string; points: { name:
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // change against the previous month: AED → % of the previous amount, % of Sales → percentage points
+  const changeText = (i: number): { text: string; up: boolean } | null => {
+    if (i === 0) return null;
+    const cur = points[i][metric];
+    const prev = points[i - 1][metric];
+    if (metric === 'pct') {
+      const d = cur - prev;
+      if (Math.abs(d) < 0.05) return { text: '0.0 pp', up: true };
+      return { text: `${d > 0 ? '+' : '-'}${Math.abs(d).toFixed(1)} pp`, up: d > 0 };
+    }
+    if (!prev) return null;
+    const d = ((cur - prev) / Math.abs(prev)) * 100;
+    return { text: `${d > 0 ? '+' : d < 0 ? '-' : ''}${Math.abs(d).toFixed(1)}%`, up: d >= 0 };
+  };
   const fmtVal = (n: number) => (metric === 'aed' ? fmt(n) : fmtPct(n / 100));
   const short = (n: number) => {
     if (metric === 'pct') return fmtPct(n / 100);
@@ -231,18 +246,37 @@ function ChartModal({ label, points, onClose }: { label: string; points: { name:
         </div>
         <div className="p-6 h-[380px]">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={points} margin={{ top: 24, right: 16, left: 8, bottom: 12 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-              <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={12} tick={{ fontSize: 12, fontWeight: 700, fill: '#475569' }} />
-              <YAxis tickLine={false} axisLine={false} width={64} domain={[(min: number) => (min < 0 ? min * 1.2 : 0), (max: number) => (max > 0 ? max * 1.2 : 0)]} tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={(v: number) => short(v)} />
+            <ComposedChart data={points} margin={{ top: 56, right: 24, left: 8, bottom: 12 }}>
+              <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={12} tick={{ fontSize: 14, fontWeight: 700, fill: '#475569' }} />
+              <YAxis tickLine={false} axisLine={false} width={64} domain={[(min: number) => (min < 0 ? min * 1.2 : 0), (max: number) => (max > 0 ? max * 1.2 : 0)]} tick={{ fontSize: 13, fill: '#94a3b8' }} tickFormatter={(v: number) => short(v)} />
               <Tooltip cursor={{ fill: 'rgba(212,175,55,0.08)' }} formatter={(v: any) => [fmtVal(Number(v)), metric === 'aed' ? 'AED' : '% of Sales']} labelStyle={{ fontWeight: 800 }} />
               <Bar dataKey={metric} radius={[8, 8, 0, 0]} maxBarSize={80}>
                 {points.map((p, i) => (
                   <Cell key={i} fill={p[metric] < 0 ? '#dc2626' : i === points.length - 1 ? '#D4AF37' : '#0a0f1d'} />
                 ))}
-                <LabelList dataKey={metric} position="top" formatter={(v: any) => short(Number(v))} style={{ fontSize: 11, fontWeight: 800, fill: '#334155' }} />
+                <LabelList dataKey={metric} position="top" formatter={(v: any) => short(Number(v))} style={{ fontSize: 15, fontWeight: 800, fill: '#334155' }} />
               </Bar>
-            </BarChart>
+              {metric === 'aed' && (
+                <Line type="linear" dataKey={metric} stroke="#D4AF37" strokeWidth={3} dot={{ r: 5, fill: '#fff', stroke: '#D4AF37', strokeWidth: 3 }} activeDot={{ r: 7 }} tooltipType="none"
+                  isAnimationActive={false}
+                  label={(p: any) => {
+                    const c = changeText(p.index);
+                    if (!c) return <g key={p.index} />;
+                    const good = c.up !== expense; // for an expense, an increase is bad (red) and a decrease is good (green)
+                    const color = good ? '#059669' : '#dc2626';
+                    const w = c.text.length * 8 + 28;
+                    return (
+                      <g key={p.index}>
+                        <rect x={p.x - w / 2} y={p.y - 52} width={w} height={24} rx={12} fill={good ? '#ecfdf5' : '#fef2f2'} stroke={color} strokeWidth={1} />
+                        <text x={p.x} y={p.y - 36} textAnchor="middle" fontSize={13} fontWeight={800} fill={color}>
+                          {c.up ? '▲' : '▼'} {c.text}
+                        </text>
+                      </g>
+                    );
+                  }}
+                />
+              )}
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 // Break-Even PDF (A4, two pages): page 1 the calculation, page 2 the revenue-vs-costs chart.
+// Two months → the same two pages with the months side by side.
 // Drawn straight with jsPDF so the chart stays vector-sharp.
 
 import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
@@ -83,11 +84,181 @@ function sectionTitle(doc: Doc, y: number, title: string) {
   txt(doc, title, MX + 13, y + 1, { size: 11.5, bold: true });
 }
 
-export async function exportBreakEvenPdf(c: BreakEvenCalc, variableNames: string) {
+/**
+ * One PDF, always A4 portrait, two pages (calculation, chart).
+ * One month → that month. Two months → the same pages with both months side by side (a column each), to compare.
+ */
+export async function exportBreakEvenPdf(items: { c: BreakEvenCalc; variableNames: string }[]) {
   const { jsPDF } = await import('jspdf');
   const autoTable = (await import('jspdf-autotable')).default;
   const doc: Doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-  doc.setProperties({ title: `Break-Even - ${c.monthName}` });
+  const months = items.map((i) => i.c.monthName);
+  doc.setProperties({ title: `Break-Even - ${months.join(' & ')}` });
+  if (items.length === 1) {
+    drawCalcPage(doc, autoTable, items[0].c, items[0].variableNames);
+    doc.addPage();
+    drawChartPage(doc, items[0].c);
+  } else {
+    drawCompareCalcPage(doc, autoTable, items);
+    doc.addPage();
+    drawCompareChartPage(doc, items.map((i) => i.c));
+  }
+  saveTrackedPdf(doc, `Break_Even_${months.map((m) => m.replace(/[^A-Za-z0-9]+/g, '_')).join('_vs_')}_${new Date().toISOString().split('T')[0]}.pdf`);
+}
+
+// ───────────────── two months side by side ─────────────────
+
+/** Cards that hold one value per month (the month name on the left, the number on the right). */
+function kpiCardsMulti(doc: Doc, y: number, names: string[], cards: { label: string; values: { text: string; color?: RGB }[] }[]) {
+  const gap = 14;
+  const w = (CW - gap * 2) / 3;
+  const h = 40 + names.length * 20;
+  cards.forEach((c, i) => {
+    const x = MX + i * (w + gap);
+    fill(doc, CARD_BG);
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.8);
+    doc.roundedRect(x, y, w, h, 6, 6, 'FD');
+    const lines = doc.splitTextToSize(c.label, w - 20).slice(0, 2);
+    txt(doc, lines, x + w / 2, y + 16, { size: 7.5, bold: true, color: GREY, align: 'center' });
+    names.forEach((n, k) => {
+      const yy = y + 42 + k * 20;
+      if (k > 0) line(doc, x + 12, yy - 14, x + w - 12, yy - 14, BORDER, 0.5);
+      txt(doc, n, x + 12, yy, { size: 8, color: GREY });
+      txt(doc, c.values[k].text, x + w - 12, yy, { size: 12, bold: true, color: c.values[k].color ?? NAVY, align: 'right' });
+    });
+  });
+  return h;
+}
+
+function drawCompareCalcPage(doc: Doc, autoTable: any, items: { c: BreakEvenCalc; variableNames: string }[]) {
+  const cs = items.map((i) => i.c);
+  const names = cs.map((c) => c.monthName);
+  pageTitle(doc, 'Break-Even Calculation', `${names.join(' vs ')} · AED`);
+  const cardsH = kpiCardsMulti(doc, 80, names, [
+    { label: 'Revenue', values: cs.map((c) => ({ text: fmtInt(c.revenue) })) },
+    { label: 'Total expenses net of other income', values: cs.map((c) => ({ text: fmtInt(c.expensesNetOfOther) })) },
+    { label: 'Profit / (loss) after other income', values: cs.map((c) => ({ text: fmtInt(c.result), color: c.result < 0 ? RED : GREEN })) },
+  ]);
+
+  let y = 80 + cardsH + 28;
+  sectionTitle(doc, y, 'Contribution Margin');
+  const short = (n: string) => (/cost of goods sold/i.test(n) ? 'COGS' : n);
+  // the cost lines, matched by name (a cost line is listed for a month even when it was moved to fixed)
+  const costs = (c: BreakEvenCalc) => new Map([...c.variable, ...c.treatedAsFixed].map((l) => [l.name, l] as const));
+  const maps = cs.map(costs);
+  const order: string[] = [];
+  cs.forEach((c) => [...c.variable, ...c.treatedAsFixed].forEach((l) => !order.includes(l.name) && order.push(l.name)));
+  const pair = (f: (c: BreakEvenCalc) => [string, string]) => cs.flatMap((c) => f(c));
+  const rows: { cells: string[]; bold?: boolean }[] = [
+    ...order.map((n) => ({ cells: [short(n), ...cs.flatMap((_, k) => (maps[k].get(n) ? [fmt2(maps[k].get(n)!.amount), fmtPct2(maps[k].get(n)!.pct)] : ['-', '-']))] })),
+    { cells: ['Total variable costs', ...pair((c) => [fmt2(c.variableTotal), fmtPct2(c.variablePct)])], bold: true },
+    { cells: ['Contribution margin (1 - variable %)', ...pair((c) => [fmt2(c.contributionMargin), fmtPct2(c.contributionPct)])], bold: true },
+    { cells: ['Fixed costs (total expenses - variable)', ...pair((c) => [fmt2(c.fixedCosts), ''])] },
+    { cells: ['Less: other operating income', ...pair((c) => [fmt2(-c.otherIncome), ''])] },
+    { cells: ['Net fixed costs', ...pair((c) => [fmt2(c.netFixedCosts), ''])], bold: true },
+  ];
+  const tblStyle = {
+    theme: 'grid' as const,
+    styles: { font: 'helvetica', fontSize: 8.5, cellPadding: { top: 5.5, bottom: 5.5, left: 6, right: 6 }, textColor: NAVY, lineColor: BORDER, lineWidth: 0.6, halign: 'center' as const, valign: 'middle' as const },
+    headStyles: { fillColor: INK, textColor: WHITE, fontStyle: 'bold' as const, fontSize: 8 },
+    margin: { left: MX, right: MX },
+  };
+  const colStyles: Record<number, any> = { 0: { cellWidth: 'auto', halign: 'left' } };
+  cs.forEach((_, k) => {
+    colStyles[1 + k * 2] = { cellWidth: 78 };
+    colStyles[2 + k * 2] = { cellWidth: 52 };
+  });
+  autoTable(doc, {
+    ...tblStyle,
+    startY: y + 16,
+    head: [
+      ['Item', ...names.map((n) => ({ content: n, colSpan: 2 }))],
+      ['', ...cs.flatMap(() => ['Amount (AED)', '% of Revenue'])],
+    ],
+    body: rows.map((r) => r.cells),
+    columnStyles: colStyles,
+    didParseCell: (d: any) => {
+      if (d.section === 'head' && d.column.index === 0) d.cell.styles.halign = 'left';
+      if (d.section !== 'body') return;
+      if (rows[d.row.index].bold) {
+        d.cell.styles.fontStyle = 'bold';
+        d.cell.styles.fillColor = CREAM;
+      }
+    },
+  });
+  y = doc.lastAutoTable.finalY + 16;
+
+  // formulas (one line per month)
+  const formulas = cs.map((c) => (c.breakEven !== null ? `${c.monthName}: Break-even revenue = ${fmt2(c.netFixedCosts)} ÷ ${fmtPct2(c.contributionPct)} ~ ${fmtInt(c.breakEven)}` : `${c.monthName}: break-even cannot be reached (contribution margin is zero or negative).`));
+  const boxH = 12 + formulas.length * 16;
+  fill(doc, NOTE_BG);
+  doc.roundedRect(MX, y, CW, boxH, 5, 5, 'F');
+  formulas.forEach((f, i) => txt(doc, f, MX + 12, y + 18 + i * 16, { size: 8.5, bold: true }));
+  y += boxH + 26;
+
+  sectionTitle(doc, y, 'Result');
+  const gapText = (c: BreakEvenCalc) => (c.gap === null ? 'n/a' : `${fmtSignedInt(c.gap)} (${fmtSignedPct1(c.gapPct as number)})`);
+  autoTable(doc, {
+    ...tblStyle,
+    startY: y + 14,
+    head: [['Item', ...names]],
+    body: [
+      ['Revenue', ...cs.map((c) => fmtInt(c.revenue))],
+      ['Monthly break-even revenue', ...cs.map((c) => (c.breakEven !== null ? fmtInt(c.breakEven) : 'n/a'))],
+      ['Gap vs revenue', ...cs.map(gapText)],
+    ],
+    columnStyles: { 0: { halign: 'left', cellWidth: 'auto' }, 1: { cellWidth: 140 }, 2: { cellWidth: 140 } },
+    didParseCell: (d: any) => {
+      if (d.section === 'head' && d.column.index === 0) d.cell.styles.halign = 'left';
+      if (d.section === 'body' && d.row.index === 1) {
+        d.cell.styles.fontStyle = 'bold';
+        d.cell.styles.fillColor = CREAM;
+      }
+    },
+  });
+  y = doc.lastAutoTable.finalY + 18;
+
+  // one sentence per month
+  items.forEach(({ c, variableNames }, i) => {
+    if (c.breakEven === null) return;
+    const t = `${c.monthName}: monthly revenue needs to reach about AED ${fmtMillions(c.breakEven)} for revenue after ${variableNames || 'variable costs'} to cover the net fixed costs.`;
+    const lines: string[] = doc.splitTextToSize(t, CW);
+    txt(doc, lines, MX, y + i * 0, { size: 8.5 });
+    y += lines.length * 11 + 4;
+  });
+}
+
+function drawCompareChartPage(doc: Doc, cs: BreakEvenCalc[]) {
+  const names = cs.map((c) => c.monthName);
+  pageTitle(doc, 'Break-Even Chart', `${names.join(' vs ')} · AED`);
+  const cardsH = kpiCardsMulti(doc, 80, names, [
+    { label: 'Break-even revenue', values: cs.map((c) => ({ text: c.breakEven !== null ? fmtInt(c.breakEven) : 'n/a' })) },
+    { label: 'Revenue', values: cs.map((c) => ({ text: fmtInt(c.revenue) })) },
+    { label: 'Gap to break-even', values: cs.map((c) => ({ text: c.gap === null ? 'n/a' : fmtSignedInt(c.gap), color: c.gap !== null && c.gap > 0 ? RED : c.gap !== null && c.gap < 0 ? GREEN : NAVY })) },
+  ]);
+
+  let y = 80 + cardsH + 30;
+  sectionTitle(doc, y, 'Where you are against break-even');
+  y += 22;
+  cs.forEach((c) => {
+    drawProgress(doc, c, y, `${c.monthName}: `);
+    y += 88;
+  });
+
+  y += 10;
+  sectionTitle(doc, y, 'Revenue vs total costs');
+  const top = y + 46;
+  const h = Math.min(300, H - top - 70);
+  const colW = (CW - 40) / 2;
+  cs.forEach((c, i) => {
+    const x0 = MX + i * (colW + 40);
+    txt(doc, c.monthName, x0 + 46 + (colW - 46) / 2, top - 18, { size: 10, bold: true, align: 'center' });
+    drawChart(doc, c, { x: x0 + 46, y: top, w: colW - 46, h });
+  });
+}
+
+function drawCalcPage(doc: Doc, autoTable: any, c: BreakEvenCalc, variableNames: string) {
   const right = `${c.monthName} · AED`;
   const reachable = c.breakEven !== null;
   const be = c.breakEven;
@@ -115,7 +286,7 @@ export async function exportBreakEvenPdf(c: BreakEvenCalc, variableNames: string
     theme: 'grid' as const,
     styles: { font: 'helvetica', fontSize: 8.5, cellPadding: { top: 6, bottom: 6, left: 8, right: 8 }, textColor: NAVY, lineColor: BORDER, lineWidth: 0.6, halign: 'center' as const, valign: 'middle' as const },
     headStyles: { fillColor: INK, textColor: WHITE, fontStyle: 'bold' as const, fontSize: 8 },
-    margin: { left: MX, right: MX },
+    margin: { left: MX, right: doc.internal.pageSize.getWidth() - (W - MX) }, // the table stays inside its own A4 column
   };
   autoTable(doc, {
     ...tblStyle,
@@ -194,9 +365,12 @@ export async function exportBreakEvenPdf(c: BreakEvenCalc, variableNames: string
     txt(doc, rest[0], MX + wl + wa, y, { size: 8.5 });
     if (rest.length > 1) txt(doc, doc.splitTextToSize(rest.slice(1).join(' '), CW), MX, y + 12, { size: 8.5 });
   }
+}
 
-  // ───────────────── page 2 · chart ─────────────────
-  doc.addPage();
+function drawChartPage(doc: Doc, c: BreakEvenCalc) {
+  const right = `${c.monthName} · AED`;
+  const reachable = c.breakEven !== null;
+  const be = c.breakEven;
   pageTitle(doc, 'Break-Even Chart', right);
   kpiCards(doc, 80, [
     { value: reachable ? fmtInt(be as number) : 'n/a', label: 'Break-even revenue' },
@@ -210,18 +384,17 @@ export async function exportBreakEvenPdf(c: BreakEvenCalc, variableNames: string
   sectionTitle(doc, 316, 'Revenue vs total costs');
   drawChart(doc, c, { x: 96, y: 346, w: W - MX - 96, h: 386 });
 
-  saveTrackedPdf(doc, `Break_Even_${c.monthName.replace(/[^A-Za-z0-9]+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`);
 }
 
 /** One bar from 0 to the break-even revenue: how far this month's revenue has got. */
-function drawProgress(doc: Doc, c: BreakEvenCalc, y: number) {
+function drawProgress(doc: Doc, c: BreakEvenCalc, y: number, prefix = '') {
   const be = c.breakEven;
   if (be === null) return;
   const done = c.revenue >= be;
   const sentence = done
     ? `Revenue is above break-even by ${fmtInt(c.revenue - be)}.`
     : `Revenue has to grow by ${fmtInt(be - c.revenue)}${c.gapPct !== null ? ` (${fmtSignedPct1(c.gapPct)})` : ''} to reach break-even.`;
-  txt(doc, sentence, MX, y + 6, { size: 9.5, bold: true });
+  txt(doc, `${prefix}${sentence}`, MX, y + 6, { size: 9.5, bold: true });
 
   const max = Math.max(be, c.revenue, 1);
   const bx = MX;
