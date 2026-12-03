@@ -5,11 +5,11 @@ import { ArrowLeft, Wallet, TrendingUp, Percent, Package, Gift, Undo2, Users, Bo
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
 import { getFinCatDetails } from '@/app/FinancialCategories/Service/financial_categories_service';
-import { useSalesTabFetch } from '@/app/Sales/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
-import { exportSalesExcelTable } from '@/app/Sales/Export/ExcelExport';
+import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
 import { Cat, COLORS, Dim, DimRow, MonthAgg, buildDims, f0, f2, pct1, compact, monthLabel } from '@/app/FinancialCategories/Utils/finCatCalc';
 import { PAGE, Kpi, Panel, Pills, Badge, gpTone, ShareBar, TableCard, THEAD, ExcelButton, InsightGrid, InsightItem, Delta, tooltipStyle } from '@/app/FinancialCategories/Components/ui';
 

@@ -6,7 +6,7 @@ import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
 import { Cat, GROUP_ORDER, groupIndex, f0, f2, pct1 } from '@/app/FinancialCategories/Utils/finCatCalc';
 import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Badge, gpTone, THEAD, THCELL, Pills } from '@/app/FinancialCategories/Components/ui';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { exportSalesExcelTable } from '@/app/Sales/Export/ExcelExport';
+import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
 import CategoryDetailsView from './CategoryDetailsView';
 
 type SortKey = { k: keyof Cat | 'groupOrder'; dir: 1 | -1 };

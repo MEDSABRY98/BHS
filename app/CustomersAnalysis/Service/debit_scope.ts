@@ -20,7 +20,7 @@ import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { isAdminUser, type SessionUserRecord } from '@/lib/session';
 import { hasSalesDataAccess } from '@/lib/supabase';
 import { getManagedReps } from '@/lib/AreaManagers';
-import { getSalesDataServer } from '@/app/Sales/Cache/SalesCache';
+import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import type { InvoiceRow } from '@/types';
 
 const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();

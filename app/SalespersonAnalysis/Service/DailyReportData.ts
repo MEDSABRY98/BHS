@@ -6,7 +6,7 @@
 // ════════════════════════════════════════════════════════════════
 
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSalesDataServer } from '@/app/Sales/Cache/SalesCache';
+import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import type { CustomerStats, DailySalesLine, DailySalesReportData, DailyTotals } from '../Utils/DailyTypes';
 
 const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();

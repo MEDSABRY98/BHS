@@ -8,7 +8,7 @@
 
 import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSalesDataServer } from '@/app/Sales/Cache/SalesCache';
+import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import { hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/debit_scope';
 import { PrevMonthKey, SalesWindow } from '../Utils/RoiCalc';
 import type { CustomerOption, RoiData, RoiLine, SalespersonOption, SupportInput, SupportRecord } from '../Utils/Types';

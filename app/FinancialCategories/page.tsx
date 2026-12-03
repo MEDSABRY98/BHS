@@ -14,17 +14,17 @@ import TrendsTab from './Tabs/TrendsTab';
 import LeakageTab from './Tabs/LeakageTab';
 
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
-import { SalesFiltersProvider } from '@/app/Sales/Model/SalesFilters';
-import { SalesDataProvider } from '@/app/Sales/Context/SalesDataContext';
-import { SalesRawDataBridge } from '@/app/Sales/Context/SalesRawDataBridge';
-import { SalesRefreshBridge } from '@/app/Sales/Context/SalesRefreshBridge';
+import { SalesFiltersProvider } from '@/app/SalesAnalysis/Model/SalesFilters';
+import { SalesDataProvider } from '@/app/SalesAnalysis/Context/SalesDataContext';
+import { SalesRawDataBridge } from '@/app/SalesAnalysis/Context/SalesRawDataBridge';
+import { SalesRefreshBridge } from '@/app/SalesAnalysis/Context/SalesRefreshBridge';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
-import { getSalesMetadata } from '@/app/Sales/Service/sales_core_service';
+import { getSalesMetadata } from '@/app/SalesAnalysis/Service/sales_core_service';
 import { logoutEverywhere } from '@/app/Components/Auth/sessionClient';
 
 function Shell({ activeTab, setActiveTab, currentUser, lastUpdated, onRefresh, isSidebarCollapsed, toggleSidebar, isMobileOpen, setIsMobileOpen }: {

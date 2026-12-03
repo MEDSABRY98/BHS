@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { LayoutDashboard, Layers, Crosshair, Boxes, Users, CalendarRange, Gift, ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, PieChart, LucideIcon } from 'lucide-react';
-import { SalesFilterButton } from '@/app/Sales/Model/SalesFilters';
+import { SalesFilterButton } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { getAllowedFinCatTabIds, FinCatTabId, FIN_CAT_TABS } from './finCatTabPermissions';
 
 const ICONS: Record<FinCatTabId, LucideIcon> = {

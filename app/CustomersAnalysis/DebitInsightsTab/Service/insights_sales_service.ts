@@ -1,7 +1,7 @@
 'use server';
 import { requireSession } from '@/lib/session';
 
-import { getFilteredSalesData } from '@/app/Sales/Cache/SalesMappingCache';
+import { getFilteredSalesData } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
 import {
   endOfDay,
   getMonthlyKey,

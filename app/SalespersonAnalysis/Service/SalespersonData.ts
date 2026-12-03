@@ -9,7 +9,7 @@
 // ════════════════════════════════════════════════════════════════
 
 import { getSheetData } from '@/lib/supabase';
-import { getSalesDataServer } from '@/app/Sales/Cache/SalesCache';
+import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import { applyDebitScope, buildDebitScopeFor } from '@/app/CustomersAnalysis/Service/debit_scope';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import type { InvoiceRow } from '@/types';

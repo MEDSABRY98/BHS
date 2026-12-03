@@ -169,6 +169,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
       vouchers: ['cash-receipt', 'cash-handover'],
       'cash-handling': ['cash-receipt', 'cash-handover'],
       'customers-analysis': ['debit'],
+      'sales-analysis': ['sales'],
     };
     if ([systemId, ...(aliases[systemId] || [])].some((id) => adminOf[id])) return true;
 
@@ -183,6 +184,9 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
                  perms.systems.includes('cash-handover') || 
                  perms.systems.includes('cash-handling') ||
                  perms.systems.includes('vouchers');
+        }
+        if (systemId === 'sales-analysis') {
+          return perms.systems.includes('sales') || perms.systems.includes('sales-analysis');
         }
         if (systemId === 'customers-analysis') {
           // Admin Control grants this module as 'debit'
@@ -214,7 +218,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'inventory-transfer', title: 'Inventory Transfer', path: '/InventoryTransfer', color: 'orange' },
     { id: 'purchase-price-tracking', title: 'Purchase Price Tracking', path: '/PurchasePriceTracking', color: 'yellow' },
     { id: 'purchase-planning', title: 'Purchase Planning', path: '/PurchasePlanning', color: 'purple' },
-    { id: 'sales', title: 'Sales Analysis', path: '/Sales', color: 'green' },
+    { id: 'sales-analysis', title: 'Sales Analysis', path: '/SalesAnalysis', color: 'emerald' },
     { id: 'financial-categories', title: 'Financial Categories', path: '/FinancialCategories', color: 'emerald' },
     { id: 'lpo-management', title: 'Invoices Tracking', path: '/InvoicesTracking', color: 'yellow' },
     { id: 'database', title: 'Database', path: '/DataBase', color: 'sky' },

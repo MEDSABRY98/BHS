@@ -13,8 +13,8 @@ import {
   toSessionUser,
   verifyPassword,
 } from '@/lib/session';
-import { buildAndSaveCache, invalidateMemoryCache } from '@/app/Sales/Cache/SalesCache';
-import { invalidateMappingCache } from '@/app/Sales/Cache/SalesMappingCache';
+import { buildAndSaveCache, invalidateMemoryCache } from '@/app/SalesAnalysis/Cache/SalesCache';
+import { invalidateMappingCache } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
 
 // ------------------------------------------------------------------------------------------------
 // CUSTOMER MERGE ACTIONS

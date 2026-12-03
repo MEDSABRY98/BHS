@@ -7,7 +7,7 @@ import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
 import { COLORS, Cat, GROUP_ORDER, f0, f2, pct1, compact, totalsOf } from '@/app/FinancialCategories/Utils/finCatCalc';
 import { PAGE, PageHeader, Kpi, Panel, Badge, TableCard, THEAD, THCELL, ExcelButton, SearchBox, Select, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/ui';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { exportSalesExcelTable } from '@/app/Sales/Export/ExcelExport';
+import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
 
 const axis = { fill: '#64748B', fontSize: 12, fontWeight: 500 };
 

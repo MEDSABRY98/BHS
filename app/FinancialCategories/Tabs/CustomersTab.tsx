@@ -5,11 +5,11 @@ import { Users, UserX, PieChart as PieIcon, TrendingUp, ChevronDown, ChevronRigh
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
 import { getFinCatCustomers } from '@/app/FinancialCategories/Service/financial_categories_service';
-import { useSalesTabFetch } from '@/app/Sales/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { exportSalesExcelTable } from '@/app/Sales/Export/ExcelExport';
+import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
 import { COLORS, Dim, f0, f2, pct1, compact } from '@/app/FinancialCategories/Utils/finCatCalc';
 import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Kpi, Panel, Badge, gpTone, ShareBar, TableCard, THEAD, THCELL, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/ui';
 
