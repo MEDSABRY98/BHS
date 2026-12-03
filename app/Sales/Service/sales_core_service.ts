@@ -489,11 +489,13 @@ function _resolveListingProductId(item: any, canonical: Map<string, string>): st
 
 function _matchesListingFilters(item: any, filters: any): boolean {
   if (!filters) return true;
-  const { area, market, merchandiser, salesRep, productTag, product, customerName, customerTag, customerClass } = filters;
+  const { area, market, merchandiser, salesRep, productTag, product, customerMainName, customerSubName, customerTag, customerClass } = filters;
   if (productTag && !inSel(item.productTag, productTag)) return false;
   if (product && !inSel(item.product, product)) return false;
   if (customerTag && item.customerTag !== customerTag) return false;
-  if (customerName && item.customerName !== customerName && item.customerMainName !== customerName) return false;
+  // the same customer filters as every other Sales tab (applySalesCommonFilters)
+  if (customerMainName && item.customerMainName !== customerMainName) return false;
+  if (customerSubName && item.customerName !== customerSubName) return false;
   if (customerClass && item.customerClass !== customerClass) return false;
   if (area && item.area !== area) return false;
   if (market && item.market !== market) return false;

@@ -53,6 +53,15 @@ export type SalesCommonFilters = {
   customerClass: string;
 };
 
+const catTypeOf = (path: string): string => {
+  const p = (path || '').toLowerCase();
+  if (p.includes('non-food') || p.includes('non food')) return 'Non-Food FMCG';
+  if (p.includes('food fmcg')) return 'Food FMCG';
+  if (p.includes('hashi') || (path || '').includes('الحاشي')) return 'Al Hashi';
+  return 'Other';
+};
+const CAT_TYPES = ['Food FMCG', 'Non-Food FMCG', 'Al Hashi'];
+
 export type SalesFilterOptions = {
   areas: string[];
   markets: string[];
@@ -730,7 +739,7 @@ export function SalesFilterModal({
     },
     {
       id: 'product' as SalesFilterTab,
-      label: 'Product',
+      label: activeTab?.startsWith('fincat-') ? 'Category' : 'Product',
       icon: Package,
     },
     ...(activeTab === 'sales-inactive-customers'
@@ -751,7 +760,14 @@ export function SalesFilterModal({
           },
         ]
       : []),
-  ].sort((a, b) => a.label.localeCompare(b.label, 'en', { sensitivity: 'base' }));
+  ].sort((a, b) => {
+    if (activeTab?.startsWith('fincat-')) {
+      const order = ['mode', 'timing', 'product', 'outreach', 'customer'];
+      const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    }
+    return a.label.localeCompare(b.label, 'en', { sensitivity: 'base' });
+  });
 
   const activeCategory = categoryTabs.find((tab) => tab.id === activeFilterTab);
 
@@ -993,6 +1009,32 @@ export function SalesFilterModal({
               {activeFilterTab === 'product' && (
                 <div className="space-y-10">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8 bg-slate-50 p-10 rounded-[40px] border border-slate-100">
+                    {activeTab?.startsWith('fincat-') && (() => {
+                      const allTags = uniqueValues.productTags || [];
+                      const sel = new Set(splitSel(filterProductTag));
+                      const selectedTypes = CAT_TYPES.filter((t) => {
+                        const ts = allTags.filter((x) => catTypeOf(x) === t);
+                        return ts.length > 0 && ts.every((x) => sel.has(x));
+                      });
+                      return (
+                        <div className="space-y-2">
+                          <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
+                            Category Type
+                          </label>
+                          <ModernMultiSelect
+                            value={joinSel(selectedTypes)}
+                            onChange={(value) => {
+                              const types = new Set(splitSel(value));
+                              setFilterProductTag(joinSel(allTags.filter((x) => types.has(catTypeOf(x)))));
+                              if (filterProduct) setFilterProduct('');
+                            }}
+                            options={CAT_TYPES.filter((t) => allTags.some((x) => catTypeOf(x) === t))}
+                            placeholder="All Types"
+                            allLabel="All Types"
+                          />
+                        </div>
+                      );
+                    })()}
                     <div className="space-y-2">
                       <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
                         Product Category

@@ -2,12 +2,9 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import SalesOverviewTab from './Overview/OverviewTab';
-import SalesPeriodsTab from './Periods/PeriodsTab';
 import SalesTop10Tab from './Top10/Top10Tab';
 import SalesCustomersTab from './Customers/CustomersTab';
 import SalesCustomersComparisonTab from './Comparison/ComparisonTab';
-import SalesInactiveCustomersTab from './InactiveCustomers/InactiveCustomersTab';
-import SalesStatisticsTab from './Statistics/StatisticsTab';
 import SalesDailySalesTab from './DailySales/DailySalesTab';
 import SalesProductsTab from './Products/ProductsTab';
 import SalesCategoriesTab from './Categories/CategoriesTab';
@@ -247,9 +244,6 @@ export default function SalesPage() {
         <SalesTabPanel tabId="sales-overview" activeTab={activeTab} isVisited={visitedTabs.has('sales-overview')}>
           <SalesOverviewTab userId={salesUserId} showCosts={showCosts} />
         </SalesTabPanel>
-        <SalesTabPanel tabId="sales-periods" activeTab={activeTab} isVisited={visitedTabs.has('sales-periods')}>
-          <SalesPeriodsTab userId={salesUserId} />
-        </SalesTabPanel>
         <SalesTabPanel tabId="sales-top10" activeTab={activeTab} isVisited={visitedTabs.has('sales-top10')}>
           <SalesTop10Tab userId={salesUserId} />
         </SalesTabPanel>
@@ -258,12 +252,6 @@ export default function SalesPage() {
         </SalesTabPanel>
         <SalesTabPanel tabId="sales-customers-comparison" activeTab={activeTab} isVisited={visitedTabs.has('sales-customers-comparison')}>
           <SalesCustomersComparisonTab userId={salesUserId} />
-        </SalesTabPanel>
-        <SalesTabPanel tabId="sales-inactive-customers" activeTab={activeTab} isVisited={visitedTabs.has('sales-inactive-customers')}>
-          <SalesInactiveCustomersTab userId={salesUserId} showCosts={showCosts} />
-        </SalesTabPanel>
-        <SalesTabPanel tabId="sales-statistics" activeTab={activeTab} isVisited={visitedTabs.has('sales-statistics')}>
-          <SalesStatisticsTab userId={salesUserId} showCosts={showCosts} />
         </SalesTabPanel>
         
         <SalesTabPanel tabId="sales-daily-sales" activeTab={activeTab} isVisited={visitedTabs.has('sales-daily-sales')}>

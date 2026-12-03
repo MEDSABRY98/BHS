@@ -215,6 +215,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'purchase-price-tracking', title: 'Purchase Price Tracking', path: '/PurchasePriceTracking', color: 'yellow' },
     { id: 'purchase-planning', title: 'Purchase Planning', path: '/PurchasePlanning', color: 'purple' },
     { id: 'sales', title: 'Sales Analysis', path: '/Sales', color: 'green' },
+    { id: 'financial-categories', title: 'Financial Categories', path: '/FinancialCategories', color: 'emerald' },
     { id: 'lpo-management', title: 'Invoices Tracking', path: '/InvoicesTracking', color: 'yellow' },
     { id: 'database', title: 'Database', path: '/DataBase', color: 'sky' },
     { id: 'data-update', title: 'Data Update', path: '/DataUpdate', color: 'sky' },

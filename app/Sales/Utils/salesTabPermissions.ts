@@ -2,12 +2,9 @@ import { hasSalesDataAccess } from '@/lib/supabase';
 
 export const ALL_SALES_TAB_IDS = [
   'sales-overview',
-  'sales-periods',
   'sales-top10',
   'sales-customers',
   'sales-customers-comparison',
-  'sales-inactive-customers',
-    'sales-statistics',
     'sales-daily-sales',
   'sales-categories',
   'sales-products',
