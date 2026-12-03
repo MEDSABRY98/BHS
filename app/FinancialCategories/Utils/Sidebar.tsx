@@ -71,7 +71,6 @@ export default function FinCatSidebar({ activeTab, onTabChange, currentUser, las
         })}
       </nav>
 
-      {!isCollapsed && lastUpdated && <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 text-[11px] text-slate-500 font-medium text-center shrink-0">Updated: {lastUpdated}</div>}
 
       <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center mx-auto' : 'flex-row justify-center'} gap-2 shrink-0`}>
         <button onClick={onToggleCollapse} className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all text-slate-500 border border-slate-200 shrink-0" title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}>
