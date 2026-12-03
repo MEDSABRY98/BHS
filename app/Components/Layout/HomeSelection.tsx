@@ -46,6 +46,7 @@ const GROUPS: SystemGroup[] = [
   { id: 'inventory-control', title: 'Inventory Control', color: 'blue', modules: ['inventory-item-code', 'inventory-counting', 'inventory-scrap', 'inventory-transfer', 'value-chain'] },
   { id: 'customers-suppliers', title: 'Customers & Suppliers', color: 'red', modules: ['customers-analysis', 'suppliers-analysis', 'collections-analysis', 'lpo-management', 'customers-discounts'] },
   { id: 'purchases', title: 'Purchases', color: 'orange', modules: ['purchase-price-tracking', 'purchase-planning'] },
+  { id: 'sales-control', title: 'Sales Control', color: 'emerald', modules: ['sales-analysis', 'financial-categories'] },
 ];
 
 const GROUPS_DRAFT: SystemGroup[] = [
