@@ -41,6 +41,8 @@ function RoiShell() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const { data, loading, error, refresh } = UseRoi();
+  // the Overview tab puts its Save icon next to the page title (createPortal into this slot)
+  const [actionsEl, setActionsEl] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!allowedTabs.includes(activeTab)) setActiveTab(allowedTabs[0]);
@@ -52,7 +54,7 @@ function RoiShell() {
     if (activeTab === 'customers') return <CustomersTab />;
     if (activeTab === 'months') return <MonthsTab />;
     if (activeTab === 'salespersons') return <SalespersonsTab />;
-    return <OverviewTab />;
+    return <OverviewTab actionsEl={actionsEl} />;
   };
 
   return (
@@ -97,10 +99,11 @@ function RoiShell() {
           <TabLoader className="!min-h-full flex-1" />
         ) : (
           <div className="max-w-[92%] 2xl:max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 space-y-6">
-            <div className="flex items-end justify-between gap-4">
+            <div className="flex items-center gap-3">
               <h2 className="text-2xl font-black text-slate-900 tracking-tight">
                 {ROI_TABS.find((t) => t.id === activeTab)?.label}
               </h2>
+              <div ref={setActionsEl} className="flex items-center gap-2" />
             </div>
             {renderBody()}
           </div>

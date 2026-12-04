@@ -176,9 +176,9 @@ function computeResult(
     };
   });
 
-  // the month before the (last) support month: its sales, GRV % and ROI %
+  // the (last) support month itself: its sales, GRV % and ROI %
   const lastSupportMonth = monthKeys[monthKeys.length - 1] || '';
-  const prevKey = lastSupportMonth ? PrevMonthKey(lastSupportMonth) : '';
+  const prevKey = lastSupportMonth; // sales of the SAME month as the support
   const prevB = newBucket();
   if (prevKey) for (const l of customerLines) if (l.date.slice(0, 7) === prevKey) addLine(prevB, l);
   const lastSupport = perMonth.get(lastSupportMonth)?.support || 0;
@@ -187,6 +187,7 @@ function computeResult(
     gross: prevB.gross,
     returns: prevB.returns,
     net: prevB.gross - prevB.returns,
+    profit: hasCost && prevB.costed ? prevB.profit : null,
     returnRate: prevB.gross > 0 ? (prevB.returns / prevB.gross) * 100 : null,
     roiPct: prevB.gross - prevB.returns > 0 ? (lastSupport / (prevB.gross - prevB.returns)) * 100 : null,
   };

@@ -73,16 +73,16 @@ export async function ExportRoiSummary(
   doc.text('ROI SUPPORT SUMMARY', W - M, 12, { align: 'right' });
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(203, 213, 225);
-  const t = new Date();
-  doc.text(`Generated ${String(t.getDate()).padStart(2, '0')}/${String(t.getMonth() + 1).padStart(2, '0')}/${t.getFullYear()}`, W - M, 19, { align: 'right' });
 
   const sum = (f: (r: RoiResult) => number) => rows.reduce((a, r) => a + f(r), 0);
-  // sales of the month BEFORE the support month (support of October → sales of September), with its GRV % and ROI %
+  // sales of the SAME month as the support (support of October → sales of October), with its GRV % and ROI %
   const prevMonths = Array.from(new Set(rows.map((r) => r.prevMonth.month).filter(Boolean)));
   const prevLabel = prevMonths.length === 1 ? MonthLabel(prevMonths[0]) : 'Previous Month';
   const gross = sum((r) => r.prevMonth.gross);
   const returns = sum((r) => r.prevMonth.returns);
   const salesNet = sum((r) => r.prevMonth.net);
+  const gpKnown = rows.some((r) => r.prevMonth.profit !== null);
+  const gpTotal = gpKnown ? sum((r) => r.prevMonth.profit || 0) : null;
   const totalSupport = sum((r) => r.totalSupport);
   // ROI % = the support amount as a percentage of the net sales
   const totalRoi = salesNet > 0 ? (totalSupport / salesNet) * 100 : null;
@@ -117,6 +117,9 @@ export async function ExportRoiSummary(
     shape(r.support.customerName),
     money(r.totalSupport),
     money(r.prevMonth.net),
+    r.prevMonth.profit === null ? '-' : money(r.prevMonth.profit),
+    r.prevMonth.profit === null || r.prevMonth.net <= 0 ? '-' : pct((r.prevMonth.profit / r.prevMonth.net) * 100),
+    money(r.prevMonth.returns),
     pct(r.prevMonth.returnRate),
     pct(r.prevMonth.roiPct),
   ]);
@@ -125,13 +128,16 @@ export async function ExportRoiSummary(
     startY: 54,
     theme: 'plain',
     margin: { left: M, right: M, top: 30, bottom: 14 },
-    head: [['#', 'Customer', 'Support', `Net Sales (${prevLabel})`, 'GRV %', 'ROI %']],
+    head: [['#', 'Customer', 'Support', `Net Sales (${prevLabel})`, 'GP', 'GP %', 'GRV Amount', 'GRV %', 'ROI %']],
     body,
     foot: [[
       '',
       `Total (${rows.length})`,
       money(sum((r) => r.totalSupport)),
       money(salesNet),
+      gpTotal === null ? '-' : money(gpTotal),
+      gpTotal === null || salesNet <= 0 ? '-' : pct((gpTotal / salesNet) * 100),
+      money(returns),
       pct(gross > 0 ? (returns / gross) * 100 : null),
       pct(totalRoi),
     ]],
@@ -151,11 +157,11 @@ export async function ExportRoiSummary(
         d.cell.styles.lineWidth = { bottom: 0.15 };
         d.cell.styles.lineColor = LINE;
         const r = rows[d.row.index];
-        if (d.column.index === 4 && r.prevMonth.returnRate !== null) {
+        if (d.column.index === 7 && r.prevMonth.returnRate !== null) {
           d.cell.styles.fontStyle = 'bold';
           d.cell.styles.textColor = r.prevMonth.returnRate >= 25 ? RED : r.prevMonth.returnRate >= 10 ? AMBER : GREEN;
         }
-        if (d.column.index === 5 && r.prevMonth.roiPct !== null) {
+        if (d.column.index === 8 && r.prevMonth.roiPct !== null) {
           d.cell.styles.fontStyle = 'bold';
           d.cell.styles.textColor = r.prevMonth.roiPct > 10 ? AMBER : GREEN; // same 10% limit as the support assessment
         }

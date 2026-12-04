@@ -4,6 +4,7 @@
 // row = customer + salesperson + month + support amount
 
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import { UseRoi } from '../Context/RoiContext';
@@ -24,7 +25,7 @@ const blankRow = (month: string): Row => ({ key: nextKey++, customerId: '', sale
 
 const LABEL = 'text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400';
 
-export default function OverviewTab() {
+export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement | null }) {
   const { refresh } = UseRoi();
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [salespersons, setSalespersons] = useState<SalespersonOption[]>([]);
@@ -85,6 +86,19 @@ export default function OverviewTab() {
 
   return (
     <div className="w-full">
+      {actionsEl &&
+        createPortal(
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={!canSave}
+            className="w-10 h-10 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-white shadow-lg shadow-[#D4AF37]/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center"
+            title={`Save ${used.length > 1 ? `${used.length} customers` : 'customer'}`}
+          >
+            {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+          </button>,
+          actionsEl,
+        )}
       <section className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_4px_20px_-6px_rgba(0,0,0,0.06)] overflow-visible">
         <div className="flex items-start gap-2.5 px-6 pt-5">
           <span className="w-1.5 h-5 rounded-full bg-[#D4AF37] mt-0.5 shrink-0" />
@@ -208,14 +222,6 @@ export default function OverviewTab() {
             <span className="font-mono text-slate-900">{money(total)}</span> AED
             {incomplete.length ? <span className="text-red-600"> • {incomplete.length} incomplete</span> : null}
           </span>
-          <button
-            onClick={() => void save()}
-            disabled={!canSave}
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-white text-sm font-bold shadow-lg shadow-[#D4AF37]/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Save {used.length > 1 ? `${used.length} customers` : 'customer'}
-          </button>
         </div>
       </section>
 

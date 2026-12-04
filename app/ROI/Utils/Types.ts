@@ -117,6 +117,8 @@ export type PrevMonthSales = {
   gross: number;
   returns: number;
   net: number;
+  /** gross profit of that month after returns (null = costs hidden / unavailable) */
+  profit: number | null;
   returnRate: number | null; // GRV % = returns / gross of that month
   /** ROI % = the support of the support month ÷ net sales of this (previous) month × 100 */
   roiPct: number | null;
