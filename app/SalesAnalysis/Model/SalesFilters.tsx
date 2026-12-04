@@ -55,12 +55,15 @@ export type SalesCommonFilters = {
 
 const catTypeOf = (path: string): string => {
   const p = (path || '').toLowerCase();
+  if (p.includes('hashi') || (path || '').includes('الحاشي')) return 'Al Hashi';
+  // water is its own type (drinking water category)
+  const last = (path || '').split('/').map((x) => x.trim()).filter(Boolean).pop()?.toLowerCase() || '';
+  if (last.includes('مياه') || last.includes('water')) return 'Water';
   if (p.includes('non-food') || p.includes('non food')) return 'Non-Food FMCG';
   if (p.includes('food fmcg')) return 'Food FMCG';
-  if (p.includes('hashi') || (path || '').includes('الحاشي')) return 'Al Hashi';
   return 'Other';
 };
-const CAT_TYPES = ['Food FMCG', 'Non-Food FMCG', 'Al Hashi'];
+const CAT_TYPES = ['Food FMCG', 'Non-Food FMCG', 'Water', 'Al Hashi'];
 
 export type SalesFilterOptions = {
   areas: string[];
@@ -711,6 +714,9 @@ export function SalesFilterModal({
   resetFilters,
 }: SalesFilterModalProps) {
   const [isHomeView, setIsHomeView] = useState(true);
+  // Financial Categories: the Category Type(s) picked (limits the Product Category list)
+  const [typeSel, setTypeSel] = useState('');
+  useEffect(() => { if (!filterProductTag) setTypeSel(''); }, [filterProductTag]);
 
   useEffect(() => {
     if (isOpen) setIsHomeView(true);
@@ -1025,6 +1031,7 @@ export function SalesFilterModal({
                           <ModernMultiSelect
                             value={joinSel(selectedTypes)}
                             onChange={(value) => {
+                              setTypeSel(value);
                               const types = new Set(splitSel(value));
                               setFilterProductTag(joinSel(allTags.filter((x) => types.has(catTypeOf(x)))));
                               if (filterProduct) setFilterProduct('');
@@ -1055,7 +1062,11 @@ export function SalesFilterModal({
                             if (next !== filterProduct) setFilterProduct(next);
                           }
                         }}
-                        options={uniqueValues.productTags}
+                        options={
+                          activeTab?.startsWith('fincat-') && typeSel
+                            ? (uniqueValues.productTags || []).filter((x) => splitSel(typeSel).includes(catTypeOf(x)))
+                            : uniqueValues.productTags
+                        }
                         placeholder="All Categories"
                         allLabel="All Categories"
                       />
