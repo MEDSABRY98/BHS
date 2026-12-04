@@ -190,6 +190,33 @@ export default function SalesDBPage() {
     return values;
   };
 
+  /** Extra "Shadow" product IDs (PRODUCT SHADOW IDS column); empty set if the column does not exist yet. */
+  const fetchShadowProductIds = async (): Promise<Set<string>> => {
+    const values = new Set<string>();
+    const pageSize = 1000;
+    let from = 0;
+    while (true) {
+      const { data, error } = await bhs_supabas
+        .from('bhs_PRODUCTS')
+        .select('"PRODUCT SHADOW IDS"')
+        .order('ID', { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (error) return values; // column not added yet
+      if (!data || data.length === 0) break;
+      data.forEach((row: Record<string, unknown>) => {
+        String(row['PRODUCT SHADOW IDS'] ?? '')
+          .split(/[,;\n]+/)
+          .forEach((x) => {
+            const v = normalizeExcelId(x.trim());
+            if (v) values.add(v);
+          });
+      });
+      if (data.length < pageSize) break;
+      from += pageSize;
+    }
+    return values;
+  };
+
   /** Invoice numbers from the file that are already in web_Sales_DB. */
   const findExistingInvoices = async (invoiceNumbers: string[]): Promise<Set<string>> => {
     const existing = new Set<string>();
@@ -581,12 +608,15 @@ export default function SalesDBPage() {
         return;
       }
 
-      const [productIds, customerIds, nextNumStart] = await Promise.all([
+      const [mainProductIds, shadowProductIds, customerIds, nextNumStart] = await Promise.all([
         fetchAllColumnValues('bhs_PRODUCTS', 'PRODUCT ID'),
+        fetchShadowProductIds(),
         fetchAllColumnValues('bhs_CUSTOMERS', 'CUSTOMER ID'),
         getNextSalesRecordNum(),
       ]);
 
+      // a product ID in the file is valid if it is a main PRODUCT ID or a Shadow ID
+      const productIds = new Set<string>([...mainProductIds, ...shadowProductIds]);
       let nextNum = nextNumStart;
 
       const formatExcelDate = (val: unknown): string => {

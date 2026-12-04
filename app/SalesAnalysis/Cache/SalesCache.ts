@@ -152,6 +152,40 @@ export function invalidateMemoryCache() {
 }
 
 // ─────────────────────────────────────────────────────────────
+//  Product lookup: ID, barcode and Shadow IDs all resolve to the one product
+// ─────────────────────────────────────────────────────────────
+const PRODUCT_FIELDS = '"PRODUCT ID", "PRODUCT NAME", "PRODUCT BARCODE", "PRODUCT CATEGORY", "PRODUCT COST"';
+
+/** products with their Shadow IDs; if the column is not in the database yet, the plain list (cache keeps working) */
+async function fetchProductsWithShadow(fetchProducts: (fields: string) => Promise<any[]>): Promise<any[]> {
+  try {
+    return await fetchProducts(`${PRODUCT_FIELDS}, "PRODUCT SHADOW IDS"`);
+  } catch {
+    return await fetchProducts(PRODUCT_FIELDS);
+  }
+}
+
+/** lookup by product ID / barcode / Shadow ID (comma, semicolon or new-line separated) -> the main product row */
+function buildProductMap(products: any[], norm: (v: any) => string): Map<string, any> {
+  const prodMap = new Map<string, any>();
+  (products || []).forEach((p: any) => {
+    const pId = norm(p['PRODUCT ID']);
+    const pBarcode = norm(p['PRODUCT BARCODE']);
+    if (pId) prodMap.set(pId, p);
+    if (pBarcode && pBarcode !== pId) prodMap.set(pBarcode, p);
+  });
+  // Shadow IDs last: a sale made under a shadow ID is counted on its main product
+  (products || []).forEach((p: any) => {
+    String(p['PRODUCT SHADOW IDS'] ?? '')
+      .split(/[,;\n]+/)
+      .map((x) => norm(x))
+      .filter(Boolean)
+      .forEach((sid) => prodMap.set(sid, p));
+  });
+  return prodMap;
+}
+
+// ─────────────────────────────────────────────────────────────
 //  PRIVATE: Pull everything from DB and merge
 // ─────────────────────────────────────────────────────────────
 async function buildFromDB(): Promise<any[]> {
@@ -196,7 +230,7 @@ async function buildFromDB(): Promise<any[]> {
   const [salesData, customersData, productsData] = await Promise.all([
     fetchAllFromTable('web_Sales_DB', 'ID, "INVOICE DATE", "INVOICE NUMBER", "CUSTOMER ID", "PRODUCT ID", "PRODUCT PRICE", AMOUNT, QTY, "PRODUCT COST"', 'ID'),
     fetchAllFromTable('bhs_CUSTOMERS', '"CUSTOMER ID", "CUSTOMER MAIN NAME", "CUSTOMER SUB NAME", "CUSTOMER TAG", "CUSTOMER CLASS"', 'CUSTOMER ID'),
-    fetchAllFromTable('bhs_PRODUCTS', '"PRODUCT ID", "PRODUCT NAME", "PRODUCT BARCODE", "PRODUCT CATEGORY", "PRODUCT COST"', 'PRODUCT ID'),
+    fetchProductsWithShadow((fields) => fetchAllFromTable('bhs_PRODUCTS', fields, 'PRODUCT ID')),
   ]);
 
   const norm = (v: any) => (v ? String(v).trim().toUpperCase() : '');
@@ -207,13 +241,7 @@ async function buildFromDB(): Promise<any[]> {
     if (id) custMap.set(id, c);
   });
 
-  const prodMap = new Map<string, any>();
-  (productsData || []).forEach((p: any) => {
-    const pId = norm(p['PRODUCT ID']);
-    const pBarcode = norm(p['PRODUCT BARCODE']);
-    if (pId) prodMap.set(pId, p);
-    if (pBarcode && pBarcode !== pId) prodMap.set(pBarcode, p);
-  });
+  const prodMap = buildProductMap(productsData, norm);
 
   return (salesData || []).map((s: any) => {
     const c = custMap.get(norm(s['CUSTOMER ID'])) || {};
@@ -305,7 +333,7 @@ export async function getSalesDelta(watermark: string): Promise<any[]> {
   const [salesData, customersData, productsData] = await Promise.all([
     fetchDeltaFromSales(),
     fetchAllFromTable('bhs_CUSTOMERS', '"CUSTOMER ID", "CUSTOMER MAIN NAME", "CUSTOMER SUB NAME", "CUSTOMER TAG", "CUSTOMER CLASS"'),
-    fetchAllFromTable('bhs_PRODUCTS', '"PRODUCT ID", "PRODUCT NAME", "PRODUCT BARCODE", "PRODUCT CATEGORY", "PRODUCT COST"'),
+    fetchProductsWithShadow((fields) => fetchAllFromTable('bhs_PRODUCTS', fields)),
   ]);
 
   if (salesData.length === 0) return [];
@@ -318,13 +346,7 @@ export async function getSalesDelta(watermark: string): Promise<any[]> {
     if (id) custMap.set(id, c);
   });
 
-  const prodMap = new Map<string, any>();
-  (productsData || []).forEach((p: any) => {
-    const pId = norm(p['PRODUCT ID']);
-    const pBarcode = norm(p['PRODUCT BARCODE']);
-    if (pId) prodMap.set(pId, p);
-    if (pBarcode && pBarcode !== pId) prodMap.set(pBarcode, p);
-  });
+  const prodMap = buildProductMap(productsData, norm);
 
   return (salesData || []).map((s: any) => {
     const c = custMap.get(norm(s['CUSTOMER ID'])) || {};

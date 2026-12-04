@@ -67,6 +67,7 @@ export default function ProductsPage() {
   const [barcode, setBarcode] = useState('');
   const [productId, setProductId] = useState('');
   const [parentId, setParentId] = useState('');
+  const [shadowIds, setShadowIds] = useState('');
   const [itemCode, setItemCode] = useState<string>('');
   const [productCategory, setProductCategory] = useState('');
   const [productCost, setProductCost] = useState<string>('');
@@ -145,6 +146,7 @@ export default function ProductsPage() {
     setBarcode(product ? product["PRODUCT BARCODE"] || '' : '');
     setProductId(product ? product["PRODUCT ID"] : '');
     setParentId(product ? (product["PRODUCT PARENT ID"] ?? '').toString() : '');
+    setShadowIds(product ? (product["PRODUCT SHADOW IDS"] ?? '').toString() : '');
     setItemCode(product ? (product["ITEM CODE"] ?? '').toString() : '');
     setProductCategory(product ? product["PRODUCT CATEGORY"] || '' : '');
     setProductCost(product ? formatProductCost(product["PRODUCT COST"]) : '');
@@ -182,6 +184,38 @@ export default function ProductsPage() {
         }
       }
 
+      // Shadow IDs: extra IDs whose sales roll up to this product (Sales Analysis only)
+      const shadowList = Array.from(new Set(shadowIds.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean)));
+      const shadowValue = shadowList.length ? shadowList.join(', ') : null;
+      const writeShadow = editingProduct ? ('PRODUCT SHADOW IDS' in editingProduct || !!shadowValue) : !!shadowValue;
+      if (shadowList.length) {
+        const ownId = productId.trim().toLowerCase();
+        if (shadowList.some((x) => x.toLowerCase() === ownId)) {
+          toast.error('A Shadow ID cannot be the same as the product\'s own ID!');
+          setIsSaving(false);
+          return;
+        }
+        const { data: others, error: othersError } = await bhs_supabas
+          .from('bhs_PRODUCTS')
+          .select('ID, "PRODUCT ID", "PRODUCT NAME", "PRODUCT SHADOW IDS"');
+        if (othersError) {
+          toast.error('Could not validate Shadow IDs. Make sure the "PRODUCT SHADOW IDS" column exists (run the SQL first).');
+          setIsSaving(false);
+          return;
+        }
+        for (const o of (others || []) as any[]) {
+          if (editingProduct && o.ID === editingProduct.ID) continue;
+          const oid = String(o['PRODUCT ID'] ?? '').trim().toLowerCase();
+          const oShadows = String(o['PRODUCT SHADOW IDS'] ?? '').split(/[,;\n]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+          const clash = shadowList.find((x) => x.toLowerCase() === oid || oShadows.includes(x.toLowerCase()));
+          if (clash) {
+            toast.error(`Shadow ID "${clash}" is already used by another product (${o['PRODUCT NAME'] || o['PRODUCT ID']}).`);
+            setIsSaving(false);
+            return;
+          }
+        }
+      }
+
       const itemCodeValue = itemCode !== '' ? Number(itemCode) : null;
       const costValue = productCost !== '' ? roundProductCost(productCost) : 0;
       if (editingProduct) {
@@ -196,6 +230,7 @@ export default function ProductsPage() {
             "PRODUCT BARCODE": barcode.trim(),
             "PRODUCT ID": productId,
             "PRODUCT PARENT ID": parentId.trim() || null,
+            ...(writeShadow ? { "PRODUCT SHADOW IDS": shadowValue } : {}),
             "ITEM CODE": itemCodeValue,
             "PRODUCT CATEGORY": productCategory,
             "PRODUCT COST": costValue,
@@ -248,6 +283,7 @@ export default function ProductsPage() {
             "PRODUCT BARCODE": barcode.trim(),
             "PRODUCT ID": productId,
             "PRODUCT PARENT ID": parentId.trim() || null,
+            ...(writeShadow ? { "PRODUCT SHADOW IDS": shadowValue } : {}),
             "ITEM CODE": itemCodeValue,
             "PRODUCT CATEGORY": productCategory,
             "PRODUCT COST": costValue,
@@ -404,6 +440,7 @@ export default function ProductsPage() {
         'ID': p.ID,
         'PRODUCT ID': p['PRODUCT ID'],
         'PRODUCT PARENT ID': p['PRODUCT PARENT ID'] ?? '',
+        'PRODUCT SHADOW IDS': p['PRODUCT SHADOW IDS'] ?? '',
         'PRODUCT BARCODE': p['PRODUCT BARCODE'],
         'PRODUCT NAME': p['PRODUCT NAME'],
         'UNIT': p['UNIT'] || '',
@@ -442,6 +479,7 @@ export default function ProductsPage() {
       const jsonData: Record<string, unknown>[] = XLSX.utils.sheet_to_json(worksheet);
       // old files without the PRODUCT PARENT ID column must not clear the saved parent IDs
       const headerRow = (XLSX.utils.sheet_to_json(worksheet, { header: 1 })[0] as unknown[]) || [];
+      const hasShadowColumn = headerRow.some((h) => String(h ?? '').trim().toUpperCase() === 'PRODUCT SHADOW IDS');
       const hasParentColumn = headerRow.some((h) => String(h ?? '').trim().toUpperCase() === 'PRODUCT PARENT ID');
 
       if (jsonData.length === 0) {
@@ -556,6 +594,7 @@ export default function ProductsPage() {
           'PRODUCT BARCODE': row['PRODUCT BARCODE']?.toString().trim() || '',
           'PRODUCT ID': normalizeExcelId(row['PRODUCT ID']),
           ...(hasParentColumn ? { 'PRODUCT PARENT ID': normalizeExcelId(row['PRODUCT PARENT ID']) || null } : {}),
+          ...(hasShadowColumn ? { 'PRODUCT SHADOW IDS': row['PRODUCT SHADOW IDS']?.toString().trim() || null } : {}),
           'ITEM CODE': row['ITEM CODE'] ? Number(row['ITEM CODE']) : null,
           'PRODUCT CATEGORY': row['PRODUCT CATEGORY']?.toString().trim() || '',
           'PRODUCT COST':
@@ -775,6 +814,11 @@ export default function ProductsPage() {
                           PARENT: {product['PRODUCT PARENT ID']}
                         </span>
                       )}
+                      {product['PRODUCT SHADOW IDS'] && String(product['PRODUCT SHADOW IDS']).trim() !== '' && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 text-gray-500 rounded-xl text-[9px] font-black uppercase tracking-widest font-mono">
+                          SHADOW: {product['PRODUCT SHADOW IDS']}
+                        </span>
+                      )}
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-xl text-[9px] font-black uppercase tracking-widest ${product['IS_ACTIVE'] === false ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
                         {product['IS_ACTIVE'] === false ? 'Inactive' : 'Active'}
                       </span>
@@ -972,6 +1016,17 @@ export default function ProductsPage() {
                     onChange={(e) => setProductId(e.target.value)}
                     placeholder="Internal SKU or ID"
                     required
+                    className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">SHADOW IDS</label>
+                  <input
+                    type="text"
+                    value={shadowIds}
+                    onChange={(e) => setShadowIds(e.target.value)}
+                    placeholder="Extra IDs, comma separated (Sales Analysis only)"
                     className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
                   />
                 </div>
