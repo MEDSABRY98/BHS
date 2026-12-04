@@ -51,6 +51,8 @@ export type SalesCommonFilters = {
   customerSubName: string;
   customerTag: string;
   customerClass: string;
+  /** Financial Categories only: profit after the expenses / discounts / rents (default) or before them */
+  netProfit?: boolean;
 };
 
 const catTypeOf = (path: string): string => {
@@ -123,6 +125,7 @@ export const DEFAULT_SALES_COMMON_FILTERS: SalesCommonFilters = {
   customerSubName: '',
   customerTag: '',
   customerClass: '',
+  netProfit: true,
 };
 
 function filtersEqual(a: SalesCommonFilters, b: SalesCommonFilters): boolean {
@@ -141,7 +144,8 @@ function filtersEqual(a: SalesCommonFilters, b: SalesCommonFilters): boolean {
     a.customerMainName === b.customerMainName &&
     a.customerSubName === b.customerSubName &&
     a.customerTag === b.customerTag &&
-    a.customerClass === b.customerClass
+    a.customerClass === b.customerClass &&
+    (a.netProfit !== false) === (b.netProfit !== false)
   );
 }
 
@@ -603,6 +607,8 @@ export function useSalesFilters() {
     hasPendingFilterChanges,
     resetFilters,
     getCommonFilters,
+    draftNetProfit: draftFilters.netProfit !== false,
+    setDraftNetProfit: (v: boolean) => updateDraftFilter('netProfit', v),
   };
 }
 
@@ -615,6 +621,8 @@ export type SalesFilterModalProps = {
   uniqueValues: SalesFilterOptions;
   invoiceTypeFilter: InvoiceTypeFilter;
   setInvoiceTypeFilter: (value: InvoiceTypeFilter) => void;
+  netProfit: boolean;
+  setNetProfit: (value: boolean) => void;
   filterYear: string;
   setFilterYear: (value: string) => void;
   filterMonth: string;
@@ -669,6 +677,8 @@ export function SalesFilterModal({
   uniqueValues,
   invoiceTypeFilter,
   setInvoiceTypeFilter,
+  netProfit,
+  setNetProfit,
   filterYear,
   setFilterYear,
   filterMonth,
@@ -933,6 +943,32 @@ export function SalesFilterModal({
                       </button>
                     ))}
                   </div>
+
+                  {activeTab?.startsWith('fincat-') && (
+                    <div className="flex flex-col items-center gap-3">
+                      <p className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Gross Profit shown</p>
+                      <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+                        {[
+                          { v: true, label: 'After expenses' },
+                          { v: false, label: 'Before expenses' },
+                        ].map((o) => (
+                          <button
+                            key={String(o.v)}
+                            type="button"
+                            onClick={() => setNetProfit(o.v)}
+                            className={`px-6 py-2.5 rounded-xl font-black text-sm uppercase tracking-wider transition-all ${
+                              netProfit === o.v ? 'bg-white text-slate-900 shadow-sm border border-slate-100' : 'text-slate-500 hover:text-slate-800'
+                            }`}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-xs text-slate-400 font-medium text-center max-w-md">
+                        Expenses = the water-project expenses, plus the customers&apos; discounts and rents.
+                      </p>
+                    </div>
+                  )}
 
                   {isFiltering && (
                     <div className="absolute inset-0 z-[50] rounded-[40px] overflow-hidden bg-white flex">
@@ -1496,6 +1532,8 @@ export function SalesFiltersProvider({
         uniqueValues={uniqueValues}
         invoiceTypeFilter={filterState.draftInvoiceTypeFilter}
         setInvoiceTypeFilter={filterState.setDraftInvoiceTypeFilter}
+        netProfit={filterState.draftNetProfit}
+        setNetProfit={filterState.setDraftNetProfit}
         filterYear={filterState.filterYear}
         setFilterYear={filterState.setFilterYear}
         filterMonth={filterState.filterMonth}

@@ -257,6 +257,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'customers', label: 'Customers' },
         { id: 'trends', label: 'Trends' },
         { id: 'leakage', label: 'Free Goods & Returns' },
+        { id: 'expenses', label: 'Expenses' },
     ],
     'salesperson-analysis': [
         { id: 'sales', label: 'Sales' },

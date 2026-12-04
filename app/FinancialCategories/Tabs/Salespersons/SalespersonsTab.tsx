@@ -3,7 +3,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { UserCheck, UserX, PieChart as PieIcon, TrendingUp, ChevronRight } from 'lucide-react';
 import SalespersonDetailsView from './Details/SalespersonDetailsView';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
 import { getFinCatSalespersons } from '@/app/FinancialCategories/Service/FinancialCategoriesService';
 import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
@@ -11,14 +10,12 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
-import { COLORS, Dim, f0, f2, pct1, compact } from '@/app/FinancialCategories/Utils/FinCatCalculations';
-import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Kpi, Panel, Badge, gpTone, ShareBar, TableCard, THEAD, THCELL, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/FinCatUi';
+import { Dim, f0, f2, pct1 } from '@/app/FinancialCategories/Utils/FinCatCalculations';
+import { PAGE, PageHeader, SearchBox, ExcelButton, Kpi, Badge, gpTone, ShareBar, TableCard, THEAD, THCELL, Pills } from '@/app/FinancialCategories/Components/FinCatUi';
 
-interface C extends Dim { cats: Dim[]; customers: number }
+interface C extends Dim { cats: Dim[]; customers: number; deduction: number }
 type Row = C & { gp: number; gpPct: number; share: number; topCat: string; catCount: number };
 const FILTERS = [['all', 'All'], ['profit', 'Profitable'], ['loss', 'Loss-making'], ['low', 'Low margin < 10%']] as const;
-const axis = { fill: '#64748B', fontSize: 12, fontWeight: 500 };
-
 export default function SalespersonsTab() {
   const { userId, showCosts, filters, dataVersion } = useFinCat();
   const [search, setSearch] = useState('');
@@ -27,7 +24,6 @@ export default function SalespersonsTab() {
   const [sort, setSort] = useState<{ k: keyof Row; dir: 1 | -1 }>({ k: 'sales', dir: -1 });
   const PAGE_SIZE = 50;
   const [page, setPage] = useState(1);
-  const [view, setView] = useState<'top' | 'bottom' | 'table'>('top');
 
   const { data, isInitialLoading, error, reload, loading } = useSalesTabFetch({
     tabKey: 'fincat-salespersons', userId, filters, dataVersion,
@@ -75,8 +71,8 @@ export default function SalespersonsTab() {
   const bottomGp = useMemo(() => [...rows].sort((a, b) => a.gp - b.gp).slice(0, 10).map(r => ({ name: r.name, GP: Math.round(r.gp) })), [rows]);
 
   const exportExcel = async () => {
-    const headers = ['Salesperson', 'Customers', 'Categories', 'Top Category', 'Net Sales', 'Share %', ...(showCosts ? ['GP', 'GP %'] : []), 'Paid Units', 'Free Units', 'Returns'];
-    const out = visible.map(r => [r.name, r.customers, r.catCount, r.topCat, r.sales, Number(r.share.toFixed(2)), ...(showCosts ? [r.gp, Number(r.gpPct.toFixed(2))] : []), r.paidUnits, r.freeUnits, r.returns]);
+    const headers = ['Salesperson', 'Customers', 'Categories', 'Top Category', 'Net Sales', 'Share %', ...(showCosts ? ['GP', 'GP %', 'Discounts & Rent'] : []), 'Paid Units', 'Free Units', 'Returns'];
+    const out = visible.map(r => [r.name, r.customers, r.catCount, r.topCat, r.sales, Number(r.share.toFixed(2)), ...(showCosts ? [r.gp, Number(r.gpPct.toFixed(2)), r.deduction] : []), r.paidUnits, r.freeUnits, r.returns]);
     await exportSalesExcelTable(headers, out, `financial_salespersons_${new Date().toISOString().split('T')[0]}.xlsx`, { sheetName: 'Salespersons', numericColumns: ['Net Sales', 'GP', 'Returns'] });
   };
 
@@ -87,20 +83,6 @@ export default function SalespersonsTab() {
 
   const th = (label: string, k: keyof Row, hide = false) => hide ? null : (
     <th className={THCELL} onClick={() => setSort(s => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : -1 }))}>{label}{sort.k === k ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}</th>);
-  const chart = (title: string, sub: string, d: { name: string; GP: number }[]) => (
-    <Panel title={title} subtitle={sub}>
-      <div style={{ height: Math.max(300, d.length * 36 + 40) }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart layout="vertical" data={d} margin={{ top: 5, right: 40, left: 0, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
-            <XAxis type="number" tick={axis} tickFormatter={compact} axisLine={false} tickLine={false} />
-            <YAxis type="category" dataKey="name" width={Math.min(560, Math.max(200, Math.max(...d.map(x => x.name.length), 0) * 7 + 24))} tick={axis} interval={0} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => f0(Number(v))} />
-            <Bar dataKey="GP" radius={[0, 4, 4, 0]} barSize={18}>{d.map((r, i) => <Cell key={i} fill={r.GP < 0 ? COLORS.red : COLORS.green} />)}</Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </Panel>);
 
   return (
     <div className={PAGE}>
@@ -116,12 +98,8 @@ export default function SalespersonsTab() {
         {showCosts && <Kpi dark label="Best Salesperson GP" value={f0(topGp[0]?.GP ?? 0)} icon={TrendingUp} sub={topGp[0]?.name} />}
       </div>
 
-      <Pills items={(showCosts ? [['top', 'Top 10 Salespersons'], ['bottom', 'Bottom 10 Salespersons'], ['table', 'Table']] : [['table', 'Table']]) as any} value={showCosts ? view : 'table'} onChange={setView as any} equal />
 
-      {showCosts && view === 'top' && chart('Top 10 Salespersons by Profit', 'Most profitable salespersons', topGp)}
-      {showCosts && view === 'bottom' && chart('Bottom 10 Salespersons by Profit', 'Least profitable salespersons (losses first)', bottomGp)}
 
-      {(view === 'table' || !showCosts) && (
 <>
       {showCosts && <Pills items={FILTERS} value={flt} onChange={setFlt} />}
 
@@ -129,10 +107,10 @@ export default function SalespersonsTab() {
         <table className="w-full text-sm">
           <thead className={THEAD}><tr>
             <th className="w-8" />{th('Salesperson', 'name')}{th('Customers', 'customers')}{th('Cats', 'catCount')}{th('Top Category', 'topCat')}{th('Net Sales', 'sales')}{th('Share', 'share')}
-            {th('GP', 'gp', !showCosts)}{th('GP %', 'gpPct', !showCosts)}{th('Free', 'freeUnits')}{th('Returns', 'returns')}
+            {th('GP', 'gp', !showCosts)}{th('GP %', 'gpPct', !showCosts)}{th('Disc. & Rent', 'deduction', !showCosts)}{th('Free', 'freeUnits')}{th('Returns', 'returns')}
           </tr></thead>
           <tbody className="text-center divide-y divide-slate-50">
-            {visible.length === 0 && <NoData isTable colSpan={11} title="NO SALESPERSONS FOUND" message="Try another search or filter." />}
+            {visible.length === 0 && <NoData isTable colSpan={12} title="NO SALESPERSONS FOUND" message="Try another search or filter." />}
             {pageRows.map(r => {
               return (
                 <Fragment key={r.name}>
@@ -141,7 +119,7 @@ export default function SalespersonsTab() {
                     <td className="px-4 py-3 font-bold text-slate-800">{r.name}</td><td className="font-mono text-slate-500">{f0(r.customers)}</td>
                     <td className="font-mono">{r.catCount}</td><td className="text-slate-600">{r.topCat}</td>
                     <td className="font-mono font-bold text-[#B8860B]">{f2(r.sales)}</td><td><ShareBar value={r.share} /></td>
-                    {showCosts && <><td className={`font-mono font-bold ${r.gp < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{f2(r.gp)}</td><td><Badge tone={gpTone(r.gpPct)}>{pct1(r.gpPct)}</Badge></td></>}
+                    {showCosts && <><td className={`font-mono font-bold ${r.gp < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{f2(r.gp)}</td><td><Badge tone={gpTone(r.gpPct)}>{pct1(r.gpPct)}</Badge></td><td className="font-mono text-slate-500">{f2(r.deduction)}</td></>}
                     <td className="font-mono">{f0(r.freeUnits)}</td><td className="font-mono">{f2(r.returns)}</td>
                   </tr>
                 </Fragment>);
@@ -162,7 +140,6 @@ export default function SalespersonsTab() {
         </div>
       )}
 </>
-      )}
     </div>
   );
 }

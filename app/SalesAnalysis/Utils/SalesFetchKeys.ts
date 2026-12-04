@@ -27,5 +27,6 @@ export function buildSalesFetchKey(
     filters.customerSubName,
     filters.customerTag,
     filters.customerClass,
+    filters.netProfit === false ? 'gross' : 'net',
   ].join('|');
 }

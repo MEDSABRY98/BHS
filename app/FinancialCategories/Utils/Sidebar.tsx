@@ -1,13 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { LayoutDashboard, Layers, Crosshair, Boxes, Users, UserCheck, CalendarRange, Gift, ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, PieChart, Presentation, Loader2, LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Layers, Crosshair, Boxes, Users, UserCheck, CalendarRange, Gift, ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, PieChart, Presentation, Loader2, Wallet, LucideIcon } from 'lucide-react';
 import { SalesFilterButton } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { getAllowedFinCatTabIds, FinCatTabId, FIN_CAT_TABS } from './FinCatTabAccess';
 
 const ICONS: Record<FinCatTabId, LucideIcon> = {
   overview: LayoutDashboard, categories: Layers, profitability: Crosshair, products: Boxes,
-  salespersons: UserCheck, customers: Users, trends: CalendarRange, leakage: Gift,
+  salespersons: UserCheck, customers: Users, trends: CalendarRange, leakage: Gift, expenses: Wallet,
 };
 
 interface Props {

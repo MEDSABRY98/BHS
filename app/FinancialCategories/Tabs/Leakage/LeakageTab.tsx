@@ -2,21 +2,17 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Gift, Undo2, Flame, Scissors } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
-import { COLORS, Cat, GROUP_ORDER, f0, f2, pct1, compact, totalsOf } from '@/app/FinancialCategories/Utils/FinCatCalculations';
-import { PAGE, PageHeader, Kpi, Panel, Badge, TableCard, THEAD, THCELL, ExcelButton, SearchBox, Select, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/FinCatUi';
+import { Cat, GROUP_ORDER, f0, f2, pct1, totalsOf } from '@/app/FinancialCategories/Utils/FinCatCalculations';
+import { PAGE, PageHeader, Kpi, Badge, TableCard, THEAD, THCELL, ExcelButton, SearchBox, Select } from '@/app/FinancialCategories/Components/FinCatUi';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
-
-const axis = { fill: '#64748B', fontSize: 12, fontWeight: 500 };
 
 export default function LeakageTab() {
   const { cats, showCosts } = useFinCat();
   const t = useMemo(() => totalsOf(cats), [cats]);
   const PAGE_SIZE = 50;
   const [page, setPage] = useState(1);
-  const [view, setView] = useState<'free' | 'returns' | 'table'>(showCosts ? 'free' : 'returns');
   const [search, setSearch] = useState('');
   const [group, setGroup] = useState('all');
   const [sort, setSort] = useState<{ k: keyof Cat | 'erosion'; dir: 1 | -1 }>({ k: 'freeCost', dir: -1 });
@@ -37,8 +33,6 @@ export default function LeakageTab() {
     return out;
   }, [totalPages, curPage]);
 
-  const freeChart = useMemo(() => [...cats].filter(c => c.freeCost > 0).sort((a, b) => b.freeCost - a.freeCost).map(c => ({ name: c.name, 'Free-goods cost': Math.round(c.freeCost) })), [cats]);
-  const retChart = useMemo(() => [...cats].filter(c => c.returns > 0).sort((a, b) => b.returnRate - a.returnRate).map(c => ({ name: c.name, 'Return rate': Number(c.returnRate.toFixed(1)) })), [cats]);
   const worstErosion = [...rows].sort((a, b) => b.erosion - a.erosion)[0];
 
   const exportExcel = async () => {
@@ -50,27 +44,12 @@ export default function LeakageTab() {
   const th = (label: string, k: keyof Cat | 'erosion', hide = false) => hide ? null : (
     <th className={THCELL} onClick={() => setSort(s => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : -1 }))}>{label}{sort.k === k ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}</th>);
 
-  const bars = (title: string, sub: string, data: any[], key: string, color: string, isPct = false) => (
-    <Panel title={title} subtitle={sub}>
-      {data.length === 0 ? <div className="text-sm text-slate-300 font-semibold py-10 text-center">Nothing to show</div> : (
-        <div style={{ height: Math.max(280, data.length * 38 + 40) }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart layout="vertical" data={data} margin={{ top: 5, right: 50, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
-              <XAxis type="number" tick={axis} tickFormatter={v => isPct ? `${v}%` : compact(v)} axisLine={false} tickLine={false} />
-              <YAxis type="category" dataKey="name" width={Math.min(560, Math.max(200, Math.max(...data.map((x: any) => String(x.name).length), 0) * 7 + 24))} tick={axis} interval={0} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => isPct ? `${v}%` : f0(Number(v))} />
-              <Bar dataKey={key} radius={[0, 4, 4, 0]} barSize={18}>{data.map((_, i) => <Cell key={i} fill={color} />)}</Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>)}
-    </Panel>);
 
   return (
     <div className={PAGE}>
       <PageHeader title="Free Goods & Returns" subtitle="Where margin leaks: products given away and goods sent back">
-        {view === 'table' && <SearchBox value={search} onChange={setSearch} placeholder="Search category..." />}
-        {view === 'table' && <Select value={group} onChange={setGroup} minWidth={170} options={[{ value: 'all', label: 'All sections' }, ...GROUP_ORDER.filter(g => cats.some(c => c.group === g)).map(g => ({ value: g, label: g }))]} />}
+        <SearchBox value={search} onChange={setSearch} placeholder="Search category..." />
+        <Select value={group} onChange={setGroup} minWidth={170} options={[{ value: 'all', label: 'All sections' }, ...GROUP_ORDER.filter(g => cats.some(c => c.group === g)).map(g => ({ value: g, label: g }))]} />
         <ExcelButton onClick={exportExcel} />
       </PageHeader>
 
@@ -81,12 +60,8 @@ export default function LeakageTab() {
         {showCosts && <Kpi dark label="Worst Margin Erosion" value={worstErosion ? `${worstErosion.erosion.toFixed(1)} pts` : '0'} icon={Scissors} sub={worstErosion?.name} />}
       </div>
 
-      <Pills items={(showCosts ? [['free', 'Free-goods Cost'], ['returns', 'Return Rate'], ['table', 'Table']] : [['returns', 'Return Rate'], ['table', 'Table']]) as any} value={view} onChange={setView as any} equal />
 
-      {showCosts && view === 'free' && bars('Free-goods Cost by Category', 'What was given away, valued at cost', freeChart, 'Free-goods cost', COLORS.amber)}
-      {view === 'returns' && bars('Return Rate by Category', 'Returns as % of gross sales', retChart, 'Return rate', COLORS.red, true)}
 
-      {view === 'table' && (
 <>
       <TableCard>
         <table className="w-full text-sm">
@@ -123,7 +98,6 @@ export default function LeakageTab() {
         </div>
       )}
 </>
-      )}
     </div>
   );
 }

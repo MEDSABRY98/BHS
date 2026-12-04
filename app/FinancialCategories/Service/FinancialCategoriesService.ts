@@ -3,6 +3,8 @@ import { requireSession } from '@/lib/session';
 import { getFilteredSalesData, memoSalesResult } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
 import { applySalesCommonFilters } from '@/app/SalesAnalysis/Utils/SalesDataFilters';
 import { isReturnInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
+import { loadFinCatExtras } from '../Utils/FinCatExtras';
+import { applyWaterExpensesToCats, computeDeductions, monthsOf } from '../Utils/FinCatDeductions';
 
 type MonthAgg = { m: string; sales: number; cost: number; paid: number; free: number; returns: number; freeCost: number };
 type Dim = { name: string; sales: number; cost: number; paidUnits: number; freeUnits: number; returns: number; freeCost: number };
@@ -83,15 +85,22 @@ async function baseCompute(userId: string, filters: any) {
       if (l.isFree) { mm.free += l.qty; mm.freeCost += l.cost; } else mm.paid += l.qty;
     }
   }
-  return Array.from(cats.entries()).map(([key, a]) => ({
+  const result = Array.from(cats.entries()).map(([key, a]) => ({
     key, name: displayName(key), group: groupOf(key), skus: a.skus.size, customers: a.cust.size,
     paid: a.paid, free: a.free, sales: a.sales, returns: a.returns, cost: a.cost, freeCost: a.freeCost,
     monthly: Array.from(a.months.values()).sort((x, y) => x.m.localeCompare(y.m)),
   }));
+  // the hand-entered water-project expenses go on the water categories (month by month)
+  // (filter "Gross Profit shown": after / before the expenses)
+  if (filters?.netProfit !== false) {
+    const ex = await loadFinCatExtras();
+    applyWaterExpensesToCats(result, ex.expenseByMonth, monthsOf(data));
+  }
+  return result;
 }
 export async function getFinCatBase(userId: string, filters: any) {
   await requireSession();
-  return memoSalesResult('finCatBase', userId, [filters], () => baseCompute(userId, filters));
+  return memoSalesResult('finCatBase', userId, [filters, (await loadFinCatExtras()).fp], () => baseCompute(userId, filters));
 }
 
 // ── 2. One category in depth ──
@@ -171,11 +180,19 @@ async function productsCompute(userId: string, filters: any) {
     if (l.isFree) { p.freeUnits += l.qty; p.freeCost += l.cost; } else p.paidUnits += l.qty;
     const c = it.customerMainName || it.customerName; if (c) p.customers.add(String(c));
   }
-  return Array.from(prods.values()).map(p => ({ ...p, customers: p.customers.size }));
+  const list = Array.from(prods.values()).map(p => ({ ...p, customers: p.customers.size, opex: 0 }));
+  // water-project expenses of the period, split over the water products by their sales
+  const ex = filters?.netProfit !== false ? await loadFinCatExtras() : null;
+  let total = 0;
+  if (ex) for (const m of monthsOf(data)) total += ex.expenseByMonth.get(m) || 0;
+  const water = list.filter(p => p.group === 'Water');
+  const weight = water.reduce((a, p) => a + Math.max(p.sales, 0), 0);
+  if (total > 0 && weight > 0) water.forEach(p => { p.opex = (total * Math.max(p.sales, 0)) / weight; p.cost += p.opex; });
+  return list;
 }
 export async function getFinCatProducts(userId: string, filters: any) {
   await requireSession();
-  return memoSalesResult('finCatProducts', userId, [filters], () => productsCompute(userId, filters));
+  return memoSalesResult('finCatProducts', userId, [filters, (await loadFinCatExtras()).fp], () => productsCompute(userId, filters));
 }
 
 // ── 4. Customers (with their category mix) ──
@@ -193,7 +210,13 @@ async function customersCompute(userId: string, filters: any) {
     if (l.isFree) { c.freeUnits += l.qty; c.freeCost += l.cost; } else c.paidUnits += l.qty;
     addDim(c.cats, displayName(l.category), l);
   }
-  return Array.from(custs.values()).map(c => ({ ...c, cats: Array.from(c.cats.values()) }));
+  // customers' discounts and rents (from the month each one starts) reduce the customer's profit
+  const ex = await loadFinCatExtras();
+  const { byMain } = computeDeductions(data, filters?.netProfit !== false ? ex.discounts : []);
+  return Array.from(custs.values()).map(c => {
+    const deduction = byMain.get(c.name) || 0;
+    return { ...c, cost: c.cost + deduction, deduction, cats: Array.from(c.cats.values()) };
+  });
 }
 
 // ── 4b. Salespersons (with their category mix) ──
@@ -212,13 +235,18 @@ async function salespersonsCompute(userId: string, filters: any) {
     addDim(r.cats, displayName(l.category), l);
     const c = it.customerMainName || it.customerName; if (c) r.customers.add(String(c));
   }
-  return Array.from(reps.values()).map(r => ({ ...r, cats: Array.from(r.cats.values()), customers: r.customers.size }));
+  const ex = await loadFinCatExtras();
+  const { byRep } = computeDeductions(data, filters?.netProfit !== false ? ex.discounts : []);
+  return Array.from(reps.values()).map(r => {
+    const deduction = byRep.get(r.name) || 0;
+    return { ...r, cost: r.cost + deduction, deduction, cats: Array.from(r.cats.values()), customers: r.customers.size };
+  });
 }
 export async function getFinCatSalespersons(userId: string, filters: any) {
   await requireSession();
-  return memoSalesResult('finCatSalespersons', userId, [filters], () => salespersonsCompute(userId, filters));
+  return memoSalesResult('finCatSalespersons', userId, [filters, (await loadFinCatExtras()).fp], () => salespersonsCompute(userId, filters));
 }
 export async function getFinCatCustomers(userId: string, filters: any) {
   await requireSession();
-  return memoSalesResult('finCatCustomers', userId, [filters], () => customersCompute(userId, filters));
+  return memoSalesResult('finCatCustomers', userId, [filters, (await loadFinCatExtras()).fp], () => customersCompute(userId, filters));
 }

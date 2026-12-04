@@ -15,6 +15,7 @@ import SalespersonsTab from './Tabs/Salespersons/SalespersonsTab';
 import CustomersTab from './Tabs/Customers/CustomersTab';
 import TrendsTab from './Tabs/Trends/TrendsTab';
 import LeakageTab from './Tabs/Leakage/LeakageTab';
+import ExpensesTab from './Tabs/Expenses/ExpensesTab';
 
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { SalesFiltersProvider } from '@/app/SalesAnalysis/Model/SalesFilters';
@@ -55,6 +56,7 @@ function Shell({ activeTab, setActiveTab, currentUser, lastUpdated, onRefresh, i
         {activeTab === 'customers' && <CustomersTab />}
         {activeTab === 'trends' && <TrendsTab />}
         {activeTab === 'leakage' && <LeakageTab />}
+        {activeTab === 'expenses' && <ExpensesTab />}
       </>
     );
   };

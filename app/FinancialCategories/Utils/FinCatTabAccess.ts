@@ -7,6 +7,7 @@ export const FIN_CAT_TABS = [
   { id: 'customers', label: 'Customers' },
   { id: 'trends', label: 'Trends' },
   { id: 'leakage', label: 'Free Goods & Returns' },
+  { id: 'expenses', label: 'Expenses' },
 ] as const;
 
 export type FinCatTabId = (typeof FIN_CAT_TABS)[number]['id'];
