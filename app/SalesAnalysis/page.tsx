@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import SalesOverviewTab from './Overview/OverviewTab';
 import SalesTop10Tab from './Top10/Top10Tab';
 import SalesCustomersTab from './Customers/CustomersTab';
+import SalesCustomerGroupsTab from './CustomerGroups/CustomerGroupsTab';
 import SalesCustomersComparisonTab from './Comparison/ComparisonTab';
 import SalesDailySalesTab from './DailySales/DailySalesTab';
 import SalesProductsTab from './Products/ProductsTab';
@@ -249,6 +250,9 @@ export default function SalesAnalysisPage() {
         </SalesTabPanel>
         <SalesTabPanel tabId="sales-customers" activeTab={activeTab} isVisited={visitedTabs.has('sales-customers')}>
           <SalesCustomersTab userId={salesUserId} showCosts={showCosts} />
+        </SalesTabPanel>
+        <SalesTabPanel tabId="sales-customer-groups" activeTab={activeTab} isVisited={visitedTabs.has('sales-customer-groups')}>
+          <SalesCustomerGroupsTab userId={salesUserId} />
         </SalesTabPanel>
         <SalesTabPanel tabId="sales-customers-comparison" activeTab={activeTab} isVisited={visitedTabs.has('sales-customers-comparison')}>
           <SalesCustomersComparisonTab userId={salesUserId} />

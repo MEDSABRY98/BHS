@@ -36,11 +36,13 @@ interface FormShellProps<T> {
   saveLabel?: string;
   /** forms that only produce a file (no archive record): no Save button */
   hideSave?: boolean;
+  /** forms without an archive: no Archive tab, nothing is saved */
+  noArchive?: boolean;
 }
 
 const NO_ACCESS: FormAccess = { use: false, archive: false, admin: false };
 
-export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false }: FormShellProps<T>) {
+export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false }: FormShellProps<T>) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const [, setCurrentUser] = useState<any>(null);
@@ -105,7 +107,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
     })();
   }, [loadAccess]);
 
-  const visibleTabs: FormTabId[] = access ? ([access.use && 'new', access.archive && 'archive'].filter(Boolean) as FormTabId[]) : [];
+  const visibleTabs: FormTabId[] = access ? ([access.use && 'new', access.archive && !noArchive && 'archive'].filter(Boolean) as FormTabId[]) : [];
 
   const loadRecords = useCallback(
     async (silent = false) => {
@@ -197,7 +199,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
       setActiveTab(tab);
     },
     visibleTabs,
-    onRefresh: access?.archive && activeTab === 'archive' ? () => void loadRecords(true) : undefined,
+    onRefresh: access?.archive && !noArchive && activeTab === 'archive' ? () => void loadRecords(true) : undefined,
     refreshing,
   };
 

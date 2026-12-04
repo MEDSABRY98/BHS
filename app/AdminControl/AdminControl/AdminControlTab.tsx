@@ -240,6 +240,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'sales-overview', label: 'Overview' },
         { id: 'sales-top10', label: 'Top 10' },
         { id: 'sales-customers', label: 'Customers' },
+        { id: 'sales-customer-groups', label: 'Class & Tags' },
         { id: 'sales-customers-comparison', label: 'Comparison' },
         { id: 'sales-daily-sales', label: 'Daily Sales' },
         { id: 'sales-categories', label: 'Product Category' },

@@ -4,6 +4,7 @@ export const ALL_SALES_TAB_IDS = [
   'sales-overview',
   'sales-top10',
   'sales-customers',
+  'sales-customer-groups',
   'sales-customers-comparison',
     'sales-daily-sales',
   'sales-categories',

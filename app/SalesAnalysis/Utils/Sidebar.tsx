@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { BarChart3, Award, Users, Scale, Calendar, Tag, Package, Sparkles, FileText, ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, LucideIcon } from 'lucide-react';
+import { BarChart3, Award, Users, Scale, Calendar, Tag, Package, Sparkles, FileText, ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, Layers, LucideIcon } from 'lucide-react';
 import { SalesFilterButton } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { getAllowedSalesTabIds, SalesTabId } from './salesTabPermissions';
 
@@ -9,6 +9,7 @@ const TABS: { id: SalesTabId; label: string; icon: LucideIcon }[] = [
   { id: 'sales-overview', label: 'Overview', icon: BarChart3 },
   { id: 'sales-top10', label: 'Top 10', icon: Award },
   { id: 'sales-customers', label: 'Customers', icon: Users },
+  { id: 'sales-customer-groups', label: 'Class & Tags', icon: Layers },
   { id: 'sales-customers-comparison', label: 'Comparison', icon: Scale },
   { id: 'sales-daily-sales', label: 'Daily Sales', icon: Calendar },
   { id: 'sales-categories', label: 'Product Category', icon: Tag },

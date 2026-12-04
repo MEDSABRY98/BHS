@@ -2,7 +2,7 @@
 
 // Lots Stock - Excel template download and upload parsing.
 
-import { exportInventoryCountingExcelTable } from '../Export/ExcelExport';
+import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
 import type { LotStockUploadRow } from './LotsStockService';
 
 export const LOT_STOCK_HEADERS = ['Product ID', 'Barcode', 'Product Name', 'Lot Number', 'Expiry Date', 'Qty'];
@@ -70,14 +70,38 @@ function toNumber(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Empty template: header row only. A product can be repeated on as many rows as it has lots. */
+/**
+ * Empty template: header row only. A product can be repeated on as many rows as it has lots.
+ * Built here (not with the shared table export, which does nothing when there are no rows).
+ */
 export async function downloadLotStockTemplate(): Promise<void> {
-  const data: (string | number)[][] = [];
-  await exportInventoryCountingExcelTable(LOT_STOCK_HEADERS, data, 'Lots_Stock_Template.xlsx', {
-    sheetName: 'Lots Stock',
-    numericColumns: ['Qty'],
-    numericDecimalPlaces: 0,
+  const ExcelJS = (await import('exceljs')).default;
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Lots Stock', { views: [{ showGridLines: false }] });
+  sheet.columns = LOT_STOCK_HEADERS.map((h) => ({ header: h, key: h, width: h === 'Product Name' ? 36 : 20 }));
+
+  const head = sheet.getRow(1);
+  head.height = 25;
+  head.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF000000' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    cell.border = { bottom: { style: 'medium', color: { argb: 'FFC9A84C' } } };
   });
+  // empty rows ready to type in: centered, Expiry Date as text so it stays yyyy-mm-dd, Qty as a whole number
+  for (let r = 2; r <= 201; r++) {
+    const row = sheet.getRow(r);
+    for (let c = 1; c <= LOT_STOCK_HEADERS.length; c++) {
+      const cell = row.getCell(c);
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      if (LOT_STOCK_HEADERS[c - 1] === 'Expiry Date') cell.numFmt = '@';
+      if (LOT_STOCK_HEADERS[c - 1] === 'Qty') cell.numFmt = '#,##0';
+    }
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  saveTrackedAs(blob, 'Lots_Stock_Template.xlsx');
 }
 
 /**

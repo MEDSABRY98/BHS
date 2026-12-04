@@ -1,6 +1,54 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { Calendar, ChevronLeft } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
+
+// One formatter for the whole tab (toLocaleString builds a new formatter on every call - slow on the first render)
+const NF0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const NF2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+type CalendarCell = { type: 'empty' | 'day'; dayNum: number | null; dateStr: string; dayData?: any };
+
+const DayCell = memo(function DayCell({ cell, maxDayAmount }: { cell: CalendarCell; maxDayAmount: number }) {
+  if (cell.type === 'empty') {
+    return <div className="bg-slate-50/20 border border-transparent rounded-2xl h-20 sm:h-24 opacity-40" />;
+  }
+
+  const hasSales = cell.dayData && cell.dayData.amount !== 0;
+
+  let boxClass = 'bg-white border border-slate-100';
+  let textColor = 'text-slate-800';
+
+  if (hasSales) {
+    const amt = cell.dayData.amount;
+    if (amt < 0) {
+      boxClass = 'bg-red-50/50 border-red-100';
+      textColor = 'text-red-600';
+    } else {
+      const ratio = maxDayAmount > 0 ? amt / maxDayAmount : 0;
+      if (ratio < 0.25) boxClass = 'bg-amber-50/20 border-[#D4AF37]';
+      else if (ratio < 0.5) boxClass = 'bg-amber-50/60 border-[#D4AF37]';
+      else if (ratio < 0.75) boxClass = 'bg-amber-50/50 border-[#D4AF37]';
+      else boxClass = 'bg-emerald-500/10 border-[#D4AF37]';
+      textColor = 'text-emerald-700';
+    }
+  }
+
+  return (
+    <div className={`flex flex-col justify-between p-3 rounded-2xl h-24 sm:h-28 text-left shadow-sm ${boxClass}`}>
+      <span className="text-[11px] font-black text-slate-400">{cell.dayNum}</span>
+      {cell.dayData ? (
+        <div className="flex flex-col items-start w-full">
+          <span className={`text-[13px] sm:text-base font-black tracking-tight leading-none truncate w-full ${textColor}`}>{NF0.format(cell.dayData.amount)}</span>
+          <span className="text-[8px] text-slate-400 mt-1 font-bold truncate leading-none">
+            {cell.dayData.salInvoicesCount} Invs | {cell.dayData.qty} Pcs
+          </span>
+        </div>
+      ) : (
+        <span className="text-[8px] text-slate-300 italic">No Sales</span>
+      )}
+    </div>
+  );
+});
 
 interface SalesByDayTabProps {
   salesByDayData: any[];
@@ -43,14 +91,20 @@ export default function SalesByDayTab({ salesByDayData }: SalesByDayTabProps) {
     return Array.from(monthsMap.values()).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
   }, [salesByDayData]);
 
+  // date -> day row (one pass; the calendar used to search the whole list for every day)
+  const dayByDate = useMemo(() => {
+    const m = new Map<string, any>();
+    salesByDayData.forEach((item) => { if (item.date) m.set(item.date, item); });
+    return m;
+  }, [salesByDayData]);
+
+  const selectedMonth = useMemo(() => groupedByMonth.find((m) => m.monthKey === selectedMonthKey) || null, [groupedByMonth, selectedMonthKey]);
+
   // Max day amount for heatmap calibration in selected month
   const maxDayAmount = useMemo(() => {
-    if (!selectedMonthKey) return 0;
-    const monthData = groupedByMonth.find(m => m.monthKey === selectedMonthKey);
-    if (!monthData) return 0;
-    const amounts = monthData.days.map(d => Math.abs(d.amount));
-    return amounts.length > 0 ? Math.max(...amounts) : 0;
-  }, [selectedMonthKey, groupedByMonth]);
+    if (!selectedMonth) return 0;
+    return selectedMonth.days.reduce((mx, d) => Math.max(mx, Math.abs(d.amount)), 0);
+  }, [selectedMonth]);
 
   // Calculate calendar days grid for selected month
   const calendarGridDays = useMemo(() => {
@@ -65,7 +119,7 @@ export default function SalesByDayTab({ salesByDayData }: SalesByDayTabProps) {
     const lastDay = new Date(year, month, 0);
     const totalDays = lastDay.getDate();
 
-    const days = [];
+    const days: CalendarCell[] = [];
 
     // Empty offset slots
     for (let i = 0; i < startOffset; i++) {
@@ -78,7 +132,7 @@ export default function SalesByDayTab({ salesByDayData }: SalesByDayTabProps) {
       const mStr = String(month).padStart(2, '0');
       const dateStr = `${dStr}/${mStr}/${year}`;
       
-      const dayData = salesByDayData.find(item => item.date === dateStr);
+      const dayData = dayByDate.get(dateStr);
       days.push({
         type: 'day',
         dayNum: d,
@@ -88,7 +142,7 @@ export default function SalesByDayTab({ salesByDayData }: SalesByDayTabProps) {
     }
 
     return days;
-  }, [selectedMonthKey, salesByDayData]);
+  }, [selectedMonthKey, dayByDate]);
 
   return (
     <div className="space-y-6">
@@ -109,7 +163,7 @@ export default function SalesByDayTab({ salesByDayData }: SalesByDayTabProps) {
               </button>
               <div>
                 <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                  {groupedByMonth.find(m => m.monthKey === selectedMonthKey)?.monthName} {groupedByMonth.find(m => m.monthKey === selectedMonthKey)?.year}
+                  {selectedMonth?.monthName} {selectedMonth?.year}
                 </h2>
                 <p className="text-xs text-slate-400 font-bold tracking-wide uppercase">Daily Sales Calendar</p>
               </div>
@@ -118,7 +172,7 @@ export default function SalesByDayTab({ salesByDayData }: SalesByDayTabProps) {
             <div className="flex items-center gap-2 pl-4 pr-5 py-2.5 bg-amber-50 text-emerald-700 rounded-2xl border border-[#D4AF37]">
               <span className="text-[10px] font-black uppercase tracking-wider">Total Month Sales:</span>
               <span className="text-lg font-black leading-none">
-                {groupedByMonth.find(m => m.monthKey === selectedMonthKey)?.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {selectedMonth ? NF2.format(selectedMonth.totalAmount) : ''}
               </span>
               <span className="text-[10px] font-black">AED</span>
             </div>
@@ -135,57 +189,9 @@ export default function SalesByDayTab({ salesByDayData }: SalesByDayTabProps) {
 
           {/* Calendar Grid Cells */}
           <div className="grid grid-cols-7 gap-2">
-            {calendarGridDays.map((cell, idx) => {
-              if (cell.type === 'empty') {
-                return <div key={`empty-${idx}`} className="bg-slate-50/20 border border-transparent rounded-2xl h-20 sm:h-24 opacity-40" />;
-              }
-
-              const hasSales = cell.dayData && cell.dayData.amount !== 0;
-              
-              let boxClass = "bg-white border border-slate-100";
-              let textColor = "text-slate-800";
-              
-              if (hasSales) {
-                const amt = cell.dayData.amount;
-                if (amt < 0) {
-                  boxClass = "bg-red-50/50 border-red-100";
-                  textColor = "text-red-600";
-                } else {
-                  const ratio = maxDayAmount > 0 ? amt / maxDayAmount : 0;
-                  if (ratio < 0.25) {
-                    boxClass = "bg-amber-50/20 border-[#D4AF37]";
-                  } else if (ratio < 0.5) {
-                    boxClass = "bg-amber-50/60 border-[#D4AF37]";
-                  } else if (ratio < 0.75) {
-                    boxClass = "bg-amber-50/50 border-[#D4AF37]";
-                  } else {
-                    boxClass = "bg-emerald-500/10 border-[#D4AF37]";
-                  }
-                  textColor = "text-emerald-700";
-                }
-              }
-
-              return (
-                <div
-                  key={cell.dateStr}
-                  className={`flex flex-col justify-between p-3 rounded-2xl h-24 sm:h-28 text-left transition-all duration-200 shadow-sm ${boxClass}`}
-                >
-                  <span className="text-[11px] font-black text-slate-400">{cell.dayNum}</span>
-                  {cell.dayData ? (
-                    <div className="flex flex-col items-start w-full">
-                      <span className={`text-[13px] sm:text-base font-black tracking-tight leading-none truncate w-full ${textColor}`}>
-                        {cell.dayData.amount.toLocaleString('en-US', { maximumFractionDigits: 0 })}
-                      </span>
-                      <span className="text-[8px] text-slate-400 mt-1 font-bold truncate leading-none">
-                        {cell.dayData.salInvoicesCount} Invs | {cell.dayData.qty} Pcs
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="text-[8px] text-slate-300 italic">No Sales</span>
-                  )}
-                </div>
-              );
-            })}
+            {calendarGridDays.map((cell, idx) => (
+              <DayCell key={cell.type === 'empty' ? `empty-${idx}` : cell.dateStr} cell={cell} maxDayAmount={maxDayAmount} />
+            ))}
           </div>
         </div>
       ) : (
@@ -222,7 +228,7 @@ export default function SalesByDayTab({ salesByDayData }: SalesByDayTabProps) {
                       {monthData.monthName} {monthData.year}
                     </h3>
                     <p className="text-lg font-black text-emerald-600 mt-1 leading-none">
-                      {monthData.totalAmount.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                      {NF0.format(monthData.totalAmount)}
                       <span className="text-[10px] ml-1 text-slate-400 font-bold uppercase">AED</span>
                     </p>
                   </div>

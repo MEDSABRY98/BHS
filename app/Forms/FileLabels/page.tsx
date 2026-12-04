@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Minus,
   Plus,
+  Printer,
   Ruler,
   Scissors,
   Tag,
@@ -18,7 +19,6 @@ import {
 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import FormShell from '../Shared/FormShell';
-import { uaeToday } from '../Shared/FormsUtils';
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { expandLabels, printFileLabels, type LabelRow, type LabelSize } from './FileLabelsPrint';
 
@@ -72,12 +72,8 @@ export default function FileLabelsPage() {
       title="File Labels"
       icon={Tag}
       renderNew={(ctx) => <FileLabelsEditor ctx={ctx} />}
-      saveLabel="Save & Print"
-      downloadLabel="Print"
-      onDownload={async (r) => {
-        const d = { ...DEFAULT_DRAFT, ...r.DATA };
-        printFileLabels({ sizes: d.sizes, rows: d.rows, cutLines: d.cutLines, font: d.font, bold: d.bold });
-      }}
+      noArchive
+      hideSave
     />
   );
 }
@@ -143,24 +139,14 @@ function FileLabelsEditor({ ctx }: { ctx: FormEditorContext<Draft> }) {
 
   const total = useMemo(() => expandLabels({ sizes, rows }).length, [sizes, rows]);
 
-  // Save (shell header button)
-  useEffect(() => {
-    ctx.registerSave(() => {
-      const names = rows.map((r) => r.text.trim()).filter(Boolean);
-      if (!names.length) {
-        toast.error('Type a file name first');
-        return null;
-      }
-      const first = names.slice(0, 3).join(' · ');
-      return {
-        TITLE: `${first}${names.length > 3 ? ` +${names.length - 3}` : ''} (${total} label${total === 1 ? '' : 's'})`,
-        DOC_DATE: ctx.editing?.DOC_DATE || uaeToday(),
-        AMOUNT: null,
-        DATA: draft,
-        afterSave: () => printFileLabels({ sizes, rows, cutLines, font, bold }),
-      };
-    });
-  });
+  // Print (no archive: nothing is saved)
+  const print = () => {
+    if (!rows.some((r) => r.text.trim())) {
+      toast.error('Type a file name first');
+      return;
+    }
+    printFileLabels({ sizes, rows, cutLines, font, bold });
+  };
 
   const iconBtn = 'w-10 h-10 rounded-xl flex items-center justify-center transition-colors';
   const sizeOptions = sizes.map((s) => ({ value: s.id, label: s.name || 'Unnamed', hint: `${s.width} × ${s.length} cm` }));
@@ -175,6 +161,9 @@ function FileLabelsEditor({ ctx }: { ctx: FormEditorContext<Draft> }) {
           title="Label sizes"
         >
           <Ruler className="w-5 h-5" />
+        </button>
+        <button type="button" onClick={print} className="h-10 px-4 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center gap-1.5 shadow-sm" title="Print the labels">
+          <Printer className="w-4 h-4" /> Print
         </button>
       </>, ctx.actionsEl)}
 
