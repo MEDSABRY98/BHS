@@ -35,8 +35,8 @@ import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 
 const FIN_TABS: { id: FinancialReportsTabId; label: string; icon: typeof Plus }[] = [
   { id: 'upload', label: 'Upload', icon: Upload },
-  { id: 'mapping', label: 'Mapping', icon: Table2 },
   { id: 'manage', label: 'Manage', icon: Settings2 },
+  { id: 'mapping', label: 'Mapping', icon: Table2 },
   { id: 'pnl', label: 'P&L', icon: FileText },
   { id: 'comparison', label: 'Comparison', icon: GitCompare },
   { id: 'breakeven', label: 'Break-Even Point', icon: Target },
@@ -75,6 +75,7 @@ export default function MoneyTrackingPage() {
 
   // Sidebar Collapse states
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const [hoveredTab, setHoveredTab] = useState<{ label: string; top: number } | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [userInitial, setUserInitial] = useState('U');
 
@@ -262,11 +263,12 @@ export default function MoneyTrackingPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveSubTab(tab.id)}
+                onMouseEnter={(e) => { if (isCollapsed) { const r = e.currentTarget.getBoundingClientRect(); setHoveredTab({ label: tab.label, top: r.top + r.height / 2 - 12 }); } }}
+                onMouseLeave={() => setHoveredTab(null)}
                 className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'px-4'} py-3.5 rounded-xl transition-all duration-200 group relative cursor-pointer ${isActive
                     ? 'bg-gradient-to-r from-amber-600 to-[#D4AF37] text-white shadow-lg shadow-amber-950/40 border-l-4 border-[#D4AF37] font-bold'
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                   }`}
-                title={isCollapsed ? tab.label : undefined}
               >
                 <Icon className={`w-5 h-5 transition-colors shrink-0 ${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-white' : 'group-hover:text-white'}`} />
                 {!isCollapsed && (
@@ -296,6 +298,13 @@ export default function MoneyTrackingPage() {
             {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
           </button>
         </div>
+
+        {hoveredTab && isCollapsed && (
+          <div className="fixed z-[100] flex items-center pointer-events-none animate-in fade-in slide-in-from-left-2 duration-200" style={{ top: hoveredTab.top - 2, left: 70 }}>
+            <div className="w-2 h-2 bg-white border-l border-b border-[#B8860B] rotate-45 -mr-1 z-10 relative" />
+            <div className="bg-white border border-[#B8860B] text-slate-900 px-3 py-1.5 rounded-lg shadow-xl text-[13px] font-bold tracking-wide relative z-0 whitespace-nowrap">{hoveredTab.label}</div>
+          </div>
+        )}
       </aside>
 
       {/* Main Content Area - Shifted by Sidebar Width on Desktop */}

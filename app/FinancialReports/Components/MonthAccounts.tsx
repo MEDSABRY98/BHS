@@ -3,7 +3,7 @@
 // Upload tab → one month card opened: its accounts as a table (add / edit / delete a row).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
@@ -24,6 +24,7 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
   const [editing, setEditing] = useState<{ account: string; d: Draft } | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState('');
   const accountRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -43,6 +44,12 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
 
   const sectionName = useMemo(() => new Map((data?.sections || []).map((s) => [s.key, s.name])), [data]);
   const total = useMemo(() => (data?.entries || []).reduce((s, e) => s + e.amount, 0), [data]);
+  const shown = useMemo(() => {
+    const all = (data?.entries || []).map((e, idx) => ({ e, idx }));
+    const t = q.trim().toLowerCase();
+    if (!t) return all;
+    return all.filter(({ e }) => `${e.account} ${e.amount} ${fmt(e.amount)} ${sectionName.get(e.line || '') || e.line || 'not mapped'}`.toLowerCase().includes(t));
+  }, [data, q, sectionName]);
   const known = useMemo(() => new Map((data?.entries || []).map((e) => [e.account.toLowerCase(), e.line])), [data]);
 
   const run = async (fn: () => Promise<unknown>, ok?: () => void) => {
@@ -104,8 +111,17 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
           <ArrowLeft className="w-4 h-4" />
         </button>
         <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{data.name}</h1>
-        <span className="ml-auto text-sm font-bold text-slate-500">
-          {data.entries.length} accounts · Total <span className="text-slate-900 tabular-nums">{fmt(total)}</span>
+        <div className="ml-auto relative w-full sm:w-72 order-last sm:order-none">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search accounts..." dir="auto" className="w-full h-10 pl-9 pr-9 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:border-[#D4AF37]" />
+          {q && (
+            <button type="button" onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-black" title="Clear">
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+        <span className="text-sm font-bold text-slate-500">
+          {q.trim() ? `${shown.length} of ${data.entries.length}` : data.entries.length} accounts · Total <span className="text-slate-900 tabular-nums">{fmt(total)}</span>
         </span>
       </div>
 
@@ -154,14 +170,14 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
                   </td>
                 </tr>
               )}
-              {data.entries.length === 0 && (
+              {shown.length === 0 && (
                 <tr>
                   <td colSpan={canEdit ? 5 : 4} className="py-10 text-center text-sm font-bold text-slate-400">
-                    No accounts in this month yet
+                    {data.entries.length === 0 ? 'No accounts in this month yet' : 'No accounts match your search'}
                   </td>
                 </tr>
               )}
-              {data.entries.map((e, i) => {
+              {shown.map(({ e, idx: i }) => {
                 const isEdit = editing?.account === e.account;
                 return (
                   <tr key={e.account} className={`${i % 2 ? 'bg-slate-50/70' : 'bg-white'} border-b border-slate-100`}>
