@@ -881,13 +881,6 @@ export default function SalesDBPage() {
             'Sales Upload - Rows Refused By The Database (nothing was uploaded)',
             [
               { heading: `=== PRODUCT IDs WITH A PROBLEM (${products.length}) ===`, lines: products },
-              {
-                heading: `=== ROWS (${bad.length}${bad.length >= MAX_REJECTED ? '+, first ones only' : ''}) ===`,
-                lines: bad.map(
-                  ({ row, message }) =>
-                    `Excel row ${uploadExcelRow.get(row.ID) || '?'}: product="${row['PRODUCT ID']}" invoice="${row['INVOICE NUMBER']}" customer="${row['CUSTOMER ID']}" date="${row['INVOICE DATE']}" → ${message}`,
-                ),
-              },
             ],
           );
           throw new Error(
