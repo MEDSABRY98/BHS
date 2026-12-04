@@ -11,8 +11,8 @@
 
 import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSalesDataServer } from '@/app/Sales/Cache/SalesCache';
-import { isSalesInvoiceNo } from '@/app/Sales/Utils/InvoiceNumber';
+import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
+import { isSalesInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 import {
   CleanParentId,
   CustomerGroupOf,
