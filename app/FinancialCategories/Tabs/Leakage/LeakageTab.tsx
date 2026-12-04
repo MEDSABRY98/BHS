@@ -92,10 +92,10 @@ export default function LeakageTab() {
         <table className="w-full text-sm">
           <thead className={THEAD}><tr>
             {th('Category', 'name')}{th('Free Units', 'free')}{th('Free % of Paid', 'freeRate')}{th('Free-goods Cost', 'freeCost', !showCosts)}
-            {th('GP % before free', 'gpPctBeforeFree', !showCosts)}{th('GP %', 'gpPct', !showCosts)}{th('Return Rate', 'returnRate')}
+            {th('GP % before free', 'gpPctBeforeFree', !showCosts)}{th('GP %', 'gpPct', !showCosts)}{th('Returns', 'returns')}{th('Return Rate', 'returnRate')}
           </tr></thead>
           <tbody className="text-center divide-y divide-slate-50">
-            {pageRows.length === 0 && <NoData isTable colSpan={8} title="NO CATEGORIES FOUND" message="Try another search or section." />}
+            {pageRows.length === 0 && <NoData isTable colSpan={9} title="NO CATEGORIES FOUND" message="Try another search or section." />}
             {pageRows.map(r => (
               <tr key={r.key} className="hover:bg-slate-50/60">
                 <td className="px-4 py-3 font-bold text-slate-800">{r.name}</td>
@@ -104,6 +104,7 @@ export default function LeakageTab() {
                   <td className="font-mono font-bold text-amber-600">{f2(r.freeCost)}</td>
                   <td className="font-mono">{pct1(r.gpPctBeforeFree)}</td><td className="font-mono">{pct1(r.gpPct)}</td>
                 </>}
+                <td className="font-mono">{f0(r.returns)}</td>
                 <td><Badge tone={r.returnRate > 5 ? 'bad' : r.returnRate > 2 ? 'warn' : 'neutral'}>{pct1(r.returnRate)}</Badge></td>
               </tr>))}
           </tbody>

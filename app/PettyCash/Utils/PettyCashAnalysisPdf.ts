@@ -397,13 +397,26 @@ function pettyCashRowsPage(doc: jsPDF, items: PettyCash[], groupLabel: 'Claim' |
   y += 5;
 
   const head = [['#', 'Invoice Date', 'Description', 'Beneficiary', 'Amount']];
-  const body = rows.map(({ l }, i) => [
-    String(i + 1),
-    formatDate(l.INVOICE_DATE),
-    l.DESCRIPTION,
-    l.BENEFICIARY,
-    formatAmount(l.AMOUNT),
-  ]);
+  // grouped by Account (biggest account first); rows keep date order inside each account
+  const byAcc = new Map<string, typeof rows>();
+  rows.forEach((r) => {
+    const k = String(r.l.ACCOUNT || '').trim() || UNASSIGNED;
+    byAcc.set(k, [...(byAcc.get(k) || []), r]);
+  });
+  const accGroups = Array.from(byAcc.entries())
+    .map(([name, list]) => ({ name, list, sum: round2(list.reduce((s, { l }) => s + l.AMOUNT, 0)) }))
+    .sort((x, y2) => y2.sum - x.sum);
+  const NCOL = head[0].length;
+  const body: any[][] = [];
+  let n = 0;
+  accGroups.forEach((g) => {
+    body.push([{ content: `${g.name}  ·  ${g.list.length} row${g.list.length === 1 ? '' : 's'}  ·  AED ${formatAmount(g.sum)}`, colSpan: NCOL, styles: { halign: 'left', fillColor: C.panel, textColor: C.black, fontStyle: 'bold', fontSize: 9, lineWidth: { bottom: 0.6, top: 0.2 }, lineColor: C.gold } }]);
+    g.list.forEach(({ l }) => {
+      n++;
+      body.push([String(n), formatDate(l.INVOICE_DATE), l.DESCRIPTION, l.BENEFICIARY, formatAmount(l.AMOUNT)]);
+    });
+    body.push([{ content: `Subtotal — ${g.name}`, colSpan: NCOL - 1, styles: { halign: 'right', fontStyle: 'bold', textColor: C.grey } }, { content: formatAmount(g.sum), styles: { fontStyle: 'bold' } }]);
+  });
   const amountCol = head[0].length - 1;
   const foot = [[{ content: 'Total', colSpan: amountCol, styles: { halign: 'right' as const } }, formatAmount(total)]];
 
@@ -430,7 +443,7 @@ function pettyCashRowsPage(doc: jsPDF, items: PettyCash[], groupLabel: 'Claim' |
     columnStyles: { 0: { cellWidth: 8, textColor: C.grey }, [amountCol]: { cellWidth: 24, fontStyle: 'bold' } },
     didParseCell: (data) => {
       if (data.section !== 'body') return;
-      if (ARABIC_RE.test(String(data.cell.raw ?? ''))) {
+      if (ARABIC_RE.test((data.cell.text || []).join(' '))) {
         data.cell.styles.font = 'Amiri';
         data.cell.styles.fontStyle = 'normal';
         data.cell.styles.fontSize = 9;
@@ -524,11 +537,6 @@ export async function generatePettyCashAnalysisPdf(items: PettyCash[], opts: { g
   }
   y = heading(doc, y, 'Chart: Expenses by Account');
   chart(doc, y + 2, D.acc, D.total, (r) => hiAcc.has(r.name));
-
-  // ── Account × Beneficiary ─────────────────────────────────
-  doc.addPage();
-  y = heading(doc, 22, 'Expenses by Account and Beneficiary');
-  breakdownTable(doc, y, D);
 
   // ── By Beneficiary ─────────────────────────────────────────
   doc.addPage();
