@@ -20,6 +20,9 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { updateCustomerTerms } from '../Service/debit_service';
 import { toast } from '@/app/Components/Notification';
 import { useDebitData } from '../Context/DebitDataContext';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
+
+type StatusFilter = 'ALL' | 'ACTIVE' | 'ON_HOLD' | 'OVER_LIMIT';
 import CustomerTermsDefaultView from './Views/CustomerTermsDefaultView';
 import CustomerTermsNoTagsView from './Views/CustomerTermsNoTagsView';
 import CustomerTermsTagsView from './Views/CustomerTermsTagsView';
@@ -43,13 +46,13 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [selectedCustomerForAging, setSelectedCustomerForAging] = useState<any | null>(null);
   // Applied Filter State
-  const [appliedStatusFilter, setAppliedStatusFilter] = useState<'ALL' | 'ACTIVE' | 'ON_HOLD'>('ALL');
+  const [appliedStatusFilter, setAppliedStatusFilter] = useState<StatusFilter>('ALL');
   const [appliedMinExceededDays, setAppliedMinExceededDays] = useState<string>('');
   const [appliedMinExceededAmount, setAppliedMinExceededAmount] = useState<string>('');
 
   // Draft Filter State
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [draftStatusFilter, setDraftStatusFilter] = useState<'ALL' | 'ACTIVE' | 'ON_HOLD'>('ALL');
+  const [draftStatusFilter, setDraftStatusFilter] = useState<StatusFilter>('ALL');
   const [draftMinExceededDays, setDraftMinExceededDays] = useState<string>('');
   const [draftMinExceededAmount, setDraftMinExceededAmount] = useState<string>('');
 
@@ -166,7 +169,10 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
     }
 
     // Status filter
-    if (appliedStatusFilter !== 'ALL') {
+    if (appliedStatusFilter === 'OVER_LIMIT') {
+      // customers whose net debt went past their credit limit (a limit must be set)
+      result = result.filter(c => c.creditLimit > 0 && c.exceededAmount > 0);
+    } else if (appliedStatusFilter !== 'ALL') {
       result = result.filter(c => c.accountStatus === appliedStatusFilter);
     }
 
@@ -517,22 +523,17 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
             <div className="p-6 space-y-5">
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">Account Status</label>
-                <div className="relative">
-                  <select
-                    value={draftStatusFilter}
-                    onChange={(e) => setDraftStatusFilter(e.target.value as any)}
-                    className="appearance-none cursor-pointer w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold pr-10 hover:bg-gray-100"
-                  >
-                    <option value="ALL">All Customers</option>
-                    <option value="ACTIVE">Active</option>
-                    <option value="ON_HOLD">On Hold</option>
-                  </select>
-                  <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-gray-400">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </div>
-                </div>
+                <NiceSelect
+                  value={draftStatusFilter}
+                  onChange={(v) => setDraftStatusFilter(v as StatusFilter)}
+                  options={[
+                    { value: 'ALL', label: 'All Customers', hint: 'No account status filter' },
+                    { value: 'ACTIVE', label: 'Active', hint: 'Can make new transactions' },
+                    { value: 'ON_HOLD', label: 'On Hold', hint: 'Suspended accounts' },
+                    { value: 'OVER_LIMIT', label: 'Over Credit Limit', hint: 'Net debt exceeds the credit limit' },
+                  ]}
+                  tone={(v) => (v === 'OVER_LIMIT' ? 'accent' : 'default')}
+                />
               </div>
 
               <div className="space-y-2">

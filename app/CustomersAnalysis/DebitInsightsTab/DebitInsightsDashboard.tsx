@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { InvoiceRow } from '@/types';
-import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { useDebitInsightsMetrics } from './Hooks/UseDebitInsightsMetrics';
@@ -234,10 +233,9 @@ export default function DebitInsightsDashboard({
     });
   }, [metrics.currentYearTrend, metrics.previousYearTrend]);
 
+  // the page shows the loader (outside the content card) while loading — nothing to draw here meanwhile
   if (!isMounted || (loading && data.length === 0)) {
-    return (
-      <TabLoader className="!min-h-[60vh]" />
-    );
+    return null;
   }
 
   if (!loading && data.length === 0) {

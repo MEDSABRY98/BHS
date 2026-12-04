@@ -1,7 +1,7 @@
 'use client';
 
 import { isAdminRole } from '@/lib/AdminRole';
-import { useState, useEffect, useRef, Suspense, type Dispatch, type SetStateAction } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useSearchParams } from 'next/navigation';
 import { Menu } from 'lucide-react';
@@ -13,7 +13,6 @@ import CustomersGroupTab from './CustomersGroupTab/CustomersGroupTab';
 import OpenTransactionsTab from './OpenTransactionsTab/OpenTransactionsTab';
 import AllTransactionsTab from './AllTransactionsTab/AllTransactionsTab';
 import PaymentReconciliationTab from './PaymentReconciliationTab/PaymentReconciliationTab';
-import SavedPaymentReconciliationsPageTab from './SavedReconciliations/SavedPaymentReconciliationsPageTab';
 import CityTab from './CityTab/CityTab';
 
 import AgesTab from './AgesTab/AgesTab';
@@ -28,7 +27,6 @@ import DebitSidebar, { isDebitTabAllowed } from './Utils/Sidebar';
 import { useDebitTabAudit } from '@/app/AdminControl/Code/Audit/Model/DebitTabAudit';
 import { DebitDataProvider, useDebitData } from './Context/DebitDataContext';
 import { useGlobalDebitFilter } from './Hooks/useGlobalDebitFilter';
-import type { PaymentReconciliationSessionSummary } from './Service/debit_service';
 
 const TABS_NEEDING_FULL_DATA = new Set([
   'customers',
@@ -54,10 +52,6 @@ function DebitPageShell({
   toggleSidebar,
   isMobileSidebarOpen,
   setIsMobileSidebarOpen,
-  sessionToOpenInReconcile,
-  setSessionToOpenInReconcile,
-  savedSessionsRefreshKey,
-  setSavedSessionsRefreshKey,
 }: {
   initialCustomer?: string;
   currentUser: any;
@@ -67,10 +61,6 @@ function DebitPageShell({
   toggleSidebar: () => void;
   isMobileSidebarOpen: boolean;
   setIsMobileSidebarOpen: (open: boolean) => void;
-  sessionToOpenInReconcile: PaymentReconciliationSessionSummary | null;
-  setSessionToOpenInReconcile: (session: PaymentReconciliationSessionSummary | null) => void;
-  savedSessionsRefreshKey: number;
-  setSavedSessionsRefreshKey: Dispatch<SetStateAction<number>>;
 }) {
   const {
     data, loading, isRefreshing, error, lastUpdated, refresh,
@@ -106,7 +96,6 @@ function DebitPageShell({
 
   const handleRefreshAll = () => {
     void refresh(true);
-    setSavedSessionsRefreshKey((key) => key + 1);
   };
 
   const tabAllowed = () => {
@@ -152,6 +141,11 @@ function DebitPageShell({
       );
     }
 
+    // Debit Insights: while its data loads, the loader sits on the page itself — not inside the white content card
+    if (activeTab === 'debit-insights' && loading && globallyFilteredData.length === 0) {
+      return <TabLoader className="!min-h-full flex-1" />;
+    }
+
     return (
       <div
         ref={mainContentRef}
@@ -175,22 +169,7 @@ function DebitPageShell({
           <CustomersGroupTab data={globallyFilteredData} />
         </TabPanel>
         <TabPanel tabId="payment-reconciliation" activeTab={activeTab} isVisited={visitedTabs.has('payment-reconciliation') && dataReady}>
-          <PaymentReconciliationTab
-            data={globallyFilteredData}
-            sessionToLoad={sessionToOpenInReconcile}
-            onSessionLoaded={() => setSessionToOpenInReconcile(null)}
-          />
-        </TabPanel>
-        <TabPanel tabId="payment-reconciliation-saved" activeTab={activeTab} isVisited={visitedTabs.has('payment-reconciliation-saved')}>
-          <SavedPaymentReconciliationsPageTab
-            data={globallyFilteredData}
-            refreshKey={savedSessionsRefreshKey}
-            onOpenSession={(session) => {
-              setSessionToOpenInReconcile(session);
-              setActiveTab('payment-reconciliation');
-            }}
-            onSessionsChanged={() => setSavedSessionsRefreshKey((key) => key + 1)}
-          />
+          <PaymentReconciliationTab data={globallyFilteredData} />
         </TabPanel>
         <TabPanel tabId="all-transactions" activeTab={activeTab} isVisited={visitedTabs.has('all-transactions') && dataReady}>
           <AllTransactionsTab data={globallyFilteredData} />
@@ -285,9 +264,6 @@ function DebitPageContent() {
   const [activeTab, setActiveTab] = useState('customers');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [sessionToOpenInReconcile, setSessionToOpenInReconcile] =
-    useState<PaymentReconciliationSessionSummary | null>(null);
-  const [savedSessionsRefreshKey, setSavedSessionsRefreshKey] = useState(0);
 
   useEffect(() => {
     const stored = localStorage.getItem('debitSidebarCollapsed');
@@ -359,10 +335,6 @@ function DebitPageContent() {
         toggleSidebar={toggleSidebar}
         isMobileSidebarOpen={isMobileSidebarOpen}
         setIsMobileSidebarOpen={setIsMobileSidebarOpen}
-        sessionToOpenInReconcile={sessionToOpenInReconcile}
-        setSessionToOpenInReconcile={setSessionToOpenInReconcile}
-        savedSessionsRefreshKey={savedSessionsRefreshKey}
-        setSavedSessionsRefreshKey={setSavedSessionsRefreshKey}
       />
     </DebitDataProvider>
   );

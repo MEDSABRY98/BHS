@@ -19,7 +19,6 @@ import {
   RefreshCcw,
   ShieldAlert,
   ClipboardCheck,
-  FolderOpen,
   Filter,
   PieChart,
 } from 'lucide-react';
@@ -46,7 +45,6 @@ const allTabs = [
   { id: 'credit-limit', label: 'Customer Terms', icon: ShieldAlert },
   { id: 'customers-group', label: 'Customers Group', icon: Layers },
   { id: 'payment-reconciliation', label: 'Payment Reconciliation', icon: ClipboardCheck },
-  { id: 'payment-reconciliation-saved', label: 'Saved Reconciliations', icon: FolderOpen },
   { id: 'all-transactions', label: 'All Transactions', icon: FileText },
   { id: 'customers-open-matches', label: 'Open Transactions', icon: Activity },
   { id: 'cities', label: 'Cities', icon: UserCheck },

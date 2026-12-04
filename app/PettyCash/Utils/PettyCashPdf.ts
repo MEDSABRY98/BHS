@@ -177,7 +177,20 @@ export async function generatePettyCashPdf(items: PettyCash[], opts: { printedBy
 
   // ── Rows table ───────────────────────────────────────────
   const head = [['#', ...(single ? [] : ['Claim']), 'Invoice Date', 'Description', 'Beneficiary', 'Amount', 'Invoice']];
-  const body = rows.map((l, i) => [
+  const ncols = head[0].length;
+  const amountCol = ncols - 2;
+  const invoiceCol = amountCol + 1;
+  const descCol = single ? 2 : 3;
+
+  // Account view (admin export): rows grouped by account — the account name as a header, its rows under it
+  // (same date order as before), then the account subtotal. Without accounts the table is the flat list.
+  const accountOf = (l: PettyCashLine) => String(l.ACCOUNT || '').trim();
+  const grouped = !!opts.showAccount && rows.some((l) => accountOf(l));
+
+  type Cell = string | { content: string; colSpan?: number; styles?: Record<string, any> };
+  const body: Cell[][] = [];
+  const kinds: ('row' | 'group' | 'sub')[] = [];
+  const rowCells = (l: (typeof rows)[number], i: number): Cell[] => [
     String(i + 1),
     ...(single ? [] : [l.NO]),
     formatDate(l.INVOICE_DATE),
@@ -185,18 +198,44 @@ export async function generatePettyCashPdf(items: PettyCash[], opts: { printedBy
     l.BENEFICIARY,
     formatAmount(l.AMOUNT),
     l.HAS_INVOICE ? 'Yes' : 'No',
-  ]);
-  const amountCol = head[0].length - 2;
-  const invoiceCol = amountCol + 1;
+  ];
+
+  if (grouped) {
+    const NONE = 'No Account';
+    const map = new Map<string, typeof rows>();
+    rows.forEach((l) => {
+      const k = accountOf(l) || NONE;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k)!.push(l);
+    });
+    const keys = [...map.keys()].sort((a, b) => (a === NONE ? 1 : b === NONE ? -1 : a.localeCompare(b)));
+    let n = 0;
+    keys.forEach((k) => {
+      const list = map.get(k)!;
+      const sub = round2(list.reduce((s2, l) => s2 + l.AMOUNT, 0));
+      body.push([{ content: `${k}   ·   ${list.length} row${list.length === 1 ? '' : 's'}`, colSpan: ncols, styles: { halign: 'left' } }]);
+      kinds.push('group');
+      list.forEach((l) => {
+        body.push(rowCells(l, n++));
+        kinds.push('row');
+      });
+      body.push([{ content: 'Subtotal', colSpan: amountCol, styles: { halign: 'right' } }, formatAmount(sub), '']);
+      kinds.push('sub');
+    });
+  } else {
+    rows.forEach((l, i) => {
+      body.push(rowCells(l, i));
+      kinds.push('row');
+    });
+  }
   const foot = [[{ content: 'Total', colSpan: amountCol, styles: { halign: 'right' as const } }, formatAmount(total), '']];
-  const descCol = single ? 2 : 3;
 
   autoTable(doc, {
     startY: y,
     margin: { left: M, right: M, bottom: 22 },
     showFoot: 'lastPage',
     head,
-    body,
+    body: body as any,
     foot,
     theme: 'plain',
     styles: {
@@ -219,13 +258,28 @@ export async function generatePettyCashPdf(items: PettyCash[], opts: { printedBy
     },
     didParseCell: (data) => {
       if (data.section !== 'body') return;
-      const raw = String(data.cell.raw ?? '');
+      const kind = kinds[data.row.index] || 'row';
+      const rawVal: any = data.cell.raw;
+      const raw = String(rawVal && typeof rawVal === 'object' ? rawVal.content ?? '' : rawVal ?? '');
+      if (kind === 'group') {
+        data.cell.styles.fillColor = C.goldSoft;
+        data.cell.styles.textColor = C.ink;
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fontSize = 9.5;
+        data.cell.styles.cellPadding = { top: 3, bottom: 3, left: 4, right: 2 };
+        data.cell.styles.lineColor = C.goldLine;
+      } else if (kind === 'sub') {
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fontSize = 8.5;
+        data.cell.styles.textColor = C.goldDark;
+      }
       if (hasArabic(raw)) {
         data.cell.styles.font = 'Amiri';
         data.cell.styles.fontStyle = 'normal';
-        data.cell.styles.fontSize = 9;
+        data.cell.styles.fontSize = kind === 'group' ? 10.5 : 9;
+        if (kind === 'group') data.cell.styles.halign = 'right';
       }
-      if (data.column.index === invoiceCol) data.cell.styles.textColor = raw === 'Yes' ? C.green : C.red;
+      if (kind === 'row' && data.column.index === invoiceCol) data.cell.styles.textColor = raw === 'Yes' ? C.green : C.red;
     },
   });
   y = (doc as any).lastAutoTable.finalY + 12;

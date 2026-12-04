@@ -230,7 +230,6 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'credit-limit', label: 'Customer Terms' },
         { id: 'customers-group', label: 'Customers Group' },
         { id: 'payment-reconciliation', label: 'Payment Reconciliation' },
-        { id: 'payment-reconciliation-saved', label: 'Saved Reconciliations' },
         { id: 'all-transactions', label: 'All Transactions' },
         { id: 'customers-open-matches', label: 'Open Transactions' },
         { id: 'cities', label: 'Cities' },
