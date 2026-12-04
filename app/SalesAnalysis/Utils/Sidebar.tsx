@@ -83,7 +83,7 @@ export default function SalesAnalysisSidebar({ activeTab, onTabChange, currentUs
         <button onClick={onToggleCollapse} className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all text-slate-500 border border-slate-200 shrink-0" title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}>
           {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
         </button>
-        <SalesFilterButton />
+        <SalesFilterButton fixedSize />
         {onRefresh && (
           <button onClick={onRefresh} className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all text-slate-500 border border-slate-200 shrink-0 group" title="Refresh data">
             <RefreshCcw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />

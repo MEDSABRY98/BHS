@@ -3,7 +3,7 @@ import { isSalesInvoiceNo, isReturnInvoiceNo } from '@/app/SalesAnalysis/Utils/I
 // The same invoice date appears on thousands of rows, so each distinct date string is
 // parsed once and reused (same results as `new Date(item.invoiceDate)` on every row).
 
-import { inSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
+import { inSel, splitSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
 type ParsedDate = { t: number; y: number; m: number } | null;
 
 const DATE_CACHE_MAX = 20_000;
@@ -44,7 +44,7 @@ export function applySalesCommonFilters(data: any[], filters: any): any[] {
 
   const byType = !!invoiceType && invoiceType !== 'all' && (invoiceType === 'sales' || invoiceType === 'returns');
   const yearNum = year ? parseInt(year, 10) : null;
-  const monthNum = month ? parseInt(month, 10) : null;
+  const monthSet = month ? new Set(splitSel(month).map((x) => parseInt(x, 10))) : null;
   const fromTime = dateFrom ? new Date(dateFrom).getTime() : null;
   let toTime: number | null = null;
   if (dateTo) {
@@ -52,7 +52,7 @@ export function applySalesCommonFilters(data: any[], filters: any): any[] {
     toDate.setHours(23, 59, 59, 999);
     toTime = toDate.getTime();
   }
-  const needsDate = yearNum !== null || monthNum !== null || fromTime !== null || toTime !== null;
+  const needsDate = yearNum !== null || monthSet !== null || fromTime !== null || toTime !== null;
 
   const anyFilter =
     byType || needsDate || !!(productTag || product || customerMainName || customerSubName || customerTag || customerClass || area || market || merchandiser || salesRep);
@@ -79,7 +79,7 @@ export function applySalesCommonFilters(data: any[], filters: any): any[] {
       const d = parseInvoiceDate(item.invoiceDate);
       if (!d) continue;
       if (yearNum !== null && d.y !== yearNum) continue;
-      if (monthNum !== null && d.m !== monthNum) continue;
+      if (monthSet !== null && !monthSet.has(d.m)) continue;
       if (fromTime !== null && d.t < fromTime) continue;
       if (toTime !== null && d.t > toTime) continue;
     }

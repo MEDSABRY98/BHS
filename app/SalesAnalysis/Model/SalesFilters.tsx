@@ -77,13 +77,9 @@ export type SalesFilterOptions = {
   years: string[];
 };
 
-const MONTH_OPTIONS = [
-  { label: 'All Months', value: '' },
-  ...Array.from({ length: 12 }, (_, i) => ({
-    label: new Date(2000, i).toLocaleString('en-US', { month: 'long' }),
-    value: (i + 1).toString(),
-  })),
-];
+// months are stored as month numbers joined with the multi-select separator
+const MONTH_VALUES = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const monthName = (v: string) => new Date(2000, Number(v) - 1).toLocaleString('en-US', { month: 'long' });
 
 function pad2(n: number) {
   return String(n).padStart(2, '0');
@@ -92,10 +88,12 @@ function pad2(n: number) {
 function monthDateRange(year: string, month: string): { from: string; to: string } {
   if (!year || !month) return { from: '', to: '' };
   const y = Number(year);
-  const m = Number(month);
-  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return { from: '', to: '' };
-  const lastDay = new Date(y, m, 0).getDate();
-  return { from: `${y}-${pad2(m)}-01`, to: `${y}-${pad2(m)}-${pad2(lastDay)}` };
+  const ms = splitSel(month).map(Number).filter((n) => Number.isFinite(n) && n >= 1 && n <= 12);
+  if (!Number.isFinite(y) || ms.length === 0) return { from: '', to: '' };
+  const first = Math.min(...ms);
+  const last = Math.max(...ms);
+  const lastDay = new Date(y, last, 0).getDate();
+  return { from: `${y}-${pad2(first)}-01`, to: `${y}-${pad2(last)}-${pad2(lastDay)}` };
 }
 
 function defaultMonthRange(): { from: string; to: string } {
@@ -151,9 +149,12 @@ function ModernMultiSelect({
   placeholder = 'Select Options',
   allLabel = 'All',
   className = '',
+  labelOf,
 }: {
   /** selected values joined with the Sales multi-select separator ('' = nothing selected) */
   value: string;
+  /** optional display text for an option value (e.g. month number -> month name) */
+  labelOf?: (opt: string) => string;
   onChange: (val: string) => void;
   options: string[];
   placeholder?: string;
@@ -181,8 +182,9 @@ function ModernMultiSelect({
   const selected = useMemo(() => splitSel(value), [value]);
   const selectedSet = useMemo(() => new Set(selected), [selected]);
 
+  const lbl = (opt: string) => (labelOf ? labelOf(opt) : opt);
   const filteredOptions = options.filter((opt) =>
-    opt.toLowerCase().includes(searchTerm.toLowerCase())
+    lbl(opt).toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const toggle = (opt: string) => {
@@ -194,7 +196,7 @@ function ModernMultiSelect({
     selected.length === 0
       ? placeholder
       : selected.length === 1
-        ? selected[0]
+        ? lbl(selected[0])
         : `${selected.length} selected`;
 
   return (
@@ -268,7 +270,7 @@ function ModernMultiSelect({
                     >
                       {checked && <CheckCircle2 className="w-3 h-3" />}
                     </span>
-                    <span className="truncate">{opt}</span>
+                    <span className="truncate">{lbl(opt)}</span>
                   </div>
                 </button>
               );
@@ -960,11 +962,13 @@ export function SalesFilterModal({
                           <label className="text-xs font-black text-slate-300 uppercase tracking-widest ml-1">
                             Month
                           </label>
-                          <ModernSelect
+                          <ModernMultiSelect
                             value={filterMonth}
                             onChange={setFilterMonth}
-                            options={MONTH_OPTIONS}
+                            options={MONTH_VALUES}
+                            labelOf={monthName}
                             placeholder="All Months"
+                            allLabel="All Months"
                           />
                         </div>
                       </div>
@@ -1377,9 +1381,12 @@ export function useSalesModuleFilters(): SalesModuleFiltersContextValue {
 export function SalesFilterButton({
   inSidebar = false,
   isCollapsed = false,
+  fixedSize = false,
 }: {
   inSidebar?: boolean;
   isCollapsed?: boolean;
+  /** 40x40 square, same as the other sidebar icon buttons */
+  fixedSize?: boolean;
 }) {
   const { hasAnyFilter, hasPendingFilterChanges, setIsFilterOpen } = useSalesModuleFilters();
   const showBadge = hasAnyFilter || hasPendingFilterChanges;
@@ -1413,12 +1420,16 @@ export function SalesFilterButton({
     <button
       type="button"
       onClick={() => setIsFilterOpen()}
-      className={`group relative p-3 rounded-xl transition-all duration-300 border shadow-sm ${
+      className={`group relative rounded-xl transition-all duration-300 border ${
+        fixedSize ? 'flex items-center justify-center w-10 h-10 shrink-0 box-border' : 'p-3 shadow-sm'
+      } ${
         !showBadge
-          ? 'bg-white border-slate-200 text-slate-400 hover:border-[#D4AF37] hover:text-[#B8860B] hover:bg-amber-50'
+          ? fixedSize
+            ? 'bg-white border-slate-200 text-slate-500 hover:bg-slate-100'
+            : 'bg-white border-slate-200 text-slate-400 hover:border-[#D4AF37] hover:text-[#B8860B] hover:bg-amber-50'
           : hasPendingFilterChanges
-            ? 'bg-amber-500 border-amber-600 text-white shadow-lg shadow-amber-200'
-            : 'bg-slate-900 border-[#D4AF37] text-white shadow-lg shadow-slate-900/20'
+            ? `bg-amber-500 border-amber-600 text-white ${fixedSize ? '' : 'shadow-lg shadow-amber-200'}`
+            : `bg-slate-900 border-[#D4AF37] text-white ${fixedSize ? '' : 'shadow-lg shadow-slate-900/20'}`
       }`}
       title="Open Global Filters"
     >

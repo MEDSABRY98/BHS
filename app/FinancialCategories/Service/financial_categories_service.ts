@@ -19,6 +19,10 @@ const EN_NAMES: Record<string, string> = {
 
 function groupOf(path: string): string {
   const p = path.toLowerCase();
+  if (p.includes('hashi') || path.includes('الحاشي')) return 'Al Hashi';
+  // water gets its own section (drinking water category)
+  const lastPart = (path.split('/').map(s => s.trim()).filter(Boolean).pop() || '').toLowerCase();
+  if (lastPart.includes('مياه') || lastPart.includes('water')) return 'Water';
   if (p.includes('non-food') || p.includes('non food')) return 'Non-Food FMCG';
   if (p.includes('food fmcg')) return 'Food FMCG';
   if (p.includes('hashi') || path.includes('الحاشي')) return 'Al Hashi';

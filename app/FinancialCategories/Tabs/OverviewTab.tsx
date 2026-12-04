@@ -2,13 +2,19 @@
 
 import { useMemo, useState } from 'react';
 import { Wallet, TrendingUp, Percent, AlertOctagon, Layers, PackageMinus } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, LabelList } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
 import { COLORS, f0, pct1, compact, totalsOf, monthlyTotals, monthLabel, GROUP_ORDER } from '@/app/FinancialCategories/Utils/finCatCalc';
 import { buildInsights } from '@/app/FinancialCategories/Utils/finCatInsights';
 import { PAGE, PageHeader, Kpi, Panel, Pills, Delta, InsightGrid, Badge, gpTone, tooltipStyle, CARD } from '@/app/FinancialCategories/Components/ui';
 
-const GROUP_COLORS: Record<string, string> = { 'Food FMCG': '#0F172A', 'Non-Food FMCG': '#D4AF37', 'Al Hashi': '#10B981', Other: '#94A3B8' };
+const GROUP_COLORS: Record<string, string> = { 'Food FMCG': '#0F172A', 'Non-Food FMCG': '#D4AF37', Water: '#0EA5E9', 'Al Hashi': '#10B981', Other: '#94A3B8' };
+// value on top of each bar: compact number (or % for GP %), nothing for empty months
+const barLabel = (metric: string) => (v: any) => {
+  const n = Number(v);
+  if (!n) return '';
+  return metric === 'gpPct' ? `${n.toFixed(1)}%` : compact(n);
+};
 const axis = { fill: '#64748B', fontSize: 12, fontWeight: 500 };
 
 export default function OverviewTab() {
@@ -71,14 +77,18 @@ export default function OverviewTab() {
           <Pills items={(showCosts ? [['sales', 'Net Sales'], ['gp', 'Gross Profit'], ['gpPct', 'GP %']] : [['sales', 'Net Sales']]) as any} value={showCosts ? metric : 'sales'} onChange={setMetric as any} /></div>}>
         <div className="h-96">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={yoy} margin={{ top: 10, right: 10, left: -10, bottom: 0 }} barGap={4}>
+            <BarChart data={yoy} margin={{ top: 22, right: 10, left: -10, bottom: 0 }} barGap={4}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
               <XAxis dataKey="month" axisLine={false} tickLine={false} tick={axis} dy={10} />
               <YAxis axisLine={false} tickLine={false} tick={axis} tickFormatter={v => metric === 'gpPct' ? `${v}%` : compact(v)} />
               <Tooltip cursor={{ fill: '#F1F5F9' }} contentStyle={tooltipStyle} formatter={(v: any) => metric === 'gpPct' ? `${v}%` : f0(Number(v))} />
               <Legend iconType="circle" wrapperStyle={{ paddingTop: 16 }} />
-              <Bar dataKey={String(prevYear)} fill={COLORS.soft} radius={[4, 4, 0, 0]} maxBarSize={32} />
-              <Bar dataKey={String(curYear)} fill={metric === 'sales' ? COLORS.ink : metric === 'gp' ? COLORS.green : COLORS.gold} radius={[4, 4, 0, 0]} maxBarSize={32} />
+              <Bar dataKey={String(prevYear)} fill={COLORS.soft} radius={[4, 4, 0, 0]} maxBarSize={32}>
+                <LabelList dataKey={String(prevYear)} position="top" formatter={barLabel(metric)} style={{ fill: '#94A3B8', fontSize: 10, fontWeight: 700 }} />
+              </Bar>
+              <Bar dataKey={String(curYear)} fill={metric === 'sales' ? COLORS.ink : metric === 'gp' ? COLORS.green : COLORS.gold} radius={[4, 4, 0, 0]} maxBarSize={32}>
+                <LabelList dataKey={String(curYear)} position="top" formatter={barLabel(metric)} style={{ fill: '#0F172A', fontSize: 10, fontWeight: 800 }} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>

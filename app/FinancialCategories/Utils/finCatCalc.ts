@@ -16,7 +16,7 @@ export interface Cat extends CatBase {
   quadrant: 'Star' | 'Volume Driver' | 'Niche Earner' | 'Problem';
 }
 
-export const GROUP_ORDER = ['Food FMCG', 'Non-Food FMCG', 'Al Hashi', 'Other'] as const;
+export const GROUP_ORDER = ['Food FMCG', 'Non-Food FMCG', 'Water', 'Al Hashi', 'Other'] as const;
 export const groupIndex = (g: string) => { const i = (GROUP_ORDER as readonly string[]).indexOf(g); return i < 0 ? 99 : i; };
 
 export const f0 = (n: number) => (Number.isFinite(n) ? n : 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
