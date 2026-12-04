@@ -42,7 +42,7 @@ function SalespersonShell() {
   const [activeTab, setActiveTab] = useState<SalespersonTabId>(allowedTabs[0]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const { data, loading, error, selectedId, listLoading, refresh, minDays, setMinDays } = UseSalespersonData();
+  const { data, loading, error, selectedId, listLoading, refresh, minDays, setMinDays, agingMode, setAgingMode } = UseSalespersonData();
   const [minText, setMinText] = useState(minDays ? String(minDays) : '');
   // salesperson + period are picked in the Filters popup (sidebar → Filters)
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -130,7 +130,22 @@ function SalespersonShell() {
                 <h2 className="text-2xl font-black text-slate-900 tracking-tight">
                   {SALESPERSON_TABS.find((t) => t.id === activeTab)?.label}
                 </h2>
-                {/* Debit: only customers with debit older than this many days */}
+                {/* Debit: Days / Months aging + only customers with debit older than this many days */}
+                {activeTab === 'debit' && (
+                  <div className="grid grid-cols-2 h-10 bg-white border border-slate-200 rounded-xl p-1 gap-1 shadow-sm">
+                    {(['days', 'months'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setAgingMode(m)}
+                        className={`w-24 rounded-lg text-xs font-bold text-center transition-all ${agingMode === m ? 'bg-slate-900 text-[#D4AF37]' : 'text-slate-500 hover:text-slate-800'}`}
+                        title={m === 'days' ? 'Aged from the due date' : 'Invoice month + payment term, from the 1st of the next month'}
+                      >
+                        {m === 'days' ? 'Days' : 'Months'}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {activeTab === 'debit' && (
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-wider text-slate-400 pointer-events-none">
@@ -206,15 +221,6 @@ function SalespersonShell() {
             </div>
             <div className="p-6">
               <SalespersonPicker showPeriod={showPeriod} />
-            </div>
-            <div className="flex justify-end px-6 pb-6">
-              <button
-                type="button"
-                onClick={() => setFiltersOpen(false)}
-                className="h-11 px-8 rounded-xl bg-[#0f0f0f] text-[#D4AF37] text-xs font-black uppercase tracking-wider hover:bg-black shadow-lg"
-              >
-                Done
-              </button>
             </div>
           </div>
         </div>

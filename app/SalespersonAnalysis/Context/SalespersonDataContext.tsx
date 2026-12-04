@@ -3,7 +3,7 @@
 // Selected salesperson + period + loaded data, shared by the three sections.
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { GetSalespersonData, ListSalespersons } from '../Service/SalespersonService';
+import { GetSalespersonsData, ListSalespersons } from '../Service/SalespersonService';
 import { DefaultPeriod } from '../Utils/SalespersonAggregations';
 import type { AgingMode, Period, SalespersonData, SalespersonOption } from '../Utils/Types';
 
@@ -11,8 +11,12 @@ type SalespersonDataContextValue = {
   salespersons: SalespersonOption[];
   canChoose: boolean;
   listLoading: boolean;
+  /** first picked salesperson ('' = none) */
   selectedId: string;
   setSelectedId: (id: string) => void;
+  /** every picked salesperson (the Filters popup lets you tick several) */
+  selectedIds: string[];
+  setSelectedIds: (ids: string[]) => void;
   period: Period;
   setPeriod: (p: Period) => void;
   agingMode: AgingMode;
@@ -48,7 +52,10 @@ export function SalespersonDataProvider({ children }: { children: React.ReactNod
   const [salespersons, setSalespersons] = useState<SalespersonOption[]>([]);
   const [canChoose, setCanChoose] = useState(false);
   const [listLoading, setListLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selectedId = selectedIds[0] || '';
+  const setSelectedId = useCallback((id: string) => setSelectedIds(id ? [id] : []), []);
+  const idsKey = selectedIds.join('|');
   const [period, setPeriod] = useState<Period>(DefaultPeriod);
   const [agingMode, setAgingMode] = useState<AgingMode>('days');
   const [rawData, setData] = useState<SalespersonData | null>(null);
@@ -69,7 +76,7 @@ export function SalespersonDataProvider({ children }: { children: React.ReactNod
         setSalespersons(res.salespersons);
         setCanChoose(res.canChoose);
         // users who can only see themselves start on their own analysis
-        if (!res.canChoose && res.salespersons[0]) setSelectedId(res.salespersons[0].id);
+        if (!res.canChoose && res.salespersons[0]) setSelectedIds([res.salespersons[0].id]);
       } catch (e: any) {
         if (!cancelled) setError(e?.message || 'Failed to load salespersons');
       } finally {
@@ -83,13 +90,13 @@ export function SalespersonDataProvider({ children }: { children: React.ReactNod
 
   const load = useCallback(
     async (silent: boolean) => {
-      if (!selectedId) return;
+      if (!selectedIds.length) return;
       const id = ++requestId.current;
       if (silent) setIsRefreshing(true);
       else setLoading(true);
       setError(null);
       try {
-        const res = await GetSalespersonData({ salespersonId: selectedId, period });
+        const res = await GetSalespersonsData({ salespersonIds: selectedIds, period });
         if (id === requestId.current) setData(res);
       } catch (e: any) {
         if (id === requestId.current) setError(e?.message || 'Failed to load the salesperson data');
@@ -100,7 +107,8 @@ export function SalespersonDataProvider({ children }: { children: React.ReactNod
         }
       }
     },
-    [selectedId, period],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [idsKey, period],
   );
 
   useEffect(() => {
@@ -111,7 +119,7 @@ export function SalespersonDataProvider({ children }: { children: React.ReactNod
   useEffect(() => {
     setTagFilter('');
     setClassFilter('');
-  }, [selectedId]);
+  }, [idsKey]);
 
   const tagOptions = useMemo(() => sortAz([...new Set(Object.values(rawData?.customerMeta || {}).map((m) => m.tag).filter(Boolean))]), [rawData]);
   const classOptions = useMemo(() => sortAz([...new Set(Object.values(rawData?.customerMeta || {}).map((m) => m.cls).filter(Boolean))]), [rawData]);
@@ -136,6 +144,8 @@ export function SalespersonDataProvider({ children }: { children: React.ReactNod
         listLoading,
         selectedId,
         setSelectedId,
+        selectedIds,
+        setSelectedIds,
         period,
         setPeriod,
         agingMode,

@@ -11,7 +11,7 @@ import { CustomerLink, CustomerPopup } from '../Utils/CustomerPopup';
 const BUCKET_COLORS = ['#059669', '#D4AF37', '#F59E0B', '#F97316', '#EF4444', '#991B1B'];
 
 export default function DebitTab() {
-  const { data: allData, agingMode, setAgingMode, minDays } = UseSalespersonData();
+  const { data: allData, agingMode, minDays } = UseSalespersonData();
   // "Overdue > N days" box (next to the Debit header): every number shows only the debit older than N days
   // (same day count as the aging: Days = past the due date, Months = invoice month + payment term)
   const data = useMemo(() => {
@@ -86,21 +86,6 @@ export default function DebitTab() {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex justify-start">
-        <div className="grid grid-cols-2 bg-white border border-slate-200 rounded-xl p-1 gap-1 shadow-sm">
-          {(['days', 'months'] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => setAgingMode(m)}
-              className={`w-24 py-1.5 rounded-lg text-xs font-bold text-center transition-all ${agingMode === m ? 'bg-slate-900 text-[#D4AF37]' : 'text-slate-500 hover:text-slate-800'}`}
-              title={m === 'days' ? 'Aged from the due date' : 'Invoice month + payment term, from the 1st of the next month'}
-            >
-              {m === 'days' ? 'Days' : 'Months'}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <KpiCard label="Open Debit" value={Money(d.openDebit)} icon={<Wallet className="w-5 h-5" />} accent="gold" hint="His share of the customers' balances" />
         <KpiCard

@@ -105,3 +105,45 @@ export async function GetSalespersonData(input: { salespersonId: string; period:
   }
   return BuildSalespersonData({ salespersonId: input.salespersonId, period: { start, end }, showCosts: canSeeCosts(user), inputs });
 }
+
+/** Merge the data of several salespersons (their customers are different, so the lists just add up). */
+function mergeParts(parts: SalespersonData[]): SalespersonData {
+  if (parts.length === 1) return parts[0];
+  const lastPay: Record<string, string> = {};
+  parts.forEach((p) => (Object.entries(p.lastPaymentByCustomer || {}) as [string, string][]).forEach(([k, v]) => { if (!lastPay[k] || v > lastPay[k]) lastPay[k] = v; }));
+  const tags: Record<string, string[]> = {};
+  parts.forEach((p) => (Object.entries(p.tagsByCustomer || {}) as [string, string[]][]).forEach(([k, v]) => { tags[k] = Array.from(new Set([...(tags[k] || []), ...v])); }));
+  return {
+    ...parts[0],
+    salesperson: { id: parts.map((p) => p.salesperson.id).join(','), name: parts.map((p) => p.salesperson.name).join(', ') },
+    sales: parts.flatMap((p) => p.sales),
+    customers: Object.assign({}, ...parts.map((p) => p.customers)),
+    products: Object.assign({}, ...parts.map((p) => p.products)),
+    ledger: parts.flatMap((p) => p.ledger.map((r) => ({ ...r, id: `${p.salesperson.id}:${r.id}` }))),
+    lastPaymentByCustomer: lastPay,
+    tagsByCustomer: tags,
+    customerMeta: Object.assign({}, ...parts.map((p) => p.customerMeta || {})),
+  };
+}
+
+/** Same as GetSalespersonData, for one or more salespersons together (the Filters popup lets you tick several). */
+export async function GetSalespersonsData(input: { salespersonIds: string[]; period: Period }): Promise<SalespersonData> {
+  const user = await requireUser();
+  const { start, end } = input.period || ({} as Period);
+  if (!ISO_DAY.test(String(start)) || !ISO_DAY.test(String(end)) || start > end) {
+    throw new Error('Invalid period');
+  }
+  const ids = Array.from(new Set((input.salespersonIds || []).map((x) => String(x ?? '').trim()).filter(Boolean)));
+  if (!ids.length) throw new Error('Pick a salesperson');
+
+  const inputs = await LoadSalespersonInputs();
+  if (!hasFullDebitAccess(user, 'salesperson-analysis')) {
+    const ownId = ResolveSalespersonId(inputs, user.id);
+    const managed = await getManagedReps(String(user.id));
+    const allowed = new Set([ownId, ...managed.ids.map((rid) => ResolveSalespersonId(inputs, rid))]);
+    if (ids.some((id) => !allowed.has(ResolveSalespersonId(inputs, id)))) throw new UnauthorizedError("You can only see your own analysis.");
+  }
+  const showCosts = canSeeCosts(user);
+  const parts = await Promise.all(ids.map((id) => BuildSalespersonData({ salespersonId: id, period: { start, end }, showCosts, inputs })));
+  return mergeParts(parts);
+}

@@ -121,8 +121,8 @@ export default function SalespersonPicker({ showPeriod = true }: { showPeriod?: 
     salespersons,
     canChoose,
     listLoading,
-    selectedId,
-    setSelectedId,
+    selectedIds,
+    setSelectedIds,
     period,
     setPeriod,
     tagOptions,
@@ -135,19 +135,37 @@ export default function SalespersonPicker({ showPeriod = true }: { showPeriod?: 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState(period);
+  // salespersons ticked in the dropdown; applied when it closes (every change would reload the data)
+  const [pick, setPick] = useState<string[]>(selectedIds);
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  const appliedRef = useRef(selectedIds);
+  appliedRef.current = selectedIds;
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setDraft(period), [period]);
+  useEffect(() => setPick(selectedIds), [selectedIds]);
+
+  const commit = () => {
+    const next = pickRef.current;
+    const cur = appliedRef.current;
+    if (next.length !== cur.length || next.some((x) => !cur.includes(x))) setSelectedIds(next);
+  };
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        commit();
+      }
     };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const selected = salespersons.find((s) => s.id === selectedId);
+  const selectedList = salespersons.filter((s) => selectedIds.includes(s.id));
+  const toggle = (id: string) => setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? salespersons.filter((s) => s.name.toLowerCase().includes(q)) : salespersons;
@@ -199,15 +217,17 @@ export default function SalespersonPicker({ showPeriod = true }: { showPeriod?: 
         <button
           type="button"
           disabled={!canChoose || listLoading}
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => { if (open) commit(); setOpen((o) => !o); }}
           className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-[#D4AF37] transition-all text-left disabled:cursor-default disabled:hover:bg-slate-50 disabled:hover:border-slate-200"
         >
           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#D4AF37] to-[#B8860B] text-white flex items-center justify-center font-bold shrink-0">
-            {selected ? selected.name.charAt(0).toUpperCase() : <UserRound className="w-4 h-4" />}
+            {selectedList.length > 1 ? selectedList.length : selectedList[0] ? selectedList[0].name.charAt(0).toUpperCase() : <UserRound className="w-4 h-4" />}
           </div>
           <div className="min-w-0 flex-1">
-            <div className={rowLabel}>Salesperson</div>
-            <div className="font-bold text-slate-900 truncate">{listLoading ? 'Loading...' : selected ? selected.name : 'Choose a salesperson'}</div>
+            <div className={rowLabel}>{canChoose ? 'Salespersons' : 'Salesperson'}</div>
+            <div className="font-bold text-slate-900 truncate" title={selectedList.map((x) => x.name).join(', ')}>
+              {listLoading ? 'Loading...' : selectedList.length === 0 ? 'Choose salespersons' : selectedList.length === 1 ? selectedList[0].name : `${selectedList[0].name} +${selectedList.length - 1}`}
+            </div>
           </div>
           {canChoose ? <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} /> : null}
         </button>
@@ -224,34 +244,57 @@ export default function SalespersonPicker({ showPeriod = true }: { showPeriod?: 
                 className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-[#D4AF37]"
               />
             </div>
+            <div className="flex items-center px-3 py-2 border-b border-slate-100 text-xs font-bold text-slate-400">
+              <span className="ml-auto">{pick.length} selected</span>
+            </div>
             <div className="max-h-72 overflow-y-auto py-1">
               {filtered.length === 0 ? (
                 <div className="px-4 py-6 text-center text-sm text-slate-400">No salesperson found</div>
               ) : (
-                filtered.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(s.id);
-                      setOpen(false);
-                      setQuery('');
-                    }}
-                    className={`w-full text-left px-4 py-2.5 text-sm hover:bg-amber-50 flex items-center gap-3 ${s.id === selectedId ? 'bg-amber-50 font-bold text-slate-900' : 'text-slate-700'}`}
-                  >
-                    <span className="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">
-                      {s.name.charAt(0).toUpperCase()}
-                    </span>
-                    <span className="truncate">{s.name}</span>
-                  </button>
-                ))
+                filtered.map((s) => {
+                  const on = pick.includes(s.id);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => toggle(s.id)}
+                      className={`w-full text-left px-4 py-2.5 text-sm hover:bg-amber-50 flex items-center gap-3 ${on ? 'bg-amber-50 font-bold text-slate-900' : 'text-slate-700'}`}
+                    >
+                      <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${on ? 'bg-[#D4AF37] border-[#D4AF37] text-white' : 'border-slate-300 bg-white'}`}>
+                        {on && <Check className="w-3.5 h-3.5" />}
+                      </span>
+                      <span className="truncate">{s.name}</span>
+                    </button>
+                  );
+                })
               )}
+            </div>
+            <div className="p-2 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={pick.length === 0}
+                onClick={() => { commit(); setOpen(false); setQuery(''); }}
+                className="w-full h-10 rounded-xl bg-slate-900 text-[#D4AF37] text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Apply {pick.length > 0 ? `(${pick.length})` : ''}
+              </button>
             </div>
           </div>
         ) : null}
       </div>
 
-      {/* 3 · customer tag */}
+      {/* 3 · customer class */}
+      <FilterSelect
+        label="Customer Class"
+        icon={<Layers className="w-4 h-4" />}
+        value={classFilter}
+        options={classOptions}
+        onChange={setClassFilter}
+        allLabel="All classes"
+        disabled={!selectedIds.length}
+      />
+
+      {/* 4 · customer tag */}
       <FilterSelect
         label="Customer Tag"
         icon={<Tag className="w-4 h-4" />}
@@ -260,18 +303,7 @@ export default function SalespersonPicker({ showPeriod = true }: { showPeriod?: 
         onChange={setTagFilter}
         allLabel="All tags"
         noneLabel="Without a tag"
-        disabled={!selectedId}
-      />
-
-      {/* 4 · customer class */}
-      <FilterSelect
-        label="Customer Class"
-        icon={<Layers className="w-4 h-4" />}
-        value={classFilter}
-        options={classOptions}
-        onChange={setClassFilter}
-        allLabel="All classes"
-        disabled={!selectedId}
+        disabled={!selectedIds.length}
       />
     </div>
   );
