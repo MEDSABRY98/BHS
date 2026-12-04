@@ -29,7 +29,7 @@ export default function SupplierClearancePage() {
       formId={SUPPLIER_CLEARANCE_FORM_ID}
       title="Supplier Clearance"
       icon={ShieldCheck}
-      maxWidth="max-w-[1000px]"
+      maxWidth="max-w-[1280px]"
       saveLabel="Save & PDF"
       renderNew={(ctx) => <SupplierClearanceForm ctx={ctx} />}
       onDownload={async (r) => {

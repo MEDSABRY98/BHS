@@ -15,6 +15,7 @@ export interface SupplierPayment {
   PERIOD_FROM: string; // yyyy-mm-dd
   PERIOD_TO: string; // yyyy-mm-dd
   AMOUNT: number;
+  CURRENCY?: string; // code from Shared/FormsCurrency; missing in old saved forms = AED
   PAYMENT_TERM: string; // free text, e.g. "60 days"
   METHOD: PaymentMethod;
   DUE_DATE: string | null; // cheque only

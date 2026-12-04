@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, MapPinned, Pencil, Search, Trash2, UserPlus, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
+import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { listAreaManagers, saveAreaManager, type AreaLink, type AreaUser } from '../Code/AreaManagersService';
@@ -100,7 +101,7 @@ export default function AreaManagersTab() {
       </div>
 
       {managers.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-200/60 p-12 text-center text-slate-400 font-bold tracking-wide">NO AREA MANAGERS YET</div>
+        <div className="bg-white rounded-3xl border border-slate-200/60 p-6"><NoData title="NO AREA MANAGERS YET" /></div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
           {managers.map((m) => (

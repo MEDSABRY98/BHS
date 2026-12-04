@@ -40,7 +40,7 @@ interface FormShellProps<T> {
 
 const NO_ACCESS: FormAccess = { use: false, archive: false, admin: false };
 
-export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1100px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false }: FormShellProps<T>) {
+export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false }: FormShellProps<T>) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const [, setCurrentUser] = useState<any>(null);

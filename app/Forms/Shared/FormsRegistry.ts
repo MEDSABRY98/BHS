@@ -55,6 +55,13 @@ export const FORMS: FormDefinition[] = [
     path: '/Forms/VehicleExpenses',
     prefix: 'VE',
   },
+  {
+    id: 'incentives-rewards',
+    title: 'Incentives & Rewards',
+    description: 'Incentive or reward for several employees: fill the table, download the PDF and save it.',
+    path: '/Forms/IncentivesRewards',
+    prefix: 'IR',
+  },
 ];
 
 export const formById = (id: string) => FORMS.find((f) => f.id === id);

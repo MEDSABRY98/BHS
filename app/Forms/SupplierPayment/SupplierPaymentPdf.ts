@@ -7,7 +7,8 @@
 import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
-import { COMPANY_NAME, amountToWords, formatAmount, formatDate, formatLongDate } from '../Shared/FormsUtils';
+import { COMPANY_NAME, formatAmount, formatDate, formatLongDate } from '../Shared/FormsUtils';
+import { amountWordsIn, currencyOf } from '../Shared/FormsCurrency';
 import { methodLabel, type SupplierPayment } from './SupplierPaymentTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
@@ -31,6 +32,19 @@ const W = 210;
 const PH = 297;
 const M = 16;
 const CW = W - M * 2;
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** a whole calendar month (the form's month & year) → "November 2026"; an old free range stays "from – to" */
+function periodText(form: SupplierPayment, fmt: (iso: string) => string): string {
+  const f = form.PERIOD_FROM;
+  const t = form.PERIOD_TO;
+  if (f.slice(8, 10) === '01' && f.slice(0, 7) === t.slice(0, 7)) {
+    const last = new Date(Number(f.slice(0, 4)), Number(f.slice(5, 7)), 0).getDate();
+    if (Number(t.slice(8, 10)) === last) return `${MONTH_NAMES[Number(f.slice(5, 7)) - 1]} ${f.slice(0, 4)}`;
+  }
+  return `${fmt(f)}  –  ${fmt(t)}`;
+}
 
 export async function generateSupplierPaymentPdf(form: SupplierPayment) {
   const signers = await pickSignatures('supplier-payment', { title: 'Supplier Payment' });
@@ -97,7 +111,7 @@ export async function generateSupplierPaymentPdf(form: SupplierPayment) {
   const cols: [string, string][] = [
     ['Date', formatLongDate(form.DATE)],
     ['Payment Method', methodLabel(form.METHOD)],
-    ['Currency', 'UAE Dirham (AED)'],
+    ['Currency', currencyOf(form.CURRENCY).name],
   ];
   cols.forEach(([l, v], i) => {
     const x = M + 6 + (i * CW) / 3;
@@ -134,7 +148,7 @@ export async function generateSupplierPaymentPdf(form: SupplierPayment) {
   const crowded = isCheque && !!form.PAYMENT_TERM.trim();
   const fmtPeriod = crowded ? formatDate : formatLongDate;
   const boxes: [string, string][] = [
-    ['Period', `${fmtPeriod(form.PERIOD_FROM)}  –  ${fmtPeriod(form.PERIOD_TO)}`],
+    ['Period', periodText(form, fmtPeriod)],
     ...(form.PAYMENT_TERM.trim() ? ([['Payment Term', form.PAYMENT_TERM.trim()]] as [string, string][]) : []),
     ...(isCheque ? ([['Cheque Due Date', formatLongDate(form.DUE_DATE || '')]] as [string, string][]) : []),
   ];
@@ -161,7 +175,7 @@ export async function generateSupplierPaymentPdf(form: SupplierPayment) {
   const ww = CW - tw - 6;
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(8.8);
-  const words = doc.splitTextToSize(amountToWords(form.AMOUNT), ww - 12) as string[];
+  const words = doc.splitTextToSize(amountWordsIn(form.AMOUNT, form.CURRENCY), ww - 12) as string[];
   const boxH = Math.max(22, 14 + words.length * 4.2);
 
   doc.setFillColor(...C.navy);
@@ -170,7 +184,7 @@ export async function generateSupplierPaymentPdf(form: SupplierPayment) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(...C.white);
-  doc.text(`AED ${formatAmount(form.AMOUNT)}`, W - M - 5, y + boxH - 6, { align: 'right' });
+  doc.text(`${currencyOf(form.CURRENCY).code} ${formatAmount(form.AMOUNT)}`, W - M - 5, y + boxH - 6, { align: 'right' });
 
   doc.setFillColor(...C.white);
   doc.setDrawColor(...C.border);

@@ -72,16 +72,15 @@ export function getAllowedModuleTabIds(
 
 const INVENTORY_COUNTING_VIEW_TAB_IDS = [
     'total_count',
-    'reconciliation',
     'user_comparison',
     'record',
-    'archives',
+    'archive',
+    'lots_stock',
     'reports',
 ] as const;
 
 const INVENTORY_COUNTING_TAB_IDS = [
     ...INVENTORY_COUNTING_VIEW_TAB_IDS,
-    'close_session',
 ] as const;
 
 const LEGACY_INVENTORY_COUNTING_IDS = [
@@ -107,10 +106,12 @@ function migrateInventoryCountingTabs(tabs: string[]): string[] {
         if (!result.includes('total_count')) result.push('total_count');
     }
 
-    if (result.includes('inventory_count')) {
-        result = result.filter((id) => id !== 'inventory_count');
-        if (!result.includes('reconciliation')) result.push('reconciliation');
+    // renamed / removed tabs: 'archives' -> 'archive'; Count Reconciliation and Close Session no longer exist
+    if (result.includes('archives')) {
+        result = result.filter((id) => id !== 'archives');
+        if (!result.includes('archive')) result.push('archive');
     }
+    result = result.filter((id) => id !== 'reconciliation' && id !== 'close_session');
 
     if (result.includes('counting')) {
         result = result.filter((id) => id !== 'counting');
@@ -161,8 +162,8 @@ const LEGACY_DB_TAB_IDS: Record<string, string> = {
     'db-purchase-details': 'db-purchase-price-tracking',
 };
 
-const CUSTOMERS_DISCOUNTS_TAB_IDS = ['grid', 'months', 'stats', 'values', 'add'] as const;
-const INVENTORY_SCRAP_TAB_IDS = ['record', 'sessions', 'history'] as const;
+const CUSTOMERS_DISCOUNTS_TAB_IDS = ['grid', 'breakdown', 'months', 'stats', 'values', 'add'] as const;
+const INVENTORY_SCRAP_TAB_IDS = ['record', 'history'] as const;
 
 function migrateCustomersDiscountsTabs(tabs: string[]): string[] {
     const next = new Set<string>();
@@ -181,7 +182,7 @@ function migrateCustomersDiscountsTabs(tabs: string[]): string[] {
 function migrateInventoryScrapTabs(tabs: string[]): string[] {
     return [...new Set(
         tabs
-            .map((id) => (id === 'report' ? 'history' : id))
+            .map((id) => (id === 'report' || id === 'sessions' ? 'history' : id))
             .filter((id) => INVENTORY_SCRAP_TAB_IDS.includes(id as typeof INVENTORY_SCRAP_TAB_IDS[number]))
     )];
 }
@@ -273,6 +274,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'dashboard', label: 'Collections Overview' },
         { id: 'cities', label: 'Cities Collections' },
         { id: 'collections', label: 'Customer Collections' },
+        { id: 'salespersons', label: 'Salesperson Collections' },
         { id: 'unpaid-customers', label: 'Unpaid Customers' },
         { id: 'periods', label: 'Periods Analysis' },
     ],
@@ -280,12 +282,11 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
 
     'inventory-counting': [
         { id: 'total_count', label: 'Total Count' },
-        { id: 'reconciliation', label: 'Count Reconciliation' },
         { id: 'user_comparison', label: 'User Comparison' },
         { id: 'record', label: 'Record' },
-        { id: 'archives', label: 'Archives' },
+        { id: 'archive', label: 'Archive' },
+        { id: 'lots_stock', label: 'Lots Stock' },
         { id: 'reports', label: 'Reports' },
-        { id: 'close_session', label: 'Close Count Session' },
     ],
     'financial-reports': [
         { id: 'upload', label: 'Upload' },
@@ -293,6 +294,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'manage', label: 'Manage' },
         { id: 'pnl', label: 'P&L' },
         { id: 'comparison', label: 'Comparison' },
+        { id: 'breakeven', label: 'Break-Even Point' },
     ],
     'inventory-transfer': [
         { id: 'new', label: 'New Transfer' },
@@ -300,8 +302,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
     'inventory-scrap': [
         { id: 'record', label: 'Log Scrap' },
-        { id: 'sessions', label: 'View Sessions' },
-        { id: 'history', label: 'Saved Reports' },
+        { id: 'history', label: 'Scrap History' },
     ],
     'transfer-requests': [
         { id: 'new', label: 'New Request' },
@@ -358,6 +359,8 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'supplier-clearance-archive', label: 'Supplier Clearance · Archive' },
         { id: 'vehicle-expenses', label: 'Vehicle Expenses' },
         { id: 'vehicle-expenses-archive', label: 'Vehicle Expenses · Archive' },
+        { id: 'incentives-rewards', label: 'Incentives & Rewards' },
+        { id: 'incentives-rewards-archive', label: 'Incentives & Rewards · Archive' },
     ],
     // To Do List: add tasks, and the day cards (history is part of them)
     'todo-list': [

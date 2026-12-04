@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Loader2, Pencil, Search, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
+import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { SYSTEMS } from '../AdminControl/AdminControlTab';
@@ -142,7 +143,7 @@ export default function ModuleAdminsTab() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="py-20 text-center text-sm font-bold text-slate-400">No module matches your search</div>
+        <NoData title="No modules found" message="No module matches your search" />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((m) => {
@@ -317,7 +318,7 @@ function ModuleModal({
 
         <div className="p-5 overflow-y-auto flex-1 space-y-2">
           {list.length === 0 ? (
-            <p className="py-8 text-center text-sm font-bold text-slate-300">No admins for this module yet</p>
+            <NoData title="NO ADMINS YET" message="No admins for this module yet" />
           ) : (
             list.map((r) => {
               const name = userName.get(r.userId) || r.userId;

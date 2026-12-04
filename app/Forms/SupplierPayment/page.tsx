@@ -7,7 +7,8 @@ import { createPortal } from 'react-dom';
 import { Banknote, CalendarDays, Landmark, RotateCcw } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import FormShell from '../Shared/FormShell';
-import { amountToWords, formatAmount, formatDate, round2, uaeToday } from '../Shared/FormsUtils';
+import { formatAmount, round2, uaeToday } from '../Shared/FormsUtils';
+import { CURRENCIES, amountWordsIn } from '../Shared/FormsCurrency';
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { PAYMENT_METHODS, SUPPLIER_PAYMENT_FORM_ID, type PaymentMethod, type SupplierPayment } from './SupplierPaymentTypes';
 import { listPaymentSuppliers, type PaymentSupplier } from './Service/SupplierPaymentService';
@@ -19,7 +20,7 @@ export default function SupplierPaymentPage() {
       formId={SUPPLIER_PAYMENT_FORM_ID}
       title="Supplier Payment"
       icon={Banknote}
-      maxWidth="max-w-[1000px]"
+      maxWidth="max-w-[1280px]"
       saveLabel="Save & PDF"
       renderNew={(ctx) => <SupplierPaymentForm ctx={ctx} />}
       onDownload={async (r) => {
@@ -29,6 +30,8 @@ export default function SupplierPaymentPage() {
     />
   );
 }
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const parseAmount = (v: string) => round2(Number(String(v).replace(/,/g, '')) || 0);
 
@@ -52,8 +55,9 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
   const [date, setDate] = useState(init?.DATE || uaeToday());
   const [supplier, setSupplier] = useState(init?.SUPPLIER_NAME || '');
   const [suppliers, setSuppliers] = useState<PaymentSupplier[] | null>(null);
-  const [from, setFrom] = useState(init?.PERIOD_FROM || '');
-  const [to, setTo] = useState(init?.PERIOD_TO || '');
+  const [month, setMonth] = useState(init?.PERIOD_FROM ? init.PERIOD_FROM.slice(5, 7) : '');
+  const [year, setYear] = useState(init?.PERIOD_FROM ? init.PERIOD_FROM.slice(0, 4) : '');
+  const [currency, setCurrency] = useState(init?.CURRENCY || 'AED');
   const [amount, setAmount] = useState(init?.AMOUNT ? formatAmount(init.AMOUNT) : '');
   const [paymentTerm, setPaymentTerm] = useState(init?.PAYMENT_TERM || '');
   const [method, setMethod] = useState<PaymentMethod>(init?.METHOD || 'cheque');
@@ -87,9 +91,10 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
   const reset = () => {
     setDate(uaeToday());
     setSupplier('');
-    setFrom('');
-    setTo('');
+    setMonth('');
+    setYear('');
     setAmount('');
+    setCurrency('AED');
     setPaymentTerm('');
     setMethod('cheque');
     setDueDate('');
@@ -102,21 +107,22 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
     const errs: Record<string, boolean> = {};
     if (!date) errs.date = true;
     if (!supplier.trim()) errs.supplier = true;
-    if (!from) errs.from = true;
-    if (!to || (from && to < from)) errs.to = true;
+    if (!month) errs.month = true;
+    if (!/^(19|20)\d{2}$/.test(year)) errs.year = true;
     if (!(value > 0)) errs.amount = true;
     if (isCheque && !dueDate) errs.dueDate = true;
     setErrors(errs);
     if (Object.keys(errs).length) {
-      toast.error(errs.to && from && to && to < from ? 'The period end must be on or after its start' : 'Fill the highlighted fields');
+      toast.error('Fill the highlighted fields');
       return null;
     }
     return {
       DATE: date,
       SUPPLIER_NAME: supplier.trim(),
-      PERIOD_FROM: from,
-      PERIOD_TO: to,
+      PERIOD_FROM: `${year}-${month}-01`,
+      PERIOD_TO: `${year}-${month}-${String(new Date(Number(year), Number(month), 0).getDate()).padStart(2, '0')}`,
       AMOUNT: value,
+      CURRENCY: currency,
       PAYMENT_TERM: paymentTerm.trim(),
       METHOD: method,
       DUE_DATE: isCheque ? dueDate : null,
@@ -130,7 +136,7 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
       const f = read();
       return (
         f && {
-          TITLE: `${f.SUPPLIER_NAME} · ${formatDate(f.PERIOD_FROM)} – ${formatDate(f.PERIOD_TO)}`,
+          TITLE: `${f.SUPPLIER_NAME} · ${MONTHS[Number(month) - 1]} ${year}`,
           DOC_DATE: f.DATE,
           AMOUNT: f.AMOUNT,
           DATA: f,
@@ -200,7 +206,9 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
             </div>
             <div className="rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3">
               <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Currency</p>
-              <p className="mt-1.5 text-base font-black text-slate-900">UAE Dirham (AED)</p>
+              <div className="mt-1.5">
+                <NiceSelect value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c.code, label: c.name, hint: c.code }))} />
+              </div>
             </div>
           </div>
 
@@ -222,7 +230,7 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
               </div>
             </div>
             <div>
-              <label className={labelCls}>Amount (AED) *</label>
+              <label className={labelCls}>Amount ({currency}) *</label>
               <input
                 value={amount}
                 onChange={(e) => {
@@ -236,34 +244,36 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
               />
             </div>
           </div>
-          {value > 0 && <p className="-mt-3 text-xs font-semibold italic text-slate-400">{amountToWords(value)}</p>}
+          {value > 0 && <p className="-mt-3 text-xs font-semibold italic text-slate-400">{amountWordsIn(value, currency)}</p>}
 
           {/* Period · Payment term · Due date */}
           <div className={`grid grid-cols-1 gap-4 ${isCheque ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
-            <div>
-              <label className={labelCls}>Period From *</label>
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => {
-                  setFrom(e.target.value);
-                  clearErr('from');
-                }}
-                className={`${field} h-12 px-4 ${err('from')}`}
-              />
-            </div>
-            <div>
-              <label className={labelCls}>Period To *</label>
-              <input
-                type="date"
-                value={to}
-                min={from || undefined}
-                onChange={(e) => {
-                  setTo(e.target.value);
-                  clearErr('to');
-                }}
-                className={`${field} h-12 px-4 ${err('to')}`}
-              />
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Period (Month &amp; Year) *</label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className={errors.month ? 'rounded-xl ring-2 ring-red-300' : ''}>
+                  <NiceSelect
+                    value={month}
+                    onChange={(v) => {
+                      setMonth(v);
+                      clearErr('month');
+                    }}
+                    options={[{ value: '', label: 'Month' }, ...MONTHS.map((m, i) => ({ value: String(i + 1).padStart(2, '0'), label: m }))]}
+                    searchPlaceholder="Search month..."
+                  />
+                </div>
+                <input
+                  value={year}
+                  onChange={(e) => {
+                    setYear(e.target.value.replace(/\D/g, '').slice(0, 4));
+                    clearErr('year');
+                  }}
+                  inputMode="numeric"
+                  maxLength={4}
+                  placeholder="Year (e.g. 2026)"
+                  className={`${field} h-11 px-3 font-bold ${err('year')}`}
+                />
+              </div>
             </div>
             <div>
               <label className={labelCls}>Payment Term</label>
