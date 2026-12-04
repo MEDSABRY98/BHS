@@ -123,6 +123,38 @@ export async function getFinCatDetails(userId: string, filters: any, category: s
   return memoSalesResult('finCatDetails', userId, [filters, category], () => detailsCompute(userId, filters, category));
 }
 
+// ── 2b. One salesperson / one customer in depth ──
+async function entityDetailsCompute(userId: string, filters: any, kind: 'salesperson' | 'customer', name: string) {
+  await requireSession();
+  const repOf = (it: any) => String(it.salesRep || '').trim() || 'Unassigned';
+  const custOf = (it: any) => String(it.customerMainName || it.customerName || 'Unknown');
+  const data = (await filtered(userId, filters)).filter((it: any) => (kind === 'salesperson' ? repOf(it) : custOf(it)) === name);
+  const categories = new Map<string, Dim>(), products = new Map<string, Dim>(), customers = new Map<string, Dim>(), areas = new Map<string, Dim>(), reps = new Map<string, Dim>();
+  const months = new Map<string, MonthAgg>();
+  for (const it of data) {
+    const l = line(it);
+    addDim(categories, displayName(l.category), l);
+    addDim(products, String(it.product || it.barcode || it.productId || 'Unknown'), l);
+    addDim(customers, custOf(it), l);
+    addDim(areas, String(it.area || 'Unknown'), l);
+    addDim(reps, repOf(it), l);
+    if (l.month) {
+      let mm = months.get(l.month); if (!mm) { mm = { m: l.month, sales: 0, cost: 0, paid: 0, free: 0, returns: 0, freeCost: 0 }; months.set(l.month, mm); }
+      mm.sales += l.amount; mm.cost += l.cost;
+      if (l.isRet) mm.returns += l.rawAmount;
+      if (l.isFree) { mm.free += l.qty; mm.freeCost += l.cost; } else mm.paid += l.qty;
+    }
+  }
+  return {
+    categories: Array.from(categories.values()), products: Array.from(products.values()), customers: Array.from(customers.values()),
+    areas: Array.from(areas.values()), reps: Array.from(reps.values()), months: Array.from(months.values()).sort((a, b) => a.m.localeCompare(b.m)),
+  };
+}
+export async function getFinCatEntityDetails(userId: string, filters: any, kind: 'salesperson' | 'customer', name: string) {
+  await requireSession();
+  return memoSalesResult('finCatEntity', userId, [filters, kind, name], () => entityDetailsCompute(userId, filters, kind, name));
+}
+
 // ── 3. All products across categories ──
 async function productsCompute(userId: string, filters: any) {
   await requireSession();
@@ -162,6 +194,29 @@ async function customersCompute(userId: string, filters: any) {
     addDim(c.cats, displayName(l.category), l);
   }
   return Array.from(custs.values()).map(c => ({ ...c, cats: Array.from(c.cats.values()) }));
+}
+
+// ── 4b. Salespersons (with their category mix) ──
+async function salespersonsCompute(userId: string, filters: any) {
+  await requireSession();
+  const data = await filtered(userId, filters);
+  const reps = new Map<string, Dim & { cats: Map<string, Dim>; customers: Set<string> }>();
+  for (const it of data) {
+    const l = line(it);
+    const name = String(it.salesRep || '').trim() || 'Unassigned';
+    let r = reps.get(name);
+    if (!r) { r = { ...mkDim(name), cats: new Map(), customers: new Set() }; reps.set(name, r); }
+    r.sales += l.amount; r.cost += l.cost;
+    if (l.isRet) r.returns += l.rawAmount;
+    if (l.isFree) { r.freeUnits += l.qty; r.freeCost += l.cost; } else r.paidUnits += l.qty;
+    addDim(r.cats, displayName(l.category), l);
+    const c = it.customerMainName || it.customerName; if (c) r.customers.add(String(c));
+  }
+  return Array.from(reps.values()).map(r => ({ ...r, cats: Array.from(r.cats.values()), customers: r.customers.size }));
+}
+export async function getFinCatSalespersons(userId: string, filters: any) {
+  await requireSession();
+  return memoSalesResult('finCatSalespersons', userId, [filters], () => salespersonsCompute(userId, filters));
 }
 export async function getFinCatCustomers(userId: string, filters: any) {
   await requireSession();

@@ -4,8 +4,8 @@ import { createContext, useContext, useMemo, ReactNode } from 'react';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
 import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
-import { getFinCatBase } from '@/app/FinancialCategories/Service/financial_categories_service';
-import { Cat, CatBase, enrichCats } from '@/app/FinancialCategories/Utils/finCatCalc';
+import { getFinCatBase } from '@/app/FinancialCategories/Service/FinancialCategoriesService';
+import { Cat, CatBase, enrichCats } from '@/app/FinancialCategories/Utils/FinCatCalculations';
 
 interface Ctx {
   userId: string;

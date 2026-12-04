@@ -4,9 +4,9 @@ import { useMemo, useState } from 'react';
 import { Wallet, TrendingUp, Percent, AlertOctagon, Layers, PackageMinus } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, LabelList } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
-import { COLORS, f0, pct1, compact, totalsOf, monthlyTotals, monthLabel, GROUP_ORDER } from '@/app/FinancialCategories/Utils/finCatCalc';
-import { buildInsights } from '@/app/FinancialCategories/Utils/finCatInsights';
-import { PAGE, PageHeader, Kpi, Panel, Pills, Delta, InsightGrid, Badge, gpTone, tooltipStyle, CARD } from '@/app/FinancialCategories/Components/ui';
+import { COLORS, f0, pct1, compact, totalsOf, monthlyTotals, monthLabel, GROUP_ORDER } from '@/app/FinancialCategories/Utils/FinCatCalculations';
+import { buildInsights } from '@/app/FinancialCategories/Utils/FinCatInsightsBuilder';
+import { PAGE, PageHeader, Kpi, Panel, Pills, Delta, InsightGrid, Badge, gpTone, tooltipStyle, CARD } from '@/app/FinancialCategories/Components/FinCatUi';
 
 const GROUP_COLORS: Record<string, string> = { 'Food FMCG': '#0F172A', 'Non-Food FMCG': '#D4AF37', Water: '#0EA5E9', 'Al Hashi': '#10B981', Other: '#94A3B8' };
 // value on top of each bar: compact number (or % for GP %), nothing for empty months

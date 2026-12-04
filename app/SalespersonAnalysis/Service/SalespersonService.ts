@@ -79,7 +79,7 @@ export async function ListSalespersons(): Promise<{ canChoose: boolean; salesper
   customers.forEach((c) => {
     if (!c.rep) return;
     const id = idByKey.get(c.rep) || c.rep;
-    if (!options.has(id)) options.set(id, { id, name: nameById.get(id) || c.rep });
+    if (!options.has(id)) options.set(id, { id, name: nameById.get(id) || c.repName || c.rep });
   });
   return {
     canChoose: true,

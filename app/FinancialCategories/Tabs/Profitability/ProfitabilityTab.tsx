@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, ScatterChart as ScatterIcon, ChevronRight } from 'lucide-react';
 import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine, Cell, LabelList } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
-import { COLORS, f0, pct1, totalsOf, Cat } from '@/app/FinancialCategories/Utils/finCatCalc';
-import { PAGE, PageHeader, Panel, Badge, CARD, tooltipStyle } from '@/app/FinancialCategories/Components/ui';
+import { COLORS, f0, pct1, totalsOf, Cat } from '@/app/FinancialCategories/Utils/FinCatCalculations';
+import { PAGE, PageHeader, Panel, Badge, CARD, tooltipStyle } from '@/app/FinancialCategories/Components/FinCatUi';
 
 const axis = { fill: '#64748B', fontSize: 12, fontWeight: 500 };
 
@@ -28,7 +28,8 @@ export default function ProfitabilityTab() {
     const xMax = Math.max(1, ...xs) * 1.12;
     const yLo = Math.min(0, ...ys), yHi = Math.max(1, ...ys);
     const pad = (yHi - yLo) * 0.12;
-    return { x0: 0, x1: xMax, y0: yLo - pad, y1: yHi + pad };
+    // a little room left of 0% so points/labels near the axis are fully inside the plot and hoverable
+    return { x0: -xMax * 0.07, x1: xMax, y0: yLo - pad, y1: yHi + pad };
   }, [rs]);
   const points = useMemo(() => {
     const rx = full.x1 - full.x0 || 1, ry = full.y1 - full.y0 || 1;
@@ -65,9 +66,9 @@ export default function ProfitabilityTab() {
         <Panel title="Sales Share vs Gross Margin" subtitle={`Dashed lines: average share (${pct1(avgShare)}) and overall margin (${pct1(t.gpPct)}) · bubble size = gross profit`}>
           <div className="h-[calc(100vh-260px)] min-h-[560px]">
             <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart margin={{ top: 20, right: 30, left: 0, bottom: 20 }}>
+              <ScatterChart margin={{ top: 20, right: 30, left: 0, bottom: 20 }} style={{ overflow: 'visible' }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis type="number" dataKey="x" name="Sales share" domain={[full.x0, full.x1]} allowDataOverflow tick={axis} tickFormatter={v => `${Number(Number(v).toFixed(1))}%`} label={{ value: 'Share of net sales', position: 'insideBottom', offset: -10, fill: '#64748B', fontSize: 12 }} />
+                <XAxis type="number" dataKey="x" name="Sales share" domain={[full.x0, full.x1]} allowDataOverflow tick={axis} tickFormatter={v => (Number(v) < 0 ? '' : `${Number(Number(v).toFixed(1))}%`)} label={{ value: 'Share of net sales', position: 'insideBottom', offset: -10, fill: '#64748B', fontSize: 12 }} />
                 <YAxis type="number" dataKey="y" name="GP %" domain={[full.y0, full.y1]} allowDataOverflow tick={axis} tickFormatter={v => `${Number(Number(v).toFixed(0))}%`} />
                 <ZAxis type="number" dataKey="z" range={[80, 700]} />
                 <ReferenceLine x={avgShare} stroke="#94A3B8" strokeDasharray="6 4" />

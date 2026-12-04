@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Gift, Undo2, Flame, Scissors } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
-import { COLORS, Cat, GROUP_ORDER, f0, f2, pct1, compact, totalsOf } from '@/app/FinancialCategories/Utils/finCatCalc';
-import { PAGE, PageHeader, Kpi, Panel, Badge, TableCard, THEAD, THCELL, ExcelButton, SearchBox, Select, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/ui';
+import { COLORS, Cat, GROUP_ORDER, f0, f2, pct1, compact, totalsOf } from '@/app/FinancialCategories/Utils/FinCatCalculations';
+import { PAGE, PageHeader, Kpi, Panel, Badge, TableCard, THEAD, THCELL, ExcelButton, SearchBox, Select, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/FinCatUi';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
 

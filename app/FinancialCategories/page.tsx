@@ -4,14 +4,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
 import FinCatSidebar from './Utils/Sidebar';
 import { FinCatProvider, useFinCat } from './Context/FinCatContext';
-import { getAllowedFinCatTabIds } from './Utils/finCatTabPermissions';
-import OverviewTab from './Tabs/OverviewTab';
-import CategoriesTab from './Tabs/CategoriesTab';
-import ProfitabilityTab from './Tabs/ProfitabilityTab';
-import ProductsTab from './Tabs/ProductsTab';
-import CustomersTab from './Tabs/CustomersTab';
-import TrendsTab from './Tabs/TrendsTab';
-import LeakageTab from './Tabs/LeakageTab';
+import { getAllowedFinCatTabIds } from './Utils/FinCatTabAccess';
+import OverviewTab from './Tabs/Overview/OverviewTab';
+import CategoriesTab from './Tabs/Categories/CategoriesTab';
+import ProfitabilityTab from './Tabs/Profitability/ProfitabilityTab';
+import ProductsTab from './Tabs/Products/ProductsTab';
+import SalespersonsTab from './Tabs/Salespersons/SalespersonsTab';
+import CustomersTab from './Tabs/Customers/CustomersTab';
+import TrendsTab from './Tabs/Trends/TrendsTab';
+import LeakageTab from './Tabs/Leakage/LeakageTab';
 
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { SalesFiltersProvider } from '@/app/SalesAnalysis/Model/SalesFilters';
@@ -47,6 +48,7 @@ function Shell({ activeTab, setActiveTab, currentUser, lastUpdated, onRefresh, i
         {activeTab === 'categories' && <CategoriesTab />}
         {activeTab === 'profitability' && <ProfitabilityTab />}
         {activeTab === 'products' && <ProductsTab />}
+        {activeTab === 'salespersons' && <SalespersonsTab />}
         {activeTab === 'customers' && <CustomersTab />}
         {activeTab === 'trends' && <TrendsTab />}
         {activeTab === 'leakage' && <LeakageTab />}

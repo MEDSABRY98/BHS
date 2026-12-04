@@ -30,7 +30,7 @@ export async function loadUsers() {
   return { idByKey, nameById };
 }
 
-export type CustomerRow = { id: string; subName: string; mainName: string; city: string; rep: string; tag: string; cls: string };
+export type CustomerRow = { id: string; subName: string; mainName: string; city: string; rep: string; repName: string; tag: string; cls: string };
 
 export async function loadCustomers(): Promise<Map<string, CustomerRow>> {
   const map = new Map<string, CustomerRow>();
@@ -53,6 +53,7 @@ export async function loadCustomers(): Promise<Map<string, CustomerRow>> {
         mainName: String(r['CUSTOMER MAIN NAME'] || r['CUSTOMER SUB NAME'] || id).trim(),
         city: String(r['CUSTOMER CITY'] || '').trim(),
         rep: norm(r['SALES_REP']),
+        repName: String(r['SALES_REP'] ?? '').trim(), // as written on the customer (shown when the salesperson is not a user)
         tag: String(r['CUSTOMER TAG'] || '').trim(),
         cls: String(r['CUSTOMER CLASS'] || '').trim(),
       });
@@ -102,6 +103,9 @@ export async function buildDailySalesReportData(opts: {
   const prevStart = addDays(prevEnd, -(days - 1));
 
   const [{ idByKey, nameById }, customers] = await Promise.all([loadUsers(), loadCustomers()]);
+  // salespersons who are not users: show the name written on the customer
+  const repNameOf = new Map<string, string>();
+  customers.forEach((c) => { if (c.rep && c.repName && !repNameOf.has(c.rep)) repNameOf.set(c.rep, c.repName); });
   const allSalespersons = !opts.onlySalespersonId;
   const pickedIds = new Set(
     [...(opts.onlySalespersonId ? [opts.onlySalespersonId] : []), ...(opts.onlySalespersonIds || [])].map((id) => idByKey.get(norm(id)) || norm(id)),
@@ -150,7 +154,7 @@ export async function buildDailySalesReportData(opts: {
           city: cust?.city || '',
         };
       }
-      if (!salespersons[spId]) salespersons[spId] = spId === UNASSIGNED ? 'Unassigned' : nameById.get(spId) || spId;
+      if (!salespersons[spId]) salespersons[spId] = spId === UNASSIGNED ? 'Unassigned' : nameById.get(spId) || repNameOf.get(spId) || spId;
     }
     if (date < prevStart) continue; // history only
 
@@ -188,7 +192,7 @@ export async function buildDailySalesReportData(opts: {
       continue;
     }
 
-    if (!salespersons[spId]) salespersons[spId] = spId === UNASSIGNED ? 'Unassigned' : nameById.get(spId) || spId;
+    if (!salespersons[spId]) salespersons[spId] = spId === UNASSIGNED ? 'Unassigned' : nameById.get(spId) || repNameOf.get(spId) || spId;
     if (customerId && !customerInfo[customerId]) {
       customerInfo[customerId] = {
         name: cust?.subName || String(s.customerName || customerId).trim(),
@@ -256,7 +260,7 @@ export async function listAllSalespersons(): Promise<{ id: string; name: string 
   customers.forEach((c) => {
     if (!c.rep) return;
     const id = idByKey.get(c.rep) || c.rep;
-    if (!out.has(id)) out.set(id, nameById.get(id) || c.rep);
+    if (!out.has(id)) out.set(id, nameById.get(id) || c.repName || c.rep);
   });
   return [...out].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
 }

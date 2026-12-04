@@ -3,11 +3,11 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
-import { Cat, GROUP_ORDER, groupIndex, f0, f2, pct1 } from '@/app/FinancialCategories/Utils/finCatCalc';
-import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Badge, gpTone, THEAD, THCELL, Pills } from '@/app/FinancialCategories/Components/ui';
+import { Cat, GROUP_ORDER, groupIndex, f0, f2, pct1 } from '@/app/FinancialCategories/Utils/FinCatCalculations';
+import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Badge, gpTone, THEAD, THCELL, Pills } from '@/app/FinancialCategories/Components/FinCatUi';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
-import CategoryDetailsView from './CategoryDetailsView';
+import CategoryDetailsView from './Details/CategoryDetailsView';
 
 type SortKey = { k: keyof Cat | 'groupOrder'; dir: 1 | -1 };
 const PRESETS: { id: string; label: string; keys: SortKey[]; needsCost?: boolean }[] = [

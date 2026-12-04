@@ -252,6 +252,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'categories', label: 'Categories' },
         { id: 'profitability', label: 'Profitability' },
         { id: 'products', label: 'Products' },
+        { id: 'salespersons', label: 'Salespersons' },
         { id: 'customers', label: 'Customers' },
         { id: 'trends', label: 'Trends' },
         { id: 'leakage', label: 'Free Goods & Returns' },

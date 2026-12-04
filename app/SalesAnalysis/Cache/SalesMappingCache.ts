@@ -125,7 +125,8 @@ export async function getGlobalMappings(): Promise<Map<string, any>> {
         id: c['CUSTOMER ID'],
         customerId: c['CUSTOMER ID'],
         userId: repId,
-        salesRep: userMap.get(repId) || (userMapByName.has(rawRep.toUpperCase()) ? rawRep : ''),
+        // a salesperson who is not a user is shown by the name written on the customer
+        salesRep: userMap.get(repId) || rawRep,
         area: String(c['CUSTOMER CITY'] || '').trim(),
         market: String(c['MARKET'] || '').trim(),
         merchandiserId: merchId,

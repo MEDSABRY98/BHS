@@ -24,11 +24,11 @@ export async function exportPettyCashExcel(items: PettyCash[], opts: { period?: 
 
   // Account column: admin exports only
   const withAccount = !!opts.showAccount && items.some((p) => p.LINES.some((l) => String(l.ACCOUNT || '').trim()));
-  // Order: #, Employee, (Claim No.), date, description, (Account), Beneficiary, amount, invoice
+  // Order: #, Employee, (Claim Date), date, description, (Account), Beneficiary, amount, invoice
   const headers = [
     '#',
     'Employee',
-    ...(single ? [] : ['Claim No.']),
+    ...(single ? [] : ['Claim Date']),
     'Invoice Date',
     'Description',
     ...(withAccount ? ['Account'] : []),
@@ -46,7 +46,7 @@ export async function exportPettyCashExcel(items: PettyCash[], opts: { period?: 
     ws.addRow([
       i + 1,
       p.EMPLOYEE_NAME || p.CREATED_BY,
-      ...(single ? [] : [p.ID]),
+      ...(single ? [] : [formatDate(uaeDateOf(p.CREATED_AT))]),
       formatDate(l.INVOICE_DATE),
       l.DESCRIPTION,
       ...(withAccount ? [String(l.ACCOUNT || '').trim()] : []),

@@ -1,17 +1,18 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Users, UserX, PieChart as PieIcon, TrendingUp, ChevronDown, ChevronRight } from 'lucide-react';
+import { Users, UserX, PieChart as PieIcon, TrendingUp, ChevronRight } from 'lucide-react';
+import CustomerDetailsView from './Details/CustomerDetailsView';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
-import { getFinCatCustomers } from '@/app/FinancialCategories/Service/financial_categories_service';
+import { getFinCatCustomers } from '@/app/FinancialCategories/Service/FinancialCategoriesService';
 import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
-import { COLORS, Dim, f0, f2, pct1, compact } from '@/app/FinancialCategories/Utils/finCatCalc';
-import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Kpi, Panel, Badge, gpTone, ShareBar, TableCard, THEAD, THCELL, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/ui';
+import { COLORS, Dim, f0, f2, pct1, compact } from '@/app/FinancialCategories/Utils/FinCatCalculations';
+import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Kpi, Panel, Badge, gpTone, ShareBar, TableCard, THEAD, THCELL, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/FinCatUi';
 
 interface C extends Dim { cats: Dim[]; area: string }
 type Row = C & { gp: number; gpPct: number; share: number; topCat: string; catCount: number };
@@ -82,6 +83,7 @@ export default function CustomersTab() {
     await exportSalesExcelTable(headers, out, `financial_customers_${new Date().toISOString().split('T')[0]}.xlsx`, { sheetName: 'Customers', numericColumns: ['Net Sales', 'GP', 'Returns'] });
   };
 
+  if (open) return <CustomerDetailsView name={open} onBack={() => setOpen(null)} />;
   if (isInitialLoading) return <TabLoader />;
   if (error) return <TabFetchError message={error} onRetry={() => void reload()} isRetrying={loading} className="min-h-[360px]" />;
   if (!rows.length) return <NoData />;
@@ -136,31 +138,16 @@ export default function CustomersTab() {
           <tbody className="text-center divide-y divide-slate-50">
             {visible.length === 0 && <NoData isTable colSpan={11} title="NO CUSTOMERS FOUND" message="Try another search or filter." />}
             {pageRows.map(r => {
-              const isOpen = open === r.name;
               return (
                 <Fragment key={r.name}>
-                  <tr className="hover:bg-slate-50/60 cursor-pointer" onClick={() => setOpen(isOpen ? null : r.name)}>
-                    <td>{isOpen ? <ChevronDown className="w-4 h-4 text-[#D4AF37]" /> : <ChevronRight className="w-4 h-4 text-slate-300" />}</td>
+                  <tr className="hover:bg-slate-50/60 cursor-pointer" onClick={() => setOpen(r.name)}>
+                    <td><ChevronRight className="w-4 h-4 text-slate-300" /></td>
                     <td className="px-4 py-3 font-bold text-slate-800">{r.name}</td><td className="text-slate-500">{r.area}</td>
                     <td className="font-mono">{r.catCount}</td><td className="text-slate-600">{r.topCat}</td>
                     <td className="font-mono font-bold text-[#B8860B]">{f2(r.sales)}</td><td><ShareBar value={r.share} /></td>
                     {showCosts && <><td className={`font-mono font-bold ${r.gp < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{f2(r.gp)}</td><td><Badge tone={gpTone(r.gpPct)}>{pct1(r.gpPct)}</Badge></td></>}
                     <td className="font-mono">{f0(r.freeUnits)}</td><td className="font-mono">{f2(r.returns)}</td>
                   </tr>
-                  {isOpen && (
-                    <tr><td colSpan={11} className="bg-slate-50 p-4">
-                      <table className="w-full text-xs">
-                        <thead><tr className="text-slate-400 uppercase tracking-wider"><th className="py-2">Category</th><th>Net Sales</th>{showCosts && <><th>GP</th><th>GP %</th></>}<th>Paid</th><th>Free</th></tr></thead>
-                        <tbody className="text-center divide-y divide-slate-100">
-                          {[...r.cats].sort((a, b) => b.sales - a.sales).map(c => {
-                            const gp = showCosts ? c.sales - c.cost : 0; const p = c.sales ? (gp / c.sales) * 100 : 0;
-                            return (<tr key={c.name}><td className="py-2 font-bold text-slate-700">{c.name}</td><td className="font-mono">{f2(c.sales)}</td>
-                              {showCosts && <><td className={`font-mono ${gp < 0 ? 'text-red-600' : ''}`}>{f2(gp)}</td><td><Badge tone={gpTone(p)}>{pct1(p)}</Badge></td></>}
-                              <td className="font-mono">{f0(c.paidUnits)}</td><td className="font-mono">{f0(c.freeUnits)}</td></tr>);
-                          })}
-                        </tbody>
-                      </table>
-                    </td></tr>)}
                 </Fragment>);
             })}
           </tbody>

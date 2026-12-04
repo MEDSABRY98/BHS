@@ -3,8 +3,8 @@
 import { Fragment, useMemo, useState } from 'react';
 import { ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
-import { COLORS, f0, pct1, compact, monthlyTotals, monthLabel, groupIndex } from '@/app/FinancialCategories/Utils/finCatCalc';
-import { PAGE, PageHeader, Panel, Pills, Delta, Badge, TableCard, THEAD, tooltipStyle, CARD } from '@/app/FinancialCategories/Components/ui';
+import { COLORS, f0, pct1, compact, monthlyTotals, monthLabel, groupIndex } from '@/app/FinancialCategories/Utils/FinCatCalculations';
+import { PAGE, PageHeader, Panel, Pills, Delta, Badge, TableCard, THEAD, tooltipStyle, CARD } from '@/app/FinancialCategories/Components/FinCatUi';
 
 type Metric = 'sales' | 'gp' | 'gpPct' | 'units';
 const METRICS = [['sales', 'Net Sales'], ['gp', 'Gross Profit'], ['gpPct', 'GP %'], ['units', 'Units']] as const;

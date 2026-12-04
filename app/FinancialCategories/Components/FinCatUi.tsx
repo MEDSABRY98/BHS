@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { LucideIcon, Search, ChevronDown, Check } from 'lucide-react';
-import { COLORS } from '@/app/FinancialCategories/Utils/finCatCalc';
+import { COLORS } from '@/app/FinancialCategories/Utils/FinCatCalculations';
 
 export const CARD = 'bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
 export const PAGE = 'space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500';

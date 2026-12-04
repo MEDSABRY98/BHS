@@ -4,14 +4,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Boxes, TrendingDown, Award, Gift } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
 import { useFinCat } from '@/app/FinancialCategories/Context/FinCatContext';
-import { getFinCatProducts } from '@/app/FinancialCategories/Service/financial_categories_service';
+import { getFinCatProducts } from '@/app/FinancialCategories/Service/FinancialCategoriesService';
 import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
-import { COLORS, f0, f2, pct1, compact } from '@/app/FinancialCategories/Utils/finCatCalc';
-import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Kpi, Panel, Badge, gpTone, TableCard, THEAD, THCELL, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/ui';
+import { COLORS, f0, f2, pct1, compact } from '@/app/FinancialCategories/Utils/FinCatCalculations';
+import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Kpi, Panel, Badge, gpTone, TableCard, THEAD, THCELL, Pills, tooltipStyle } from '@/app/FinancialCategories/Components/FinCatUi';
 
 interface P { name: string; category: string; categoryName: string; group: string; sales: number; cost: number; paidUnits: number; freeUnits: number; returns: number; freeCost: number; customers: number }
 type Row = P & { gp: number; gpPct: number; abc: 'A' | 'B' | 'C'; unitPrice: number; flag: string };
