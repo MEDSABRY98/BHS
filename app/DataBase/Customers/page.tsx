@@ -364,6 +364,13 @@ export default function CustomersPage() {
         });
       }
 
+      // the rep / merchandiser are stored as a user ID — the file shows the user's name (the ID only when the user is unknown)
+      const nameOfUser = (idStr: any) => {
+        const v = String(idStr ?? '').trim();
+        if (!v) return '';
+        return usersList.find(u => String(u.ID ?? '').trim().toLowerCase() === v.toLowerCase())?.NAME || v;
+      };
+
       const exportData = (allCustomers || []).map(c => ({
         "ID": c.ID,
         "Customer ID": c["CUSTOMER ID"] || '',
@@ -372,9 +379,9 @@ export default function CustomersPage() {
         "Customer City": c["CUSTOMER CITY"] || '',
         "Customer Tag": c["CUSTOMER TAG"] || '',
         "Customer Class": c["CUSTOMER CLASS"] || '',
-        "Sales Rep": c["SALES_REP"] || '',
+        "Sales Rep": nameOfUser(c["SALES_REP"]),
         "Market": c["MARKET"] || '',
-        "Merchandiser": c["MERCHANDISER"] || '',
+        "Merchandiser": nameOfUser(c["MERCHANDISER"]),
         "Payment Term": c["PAYMENT TERM"] != null ? Number(c["PAYMENT TERM"]) : 90,
         "Credit Limit": Number(c["CREDIT LIMIT"]) || 0,
         "Account Status": c["ACCOUNT STATUS"] || 'ACTIVE',
@@ -411,6 +418,8 @@ export default function CustomersPage() {
         const wsname = wb.SheetNames[0];
         const ws = wb.Sheets[wsname];
         const data: Record<string, unknown>[] = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false });
+        // Account Status is updated only when the file has that column (a blank cell = ACTIVE); files without it leave statuses untouched
+        const hasStatusCol = data.some(r => Object.keys(r).some(k => k.trim().toLowerCase() === 'account status' || k.trim().toLowerCase() === 'account_status'));
 
         if (data.length === 0) {
           triggerMessage('error', 'Excel file is empty');
@@ -520,6 +529,16 @@ export default function CustomersPage() {
           const termSource = row['Payment Term'] !== undefined ? row['Payment Term'] : row['PAYMENT TERM'];
           const paymentTermVal = termSource !== undefined && termSource !== '' ? Number(termSource) : 90;
 
+          // the file may carry a user's name (as exported) or an ID: store the ID either way
+          const userIdOf = (v: any) => {
+            const t = String(v ?? '').trim();
+            if (!t) return null;
+            const byId = usersList.find(u => String(u.ID ?? '').trim().toLowerCase() === t.toLowerCase());
+            if (byId) return byId.ID;
+            const byName = usersList.find(u => String(u.NAME ?? '').trim().toLowerCase() === t.toLowerCase());
+            return byName ? byName.ID : t;
+          };
+
           const record: any = {
             ID: idToUse,
             'CUSTOMER ID': customerId,
@@ -530,11 +549,15 @@ export default function CustomersPage() {
             'CUSTOMER CLASS': String(row['Customer Class'] ?? row['CUSTOMER CLASS'] ?? '').trim() || null,
             'CREDIT LIMIT': isNaN(creditLimitVal) ? 0 : creditLimitVal,
             'PAYMENT TERM': isNaN(paymentTermVal) ? 90 : paymentTermVal,
-            'SALES_REP': String(row['Sales Rep'] ?? row['SALES_REP'] ?? '').trim() || null,
+            'SALES_REP': userIdOf(row['Sales Rep'] ?? row['SALES_REP']),
             'MARKET': String(row['Market'] ?? row['MARKET'] ?? '').trim() || null,
-            'MERCHANDISER': String(row['Merchandiser'] ?? row['MERCHANDISER'] ?? '').trim() || null,
+            'MERCHANDISER': userIdOf(row['Merchandiser'] ?? row['MERCHANDISER']),
             'IS CUSTOMER VENDOR': String(row['Customer Vendor'] ?? '').trim().toLowerCase() === 'yes'
           };
+          if (hasStatusCol) {
+            const stKey = Object.keys(row).find(k => k.trim().toLowerCase() === 'account status' || k.trim().toLowerCase() === 'account_status');
+            record['ACCOUNT STATUS'] = String(stKey ? row[stKey] : '').trim().toUpperCase() || 'ACTIVE';
+          }
 
           recordsToUpsert.push(record);
         }

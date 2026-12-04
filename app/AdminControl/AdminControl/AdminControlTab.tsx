@@ -214,7 +214,6 @@ export const SYSTEMS = [
     { id: 'debit-notes', label: 'Debit Notes' },
     { id: 'credit-notes', label: 'Credit Notes' },
     { id: 'analytic-allocation', label: 'Analytic Allocation' },
-    { id: 'analytic-reports', label: 'Analytic Reports' },
     { id: 'forms', label: 'Forms' },
     { id: 'reports', label: 'Reports' },
     { id: 'todo-list', label: 'To Do List' },
@@ -338,12 +337,6 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'projects', label: 'Projects' },
         { id: 'people', label: 'People' },
         { id: 'archive', label: 'Archive' },
-    ],
-    'analytic-reports': [
-        { id: 'upload', label: 'Upload Report' },
-        { id: 'regions', label: 'Regions' },
-        { id: 'hq', label: 'HQ / Central' },
-        { id: 'accounts', label: 'Analytic Accounts' },
     ],
     // Forms: each form id opens the form, '<id>-archive' its saved forms (app/Forms/Shared/FormsRegistry.ts)
     'forms': [
@@ -487,7 +480,6 @@ const getSystemIcon = (id: string) => {
         case 'debit-notes': return <FileCheck className="w-5 h-5 text-indigo-500" />;
         case 'credit-notes': return <FileCheck className="w-5 h-5 text-emerald-500" />;
         case 'analytic-allocation': return <BarChart3 className="w-5 h-5 text-amber-500" />;
-        case 'analytic-reports': return <BarChart3 className="w-5 h-5 text-amber-500" />;
         case 'forms': return <ClipboardList className="w-5 h-5 text-violet-500" />;
         case 'database': return <Database className="w-5 h-5 text-slate-500" />;
         case 'data-update': return <Database className="w-5 h-5 text-sky-500" />;
