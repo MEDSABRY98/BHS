@@ -1,4 +1,5 @@
 import React from "react";
+import NoData from '@/app/Components/DataState/NoDataTab';
 import { Info, X, Edit2, Trash2, Loader2, Save } from "lucide-react";
 
 type Discount = {
@@ -93,11 +94,7 @@ export default function CD_DiscountDetailsTab({
       </div>
       
       {selectedCustomer.discounts.length === 0 ? (
-        <div className="bg-white border border-gray-100 rounded-3xl p-16 text-center shadow-sm">
-          <Info className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h4 className="text-xl font-bold text-gray-900 mb-2">No configs found</h4>
-          <p className="text-gray-500 font-medium">There are no discounts or rentals configured for this customer.</p>
-        </div>
+        <NoData message="There are no discounts or rentals configured for this customer." />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {selectedCustomer.discounts.map((d) => (

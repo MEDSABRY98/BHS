@@ -1,4 +1,5 @@
 import React from "react";
+import NoData from '@/app/Components/DataState/NoDataTab';
 import { Info } from "lucide-react";
 import { MonthGroup } from "../Utils/settlementUtils";
 import MonthSettlementCard from "./MonthSettlementCard";
@@ -29,13 +30,7 @@ export default function CD_SettledMonthsTab({
       </div>
 
       {settledMonthGroups.length === 0 ? (
-        <div className="bg-white border border-gray-100 rounded-3xl p-16 text-center shadow-sm">
-          <Info className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h4 className="text-xl font-bold text-gray-900 mb-2">No settled months</h4>
-          <p className="text-gray-500 font-medium">
-            There are no fully completed settlements for this customer yet.
-          </p>
-        </div>
+        <NoData message="There are no fully completed settlements for this customer yet." />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {settledMonthGroups.map((g) => (

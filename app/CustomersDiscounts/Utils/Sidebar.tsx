@@ -8,7 +8,6 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  PlusCircle,
   ShieldCheck,
   Users,
   Filter,
@@ -21,8 +20,8 @@ import CustomersFilterModal from '../Modals/CustomersFilterModal';
 interface SidebarProps {
   isSidebarOpen: boolean;
   setIsSidebarOpen: (val: boolean) => void;
-  currentView: 'grid' | 'add' | 'details' | 'months' | 'stats' | 'values' | 'breakdown';
-  setCurrentView: (view: 'grid' | 'add' | 'details' | 'months' | 'stats' | 'values' | 'breakdown') => void;
+  currentView: 'grid' | 'details' | 'months' | 'stats' | 'values' | 'breakdown';
+  setCurrentView: (view: 'grid' | 'details' | 'months' | 'stats' | 'values' | 'breakdown') => void;
   setSelectedCustomer: (val: null) => void;
   currentUser?: any;
   selectedCity: string;
@@ -34,7 +33,7 @@ interface SidebarProps {
   refreshing?: boolean;
 }
 
-export const CUSTOMERS_DISCOUNTS_TAB_IDS = ['grid', 'breakdown', 'months', 'stats', 'values', 'add'] as const;
+export const CUSTOMERS_DISCOUNTS_TAB_IDS = ['grid', 'breakdown', 'months', 'stats', 'values'] as const;
 
 const TABS = [
   { id: 'grid' as const, label: 'Customers List', icon: Users, match: (v: string) => v === 'grid' || v === 'details' },
@@ -42,7 +41,6 @@ const TABS = [
   { id: 'months' as const, label: 'Monthly Overview', icon: Calendar, match: (v: string) => v === 'months' },
   { id: 'stats' as const, label: 'Statistics', icon: BarChart3, match: (v: string) => v === 'stats' },
   { id: 'values' as const, label: 'Values', icon: Calculator, match: (v: string) => v === 'values' },
-  { id: 'add' as const, label: 'Add New Config', icon: PlusCircle, match: (v: string) => v === 'add' },
 ];
 
 export default function Sidebar({

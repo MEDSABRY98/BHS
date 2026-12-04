@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import NoData from '@/app/Components/DataState/NoDataTab';
 import { CustomerView } from "../page";
 import { BarChart3, Percent, Building2, Users, MapPin, ArrowUpRight, ArrowDownRight, Activity } from "lucide-react";
 
@@ -229,9 +230,7 @@ export default function Statistics({ customers }: StatisticsProps) {
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {stats.cityArray.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-8 py-12 text-center text-gray-500 font-medium">No city data available.</td>
-                    </tr>
+                    <NoData isTable colSpan={6} message="No city data available." />
                   ) : (
                     <>
                       {stats.cityArray.map((city, index) => (

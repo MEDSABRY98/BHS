@@ -183,7 +183,14 @@ function collectTaxRebateGroups(list: CustomerView[]): { tag: string; group: Cus
 
 export default function CustomerDiscountsPage() {
   // Navigation State
-  const [currentView, setCurrentView] = useState<"grid" | "add" | "details" | "months" | "stats" | "values" | "breakdown">("grid");
+  const [currentView, setCurrentView] = useState<"grid" | "details" | "months" | "stats" | "values" | "breakdown">("grid");
+  // tabs stay mounted after the first visit (hidden, not unmounted) so their loaded data is not fetched again on every switch
+  const [visitedViews, setVisitedViews] = useState<Set<string>>(() => new Set(["grid"]));
+  useEffect(() => {
+    setVisitedViews((prev) => (prev.has(currentView) ? prev : new Set(prev).add(currentView)));
+  }, [currentView]);
+  const keepView = (v: string) => visitedViews.has(v) || currentView === v;
+  const viewCls = (v: string) => (currentView === v ? "contents" : "hidden");
   const [currentUser, setCurrentUser] = useState<any>(null);
   useSyncLiveUser(setCurrentUser);
 
@@ -222,9 +229,6 @@ export default function CustomerDiscountsPage() {
   const loadedOnceRef = React.useRef(false);
 
   const [selectedAddCustomerId, setSelectedAddCustomerId] = useState<string>("");
-  const [discountName, setDiscountName] = useState("");
-  const [discountType, setDiscountType] = useState<"percentage" | "fixed_amount">("fixed_amount");
-  const [discountValue, setDiscountValue] = useState<string>("");
   const [startMonth, setStartMonth] = useState<string>(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -232,6 +236,7 @@ export default function CustomerDiscountsPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [addError, setAddError] = useState("");
+  const [showAddModal, setShowAddModal] = useState(false);
   const [customersWithEmails, setCustomersWithEmails] = useState<Map<string, string>>(new Map());
   const [downloadingEmailsZip, setDownloadingEmailsZip] = useState(false);
 
@@ -317,12 +322,12 @@ export default function CustomerDiscountsPage() {
     setFilteredCustomers(result);
   }, [searchQuery, scopedCustomers]);
 
-  // Load all customers for Add form when view is "add"
+  // Load all customers for the Add pop-up when it opens
   useEffect(() => {
-    if (currentView === "add" && allCustomers.length === 0) {
+    if (showAddModal && allCustomers.length === 0) {
       fetchAllCustomersForAdd();
     }
-  }, [currentView]);
+  }, [showAddModal]);
 
   // Filter all customers for Add form dropdown
   useEffect(() => {
@@ -346,7 +351,7 @@ export default function CustomerDiscountsPage() {
       setAllCustomers([]);
       await Promise.all([
         fetchCustomersAndDiscounts(),
-        currentView === "add" ? fetchAllCustomersForAdd() : Promise.resolve(),
+        showAddModal ? fetchAllCustomersForAdd() : Promise.resolve(),
       ]);
     } finally {
       setRefreshing(false);
@@ -804,21 +809,26 @@ export default function CustomerDiscountsPage() {
     );
   };
 
-  const handleAddSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddSubmit = async (items: { name: string; type: "percentage" | "fixed_amount"; value: string }[]) => {
     setAddError("");
 
     if (!selectedAddCustomerId) {
       setAddError("Please select a customer.");
       return;
     }
-    if (!discountName.trim()) {
-      setAddError("Please enter a discount/rent name.");
+    if (!items.length) {
+      setAddError("Please add at least one line.");
       return;
     }
-    if (!discountValue || isNaN(Number(discountValue)) || Number(discountValue) <= 0) {
-      setAddError("Please enter a valid positive value.");
-      return;
+    for (const it of items) {
+      if (!it.name.trim()) {
+        setAddError("Please enter a name / description for every line.");
+        return;
+      }
+      if (!it.value || isNaN(Number(it.value)) || Number(it.value) <= 0) {
+        setAddError("Please enter a valid positive value for every line.");
+        return;
+      }
     }
 
     const [startYearStr, startMonthStr] = (startMonth || "").split("-");
@@ -838,26 +848,27 @@ export default function CustomerDiscountsPage() {
         ? (customerObj.discounts[0].settlementType || "monthly")
         : "monthly";
 
-      const res = await addDiscount({
-        customerId: selectedAddCustomerId,
-        name: discountName,
-        type: discountType,
-        value: Number(discountValue),
-        startYear,
-        startMonth: startMonthNum,
-        settlementType: defaultSettlementType,
-      });
-      if (!res.success) throw new Error(res.error);
+      for (const it of items) {
+        const res = await addDiscount({
+          customerId: selectedAddCustomerId,
+          name: it.name.trim(),
+          type: it.type,
+          value: Number(it.value),
+          startYear,
+          startMonth: startMonthNum,
+          settlementType: defaultSettlementType,
+        });
+        if (!res.success) throw new Error(res.error);
+      }
 
       // Success
-      setDiscountName("");
-      setDiscountValue("");
       // Keep selectedAddCustomerId and addSearch so they can add another discount for the same customer easily
 
       await fetchCustomersAndDiscounts();
 
       // Show a quick success alert or just let the empty fields indicate success
       toast.success("Config added successfully!");
+      setShowAddModal(false);
 
     } catch (err: any) {
       console.error("Error saving discount:", err);
@@ -882,6 +893,53 @@ export default function CustomerDiscountsPage() {
         }
         await fetchCustomersAndDiscounts();
       }
+    });
+  };
+
+  // Breakdown tab: save the edits / deletions of one customer's configs
+  const handleBreakdownSave = async (
+    items: { id: string; name: string; type: "percentage" | "fixed_amount"; value: string; remove: boolean }[]
+  ): Promise<boolean> => {
+    for (const it of items) {
+      if (it.remove) continue;
+      if (!it.name.trim() || !it.value || isNaN(Number(it.value)) || Number(it.value) <= 0) {
+        toast.error("Please provide a name and a positive value for every line.");
+        return false;
+      }
+    }
+    let failed = false;
+    for (const it of items) {
+      const res = it.remove
+        ? await deleteDiscount(it.id)
+        : await updateDiscount({ id: it.id, name: it.name.trim(), type: it.type, value: Number(it.value) });
+      if (!res.success) {
+        toast.error(res.error);
+        failed = true;
+        break;
+      }
+    }
+    await fetchCustomersAndDiscounts();
+    if (!failed) toast.success("Saved successfully!");
+    return !failed;
+  };
+
+  // Breakdown tab: delete every config of a customer
+  const handleBreakdownDeleteCustomer = (customerName: string, ids: string[]) => {
+    openConfirm({
+      title: "Delete Configurations",
+      message: `Delete all ${ids.length} config(s) of ${customerName} and their pending/settled months? This action cannot be undone.`,
+      confirmText: "Delete",
+      isDestructive: true,
+      onConfirm: async () => {
+        for (const id of ids) {
+          const res = await deleteDiscount(id);
+          if (!res.success) {
+            toast.error(res.error);
+            break;
+          }
+        }
+        await fetchCustomersAndDiscounts();
+      },
     });
   };
 
@@ -988,7 +1046,7 @@ export default function CustomerDiscountsPage() {
 
 
 
-        {loadError && !loading && customers.length === 0 && currentView !== "add" ? (
+        {loadError && !loading && customers.length === 0 ? (
           <div className="flex-1 flex items-center justify-center p-6">
             <TabFetchError message={loadError} onRetry={() => void fetchCustomersAndDiscounts()} />
           </div>
@@ -1011,8 +1069,9 @@ export default function CustomerDiscountsPage() {
           />
         )}
 
-        {currentView === "add" && (
+        {showAddModal && (
           <AddDiscount
+            onClose={() => setShowAddModal(false)}
             handleAddSubmit={handleAddSubmit}
             addError={addError}
             loadingAllCustomers={loadingAllCustomers}
@@ -1021,12 +1080,6 @@ export default function CustomerDiscountsPage() {
             filteredAllCustomers={filteredAllCustomers}
             selectedAddCustomerId={selectedAddCustomerId}
             setSelectedAddCustomerId={setSelectedAddCustomerId}
-            discountName={discountName}
-            setDiscountName={setDiscountName}
-            discountType={discountType}
-            setDiscountType={setDiscountType}
-            discountValue={discountValue}
-            setDiscountValue={setDiscountValue}
             startMonth={startMonth}
             setStartMonth={setStartMonth}
             isSubmitting={isSubmitting}
@@ -1066,25 +1119,36 @@ export default function CustomerDiscountsPage() {
           />
         )}
 
-        {currentView === "months" && (
-          <MonthsOverview
-            customers={scopedCustomers}
-            onlyListedCustomers={isFilterActive}
-            handleSelectCustomer={handleSelectCustomer}
-            refreshKey={monthsOverviewRefreshKey}
+        {keepView("months") && (
+          <div className={viewCls("months")}>
+            <MonthsOverview
+              customers={scopedCustomers}
+              onlyListedCustomers={isFilterActive}
+              handleSelectCustomer={handleSelectCustomer}
+              refreshKey={monthsOverviewRefreshKey}
+            />
+          </div>
+        )}
+
+        {keepView("stats") && (
+          <div className={viewCls("stats")}>
+            <Statistics customers={scopedCustomers} />
+          </div>
+        )}
+
+        {keepView("values") && (
+          <div className={viewCls("values")}>
+            <DiscountValues customers={scopedCustomers} refreshKey={valuesRefreshKey} />
+          </div>
+        )}
+
+        {keepView("breakdown") && (
+          <div className={viewCls("breakdown")}>
+          <Breakdown customers={scopedCustomers} onAdd={() => { setAddError(""); setAddSearch(""); setSelectedAddCustomerId(""); setShowAddModal(true); }}
+            onSaveEdits={handleBreakdownSave}
+            onDeleteCustomer={handleBreakdownDeleteCustomer}
           />
-        )}
-
-        {currentView === "stats" && (
-          <Statistics customers={scopedCustomers} />
-        )}
-
-        {currentView === "values" && (
-          <DiscountValues customers={scopedCustomers} refreshKey={valuesRefreshKey} />
-        )}
-
-        {currentView === "breakdown" && (
-          <Breakdown customers={scopedCustomers} />
+          </div>
         )}
         </>
         )}

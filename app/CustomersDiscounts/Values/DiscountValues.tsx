@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import NoData from '@/app/Components/DataState/NoDataTab';
 import {
   Calculator,
   Calendar,
@@ -147,9 +148,24 @@ type ValueRow = {
 };
 
 export default function DiscountValues({ customers, refreshKey = 0 }: DiscountValuesProps) {
-  const defaults = defaultDateRange();
-  const [dateFrom, setDateFrom] = useState(defaults.from);
-  const [dateTo, setDateTo] = useState(defaults.to);
+  // the period is ONE month, typed freely as month + year (the range is that whole month)
+  const [monthText, setMonthText] = useState(() => String(new Date().getMonth() + 1));
+  const [yearText, setYearText] = useState(() => String(new Date().getFullYear()));
+  const lastValidPeriod = React.useRef<{ dateFrom: string; dateTo: string } | null>(null);
+  const { dateFrom, dateTo } = useMemo(() => {
+    const m = Number(monthText);
+    const y = Number(yearText);
+    if (!Number.isInteger(m) || m < 1 || m > 12 || !/^\d{4}$/.test(yearText.trim()) || y < 2000) {
+      // incomplete typing: keep the last valid period (no reload while typing)
+      if (lastValidPeriod.current) return lastValidPeriod.current;
+      const d = defaultDateRange();
+      return { dateFrom: d.from, dateTo: d.to };
+    }
+    const last = new Date(y, m, 0).getDate();
+    const period = { dateFrom: `${y}-${pad2(m)}-01`, dateTo: `${y}-${pad2(m)}-${pad2(last)}` };
+    lastValidPeriod.current = period;
+    return period;
+  }, [monthText, yearText]);
   const cacheHit = !!valuesCache && valuesCache.key === refreshKey;
   const [debitRows, setDebitRows] = useState<InvoiceRow[]>(() => (cacheHit ? valuesCache!.debitRows : []));
   const [settlements, setSettlements] = useState<SettlementLite[]>(() => (cacheHit ? valuesCache!.settlements : []));
@@ -440,22 +456,27 @@ export default function DiscountValues({ customers, refreshKey = 0 }: DiscountVa
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
               <Calendar className="w-4 h-4 text-gray-400" />
-              From
+              Month
               <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]"
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                placeholder="MM"
+                value={monthText}
+                onChange={(e) => setMonthText(e.target.value.replace(/\D/g, ''))}
+                className="w-20 px-3 py-2 text-center bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]"
               />
             </label>
-            <span className="text-gray-300 font-light">—</span>
             <label className="flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
-              To
+              Year
               <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]"
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="YYYY"
+                value={yearText}
+                onChange={(e) => setYearText(e.target.value.replace(/\D/g, ''))}
+                className="w-20 px-3 py-2 text-center bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]"
               />
             </label>
           </div>
@@ -466,11 +487,7 @@ export default function DiscountValues({ customers, refreshKey = 0 }: DiscountVa
         ) : error ? (
           <TabFetchError message={error} onRetry={() => setReloadKey((k) => k + 1)} className="min-h-[50vh]" />
         ) : rows.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-16 text-center">
-            <Users className="mx-auto h-14 w-14 text-gray-300 mb-4" />
-            <h3 className="text-xl font-bold text-gray-900">No Customers Found</h3>
-            <p className="text-gray-500 mt-2">Add discount or rent configs to see calculated values.</p>
-          </div>
+          <NoData message="Add discount or rent configs to see calculated values." />
         ) : (
           <div className="space-y-4">
             <div className="flex justify-center">
@@ -588,15 +605,9 @@ export default function DiscountValues({ customers, refreshKey = 0 }: DiscountVa
             )}
 
             {filteredRows.length === 0 ? (
-              <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-16 text-center">
-                <Search className="mx-auto h-14 w-14 text-gray-300 mb-4" />
-                <h3 className="text-xl font-bold text-gray-900">No Matches</h3>
-                <p className="text-gray-500 mt-2">
-                  {customerScope === 'unsettled'
+              <NoData message={customerScope === 'unsettled'
                     ? `No unsettled customers for ${filterMonthLabel || 'this month'}.`
-                    : 'Try a different search query.'}
-                </p>
-              </div>
+                    : 'Try a different search query.'} />
             ) : (
               <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">

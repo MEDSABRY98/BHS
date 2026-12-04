@@ -1,18 +1,24 @@
 import React, { useMemo, useState } from 'react';
-import { FileSpreadsheet, Loader2, Search, Table2 } from 'lucide-react';
+import NoData from '@/app/Components/DataState/NoDataTab';
+import { FileSpreadsheet, Loader2, Pencil, Plus, Search, Table2, Trash2 } from 'lucide-react';
 import { exportBreakdownExcel } from './ExportExcel';
 import type { CustomerView } from '../page';
+import EditConfigsModal, { type BreakdownConfigEdit } from './EditConfigsModal';
 
 interface BreakdownProps {
   customers: CustomerView[];
+  onAdd?: () => void;
+  onSaveEdits?: (items: BreakdownConfigEdit[]) => Promise<boolean>;
+  onDeleteCustomer?: (customerName: string, ids: string[]) => void;
 }
 
 const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Customer name · discount % · monthly rent amount (percentage configs = discount, fixed-amount configs = rent). */
-export default function Breakdown({ customers }: BreakdownProps) {
+export default function Breakdown({ customers, onAdd, onSaveEdits, onDeleteCustomer }: BreakdownProps) {
   const [query, setQuery] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -25,7 +31,7 @@ export default function Breakdown({ customers }: BreakdownProps) {
           if (d.type === 'percentage') discount += v;
           else rent += v;
         }
-        return { id: c.customerId, name: c.customerName, discount, rent };
+        return { id: c.customerId, name: c.customerName, discount, rent, configs: c.discounts };
       })
       .filter((r) => r.discount > 0 || r.rent > 0)
       .filter((r) => !q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q))
@@ -44,6 +50,16 @@ export default function Breakdown({ customers }: BreakdownProps) {
               Breakdown
               <span className="text-gray-400 text-lg">({rows.length})</span>
             </h2>
+            {onAdd && (
+              <button
+                type="button"
+                onClick={onAdd}
+                className="flex items-center justify-center p-3 bg-[#D4AF37]/10 text-[#B8860B] hover:bg-[#D4AF37]/20 border border-[#D4AF37]/40 rounded-2xl transition-all shadow-sm shrink-0"
+                title="Add New"
+              >
+                <Plus className="w-5 h-5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={async () => {
@@ -82,19 +98,38 @@ export default function Breakdown({ customers }: BreakdownProps) {
                 <th className="px-5 py-3.5 text-center font-bold">Customer Name</th>
                 <th className="px-5 py-3.5 text-center font-bold w-44">Discount %</th>
                 <th className="px-5 py-3.5 text-center font-bold w-56">Monthly Rent (AED)</th>
+                <th className="px-5 py-3.5 text-center font-bold w-32">Action</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="px-5 py-12 text-center text-gray-400">No data</td>
-                </tr>
+                <NoData isTable colSpan={4} />
               ) : (
                 rows.map((r) => (
                   <tr key={r.id} className="border-t border-gray-100 hover:bg-gray-50/60">
                     <td className="px-5 py-3 text-center font-semibold text-gray-900">{r.name}</td>
                     <td className="px-5 py-3 text-center tabular-nums">{r.discount > 0 ? `${money(r.discount)}%` : '-'}</td>
                     <td className="px-5 py-3 text-center tabular-nums">{r.rent > 0 ? money(r.rent) : '-'}</td>
+                    <td className="px-5 py-3">
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(r.id)}
+                          className="p-2 rounded-xl text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-100 transition-all"
+                          title="Edit"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteCustomer?.(r.name, r.configs.map((d) => d.id))}
+                          className="p-2 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 transition-all"
+                          title="Delete all configs of this customer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))
               )}
@@ -102,6 +137,18 @@ export default function Breakdown({ customers }: BreakdownProps) {
           </table>
         </div>
       </div>
+      {editingId && onSaveEdits && (() => {
+        const r = rows.find((x) => x.id === editingId);
+        if (!r) return null;
+        return (
+          <EditConfigsModal
+            customerName={r.name}
+            configs={r.configs.map((d) => ({ id: d.id, name: d.name, type: d.type === 'percentage' ? 'percentage' : 'fixed_amount', value: Number(d.value) || 0 }))}
+            onClose={() => setEditingId(null)}
+            onSave={onSaveEdits}
+          />
+        );
+      })()}
     </div>
   );
 }

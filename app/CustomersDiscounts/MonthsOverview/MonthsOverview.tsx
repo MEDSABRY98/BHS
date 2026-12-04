@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import NoData from '@/app/Components/DataState/NoDataTab';
 import { fetchAllData, bhs_supabase } from "@/lib/secureDb";
 import {
   Clock,
@@ -255,9 +256,7 @@ export default function MonthsOverview({
 
     if (entries.length === 0) {
       return (
-        <div className="text-center py-16 bg-white rounded-3xl border border-gray-100 shadow-sm text-gray-500 font-bold text-lg">
-          {emptyMessage}
-        </div>
+        <NoData message={emptyMessage} />
       );
     }
 
@@ -340,9 +339,7 @@ export default function MonthsOverview({
             </div>
 
             {filteredMonths.length === 0 ? (
-              <div className="text-center p-16 bg-white rounded-3xl border border-gray-100 shadow-sm">
-                <p className="text-gray-500 font-bold text-lg">No months found matching your search.</p>
-              </div>
+              <NoData message="No months found matching your search." />
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {filteredMonths.map((m) => {

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import NoData from '@/app/Components/DataState/NoDataTab';
 import { Search, User, ChevronRight, FileSpreadsheet, Loader2, Mail, CheckCircle2, Archive, ChevronDown, Filter } from "lucide-react";
 import { exportCustomersExcel } from "./ExportExcel";
 import ExportExcelModal, { type ExportExcelOptions } from "./ExportExcelModal";
@@ -166,11 +167,7 @@ export default function CustomersList({
         {loading ? (
           <TabLoader className="!min-h-[60vh]" />
         ) : finalFilteredCustomers.length === 0 ? (
-          <div className="text-center py-20 bg-white rounded-3xl shadow-sm border border-gray-100">
-            <User className="mx-auto h-16 w-16 text-gray-300 mb-4" />
-            <h3 className="text-xl font-bold text-gray-900">No Customers Found</h3>
-            <p className="text-gray-500 mt-2">Try a different search query or add a new discount.</p>
-          </div>
+          <NoData message="Try a different search query or add a new discount." />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {finalFilteredCustomers.map((c) => {
