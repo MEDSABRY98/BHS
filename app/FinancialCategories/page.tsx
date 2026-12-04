@@ -5,6 +5,8 @@ import { Menu } from 'lucide-react';
 import FinCatSidebar from './Utils/Sidebar';
 import { FinCatProvider, useFinCat } from './Context/FinCatContext';
 import { getAllowedFinCatTabIds } from './Utils/FinCatTabAccess';
+import { getFinCatCustomers, getFinCatProducts, getFinCatSalespersons } from './Service/FinancialCategoriesService';
+import { buildInsights } from './Utils/FinCatInsightsBuilder';
 import OverviewTab from './Tabs/Overview/OverviewTab';
 import CategoriesTab from './Tabs/Categories/CategoriesTab';
 import ProfitabilityTab from './Tabs/Profitability/ProfitabilityTab';
@@ -32,7 +34,8 @@ function Shell({ activeTab, setActiveTab, currentUser, lastUpdated, onRefresh, i
   activeTab: string; setActiveTab: (t: string) => void; currentUser: any; lastUpdated: string | null; onRefresh: () => void;
   isSidebarCollapsed: boolean; toggleSidebar: () => void; isMobileOpen: boolean; setIsMobileOpen: (v: boolean) => void;
 }) {
-  const { cats, loading, error, reload } = useFinCat();
+  const { cats, loading, error, reload, userId, showCosts, filters } = useFinCat();
+  const [exporting, setExporting] = useState(false);
   const mainRef = useRef<HTMLDivElement>(null);
   useEffect(() => { mainRef.current?.scrollTo?.(0, 0); }, [activeTab]);
 
@@ -56,7 +59,25 @@ function Shell({ activeTab, setActiveTab, currentUser, lastUpdated, onRefresh, i
     );
   };
 
-  const sidebarProps = { activeTab, onTabChange: setActiveTab, currentUser, lastUpdated, onRefresh };
+  const handleExportReport = async () => {
+    if (exporting) return;
+    if (!cats.length) { toast.error('No data to export'); return; }
+    setExporting(true);
+    toast.loading('Building financial report...', { id: 'fincat_report' });
+    try {
+      const [sp, cu, pr] = await Promise.all([getFinCatSalespersons(userId, filters), getFinCatCustomers(userId, filters), getFinCatProducts(userId, filters)]);
+      const { exportFinCatReport } = await import('./Utils/FinCatReportPdf');
+      await exportFinCatReport({
+        cats, showCosts, filters, insights: buildInsights(cats, showCosts),
+        salespersons: sp as any[], customers: cu as any[], products: pr as any[],
+        generatedBy: String(currentUser?.name || currentUser?.username || ''),
+      });
+      toast.success('Report exported');
+    } catch (e) { console.error(e); toast.error('Failed to export report'); }
+    finally { toast.dismiss('fincat_report'); setExporting(false); }
+  };
+
+  const sidebarProps = { activeTab, onTabChange: setActiveTab, currentUser, lastUpdated, onRefresh, onExportReport: handleExportReport, exporting };
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>

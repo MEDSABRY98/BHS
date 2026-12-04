@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { LayoutDashboard, Layers, Crosshair, Boxes, Users, UserCheck, CalendarRange, Gift, ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, PieChart, LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Layers, Crosshair, Boxes, Users, UserCheck, CalendarRange, Gift, ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, PieChart, Presentation, Loader2, LucideIcon } from 'lucide-react';
 import { SalesFilterButton } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { getAllowedFinCatTabIds, FinCatTabId, FIN_CAT_TABS } from './FinCatTabAccess';
 
@@ -19,9 +19,11 @@ interface Props {
   onToggleCollapse: () => void;
   onCloseMobile?: () => void;
   onRefresh?: () => void;
+  onExportReport?: () => void;
+  exporting?: boolean;
 }
 
-export default function FinCatSidebar({ activeTab, onTabChange, currentUser, lastUpdated, isCollapsed, onToggleCollapse, onCloseMobile, onRefresh }: Props) {
+export default function FinCatSidebar({ activeTab, onTabChange, currentUser, lastUpdated, isCollapsed, onToggleCollapse, onCloseMobile, onRefresh, onExportReport, exporting }: Props) {
   const [hovered, setHovered] = useState<{ label: string; top: number } | null>(null);
   const tabs = useMemo(() => {
     const allowed = new Set(getAllowedFinCatTabIds(currentUser));
@@ -76,10 +78,15 @@ export default function FinCatSidebar({ activeTab, onTabChange, currentUser, las
         <button onClick={onToggleCollapse} className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all text-slate-500 border border-slate-200 shrink-0" title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}>
           {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
         </button>
-        <SalesFilterButton />
+        <SalesFilterButton fixedSize />
         {onRefresh && (
           <button onClick={onRefresh} className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all text-slate-500 border border-slate-200 shrink-0 group" title="Refresh data">
             <RefreshCcw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
+          </button>
+        )}
+        {onExportReport && (
+          <button onClick={onExportReport} disabled={exporting} className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all text-slate-500 border border-slate-200 shrink-0 disabled:opacity-60" title="Export report (PDF)">
+            {exporting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Presentation className="w-5 h-5" />}
           </button>
         )}
       </div>
