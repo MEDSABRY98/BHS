@@ -119,8 +119,8 @@ export default function CollectionRateChart({ data, forPdf = false }: Collection
   }
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4 h-[500px]">
-      <h3 className="text-sm font-semibold text-slate-900 mb-4">Sales & Collections (Current Year)</h3>
+    <div className="bg-white rounded-xl border border-gray-200 p-4 h-[500px]">
+      <h3 className="text-sm font-semibold text-gray-900 mb-4">Sales & Collections (Current Year)</h3>
       {chart}
     </div>
   );

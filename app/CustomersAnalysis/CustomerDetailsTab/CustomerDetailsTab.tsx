@@ -1312,7 +1312,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
                   setSelectedInvoiceIds(newSelected);
                 }
               }}
-              className="w-5 h-5 text-[#B8860B] rounded focus:ring-[#D4AF37] cursor-pointer"
+              className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
             />
           );
         },
@@ -1332,7 +1332,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
                 }
                 setSelectedInvoiceIds(newSelected);
               }}
-              className="w-5 h-5 text-[#B8860B] rounded focus:ring-[#D4AF37] cursor-pointer"
+              className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
             />
           );
         },
@@ -1353,13 +1353,13 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
           const inv = info.row.original;
           const type = getInvoiceType(inv);
           const color =
-            type === 'Sales' ? 'bg-amber-50 text-[#B8860B]' :
+            type === 'Sales' ? 'bg-blue-100 text-blue-700' :
               type === 'Return' ? 'bg-orange-100 text-orange-700' :
                 type === 'Payment' ? 'bg-green-100 text-green-700' :
                   type === 'Discount' ? 'bg-yellow-100 text-yellow-700' :
                     type === 'Our-Paid' ? 'bg-emerald-100 text-emerald-800' :
                       type === 'OB' ? 'bg-purple-100 text-purple-700' :
-                        'bg-slate-100 text-slate-700';
+                        'bg-gray-100 text-gray-700';
           return (
             <span className={`px-2 py-1 rounded-full text-xs font-semibold ${color}`}>
               {type}
@@ -1376,7 +1376,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
           return (
             <button
               onClick={() => setSelectedInvoice(row)}
-              className="text-[#B8860B] hover:text-[#B8860B] hover:underline cursor-pointer"
+              className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
               title={invoiceNumber}
             >
               {shortenInvoiceNumber(invoiceNumber)}
@@ -1453,7 +1453,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
                   setSelectedOverdueIds(newSelected);
                 }
               }}
-              className="w-5 h-5 text-[#B8860B] rounded focus:ring-[#D4AF37] cursor-pointer"
+              className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
             />
           );
         },
@@ -1473,7 +1473,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
                 }
                 setSelectedOverdueIds(newSelected);
               }}
-              className="w-5 h-5 text-[#B8860B] rounded focus:ring-[#D4AF37] cursor-pointer"
+              className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
             />
           );
         },
@@ -1494,13 +1494,13 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
           const inv = info.row.original;
           const type = getInvoiceType(inv);
           const color =
-            type === 'Sales' ? 'bg-amber-50 text-[#B8860B]' :
+            type === 'Sales' ? 'bg-blue-100 text-blue-700' :
               type === 'Return' ? 'bg-orange-100 text-orange-700' :
                 type === 'Payment' ? 'bg-green-100 text-green-700' :
                   type === 'Discount' ? 'bg-yellow-100 text-yellow-700' :
                     type === 'Our-Paid' ? 'bg-emerald-100 text-emerald-800' :
                       type === 'OB' ? 'bg-purple-100 text-purple-700' :
-                        'bg-slate-100 text-slate-700';
+                        'bg-gray-100 text-gray-700';
           return (
             <span className={`px-2 py-1 rounded-full text-xs font-semibold ${color}`}>
               {type}
@@ -1516,7 +1516,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
           return (
             <button
               onClick={() => setSelectedInvoice(row)}
-              className="text-[#B8860B] hover:text-[#B8860B] hover:underline cursor-pointer"
+              className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
               title={invoiceNumber}
             >
               {shortenInvoiceNumber(invoiceNumber)}
@@ -2239,7 +2239,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   };
   return (
     <>
-      <div>
+      <div className="p-6">
         {/* Payment Details Modal */}
         <PaymentModal
           show={showPaymentModal}
@@ -2296,7 +2296,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
 
         <div className="mb-6 flex items-center gap-4">
           <div className="flex items-center gap-3">
-            <button onClick={onBack} className="p-3 bg-slate-900 text-white rounded-lg hover:bg-slate-900 transition-colors flex items-center justify-center" title="Back to Customers">
+            <button onClick={onBack} className="p-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center" title="Back to Customers">
               <ArrowLeft className="w-5 h-5" />
             </button>
             <button onClick={() => setShowExportModal(true)} className="h-10 w-10 flex items-center justify-center bg-rose-600 text-white rounded-xl hover:bg-rose-700 transition-all shadow-sm group" title="Export Report (Combined)">
@@ -2321,7 +2321,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
             <div className="flex items-center gap-3">
               <h2 className="text-2xl font-bold mb-2">{customerName}</h2>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-slate-600">
+            <div className="flex flex-wrap items-center gap-2 text-gray-600">
               {(() => {
                 const cities = new Set<string>();
                 invoices.forEach(inv => { if (inv.salesRep && inv.salesRep.trim()) { cities.add(inv.salesRep.trim()); } });

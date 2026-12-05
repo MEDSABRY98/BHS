@@ -137,12 +137,12 @@ function FilterDropdown<T extends string>({
                     }}
                     className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 text-sm transition-colors ${
                       isSelected
-                        ? 'bg-amber-50 text-[#B8860B] font-semibold'
+                        ? 'bg-indigo-50 text-indigo-900 font-semibold'
                         : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     <span>{opt.label}</span>
-                    {isSelected && <Check className="w-4 h-4 text-[#B8860B] shrink-0" />}
+                    {isSelected && <Check className="w-4 h-4 text-indigo-500 shrink-0" />}
                   </button>
                 );
               })}
@@ -160,7 +160,7 @@ function MultiSelectFilterDropdown({
   selected,
   onChange,
   emptyLabel = 'All Options',
-  icon = <MapPin className="w-4 h-4 text-[#B8860B] shrink-0" />,
+  icon = <MapPin className="w-4 h-4 text-indigo-500 shrink-0" />,
 }: {
   label: string;
   options: string[];
@@ -260,7 +260,7 @@ function MultiSelectFilterDropdown({
               <button
                 type="button"
                 onClick={() => onChange([...options])}
-                className="flex-1 px-2.5 py-1.5 text-xs font-semibold text-[#B8860B] bg-amber-50 rounded-lg hover:bg-amber-50 transition-colors"
+                className="flex-1 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors"
               >
                 Select All
               </button>
@@ -289,7 +289,7 @@ function MultiSelectFilterDropdown({
                       <div
                         className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
-                            ? 'bg-amber-50 border-indigo-500 text-white'
+                            ? 'bg-indigo-500 border-indigo-500 text-white'
                             : 'border-slate-300 group-hover:border-indigo-400 bg-white'
                         }`}
                       >
@@ -408,7 +408,7 @@ export default function InsightsFiltersPanel({
                 onClick={() => setCustomersOpen(true)}
                 className={`relative w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition-all shadow-sm border ${
                   hasCustomerFilter
-                    ? 'bg-amber-50 border-indigo-200 text-[#B8860B] hover:bg-amber-50'
+                    ? 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white hover:border-slate-300'
                 }`}
               >
@@ -417,7 +417,7 @@ export default function InsightsFiltersPanel({
                   <span className="text-sm font-semibold truncate">{customerFilterLabel}</span>
                 </span>
                 {hasCustomerFilter && (
-                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-slate-900 text-white text-[10px] font-bold leading-[18px] text-center">
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold leading-[18px] text-center">
                     {customerFilterCount}
                   </span>
                 )}
@@ -430,7 +430,7 @@ export default function InsightsFiltersPanel({
               selected={filters.salesRep}
               onChange={(salesRep) => onChange({ ...filters, salesRep })}
               emptyLabel="All Cities"
-              icon={<MapPin className="w-4 h-4 text-[#B8860B] shrink-0" />}
+              icon={<MapPin className="w-4 h-4 text-indigo-500 shrink-0" />}
             />
             <MultiSelectFilterDropdown
               label="Customer Tags"
@@ -438,7 +438,7 @@ export default function InsightsFiltersPanel({
               selected={filters.customerTags || []}
               onChange={(tags) => onChange({ ...filters, customerTags: tags })}
               emptyLabel="All Tags"
-              icon={<Filter className="w-4 h-4 text-[#B8860B] shrink-0" />}
+              icon={<Filter className="w-4 h-4 text-indigo-500 shrink-0" />}
             />
             <MultiSelectFilterDropdown
               label="Customer Classes"
@@ -446,7 +446,7 @@ export default function InsightsFiltersPanel({
               selected={filters.customerClassifications || []}
               onChange={(classes) => onChange({ ...filters, customerClassifications: classes })}
               emptyLabel="All Classes"
-              icon={<Filter className="w-4 h-4 text-[#B8860B] shrink-0" />}
+              icon={<Filter className="w-4 h-4 text-indigo-500 shrink-0" />}
             />
 
 
@@ -473,7 +473,7 @@ export default function InsightsFiltersPanel({
               disabled={!hasPendingChanges || isApplying}
               className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all shadow-sm border ${
                 isApplyActive
-                  ? 'bg-slate-900 border-indigo-600 text-white hover:bg-slate-900'
+                  ? 'bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700'
                   : 'bg-white border-slate-200 text-slate-400 cursor-not-allowed'
               }`}
             >

@@ -105,7 +105,7 @@ export default function InsightsExportScopeModal({
               type="button"
               onClick={selectAll}
               disabled={isExporting}
-              className="flex-1 px-3 py-2 text-xs font-semibold text-[#B8860B] bg-amber-50 rounded-lg hover:bg-amber-50 transition-colors disabled:opacity-40"
+              className="flex-1 px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors disabled:opacity-40"
             >
               Select All
             </button>
@@ -122,7 +122,7 @@ export default function InsightsExportScopeModal({
           <div className="flex-1 overflow-y-auto px-2 py-2">
             <label
               className={`w-full px-3.5 py-3 flex items-center gap-3 cursor-pointer rounded-xl transition-colors ${
-                includeAll ? 'bg-amber-50 text-[#B8860B]' : 'text-slate-700 hover:bg-slate-50'
+                includeAll ? 'bg-indigo-50 text-indigo-900' : 'text-slate-700 hover:bg-slate-50'
               }`}
             >
               <input
@@ -130,10 +130,10 @@ export default function InsightsExportScopeModal({
                 checked={includeAll}
                 disabled={isExporting}
                 onChange={(e) => setIncludeAll(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-[#B8860B] focus:ring-indigo-500 shrink-0"
+                className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
               />
               <span className={`text-sm ${includeAll ? 'font-bold' : 'font-semibold'}`}>All</span>
-              {includeAll && <Check className="w-4 h-4 text-[#B8860B] ml-auto shrink-0" />}
+              {includeAll && <Check className="w-4 h-4 text-indigo-500 ml-auto shrink-0" />}
             </label>
 
             <div className="px-3.5 pt-3 pb-1">
@@ -151,7 +151,7 @@ export default function InsightsExportScopeModal({
                   <label
                     key={city}
                     className={`w-full px-3.5 py-2.5 flex items-center gap-3 cursor-pointer rounded-xl transition-colors ${
-                      isSelected ? 'bg-amber-50 text-[#B8860B]' : 'text-slate-700 hover:bg-slate-50'
+                      isSelected ? 'bg-indigo-50 text-indigo-900' : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     <input
@@ -159,7 +159,7 @@ export default function InsightsExportScopeModal({
                       checked={isSelected}
                       disabled={isExporting}
                       onChange={() => toggleCity(city)}
-                      className="w-4 h-4 rounded border-slate-300 text-[#B8860B] focus:ring-indigo-500 shrink-0"
+                      className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
                     />
                     <span className={`text-sm truncate ${isSelected ? 'font-semibold' : 'font-medium'}`}>
                       {city}

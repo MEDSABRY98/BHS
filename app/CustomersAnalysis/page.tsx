@@ -151,6 +151,8 @@ function DebitPageShell({
         ref={mainContentRef}
         className="max-w-[95%] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full relative"
       >
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
+          <div className="p-4 sm:p-6 lg:p-8">
         <TabPanel tabId="customers" activeTab={activeTab} isVisited={visitedTabs.has('customers') && dataReady}>
           <CustomersTab data={globallyFilteredData} initialCustomer={initialCustomer} />
         </TabPanel>
@@ -185,12 +187,14 @@ function DebitPageShell({
         <TabPanel tabId="make-statement" activeTab={activeTab} isVisited={visitedTabs.has('make-statement')}>
           <MakeStatementTab />
         </TabPanel>
+          </div>
+        </div>
       </div>
     );
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen bg-[#F8F9FA] text-black">
       <aside
         className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 text-slate-800 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}
       >
@@ -208,7 +212,7 @@ function DebitPageShell({
 
       {isMobileSidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
           onClick={() => setIsMobileSidebarOpen(false)}
         />
       )}
@@ -236,11 +240,11 @@ function DebitPageShell({
           <button
             type="button"
             onClick={() => setIsMobileSidebarOpen(true)}
-            className="p-2.5 text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-all"
+            className="p-2.5 text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-all"
           >
             <Menu className="w-6 h-6" />
           </button>
-          <span className="ml-3 font-bold text-slate-900 tracking-wide">Customers Analysis</span>
+          <span className="ml-3 font-bold text-slate-800">Customers Analysis</span>
         </div>
 
         {renderBody()}

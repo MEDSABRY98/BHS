@@ -754,7 +754,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                   setSelectedRowKeys(next);
                 }
               }}
-              className="w-5 h-5 text-[#B8860B] rounded focus:ring-[#D4AF37] cursor-pointer"
+              className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
             />
           );
         },
@@ -774,7 +774,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                 }
                 setSelectedRowKeys(next);
               }}
-              className="w-5 h-5 text-[#B8860B] rounded focus:ring-[#D4AF37] cursor-pointer"
+              className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
             />
           );
         },
@@ -782,7 +782,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
       columnHelper.accessor('customerName', {
         header: 'Customer Name',
         cell: (info) => (
-          <div className="font-bold text-slate-900 text-center mx-auto whitespace-normal break-words">
+          <div className="font-bold text-gray-900 text-center mx-auto whitespace-normal break-words">
             {info.getValue()}
           </div>
         )
@@ -809,13 +809,13 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
           const inv = info.row.original;
           const type = getInvoiceType({ number: inv.number, debit: inv.debit, credit: inv.credit } as any);
           const color =
-            type === 'Sales' ? 'bg-amber-50 text-[#B8860B]' :
+            type === 'Sales' ? 'bg-blue-100 text-blue-700' :
               type === 'Return' ? 'bg-orange-100 text-orange-700' :
                 type === 'Payment' ? 'bg-green-100 text-green-700' :
                   type === 'Discount' ? 'bg-yellow-100 text-yellow-700' :
                     type === 'Our-Paid' ? 'bg-emerald-100 text-emerald-800' :
                       type === 'OB' ? 'bg-purple-100 text-purple-700' :
-                        'bg-slate-100 text-slate-700';
+                        'bg-gray-100 text-gray-700';
           return (
             <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${color}`}>
               {type}
@@ -915,10 +915,10 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
   const hasRowSelection = selectedRowKeys.size > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="p-6 space-y-6">
 
       {/* Top Header Card */}
-      <div className="bg-gradient-to-r from-[#D4AF37] to-[#B8860B] border border-[#D4AF37]/50 rounded-2xl p-6 shadow-sm flex flex-col">
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl p-6 shadow-sm flex flex-col">
         {/* Search Input, Add Button, and Statement Type Toggle */}
         <div className="w-full max-w-4xl mx-auto flex flex-col md:flex-row items-end justify-center gap-6" ref={dropdownRef}>
           {/* Left: Customer Selection */}
@@ -930,7 +930,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
               <div className="relative flex-1">
               <div
                 onClick={() => setIsCustomerDropdownOpen(!isCustomerDropdownOpen)}
-                className="w-full pl-4 pr-10 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-0 focus:border-[#D4AF37] text-sm font-semibold text-slate-700 shadow-sm flex items-center justify-between min-h-[46px] text-left hover:border-slate-400 transition-colors cursor-pointer"
+                className="w-full pl-4 pr-10 py-3 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-semibold text-slate-700 shadow-sm flex items-center justify-between min-h-[46px] text-left hover:border-slate-400 transition-colors cursor-pointer"
               >
                 <span className="truncate">
                   {groupCustomers.length === 0
@@ -968,7 +968,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                         placeholder="Search customers..."
                         value={customerSearchQuery}
                         onChange={(e) => setCustomerSearchQuery(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 focus:border-[#D4AF37]/50 focus:ring-1 focus:ring-[#D4AF37] rounded-lg focus:outline-none bg-slate-50/50 font-medium"
+                        className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-lg focus:outline-none bg-slate-50/50 font-medium"
                         onClick={(e) => e.stopPropagation()}
                       />
                     </div>
@@ -980,7 +980,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                       <button
                         type="button"
                         onClick={() => handleSelectAll(filteredDropdownCustomers)}
-                        className="text-[10px] font-bold text-[#B8860B] hover:text-[#B8860B] transition-colors uppercase tracking-wider"
+                        className="text-[10px] font-bold text-blue-600 hover:text-blue-800 transition-colors uppercase tracking-wider"
                       >
                         {filteredDropdownCustomers.every(c => groupCustomers.includes(c)) ? 'Deselect All' : 'Select All'}
                       </button>
@@ -999,14 +999,14 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                         return (
                           <label
                             key={cust}
-                            className={`flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors cursor-pointer text-sm font-medium ${isSelected ? 'bg-amber-50 text-[#B8860B]' : 'text-slate-600'
+                            className={`flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors cursor-pointer text-sm font-medium ${isSelected ? 'bg-blue-50/30 text-blue-700' : 'text-slate-600'
                               }`}
                           >
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleCustomer(cust)}
-                              className="rounded border-slate-300 text-[#B8860B] focus:ring-[#D4AF37] w-4 h-4 cursor-pointer"
+                              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
                             />
                             <span className="truncate">{cust}</span>
                           </label>
@@ -1026,7 +1026,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                 }}
                 className={`relative shrink-0 w-[46px] h-[46px] flex items-center justify-center rounded-xl border shadow-sm transition-all ${
                   selectedCustomerTags.length > 0
-                    ? 'bg-amber-50 border-indigo-200 text-[#B8860B] hover:bg-amber-50'
+                    ? 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
                     : 'bg-white border-slate-300 text-slate-600 hover:border-slate-400 hover:bg-slate-50'
                 }`}
                 title="Select by customer tags"
@@ -1034,7 +1034,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
               >
                 <Tag className="w-4 h-4" />
                 {selectedCustomerTags.length > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-slate-900 text-white text-[10px] font-bold leading-[18px] text-center">
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold leading-[18px] text-center">
                     {selectedCustomerTags.length}
                   </span>
                 )}
@@ -1052,7 +1052,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                 type="button"
                 onClick={() => setViewMode('overdue')}
                 className={`h-full px-4 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'overdue'
-                  ? 'bg-white text-[#B8860B] shadow-sm'
+                  ? 'bg-white text-blue-700 shadow-sm'
                   : 'text-slate-500 hover:text-slate-800'
                   }`}
               >
@@ -1062,7 +1062,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                 type="button"
                 onClick={() => setViewMode('all')}
                 className={`h-full px-4 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'all'
-                  ? 'bg-white text-[#B8860B] shadow-sm'
+                  ? 'bg-white text-blue-700 shadow-sm'
                   : 'text-slate-500 hover:text-slate-800'
                   }`}
               >
@@ -1241,7 +1241,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                     return (
                       <tr
                         key={row.id}
-                        className={`hover:bg-slate-50/70 transition-colors ${isSelected ? 'bg-amber-50' : idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}
+                        className={`hover:bg-slate-50/70 transition-colors ${isSelected ? 'bg-blue-50/60' : idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}
                       >
                         {row.getVisibleCells().map((cell) => {
                           return (
@@ -1295,7 +1295,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                       const val = e.target.value;
                       table.setPageSize(val === 'all' ? 999999 : Number(val));
                     }}
-                    className="border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-sm font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#D4AF37] shadow-sm"
+                    className="border border-slate-200 rounded-xl px-3 py-1.5 bg-white text-sm font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-sm"
                   >
                     <option value={50}>50</option>
                     <option value={100}>100</option>
@@ -1341,7 +1341,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
                         key={`page-${page}`}
                         onClick={() => table.setPageIndex(page as number)}
                         className={`w-9 h-9 flex items-center justify-center rounded-xl text-sm font-semibold transition-all ${isActive
-                          ? 'bg-slate-900 text-white shadow-md shadow-blue-100'
+                          ? 'bg-blue-600 text-white shadow-md shadow-blue-100'
                           : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300'
                           }`}
                       >

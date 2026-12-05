@@ -22,29 +22,29 @@ const MonthlyBreakdownModal: React.FC<MonthlyBreakdownModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 px-4 py-8 animate-in fade-in duration-200"
+      className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 px-4 py-8 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-200"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-300 border border-gray-200"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex justify-between items-center px-8 py-5 bg-gradient-to-r from-slate-50 to-slate-50 border-b border-slate-200">
+        <div className="flex justify-between items-center px-8 py-5 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-gray-200">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#D4AF37] to-[#B8860B] flex items-center justify-center shadow-md">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
             </div>
             <div>
-              <h3 className="text-2xl font-bold text-slate-900">{customerName}</h3>
-              <p className="text-sm text-slate-500 font-medium">Monthly Debt Breakdown</p>
+              <h3 className="text-2xl font-bold text-gray-900">{customerName}</h3>
+              <p className="text-sm text-gray-500 font-medium">Monthly Debt Breakdown</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-lg bg-white hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors flex items-center justify-center shadow-sm border border-slate-200 hover:border-slate-300"
+            className="w-9 h-9 rounded-lg bg-white hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors flex items-center justify-center shadow-sm border border-gray-200 hover:border-gray-300"
             aria-label="Close"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -53,13 +53,13 @@ const MonthlyBreakdownModal: React.FC<MonthlyBreakdownModalProps> = ({
           </button>
         </div>
 
-        <div className="px-8 py-6 overflow-y-auto bg-slate-50/50" style={{ maxHeight: 'calc(90vh - 120px)' }}>
+        <div className="px-8 py-6 overflow-y-auto bg-gray-50/50" style={{ maxHeight: 'calc(90vh - 120px)' }}>
           {/* Net Total Summary */}
           <div className={`mb-8 p-6 rounded-2xl shadow-lg border-2 transition-all ${monthlyData.netTotal > 0
             ? 'bg-gradient-to-br from-red-50 to-rose-50 border-red-200/50'
             : monthlyData.netTotal < 0
               ? 'bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-200/50'
-              : 'bg-gradient-to-br from-slate-50 to-slate-50 border-slate-200/50'
+              : 'bg-gradient-to-br from-gray-50 to-slate-50 border-gray-200/50'
             }`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -67,22 +67,22 @@ const MonthlyBreakdownModal: React.FC<MonthlyBreakdownModalProps> = ({
                   ? 'bg-red-100 text-red-600'
                   : monthlyData.netTotal < 0
                     ? 'bg-emerald-100 text-emerald-600'
-                    : 'bg-slate-100 text-slate-600'
+                    : 'bg-gray-100 text-gray-600'
                   }`}>
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-600 uppercase tracking-wide">Net Total Debt</p>
-                  <p className="text-xs text-slate-500 mt-0.5">All open items combined</p>
+                  <p className="text-sm font-semibold text-gray-600 uppercase tracking-wide">Net Total Debt</p>
+                  <p className="text-xs text-gray-500 mt-0.5">All open items combined</p>
                 </div>
               </div>
               <span className={`text-4xl font-bold tracking-tight ${monthlyData.netTotal > 0
                 ? 'text-red-600'
                 : monthlyData.netTotal < 0
                   ? 'text-emerald-600'
-                  : 'text-slate-600'
+                  : 'text-gray-600'
                 }`}>
                 {Math.round(monthlyData.netTotal).toLocaleString('en-US')}
               </span>
@@ -96,10 +96,10 @@ const MonthlyBreakdownModal: React.FC<MonthlyBreakdownModalProps> = ({
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <div className="w-1 h-6 bg-gradient-to-b from-red-500 to-red-600 rounded-full"></div>
-                  <h4 className="text-lg font-bold text-slate-800">Debit Months</h4>
-                  <span className="text-sm text-slate-500 font-medium">({debitMonths.length} {debitMonths.length === 1 ? 'month' : 'months'})</span>
+                  <h4 className="text-lg font-bold text-gray-800">Debit Months</h4>
+                  <span className="text-sm text-gray-500 font-medium">({debitMonths.length} {debitMonths.length === 1 ? 'month' : 'months'})</span>
                 </div>
-                <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+                <div className="bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
                   <div className="grid grid-cols-5 gap-3">
                     {debitMonths.map((m, idx) => (
                       <div
@@ -122,10 +122,10 @@ const MonthlyBreakdownModal: React.FC<MonthlyBreakdownModalProps> = ({
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <div className="w-1 h-6 bg-gradient-to-b from-emerald-500 to-green-600 rounded-full"></div>
-                  <h4 className="text-lg font-bold text-slate-800">Credit Months</h4>
-                  <span className="text-sm text-slate-500 font-medium">({creditMonths.length} {creditMonths.length === 1 ? 'month' : 'months'})</span>
+                  <h4 className="text-lg font-bold text-gray-800">Credit Months</h4>
+                  <span className="text-sm text-gray-500 font-medium">({creditMonths.length} {creditMonths.length === 1 ? 'month' : 'months'})</span>
                 </div>
-                <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+                <div className="bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
                   <div className="grid grid-cols-5 gap-3">
                     {creditMonths.map((m, idx) => (
                       <div

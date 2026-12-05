@@ -12,21 +12,21 @@ export default function MonthlyTab(props: SharedTabProps) {
           <NoData />
         ) : (
         <table className="w-full" style={{ tableLayout: 'fixed', direction: 'ltr' }}>
-          <thead className="bg-slate-100">
+          <thead className="bg-gray-100">
             <tr>
-              <th className="px-4 py-3 text-center font-semibold bg-slate-200 border-b border-slate-300" style={{ width: '25%' }}>Month</th>
-              <th className="px-4 py-3 text-center font-semibold bg-slate-200 border-b border-slate-300" style={{ width: '25%' }}>Net Sales</th>
-              <th className="px-4 py-3 text-center font-semibold bg-slate-200 border-b border-slate-300" style={{ width: '25%' }}>Net Payment</th>
-              <th className="px-4 py-3 text-center font-semibold bg-slate-200 border-b border-slate-300" style={{ width: '25%' }}>Discounts (BIL & JV)</th>
+              <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Month</th>
+              <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Net Sales</th>
+              <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Net Payment</th>
+              <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Discounts (BIL & JV)</th>
             </tr>
           </thead>
           <tbody>
             {monthlyDebt.map((row, index) => (
-              <tr key={`${row.year}-${row.month}`} className="border-b hover:bg-slate-50">
+              <tr key={`${row.year}-${row.month}`} className="border-b hover:bg-gray-50">
                 <td className="px-4 py-3 text-center text-lg font-medium">
                   {row.month} {row.year}
                 </td>
-                <td className="px-4 py-3 text-center text-lg text-[#B8860B]">
+                <td className="px-4 py-3 text-center text-lg text-blue-600">
                   {row.debit.toLocaleString('en-US')}
                 </td>
                 <td className="px-4 py-3 text-center text-lg text-green-600">
@@ -37,7 +37,7 @@ export default function MonthlyTab(props: SharedTabProps) {
                 </td>
               </tr>
             ))}
-            <tr className="bg-slate-100 font-bold border-t-2 border-slate-300">
+            <tr className="bg-gray-100 font-bold border-t-2 border-gray-300">
               <td className="px-4 py-3 text-center text-lg">Total</td>
               <td className="px-4 py-3 text-center text-lg">
                 {monthlyDebt.reduce((sum, r) => sum + r.debit, 0).toLocaleString('en-US')}

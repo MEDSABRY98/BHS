@@ -56,32 +56,32 @@ export default function CustomersExcelButton({
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="p-2.5 bg-white border border-slate-200 rounded-xl hover:border-green-400 text-green-600 transition-all shadow-sm shrink-0"
+        className="p-2.5 bg-white border border-gray-200 rounded-xl hover:border-green-400 text-green-600 transition-all shadow-sm shrink-0"
         title="Export Excel Options"
       >
         <FileSpreadsheet size={20} />
       </button>
 
       {isOpen && mounted && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
+            <div className="flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50/50">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-green-100 text-green-600 rounded-lg">
                   <FileSpreadsheet size={20} />
                 </div>
-                <h3 className="font-bold text-slate-900">Export Excel Options</h3>
+                <h3 className="font-bold text-gray-900">Export Excel Options</h3>
               </div>
               <button
                 onClick={() => setIsOpen(false)}
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-xl transition-colors"
               >
                 <X size={20} />
               </button>
             </div>
 
             <div className="p-6 space-y-4">
-              <div className="pb-4 border-b border-slate-100">
+              <div className="pb-4 border-b border-gray-100">
                 <label className="flex items-center justify-between p-3 bg-green-50/50 border border-green-100 rounded-xl cursor-pointer hover:bg-green-50 transition-colors">
                   <div>
                     <span className="block font-bold text-green-900">Include Negative Balances</span>
@@ -94,88 +94,88 @@ export default function CustomersExcelButton({
                       checked={options.includeNegativeBalances}
                       onChange={() => toggleOption('includeNegativeBalances')}
                     />
-                    <div className={`block w-10 h-6 rounded-full transition-colors ${options.includeNegativeBalances ? 'bg-green-500' : 'bg-slate-300'}`}></div>
+                    <div className={`block w-10 h-6 rounded-full transition-colors ${options.includeNegativeBalances ? 'bg-green-500' : 'bg-gray-300'}`}></div>
                     <div className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform ${options.includeNegativeBalances ? 'translate-x-4' : 'translate-x-0'}`}></div>
                   </div>
                 </label>
               </div>
 
               <div className="space-y-3">
-                <label className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer hover:bg-slate-100 transition-colors">
+                <label className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors">
                   <input
                     type="checkbox"
                     checked={options.includeNetOnly}
                     onChange={() => toggleOption('includeNetOnly')}
-                    className="w-5 h-5 text-green-600 rounded border-slate-300 focus:ring-green-500"
+                    className="w-5 h-5 text-green-600 rounded border-gray-300 focus:ring-green-500"
                   />
-                  <span className="font-medium text-slate-700">Net Only Details</span>
+                  <span className="font-medium text-gray-700">Net Only Details</span>
                 </label>
-                <label className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer hover:bg-slate-100 transition-colors">
+                <label className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors">
                   <input
                     type="checkbox"
                     checked={options.includeDashboard}
                     onChange={() => toggleOption('includeDashboard')}
-                    className="w-5 h-5 text-green-600 rounded border-slate-300 focus:ring-green-500"
+                    className="w-5 h-5 text-green-600 rounded border-gray-300 focus:ring-green-500"
                   />
-                  <span className="font-medium text-slate-700">Customers Dashboard</span>
+                  <span className="font-medium text-gray-700">Customers Dashboard</span>
                 </label>
-                <label className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer hover:bg-slate-100 transition-colors">
+                <label className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors">
                   <input
                     type="checkbox"
                     checked={options.includeSummary}
                     onChange={() => toggleOption('includeSummary')}
-                    className="w-5 h-5 text-green-600 rounded border-slate-300 focus:ring-green-500"
+                    className="w-5 h-5 text-green-600 rounded border-gray-300 focus:ring-green-500"
                   />
-                  <span className="font-medium text-slate-700">Summary View</span>
+                  <span className="font-medium text-gray-700">Summary View</span>
                 </label>
                 {yearlyPivotData?.rows?.length > 0 && (
-                  <label className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer hover:bg-slate-100 transition-colors">
+                  <label className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors">
                     <input
                       type="checkbox"
                       checked={options.includeYearly}
                       onChange={() => toggleOption('includeYearly')}
-                      className="w-5 h-5 text-green-600 rounded border-slate-300 focus:ring-green-500"
+                      className="w-5 h-5 text-green-600 rounded border-gray-300 focus:ring-green-500"
                     />
-                    <span className="font-medium text-slate-700">Yearly View</span>
+                    <span className="font-medium text-gray-700">Yearly View</span>
                   </label>
                 )}
-                <label className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer hover:bg-slate-100 transition-colors">
+                <label className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors">
                   <input
                     type="checkbox"
                     checked={options.includeMonthly}
                     onChange={() => toggleOption('includeMonthly')}
-                    className="w-5 h-5 text-green-600 rounded border-slate-300 focus:ring-green-500"
+                    className="w-5 h-5 text-green-600 rounded border-gray-300 focus:ring-green-500"
                   />
-                  <span className="font-medium text-slate-700">Monthly View</span>
+                  <span className="font-medium text-gray-700">Monthly View</span>
                 </label>
-                <label className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer hover:bg-slate-100 transition-colors">
+                <label className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-100 transition-colors">
                   <input
                     type="checkbox"
                     checked={options.includeAges}
                     onChange={() => toggleOption('includeAges')}
-                    className="w-5 h-5 text-green-600 rounded border-slate-300 focus:ring-green-500"
+                    className="w-5 h-5 text-green-600 rounded border-gray-300 focus:ring-green-500"
                   />
-                  <span className="font-medium text-slate-700">Ages View</span>
+                  <span className="font-medium text-gray-700">Ages View</span>
                 </label>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 mt-2">
-                <label className="flex items-start gap-3 p-3 bg-amber-50 border border-[#D4AF37]/50 rounded-xl cursor-pointer hover:bg-amber-50 transition-colors">
+              <div className="pt-4 border-t border-gray-100 mt-2">
+                <label className="flex items-start gap-3 p-3 bg-blue-50/50 border border-blue-100 rounded-xl cursor-pointer hover:bg-blue-50 transition-colors">
                   <input
                     type="checkbox"
                     checked={options.groupByRegion}
                     onChange={() => toggleOption('groupByRegion')}
-                    className="w-5 h-5 text-[#B8860B] rounded border-[#D4AF37]/50 focus:ring-[#D4AF37] mt-0.5"
+                    className="w-5 h-5 text-blue-600 rounded border-blue-300 focus:ring-blue-500 mt-0.5"
                   />
                   <div>
-                    <span className="block font-bold text-[#B8860B]">Group by Region</span>
-                    <span className="block text-xs text-[#B8860B] mt-0.5">Creates separate sheets for each region.</span>
+                    <span className="block font-bold text-blue-900">Group by Region</span>
+                    <span className="block text-xs text-blue-700 mt-0.5">Creates separate sheets for each region.</span>
                   </div>
                 </label>
               </div>
             </div>
 
-            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+            <div className="p-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
               <button
                 onClick={handleExport}
                 disabled={isExporting || (!options.includeNetOnly && !options.includeDashboard && !options.includeSummary && !options.includeYearly && !options.includeMonthly && !options.includeAges)}

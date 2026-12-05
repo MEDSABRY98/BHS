@@ -435,7 +435,7 @@ export default function AgesTab({ data }: AgesTabProps) {
       columnHelper.accessor('customerName', {
         header: 'Customer Name',
         cell: (info) => (
-          <div className="font-medium text-slate-900 whitespace-nowrap overflow-hidden text-ellipsis" title={info.getValue()}>
+          <div className="font-medium text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis" title={info.getValue()}>
             {info.getValue()}
           </div>
         ),
@@ -445,7 +445,7 @@ export default function AgesTab({ data }: AgesTabProps) {
         cell: (info) => {
           const value = info.getValue();
           return (
-            <span className={`font-bold whitespace-nowrap ${value > 0 ? 'text-slate-900' : 'text-green-600'}`}>
+            <span className={`font-bold whitespace-nowrap ${value > 0 ? 'text-gray-900' : 'text-green-600'}`}>
               {value.toLocaleString('en-US')}
             </span>
           );
@@ -516,26 +516,26 @@ export default function AgesTab({ data }: AgesTabProps) {
 
 
   return (
-    <div>
+    <div className="p-6">
 
       <div className="mb-4 flex justify-center items-center gap-3 flex-wrap">
         <div className="relative" ref={cityDropdownRef}>
           <button
             type="button"
             onClick={() => setIsCityDropdownOpen(!isCityDropdownOpen)}
-            className={`h-11 min-w-[200px] flex items-center justify-between bg-white border border-slate-300 rounded-xl px-4 transition-all shadow-sm text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/20 cursor-pointer ${
-              isCityDropdownOpen ? 'border-[#D4AF37]/50 ring-2 ring-[#D4AF37]/20' : ''
+            className={`h-11 min-w-[200px] flex items-center justify-between bg-white border border-gray-300 rounded-xl px-4 transition-all shadow-sm text-sm font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer ${
+              isCityDropdownOpen ? 'border-blue-500 ring-2 ring-blue-500/20' : ''
             }`}
           >
             <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+              <MapPin className="w-4 h-4 text-gray-400 shrink-0" />
               <span>{selectedSalesRep === 'all' ? 'All Cities' : selectedSalesRep}</span>
             </div>
-            <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${isCityDropdownOpen ? 'rotate-180 text-[#B8860B]' : ''}`} />
+            <ChevronDown className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 ${isCityDropdownOpen ? 'rotate-180 text-blue-500' : ''}`} />
           </button>
 
           {isCityDropdownOpen && (
-            <div className="absolute left-0 mt-1.5 min-w-full z-50 bg-white border border-slate-200 shadow-xl rounded-xl p-1.5 max-h-60 overflow-y-auto space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-100">
+            <div className="absolute left-0 mt-1.5 min-w-full z-50 bg-white border border-gray-200 shadow-xl rounded-xl p-1.5 max-h-60 overflow-y-auto space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-100">
               <button
                 type="button"
                 onClick={() => {
@@ -544,12 +544,12 @@ export default function AgesTab({ data }: AgesTabProps) {
                 }}
                 className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
                   selectedSalesRep === 'all'
-                    ? 'bg-amber-50 text-[#B8860B]'
+                    ? 'bg-blue-50 text-blue-700'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 <span>All Cities</span>
-                {selectedSalesRep === 'all' && <Check className="w-3.5 h-3.5 text-[#B8860B]" />}
+                {selectedSalesRep === 'all' && <Check className="w-3.5 h-3.5 text-blue-600" />}
               </button>
               {cities.map((rep) => {
                 const isSelected = selectedSalesRep === rep;
@@ -563,12 +563,12 @@ export default function AgesTab({ data }: AgesTabProps) {
                     }}
                     className={`w-full text-left px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-amber-50 text-[#B8860B]'
+                        ? 'bg-blue-50 text-blue-700'
                         : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                   >
                     <span className="truncate">{rep}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#B8860B]" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-blue-600" />}
                   </button>
                 );
               })}
@@ -583,7 +583,7 @@ export default function AgesTab({ data }: AgesTabProps) {
           placeholder="Search by customer name..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-1/2 px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] text-lg text-center"
+          className="w-1/2 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg text-center"
         />
         <button
           onClick={() => setIsExcelExportOpen(true)}
@@ -682,7 +682,7 @@ export default function AgesTab({ data }: AgesTabProps) {
                   onClick={() => (isExcelExportOpen ? exportToExcel('by_tags') : handleExportPDF('by_tags'))}
                   className="group w-full flex items-center gap-4 p-3 rounded-2xl border border-transparent bg-slate-50 hover:bg-white hover:border-slate-200 hover:shadow-sm text-left transition-all duration-200 active:scale-[0.98] disabled:opacity-60"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-white shadow-sm border border-slate-100 text-slate-600 flex items-center justify-center shrink-0 group-hover:text-[#B8860B] group-hover:scale-110 transition-all duration-300">
+                  <div className="w-10 h-10 rounded-xl bg-white shadow-sm border border-slate-100 text-slate-600 flex items-center justify-center shrink-0 group-hover:text-indigo-600 group-hover:scale-110 transition-all duration-300">
                     <Tag className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -709,7 +709,7 @@ export default function AgesTab({ data }: AgesTabProps) {
             <NoData />
           ) : (
             <table className="w-full" style={{ tableLayout: 'fixed', minWidth: '1200px' }}>
-              <thead className="bg-slate-900 text-white">
+              <thead className="bg-black text-white">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => {
@@ -723,7 +723,7 @@ export default function AgesTab({ data }: AgesTabProps) {
                       return (
                         <th
                           key={header.id}
-                          className="px-6 py-4 text-center font-semibold text-sm uppercase tracking-wider text-white cursor-pointer hover:bg-slate-800 transition-colors whitespace-nowrap"
+                          className="px-6 py-4 text-center font-semibold text-sm uppercase tracking-wider text-white cursor-pointer hover:bg-gray-800 transition-colors whitespace-nowrap"
                           style={{ width: getWidth() }}
                           onClick={header.column.getToggleSortingHandler()}
                         >
@@ -738,9 +738,9 @@ export default function AgesTab({ data }: AgesTabProps) {
                   </tr>
                 ))}
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-gray-200">
                 {table.getRowModel().rows.map((row, idx) => (
-                  <tr key={row.id} className={`border-b hover:bg-amber-50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}>
+                  <tr key={row.id} className={`border-b hover:bg-blue-50/50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}`}>
                     {row.getVisibleCells().map((cell) => {
                       const getWidth = () => {
                         const columnId = cell.column.id;
@@ -755,7 +755,7 @@ export default function AgesTab({ data }: AgesTabProps) {
                           style={{ width: getWidth() }}
                         >
                           {cell.column.id === 'index' ? (
-                            <span className="text-slate-500 font-medium">{idx + 1}</span>
+                            <span className="text-gray-500 font-medium">{idx + 1}</span>
                           ) : (
                             flexRender(cell.column.columnDef.cell, cell.getContext())
                           )}
@@ -764,9 +764,9 @@ export default function AgesTab({ data }: AgesTabProps) {
                     })}
                   </tr>
                 ))}
-                <tr className="bg-gradient-to-r from-slate-100 to-slate-200 font-bold border-t-4 border-slate-300">
+                <tr className="bg-gradient-to-r from-gray-100 to-gray-200 font-bold border-t-4 border-gray-300">
                   <td className="px-6 py-4" style={{ width: '5%' }}></td>
-                  <td className="px-6 py-4 text-center text-lg text-slate-900 whitespace-nowrap" style={{ width: '25%' }}>
+                  <td className="px-6 py-4 text-center text-lg text-gray-900 whitespace-nowrap" style={{ width: '25%' }}>
                     NET DEBIT
                   </td>
                   <td className="px-6 py-4 text-center text-lg whitespace-nowrap" style={{ width: '11.6%' }}>
