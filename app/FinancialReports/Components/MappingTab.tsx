@@ -40,7 +40,7 @@ export default function MappingTab({ canEdit, reloadKey, onChanged, embedded = f
     const match = (a: MappingAccount) => (!q || a.account.toLowerCase().includes(q)) && (!onlyUnmapped || !a.line);
     const sort = (a: MappingAccount, b: MappingAccount) => a.order - b.order || a.account.localeCompare(b.account);
     const out: { key: string; name: string; all: MappingAccount[]; shown: MappingAccount[]; canUp: boolean; canDown: boolean }[] = [];
-    const un = data.accounts.filter((a) => !a.line).sort(sort);
+    const un = data.accounts.filter((a) => !a.line).sort((a, b) => a.account.localeCompare(b.account, 'en', { sensitivity: 'base', numeric: true })); // unmapped: always A-Z
     if (un.length) out.push({ key: '', name: UNMAPPED, all: un, shown: un.filter(match), canUp: false, canDown: false });
     data.sections.forEach((s, i) => {
       const all = data.accounts.filter((a) => a.line === s.key).sort(sort);

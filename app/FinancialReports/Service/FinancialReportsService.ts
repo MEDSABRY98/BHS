@@ -217,7 +217,7 @@ export async function uploadMonthAccounts(id: number, rows: UploadRow[]): Promis
   // known accounts (case-insensitive) keep their spelling / line / order
   const known = await readAll(ACCOUNTS, 'ACCOUNT, LINE, ORDER_INDEX', 'ACCOUNT');
   const byLower = new Map<string, { account: string; line: string | null }>(known.map((a: any) => [String(a.ACCOUNT).toLowerCase(), { account: String(a.ACCOUNT), line: a.LINE || null }]));
-  let nextOrder = known.reduce((m: number, a: any) => Math.max(m, Number(a.ORDER_INDEX) || 0), 0);
+  const baseOrder = known.reduce((m: number, a: any) => Math.max(m, Number(a.ORDER_INDEX) || 0), 0);
 
   const newAccounts: { ACCOUNT: string; LINE: string | null; ORDER_INDEX: number }[] = [];
   const fixLines: { account: string; line: string }[] = [];
@@ -228,10 +228,14 @@ export async function uploadMonthAccounts(id: number, rows: UploadRow[]): Promis
       if (!hit.line && r.line) fixLines.push({ account: hit.account, line: r.line });
       entryRows.push({ MONTH_ID: id, ACCOUNT: hit.account, AMOUNT: r.amount });
     } else {
-      newAccounts.push({ ACCOUNT: r.account, LINE: r.line, ORDER_INDEX: ++nextOrder });
+      newAccounts.push({ ACCOUNT: r.account, LINE: r.line, ORDER_INDEX: 0 });
       entryRows.push({ MONTH_ID: id, ACCOUNT: r.account, AMOUNT: r.amount });
     }
   }
+
+  // new accounts land in A-Z order (the Mapping tab lists them by this order; you can move them afterwards)
+  newAccounts.sort((a, b) => a.ACCOUNT.localeCompare(b.ACCOUNT, 'en', { sensitivity: 'base', numeric: true }));
+  newAccounts.forEach((a, i) => { a.ORDER_INDEX = baseOrder + i + 1; });
 
   const chunk = <T,>(a: T[], n = 500) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
   for (const part of chunk(newAccounts)) {

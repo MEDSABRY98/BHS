@@ -3,13 +3,14 @@
 // P&L tab: the Income Statement of the month you pick (lines, AED, % of net sales). Click a line to see its accounts.
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, FileSpreadsheet } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { getPnlData } from '../Service/FinancialReportsService';
 import { buildStatement } from '../Utils/IncomeStatement';
+import { exportPnlExcel } from '../Utils/PnlExport';
 import type { MappingData } from '../Utils/FinancialReportsTypes';
 
 const fmt = (n: number) => {
@@ -68,12 +69,23 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">P&amp;L</h1>
-        <div className="w-[240px]">
-          <NiceSelect
-            value={monthId === null ? '' : String(monthId)}
-            options={data.months.map((m) => ({ value: String(m.id), label: m.name }))}
-            onChange={(v) => setMonthId(Number(v))}
-          />
+        <div className="flex items-center gap-3">
+          <div className="w-[240px]">
+            <NiceSelect
+              value={monthId === null ? '' : String(monthId)}
+              options={data.months.map((m) => ({ value: String(m.id), label: m.name }))}
+              onChange={(v) => setMonthId(Number(v))}
+            />
+          </div>
+          <button
+            type="button"
+            disabled={!statement}
+            onClick={() => statement && monthId !== null && void exportPnlExcel(statement, data.accounts, monthId, monthName)}
+            className="h-10 w-10 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-40"
+            title="Export to Excel (closed + with accounts)"
+          >
+            <FileSpreadsheet className="h-5 w-5 transition-transform group-hover:scale-110" />
+          </button>
         </div>
       </div>
 
