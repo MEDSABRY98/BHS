@@ -69,6 +69,13 @@ export const FORMS: FormDefinition[] = [
     path: '/Forms/AccountOpening',
     prefix: 'AO',
   },
+  {
+    id: 'monthly-accrual',
+    title: 'Monthly Accrual',
+    description: 'Accrued expenses of a month: category, expense and amount per line, download the PDF and save it.',
+    path: '/Forms/MonthlyAccrual',
+    prefix: 'MA',
+  },
 ];
 
 export const formById = (id: string) => FORMS.find((f) => f.id === id);
