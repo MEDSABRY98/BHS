@@ -62,6 +62,13 @@ export const FORMS: FormDefinition[] = [
     path: '/Forms/IncentivesRewards',
     prefix: 'IR',
   },
+  {
+    id: 'account-opening',
+    title: 'New Customer / Supplier',
+    description: 'Open a new customer or supplier account: name, credit limit and payment term.',
+    path: '/Forms/AccountOpening',
+    prefix: 'AO',
+  },
 ];
 
 export const formById = (id: string) => FORMS.find((f) => f.id === id);
