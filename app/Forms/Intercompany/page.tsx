@@ -4,7 +4,7 @@
 // download the analysis PDF and save it to the archive (DATA = { FILE_NAME, LINES }).
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, CheckCircle2, FileDown, FileSpreadsheet, Loader2, Upload, X } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, FileDown, FileSpreadsheet, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import FormShell from '../Shared/FormShell';
 import { uaeToday } from '../Shared/FormsUtils';
@@ -25,11 +25,11 @@ export default function IntercompanyFormPage() {
       saveLabel="Save & PDF"
       onDownload={async (r) => {
         const { exportIntercompanyPdf } = await import('./IntercompanyPdf');
-        await exportIntercompanyPdf(r.DATA.LINES || []);
+        await exportIntercompanyPdf([...(r.DATA.LINES || [])].sort(compareEntries));
       }}
       onDownloadExcel={async (r) => {
         const { exportIntercompanyLinesExcel } = await import('./IntercompanyExcel');
-        await exportIntercompanyLinesExcel(r.DATA.LINES || [], `Intercompany_${r.REF_NO}`);
+        await exportIntercompanyLinesExcel([...(r.DATA.LINES || [])].sort(compareEntries), `Intercompany_${r.REF_NO}`);
       }}
     />
   );
@@ -37,9 +37,53 @@ export default function IntercompanyFormPage() {
 
 const CARD = 'bg-white rounded-3xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
 
+const CELL_INPUT =
+  'w-full h-9 px-2 rounded-lg border border-transparent bg-transparent text-center text-sm font-bold hover:border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C4A052]/30 focus:border-[#C4A052]';
+
+/** text / number cell: edits locally, commits on blur */
+function EditCell({ value, onCommit, type = 'text', className = '', placeholder, multiline }: { value: string; onCommit: (v: string) => void; type?: 'text' | 'date' | 'amount'; className?: string; placeholder?: string; multiline?: boolean }) {
+  const [v, setV] = useState(value);
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => setV(value), [value]);
+  useEffect(() => {
+    const el = taRef.current;
+    if (el) {
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+    }
+  }, [v]);
+  if (multiline)
+    return (
+      <textarea
+        ref={taRef}
+        rows={1}
+        dir="auto"
+        value={v}
+        placeholder={placeholder}
+        onChange={(e) => setV(e.target.value)}
+        onBlur={() => v !== value && onCommit(v)}
+        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), (e.target as HTMLTextAreaElement).blur())}
+        className={`${CELL_INPUT} h-auto min-h-[36px] py-2 resize-none overflow-hidden whitespace-pre-wrap break-words ${className}`}
+      />
+    );
+  return (
+    <input
+      type={type === 'date' ? 'date' : 'text'}
+      inputMode={type === 'amount' ? 'decimal' : undefined}
+      dir="auto"
+      value={v}
+      placeholder={placeholder}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => v !== value && onCommit(v)}
+      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      className={`${CELL_INPUT} ${className}`}
+    />
+  );
+}
+
 function IntercompanyTool({ ctx }: { ctx: FormEditorContext<IntercompanyData> }) {
   const init = ctx.editing?.DATA;
-  const [lines, setLines] = useState<IntercompanyLine[] | null>(init?.LINES?.length ? normalizeLines(init.LINES) : null);
+  const [lines, setLines] = useState<IntercompanyLine[] | null>(init?.LINES?.length ? normalizeLines(init.LINES).sort(compareEntries) : null);
   const [fileName, setFileName] = useState(init?.FILE_NAME || '');
   // typed by the user (when editing a saved form: its saved title)
   const [title, setTitle] = useState(ctx.editing?.TITLE || '');
@@ -76,6 +120,13 @@ function IntercompanyTool({ ctx }: { ctx: FormEditorContext<IntercompanyData> })
       if (fileRef.current) fileRef.current.value = '';
     }
   };
+
+  const updateLine = (i: number, patch: Partial<IntercompanyLine>) =>
+    setLines((prev) => (prev ? prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)).sort(compareEntries) : prev));
+  const removeLine = (i: number) => setLines((prev) => (prev ? prev.filter((_, idx) => idx !== i) : prev));
+  const addLine = () =>
+    setLines((prev) => [...(prev || []), { ENTRY_DATE: uaeToday(), ACCOUNT_NAME: null, REFERENCE: null, LABEL: null, DEBIT: 0, CREDIT: 0 }].sort(compareEntries));
+  const num = (v: string) => round2(parseFloat(v.replace(/,/g, '')) || 0);
 
   const clear = () => {
     setLines(null);
@@ -146,28 +197,6 @@ function IntercompanyTool({ ctx }: { ctx: FormEditorContext<IntercompanyData> })
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {step(
-          1,
-          'Excel Template',
-          <FileSpreadsheet className="w-5 h-5" />,
-          <button type="button" onClick={downloadTemplate} disabled={!!busy} className={`${btn} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`}>
-            {busy === 'template' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />} Download Template
-          </button>,
-        )}
-        {step(
-          2,
-          'Upload Excel',
-          <Upload className="w-5 h-5" />,
-          <>
-            <input ref={fileRef} type="file" accept=".xlsx" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={!!busy} className={`${btn} bg-[#0a0f1d] text-[#D4AF37] hover:shadow-lg`}>
-              {busy === 'upload' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} {hasLines ? 'Upload Another File' : 'Upload Excel'}
-            </button>
-          </>,
-        )}
-      </div>
-
       {lines && (
         <div className={`${CARD} p-6 space-y-4`}>
           <div className="flex items-center justify-between gap-3">
@@ -198,6 +227,92 @@ function IntercompanyTool({ ctx }: { ctx: FormEditorContext<IntercompanyData> })
               {missing} line{missing === 1 ? '' : 's'} without a reference (marked MISSING in the PDF).
             </p>
           )}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {step(
+          1,
+          'Excel Template',
+          <FileSpreadsheet className="w-5 h-5" />,
+          <button type="button" onClick={downloadTemplate} disabled={!!busy} className={`${btn} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`}>
+            {busy === 'template' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />} Download Template
+          </button>,
+        )}
+        {step(
+          2,
+          'Upload Excel',
+          <Upload className="w-5 h-5" />,
+          <>
+            <input ref={fileRef} type="file" accept=".xlsx" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={!!busy} className={`${btn} bg-[#0a0f1d] text-[#D4AF37] hover:shadow-lg`}>
+              {busy === 'upload' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} {hasLines ? 'Upload Another File' : 'Upload Excel'}
+            </button>
+          </>,
+        )}
+      </div>
+
+      {hasLines && (
+        <div className={`${CARD} overflow-hidden`}>
+          <div>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-900 text-white">
+                <tr className="text-[11px] font-black uppercase tracking-widest">
+                  <th className="px-4 py-3 text-center w-12">#</th>
+                  <th className="px-4 py-3 text-center">Date</th>
+                  <th className="px-4 py-3 text-center">Account</th>
+                  <th className="px-4 py-3 text-center">Reference</th>
+                  <th className="px-4 py-3 text-center">Label</th>
+                  <th className="px-4 py-3 text-center">Debit</th>
+                  <th className="px-4 py-3 text-center">Credit</th>
+                  <th className="px-4 py-3 w-12" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {lines!.map((l, i) => (
+                  <tr key={i} className="hover:bg-slate-50/60">
+                    <td className="px-2 py-1.5 text-center text-slate-400 font-bold">{i + 1}</td>
+                    <td className="px-2 py-1.5 min-w-[140px]">
+                      <EditCell type="date" value={l.ENTRY_DATE} onCommit={(v) => updateLine(i, { ENTRY_DATE: v })} className="text-slate-700" />
+                    </td>
+                    <td className="px-2 py-1.5 min-w-[180px]">
+                      <EditCell value={l.ACCOUNT_NAME || ''} onCommit={(v) => updateLine(i, { ACCOUNT_NAME: v.trim() || null })} className="text-slate-700" />
+                    </td>
+                    <td className="px-2 py-1.5 min-w-[140px]">
+                      <EditCell value={l.REFERENCE || ''} placeholder="MISSING" onCommit={(v) => updateLine(i, { REFERENCE: v.trim() || null })} className="text-slate-900 placeholder:text-amber-600" />
+                    </td>
+                    <td className="px-2 py-1.5 min-w-[360px] w-[34%]">
+                      <EditCell multiline value={l.LABEL || ''} onCommit={(v) => updateLine(i, { LABEL: v.trim() || null })} className="text-slate-600" />
+                    </td>
+                    <td className="px-2 py-1.5 min-w-[110px]">
+                      <EditCell type="amount" value={l.DEBIT ? String(l.DEBIT) : ''} placeholder="-" onCommit={(v) => updateLine(i, { DEBIT: num(v) })} className="text-emerald-700" />
+                    </td>
+                    <td className="px-2 py-1.5 min-w-[110px]">
+                      <EditCell type="amount" value={l.CREDIT ? String(l.CREDIT) : ''} placeholder="-" onCommit={(v) => updateLine(i, { CREDIT: num(v) })} className="text-rose-700" />
+                    </td>
+                    <td className="px-2 py-1.5 text-center">
+                      <button type="button" onClick={() => removeLine(i)} title="Delete line" className="w-8 h-8 rounded-lg text-slate-300 hover:bg-rose-50 hover:text-rose-600 inline-flex items-center justify-center">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="bg-slate-50 border-t border-slate-200">
+                <tr className="font-black text-slate-900">
+                  <td colSpan={5} className="px-4 py-3 text-center text-[11px] uppercase tracking-widest text-slate-500">Total</td>
+                  <td className="px-4 py-3 text-center text-emerald-700">{formatAmount(debit)}</td>
+                  <td className="px-4 py-3 text-center text-rose-700">{formatAmount(credit)}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div className="p-3 border-t border-slate-100 flex justify-center">
+            <button type="button" onClick={addLine} className="h-9 px-4 rounded-xl border border-slate-200 bg-white text-xs font-black text-slate-700 hover:bg-slate-50 inline-flex items-center gap-2">
+              <Plus className="w-4 h-4" /> Add Line
+            </button>
+          </div>
         </div>
       )}
     </div>
