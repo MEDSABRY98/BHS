@@ -13,9 +13,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { getDebitData } from '@/app/CustomersAnalysis/Service/debit_service';
+import { getSalesByCustomerDay, type DailyCustomerSales } from '../Service/DiscountsSalesService';
 import { bhs_supabase, fetchAllData } from '@/lib/secureDb';
-import type { InvoiceRow } from '@/types';
 import type { CustomerView } from '../page';
 import { buildNetSalesByCustomerId } from './DiscountValuesNetSales';
 import {
@@ -104,7 +103,7 @@ function monthsInRange(dateFrom: string, dateTo: string): number {
  */
 let valuesCache: {
   key: number;
-  debitRows: InvoiceRow[];
+  salesRows: DailyCustomerSales[];
   settlements: SettlementLite[];
   /** customer / outlet ID -> main customer name */
   mainNameById: Map<string, string>;
@@ -167,7 +166,7 @@ export default function DiscountValues({ customers, refreshKey = 0 }: DiscountVa
     return period;
   }, [monthText, yearText]);
   const cacheHit = !!valuesCache && valuesCache.key === refreshKey;
-  const [debitRows, setDebitRows] = useState<InvoiceRow[]>(() => (cacheHit ? valuesCache!.debitRows : []));
+  const [salesRows, setSalesRows] = useState<DailyCustomerSales[]>(() => (cacheHit ? valuesCache!.salesRows : []));
   const [settlements, setSettlements] = useState<SettlementLite[]>(() => (cacheHit ? valuesCache!.settlements : []));
   const [mainNameById, setMainNameById] = useState<Map<string, string>>(() => (cacheHit ? valuesCache!.mainNameById : new Map()));
   const [loading, setLoading] = useState(() => !cacheHit);
@@ -205,29 +204,29 @@ export default function DiscountValues({ customers, refreshKey = 0 }: DiscountVa
         // first load only shows the loader; Refresh keeps the table on screen while it reloads
         if (!shownRef.current) setLoading(true);
         setError('');
-        const [debitResult, settlementsData, mainNames] = await Promise.all([
-          getDebitData(),
+        const [salesResult, settlementsData, mainNames] = await Promise.all([
+          getSalesByCustomerDay(),
           fetchSettlements(),
           fetchMainNames().catch(() => new Map<string, string>()),
         ]);
         if (cancelled) return;
         const next = {
           key: refreshKey,
-          debitRows: debitResult.data || [],
+          salesRows: salesResult || [],
           settlements: mapSettlements(settlementsData),
           mainNameById: mainNames,
         };
         valuesCache = next;
         shownRef.current = true;
-        setDebitRows(next.debitRows);
+        setSalesRows(next.salesRows);
         setSettlements(next.settlements);
         setMainNameById(next.mainNameById);
       } catch (err) {
         console.error('Failed to load Values tab data:', err);
         if (!cancelled) {
-          setDebitRows([]);
+          setSalesRows([]);
           setSettlements([]);
-          setError('Failed to load Debit invoices or settlements.');
+          setError('Failed to load sales or settlements.');
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -283,8 +282,8 @@ export default function DiscountValues({ customers, refreshKey = 0 }: DiscountVa
   }, [settlements, periodMonths]);
 
   const netSalesByCustomer = useMemo(
-    () => buildNetSalesByCustomerId(debitRows, dateFrom, dateTo),
-    [debitRows, dateFrom, dateTo],
+    () => buildNetSalesByCustomerId(salesRows, dateFrom, dateTo),
+    [salesRows, dateFrom, dateTo],
   );
 
   // A main customer's sales are booked on its outlets' IDs: add them up by main customer name

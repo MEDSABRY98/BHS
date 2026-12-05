@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { toast } from '@/app/Components/Notification';
+import { getDiscountStarts } from '../Service/discounts_service';
 import { Loader2, Save, Trash2, X } from 'lucide-react';
 
 type ConfigType = 'percentage' | 'fixed_amount';
 
 export type BreakdownConfig = { id: string; name: string; type: ConfigType; value: number };
-export type BreakdownConfigEdit = { id: string; name: string; type: ConfigType; value: string; remove: boolean };
+export type BreakdownConfigEdit = { id: string; name: string; type: ConfigType; value: string; remove: boolean; start: string; startOriginal: string };
 
 interface EditConfigsModalProps {
   customerName: string;
@@ -20,8 +22,30 @@ const inputCls =
 /** Edit the configs (discounts / rents) of one customer; the trash marks a line for deletion, Save applies everything. */
 export default function EditConfigsModal({ customerName, configs, onClose, onSave }: EditConfigsModalProps) {
   const [items, setItems] = useState<BreakdownConfigEdit[]>(() =>
-    configs.map((c) => ({ id: c.id, name: c.name, type: c.type, value: String(c.value), remove: false })),
+    configs.map((c) => ({ id: c.id, name: c.name, type: c.type, value: String(c.value), remove: false, start: '', startOriginal: '' })),
   );
+  const [startsLoaded, setStartsLoaded] = useState(false);
+
+  // the current start month of every config (its first settlement month)
+  useEffect(() => {
+    let alive = true;
+    getDiscountStarts(configs.map((c) => c.id))
+      .then((res) => {
+        if (!alive) return;
+        if (!res.success) toast.error(res.error);
+        if (res.success) setItems((prev) => prev.map((i) => ({ ...i, start: res.starts[i.id] || '', startOriginal: res.starts[i.id] || '' })));
+        setStartsLoaded(true);
+      })
+      .catch(() => {
+        if (!alive) return;
+        toast.error('Could not load the start months.');
+        setStartsLoaded(true);
+      });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [saving, setSaving] = useState(false);
 
   const patch = (id: string, p: Partial<BreakdownConfigEdit>) => setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...p } : i)));
@@ -51,14 +75,23 @@ export default function EditConfigsModal({ customerName, configs, onClose, onSav
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-8 pb-4 space-y-3 custom-scrollbar">
-          <div className="hidden sm:grid grid-cols-[1fr_1fr_1fr_36px] gap-3 text-xs font-black uppercase tracking-wider text-gray-400 px-1">
+          <div className="hidden sm:grid grid-cols-[1fr_1fr_1fr_1fr_36px] gap-3 text-xs font-black uppercase tracking-wider text-gray-400 px-1">
+            <span>Starts From</span>
             <span>Description</span>
             <span>Type</span>
             <span>Value</span>
             <span />
           </div>
           {items.map((i) => (
-            <div key={i.id} className={`grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_36px] gap-3 items-center ${i.remove ? 'opacity-40' : ''}`}>
+            <div key={i.id} className={`grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_1fr_36px] gap-3 items-center ${i.remove ? 'opacity-40' : ''}`}>
+              <input
+                type="month"
+                value={i.start}
+                disabled={i.remove || !startsLoaded || !i.startOriginal}
+                onChange={(e) => patch(i.id, { start: e.target.value })}
+                className={`${inputCls} font-bold`}
+                title="The month the discount starts from"
+              />
               <input
                 type="text"
                 value={i.name}

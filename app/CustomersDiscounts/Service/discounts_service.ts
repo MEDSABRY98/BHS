@@ -166,6 +166,87 @@ export async function updateDiscount(input: {
   }
 }
 
+/** Every settlement row of one discount: found through the customer, matched by the discount id inside the settlement id. */
+async function settlementsOfDiscount(discountId: string, customerId: string): Promise<any[]> {
+  const rows = await fetchAll(SETTLEMENTS, 'ID, MONTH, YEAR, STATUS', 'ID', (q) => q.eq('CUSTOMER_ID', customerId));
+  return rows.filter((r: any) => parseSettlementId(String(r.ID || ''))?.discountId === discountId);
+}
+
+/** First month of each discount (its earliest settlement month) as "yyyy-mm". */
+export async function getDiscountStarts(ids: string[]): Promise<Result<{ starts: Record<string, string> }>> {
+  try {
+    await requireTab('grid');
+    const starts: Record<string, string> = {};
+    const { data: discs, error: dErr } = await db().from(DISCOUNTS).select('ID, CUSTOMER_ID').in('ID', Array.from(new Set((ids || []).map((x) => String(x || '').trim()).filter(Boolean))));
+    if (dErr) throw dErr;
+    const cache = new Map<string, any[]>();
+    for (const d of discs || []) {
+      const cid = String(d.CUSTOMER_ID);
+      if (!cache.has(cid)) cache.set(cid, await fetchAll(SETTLEMENTS, 'ID, MONTH, YEAR, STATUS', 'ID', (q) => q.eq('CUSTOMER_ID', cid)));
+      let best = '';
+      for (const r of cache.get(cid)!) {
+        if (parseSettlementId(String(r.ID || ''))?.discountId !== d.ID) continue;
+        const key = `${Number(r.YEAR)}-${String(Number(r.MONTH)).padStart(2, '0')}`;
+        if (!best || key < best) best = key;
+      }
+      if (best) starts[String(d.ID)] = best;
+    }
+    return { success: true, starts };
+  } catch (error) {
+    console.error('getDiscountStarts', error);
+    return { success: false, error: errMsg(error, 'Could not load the start months.') };
+  }
+}
+
+/**
+ * Moves the start month of a discount: months before the new start are removed (only if none of them is settled),
+ * months from the new start up to the end of the last year are added as Pending when they are missing.
+ */
+export async function updateDiscountStart(input: { id: string; startYear: number; startMonth: number }): Promise<Result> {
+  try {
+    await requireTab('grid');
+    const id = String(input.id || '').trim();
+    const startYear = Math.trunc(Number(input.startYear));
+    const startMonth = Math.trunc(Number(input.startMonth));
+    if (!id) return { success: false, error: 'Discount ID is missing.' };
+    if (!(startYear >= 2000 && startYear <= 2100) || !(startMonth >= 1 && startMonth <= 12)) {
+      return { success: false, error: 'Please choose a valid start month.' };
+    }
+    const { data: disc, error: dErr } = await db().from(DISCOUNTS).select('CUSTOMER_ID').eq('ID', id).maybeSingle();
+    if (dErr) throw dErr;
+    if (!disc) return { success: false, error: 'Discount not found.' };
+    const customerId = String(disc.CUSTOMER_ID);
+
+    const existing = await settlementsOfDiscount(id, customerId);
+    const ym = (y: number, m: number) => y * 12 + m;
+    const startKey = ym(startYear, startMonth);
+    const endYear = Math.max(startYear, new Date().getFullYear(), ...existing.map((r: any) => Number(r.YEAR) || 0));
+
+    const have = new Set(existing.map((r: any) => ym(Number(r.YEAR), Number(r.MONTH))));
+    const before = existing.filter((r: any) => ym(Number(r.YEAR), Number(r.MONTH)) < startKey);
+    if (before.some((r: any) => r.STATUS === 'Settled')) {
+      return { success: false, error: 'Some months before the new start are already settled. Un-settle them first or choose an earlier start.' };
+    }
+
+    const toInsert = monthsRange(startYear, startMonth, endYear)
+      .filter(({ year, month }) => !have.has(ym(year, month)))
+      .map(({ year, month }) => ({ ID: buildSettlementId(id, year, month), CUSTOMER_ID: customerId, MONTH: month, YEAR: year, STATUS: 'Pending', NOTES: '' }));
+    if (toInsert.length) {
+      const { error } = await db().from(SETTLEMENTS).insert(toInsert);
+      if (error) throw error;
+    }
+    const toDelete = before.map((r: any) => String(r.ID));
+    for (let i = 0; i < toDelete.length; i += 200) {
+      const { error } = await db().from(SETTLEMENTS).delete().in('ID', toDelete.slice(i, i + 200));
+      if (error) throw error;
+    }
+    return { success: true };
+  } catch (error) {
+    console.error('updateDiscountStart', error);
+    return { success: false, error: errMsg(error, 'Error updating the start month.') };
+  }
+}
+
 export async function deleteDiscount(discountId: string): Promise<Result> {
   try {
     await requireTab('grid');

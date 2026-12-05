@@ -28,6 +28,7 @@ import {
   ensureCurrentYearSettlements,
   setSettlementStatus,
   updateDiscount,
+  updateDiscountStart,
   updateSettlementType,
 } from "./Service/discounts_service";
 import { useCustomersDiscountsTabAudit } from '@/app/AdminControl/Code/Audit/Model/CustomersDiscountsTabAudit';
@@ -898,7 +899,7 @@ export default function CustomerDiscountsPage() {
 
   // Breakdown tab: save the edits / deletions of one customer's configs
   const handleBreakdownSave = async (
-    items: { id: string; name: string; type: "percentage" | "fixed_amount"; value: string; remove: boolean }[]
+    items: { id: string; name: string; type: "percentage" | "fixed_amount"; value: string; remove: boolean; start: string; startOriginal: string }[]
   ): Promise<boolean> => {
     for (const it of items) {
       if (it.remove) continue;
@@ -914,6 +915,14 @@ export default function CustomerDiscountsPage() {
         : await updateDiscount({ id: it.id, name: it.name.trim(), type: it.type, value: Number(it.value) });
       if (!res.success) {
         toast.error(res.error);
+        failed = true;
+        break;
+      }
+      if (!it.remove && it.start && it.startOriginal && it.start !== it.startOriginal) {
+        const [y, m] = it.start.split("-").map(Number);
+        const r2 = await updateDiscountStart({ id: it.id, startYear: y, startMonth: m });
+        if (r2.success) continue;
+        toast.error(r2.error);
         failed = true;
         break;
       }
