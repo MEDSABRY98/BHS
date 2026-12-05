@@ -42,12 +42,12 @@ export default function VouchersSidebar({
   const tabs = allTabs.filter((tab) => visibleTabs.includes(tab.id));
 
   return (
-    <div className="flex flex-col h-full bg-[#0a0f1d] text-white border-r border-amber-950/20">
+    <div className="flex flex-col h-full bg-white text-slate-800 border-r border-slate-200">
       {/* Header Close button for Mobile */}
       {onCloseMobile && (
         <button
           onClick={onCloseMobile}
-          className="absolute right-4 top-4 p-2 text-slate-400 hover:text-white lg:hidden"
+          className="absolute right-4 top-4 p-2 text-slate-400 hover:text-slate-800 lg:hidden"
           title="Close Sidebar"
         >
           <X className="w-6 h-6" />
@@ -58,7 +58,7 @@ export default function VouchersSidebar({
       <div className={`px-4 ${isCollapsed ? 'px-2' : 'px-6'} pt-6 pb-2 shrink-0 transition-all duration-300`}>
         <button
           onClick={() => window.location.href = '/'}
-          className={`flex items-center justify-center ${isCollapsed ? 'gap-0' : 'gap-3'} py-2.5 text-amber-500 hover:text-amber-400 transition-all duration-200 group w-full cursor-pointer bg-white/5 rounded-xl border border-white/10`}
+          className={`flex items-center justify-center ${isCollapsed ? 'gap-0' : 'gap-3'} py-2.5 text-[#B8860B] hover:text-[#D4AF37] transition-all duration-200 group w-full cursor-pointer bg-slate-50 rounded-xl border border-slate-100 hover:bg-slate-100`}
           title={isCollapsed ? "Back to Home" : undefined}
         >
           <ArrowLeft className="w-5 h-5 shrink-0 group-hover:-translate-x-1 transition-transform" />
@@ -71,14 +71,14 @@ export default function VouchersSidebar({
       </div>
 
       {/* Brand Logo and Title */}
-      <div className={`px-4 ${isCollapsed ? 'py-4' : 'pt-2 pb-6'} shrink-0 flex flex-col items-center justify-center transition-all duration-300 border-b border-white/5`}>
+      <div className={`px-4 ${isCollapsed ? 'py-4' : 'pt-2 pb-6'} shrink-0 flex flex-col items-center justify-center transition-all duration-300 border-b border-slate-100`}>
         <div className="flex flex-col items-center text-center">
-          <div className="w-12 h-12 bg-gradient-to-br from-amber-500 to-yellow-600 rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-amber-950/50 transition-all duration-300">
+          <div className="w-12 h-12 bg-gradient-to-br from-[#D4AF37] to-[#B8860B] rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-[#D4AF37]/30 transition-all duration-300">
             <DollarSign className="w-6 h-6 text-white" />
           </div>
           {!isCollapsed && (
             <div className="animate-in fade-in duration-300">
-              <h2 className="text-lg font-bold tracking-tight text-white">Vouchers</h2>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900">Vouchers</h2>
             </div>
           )}
         </div>
@@ -104,16 +104,16 @@ export default function VouchersSidebar({
                 if (onCloseMobile) onCloseMobile();
               }}
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'px-4'} py-3.5 rounded-xl transition-all duration-200 group relative ${isActive
-                  ? 'bg-gradient-to-r from-amber-600 to-yellow-600 text-white shadow-lg shadow-amber-950/40 border-l-4 border-amber-400 font-bold'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-white shadow-lg shadow-[#D4AF37]/30 border-l-4 border-[#D4AF37] font-bold'
+                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
                 }`}
             >
-              <Icon className={`w-5 h-5 transition-colors shrink-0 ${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-white' : 'group-hover:text-white'}`} />
+              <Icon className={`w-5 h-5 transition-colors shrink-0 ${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-white' : 'group-hover:text-slate-800'}`} />
               {!isCollapsed && (
                 <span className="text-sm tracking-wide whitespace-nowrap overflow-hidden text-left">{tab.label}</span>
               )}
               {!isCollapsed && isActive && (
-                <ChevronRight className="w-4 h-4 ml-auto text-amber-300 animate-in fade-in duration-200" />
+                <ChevronRight className="w-4 h-4 ml-auto text-white animate-in fade-in duration-200" />
               )}
             </button>
           );
@@ -121,10 +121,10 @@ export default function VouchersSidebar({
       </nav>
 
       {/* Toggle Collapse & Refresh Buttons */}
-      <div className={`p-4 border-t border-white/5 mt-auto flex ${isCollapsed ? 'flex-col items-center gap-3' : 'justify-center gap-3'} shrink-0`}>
+      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center gap-3' : 'justify-center gap-3'} shrink-0`}>
                   <button
                     onClick={onToggleCollapse}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-white/10 rounded-xl transition-all duration-200 text-amber-400"
+                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500"
                     title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
                   >
                     {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
@@ -132,7 +132,7 @@ export default function VouchersSidebar({
                   {onRefresh && (
                     <button
                       onClick={onRefresh}
-                      className="flex items-center justify-center w-10 h-10 hover:bg-white/10 rounded-xl transition-all duration-200 text-emerald-400"
+                      className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500"
                       title="Refresh Vouchers Data"
                     >
                       <RefreshCw className="w-5 h-5" />

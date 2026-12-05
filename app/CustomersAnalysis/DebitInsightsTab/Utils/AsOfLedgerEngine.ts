@@ -289,7 +289,8 @@ function buildTrendSeries(
 
 export function computeDebitInsightsMetrics(
   rows: InvoiceRow[],
-  filters: InsightsFilters
+  filters: InsightsFilters,
+  agingMode: 'days' | 'months' = 'days'
 ): DebitInsightsMetrics {
   const { periodPreset, periodFrom, periodTo, asOfDate, salesRep, customers, customerTags, customerClassifications } =
     filters;
@@ -314,7 +315,8 @@ export function computeDebitInsightsMetrics(
     cities,
     customers,
     tags,
-    classes
+    classes,
+    agingMode
   );
 
   const { from, to } = resolvePeriodRange(

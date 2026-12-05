@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from 'react';
 import { InvoiceRow } from '@/types';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
+import { useDebitData } from '../Context/DebitDataContext';
 import { useDebitInsightsMetrics } from './Hooks/UseDebitInsightsMetrics';
 import { collectCustomers, collectCustomerTags, collectCustomerClassifications, resolveEffectiveCustomers, resolvePeriodRange } from './Utils/AsOfLedgerEngine';
 import { InsightsFilters, InsightsSalesOverlay } from './Utils/InsightsTypes';
@@ -94,7 +95,8 @@ export default function DebitInsightsDashboard({
   const [isApplying, startTransition] = useTransition();
   const [salesOverlay, setSalesOverlay] = useState<InsightsSalesOverlay | null>(null);
   const [salesLoading, setSalesLoading] = useState(false);
-  const debitMetrics = useDebitInsightsMetrics(data, appliedFilters);
+  const { globalFilters } = useDebitData(); // aging basis (exact days from due date / calendar months from invoice date) — same as the Ages tab
+  const debitMetrics = useDebitInsightsMetrics(data, appliedFilters, globalFilters.agingMode);
 
   const metrics = useMemo(() => {
     if (appliedFilters.salesSource !== 'sales' || !salesOverlay) return debitMetrics;

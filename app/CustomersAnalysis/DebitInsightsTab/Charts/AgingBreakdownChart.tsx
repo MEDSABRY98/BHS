@@ -29,12 +29,11 @@ interface AgingChartPoint {
 }
 
 const BUCKET_META = [
-  { key: 'atDate' as const, label: '0', fill: '#94A3B8', stroke: '#64748B', hint: 'Current / Not Due' },
-  { key: 'oneToThirty' as const, label: '1-30', fill: '#BEF264', stroke: '#A3E635', hint: 'Early overdue' },
-  { key: 'thirtyOneToSixty' as const, label: '31-60', fill: '#FDE68A', stroke: '#FCD34D', hint: 'Moderate risk' },
-  { key: 'sixtyOneToNinety' as const, label: '61-90', fill: '#FDBA74', stroke: '#FB923C', hint: 'High risk' },
-  { key: 'ninetyOneToOneTwenty' as const, label: '91-120', fill: '#FCA5A5', stroke: '#F87171', hint: 'Critical' },
-  { key: 'older' as const, label: 'Older', fill: '#F9A8D4', stroke: '#F472B6', hint: 'Severe overdue' },
+  { keys: ['atDate', 'oneToThirty'] as const, label: '0-30', fill: '#BEF264', stroke: '#A3E635', hint: 'Current and early overdue' },
+  { keys: ['thirtyOneToSixty'] as const, label: '31-60', fill: '#FDE68A', stroke: '#FCD34D', hint: 'Moderate risk' },
+  { keys: ['sixtyOneToNinety'] as const, label: '61-90', fill: '#FDBA74', stroke: '#FB923C', hint: 'High risk' },
+  { keys: ['ninetyOneToOneTwenty'] as const, label: '91-120', fill: '#FCA5A5', stroke: '#F87171', hint: 'Critical' },
+  { keys: ['older'] as const, label: 'Older', fill: '#F9A8D4', stroke: '#F472B6', hint: 'Severe overdue' },
 ];
 
 function formatBarAmount(value: number) {
@@ -76,9 +75,10 @@ function PctDotLabel({
 
 export default function AgingBreakdownChart({ breakdown, totalDebt, forPdf = false }: AgingBreakdownChartProps) {
   const chartData = useMemo<AgingChartPoint[]>(() => {
-    const total = BUCKET_META.reduce((sum, b) => sum + (breakdown[b.key] || 0), 0);
+    const sumOf = (b: (typeof BUCKET_META)[number]) => (b.keys as readonly (keyof AgingBreakdown)[]).reduce((sum, k) => sum + (Number(breakdown[k]) || 0), 0);
+    const total = BUCKET_META.reduce((sum, b) => sum + sumOf(b), 0);
     return BUCKET_META.map((bucket) => {
-      const amount = breakdown[bucket.key] || 0;
+      const amount = sumOf(bucket);
       return {
         bucket: bucket.label,
         amount,

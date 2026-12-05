@@ -145,7 +145,8 @@ export function computePortfolioAging(
   cities: string[] = [],
   customers: string[] = [],
   customerTags: string[] = [],
-  customerClasses: string[] = []
+  customerClasses: string[] = [],
+  agingMode: 'days' | 'months' = 'days'
 ): PortfolioAgingResult {
   const customerMap = new Map<string, InvoiceRow[]>();
 
@@ -176,7 +177,7 @@ export function computePortfolioAging(
   let totalOpenDebt = 0;
 
   customerMap.forEach((customerInvoices) => {
-    const result = computeCustomerAging(customerInvoices, referenceDate);
+    const result = computeCustomerAging(customerInvoices, referenceDate, agingMode);
     
     // Include all customer balances (positive and negative) in the grand total
     totalOpenDebt += result.netDebt;

@@ -23,14 +23,14 @@ export function Sidebar({ activeTab, setActiveTab, isCollapsed, onToggleCollapse
   return (
     <aside
       className={`fixed lg:sticky top-0 h-[100dvh]
-      bg-[#0a0f1d] border-r border-indigo-950/20 shadow-2xl flex flex-col 
+      bg-white border-r border-slate-200 shadow-xl flex flex-col 
       transition-all duration-300 z-40 shrink-0
       ${isCollapsed ? 'w-20' : 'w-[280px]'}`}
     >
       {onCloseMobile && (
         <button
           onClick={onCloseMobile}
-          className="absolute right-4 top-4 p-2 text-slate-400 hover:text-white lg:hidden"
+          className="absolute right-4 top-4 p-2 text-slate-400 hover:text-slate-800 lg:hidden"
           title="Close Sidebar"
         >
           <X className="w-6 h-6" />
@@ -42,7 +42,7 @@ export function Sidebar({ activeTab, setActiveTab, isCollapsed, onToggleCollapse
           onClick={() => {
             window.location.href = '/';
           }}
-          className={`flex items-center justify-center ${isCollapsed ? 'gap-0' : 'gap-3'} py-2.5 text-blue-400 hover:text-blue-300 transition-all duration-200 group w-full cursor-pointer bg-white/5 rounded-xl border border-white/10`}
+          className={`flex items-center justify-center ${isCollapsed ? 'gap-0' : 'gap-3'} py-2.5 text-[#B8860B] hover:text-[#D4AF37] transition-all duration-200 group w-full cursor-pointer bg-slate-50 rounded-xl border border-slate-100 hover:bg-slate-100`}
         >
           <ArrowLeft className="w-5 h-5 shrink-0 group-hover:-translate-x-1 transition-transform" />
           {!isCollapsed && (
@@ -54,15 +54,15 @@ export function Sidebar({ activeTab, setActiveTab, isCollapsed, onToggleCollapse
       </div>
 
       <div
-        className={`px-4 ${isCollapsed ? 'py-4' : 'pt-2 pb-6'} shrink-0 flex flex-col items-center justify-center transition-all duration-300 border-b border-white/5`}
+        className={`px-4 ${isCollapsed ? 'py-4' : 'pt-2 pb-6'} shrink-0 flex flex-col items-center justify-center transition-all duration-300 border-b border-slate-100`}
       >
         <div className="flex flex-col items-center text-center">
-          <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-indigo-950/50 transition-all duration-300">
+          <div className="w-12 h-12 bg-gradient-to-br from-[#D4AF37] to-[#B8860B] rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-[#D4AF37]/30 transition-all duration-300">
             <LayoutDashboard className="w-6 h-6 text-white" />
           </div>
           {!isCollapsed && (
             <div className="animate-in fade-in duration-300">
-              <h2 className="text-lg font-bold tracking-tight text-white">Purchase Planner</h2>
+              <h2 className="text-lg font-bold tracking-tight text-slate-900">Purchase Planner</h2>
             </div>
           )}
         </div>
@@ -89,30 +89,30 @@ export function Sidebar({ activeTab, setActiveTab, isCollapsed, onToggleCollapse
               }}
               className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'px-4'} py-3.5 rounded-xl transition-all duration-200 group relative ${
                 isActive
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-950/40 border-l-4 border-blue-400 font-bold'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-white shadow-lg shadow-[#D4AF37]/30 border-l-4 border-[#D4AF37] font-bold'
+                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
               <Icon
                 className={`w-5 h-5 transition-colors shrink-0 ${isCollapsed ? '' : 'mr-3'} ${
-                  isActive ? 'text-white' : 'group-hover:text-white'
+                  isActive ? 'text-white' : 'group-hover:text-slate-800'
                 }`}
               />
               {!isCollapsed && (
                 <span className="text-sm tracking-wide whitespace-nowrap overflow-hidden text-left">{tab.label}</span>
               )}
               {!isCollapsed && isActive && (
-                <ChevronRight className="w-4 h-4 ml-auto text-blue-300 animate-in fade-in duration-200" />
+                <ChevronRight className="w-4 h-4 ml-auto text-white animate-in fade-in duration-200" />
               )}
             </button>
           );
         })}
       </nav>
 
-      <div className={`p-4 border-t border-white/5 mt-auto flex ${isCollapsed ? 'flex-col items-center mx-auto' : 'flex-row justify-center'} gap-2 shrink-0`}>
+      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center mx-auto' : 'flex-row justify-center'} gap-2 shrink-0`}>
                   <button
                     onClick={onToggleCollapse}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-white/10 rounded-xl transition-all duration-200 text-slate-400 group border border-white/5 shrink-0"
+                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 group border border-slate-200 shrink-0"
                     title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
                   >
                     {isCollapsed ? <ChevronRight className="w-5 h-5 shrink-0" /> : <ChevronLeft className="w-5 h-5 shrink-0" />}
@@ -120,11 +120,11 @@ export function Sidebar({ activeTab, setActiveTab, isCollapsed, onToggleCollapse
                   <button
                     onClick={() => setIsFilterModalOpen(true)}
                     title="Advanced Filters"
-                    className="flex items-center justify-center w-10 h-10 hover:bg-white/10 rounded-xl transition-all duration-200 text-purple-400 group relative border border-purple-500/30 bg-purple-500/5 shrink-0"
+                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 group relative border border-slate-200 shrink-0"
                   >
                     <Filter className="w-5 h-5 shrink-0 group-hover:scale-110 transition-transform" />
                     {globalFilters.categories.length > 0 && (
-                      <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse border-2 border-[#0a0f1d]"></span>
+                      <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse border-2 border-white"></span>
                     )}
                   </button>
                 </div>
