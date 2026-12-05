@@ -56,3 +56,13 @@ export function buildStatement(accounts: MappingAccount[], monthId: number, sect
   ];
   return { rows, netSales, grossProfit, ebitda, netProfit, unmappedAccounts: accounts.filter((a) => !a.line && a.amounts[monthId] !== undefined).length };
 }
+
+/** Indexes of the statement rows to show: totals always; a line only when it has an amount in at least one of the given months (zero lines are hidden). */
+export function visibleRowIndexes(statements: Statement[]): number[] {
+  const first = statements[0];
+  if (!first) return [];
+  return first.rows.flatMap((row, i) => (row.kind === 'total' || statements.some((st) => Math.abs(st.rows[i].amount) > 0.004) ? [i] : []));
+}
+
+/** Accounts with a zero balance in the month are not shown. */
+export const hasBalance = (amount: number | undefined) => Math.abs(amount || 0) > 0.004;

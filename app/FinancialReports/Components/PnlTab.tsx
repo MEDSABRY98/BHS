@@ -9,7 +9,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { getPnlData } from '../Service/FinancialReportsService';
-import { buildStatement } from '../Utils/IncomeStatement';
+import { buildStatement, hasBalance } from '../Utils/IncomeStatement';
 import { exportPnlExcel } from '../Utils/PnlExport';
 import type { MappingData } from '../Utils/FinancialReportsTypes';
 
@@ -47,7 +47,7 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
   const accountsOf = (line: string) => {
     if (!data || monthId === null) return [];
     return data.accounts
-      .filter((a) => a.line === line && a.amounts[monthId] !== undefined)
+      .filter((a) => a.line === line && a.amounts[monthId] !== undefined && hasBalance(a.amounts[monthId]))
       .sort((a, b) => a.order - b.order || a.account.localeCompare(b.account));
   };
 
@@ -110,7 +110,7 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
               </tr>
             </thead>
             <tbody>
-              {statement.rows.map((r) => {
+              {statement.rows.filter((r) => r.kind === 'total' || hasBalance(r.amount)).map((r) => {
                 const isTotal = r.kind === 'total';
                 const accounts = r.kind === 'line' && open.has(r.key) ? accountsOf(r.line!) : [];
                 const expandable = r.kind === 'line' && accountsOf(r.line!).length > 0;

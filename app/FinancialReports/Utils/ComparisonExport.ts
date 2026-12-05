@@ -7,7 +7,7 @@
 // The PDF is drawn with jsPDF directly (vector shapes + text), so it stays sharp and needs no screenshots.
 
 import { NET_SALES_KEY, type Section } from './FinancialReportsTypes';
-import type { Statement } from './IncomeStatement';
+import { visibleRowIndexes, type Statement } from './IncomeStatement';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
 
@@ -30,7 +30,8 @@ export async function exportComparisonExcel(items: ComparisonItem[]) {
   const last = items[items.length - 1];
   const showChange = items.length >= 2;
 
-  const rows = first.st.rows.map((row, i) => {
+  const rows = visibleRowIndexes(items.map((it) => it.st)).map((i) => {
+    const row = first.st.rows[i];
     const rec: Record<string, unknown> = { 'Financial Item': row.label };
     for (const { month, st } of items) {
       rec[`${month.name} AED`] = r2(st.rows[i].amount);
@@ -332,7 +333,9 @@ export async function exportComparisonPdf(items: ComparisonItem[], sections: Sec
       head1.push({ content: 'Change', colSpan: 2, styles: { halign: 'center' } });
       head2.push('AED', '%');
     }
-    const body = first.st.rows.map((row, i) => {
+    const shownIdx = visibleRowIndexes(items.map((it) => it.st));
+    const body = shownIdx.map((i) => {
+      const row = first.st.rows[i];
       const cells: string[] = [row.label];
       items.forEach((it) => cells.push(fmt0(it.st.rows[i].amount), fmtP(it.st.rows[i].pct)));
       if (showChange) {
@@ -350,7 +353,7 @@ export async function exportComparisonPdf(items: ComparisonItem[], sections: Sec
       body,
       columnStyles: { 0: { halign: 'left', cellWidth: n >= 4 ? 150 : 210 } },
       didParseCell: (d: any) => {
-        if (d.section === 'body' && first.st.rows[d.row.index].kind === 'total') {
+        if (d.section === 'body' && first.st.rows[shownIdx[d.row.index]].kind === 'total') {
           d.cell.styles.fontStyle = 'bold';
           d.cell.styles.fillColor = TOTAL_FILL;
         }

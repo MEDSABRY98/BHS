@@ -3,7 +3,7 @@
 // Upload tab: one card per month. Create a card (name it), then upload that month's accounts (Excel).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, Check, Download, FileUp, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { CalendarDays, Check, FileSpreadsheet, FileUp, Loader2, Plus, Trash2, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -255,10 +255,11 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
         <button
           type="button"
           onClick={() => void downloadTemplate()}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-sm font-bold transition-all"
+          className="h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-40"
+          title="Download Template (Excel)"
+          aria-label="Download Template (Excel)"
         >
-          <Download className="w-4 h-4" />
-          Download Template
+          <FileSpreadsheet className="h-5 w-5 transition-transform group-hover:scale-110" />
         </button>
       </div>
 
@@ -389,10 +390,10 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
                         onClick={() => onDownload(c)}
                         disabled={downloading === c.id}
                         title="Download this month's data (Excel)"
-                        className={`inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-200 text-slate-600 hover:border-[#D4AF37] hover:bg-amber-50/40 text-sm font-bold transition-all disabled:opacity-50 ${canEdit ? 'px-4' : 'flex-1 py-3'}`}
+                        aria-label="Download this month's data (Excel)"
+                        className="h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-40"
                       >
-                        {downloading === c.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                        {!canEdit && 'Download (Excel)'}
+                        {downloading === c.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileSpreadsheet className="h-5 w-5 transition-transform group-hover:scale-110" />}
                       </button>
                     )}
                   </div>

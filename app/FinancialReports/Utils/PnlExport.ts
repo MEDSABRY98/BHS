@@ -1,6 +1,7 @@
 // P&L Excel: one workbook, two sheets - the statement as shown (accounts closed) and the same statement with every line's accounts opened under it.
 
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
+import { hasBalance } from './IncomeStatement';
 import type { Statement } from './IncomeStatement';
 import type { MappingAccount } from './FinancialReportsTypes';
 
@@ -12,18 +13,19 @@ export async function exportPnlExcel(statement: Statement, accounts: MappingAcco
   const pctKey = '% of Net Sales';
   const pctOf = (n: number) => (statement.netSales ? r2((n / statement.netSales) * 100) : 0);
 
-  const closed: Record<string, unknown>[] = statement.rows.map((r) => ({
+  const shown = statement.rows.filter((r) => r.kind === 'total' || hasBalance(r.amount));
+  const closed: Record<string, unknown>[] = shown.map((r) => ({
     'Financial Item': r.label,
     [amountKey]: r2(r.amount),
     [pctKey]: r2(r.pct * 100),
   }));
 
   const opened: Record<string, unknown>[] = [];
-  for (const r of statement.rows) {
+  for (const r of shown) {
     opened.push({ 'Financial Item': r.label, [amountKey]: r2(r.amount), [pctKey]: r2(r.pct * 100) });
     if (r.kind === 'line' && r.line) {
       accounts
-        .filter((a) => a.line === r.line && a.amounts[monthId] !== undefined)
+        .filter((a) => a.line === r.line && a.amounts[monthId] !== undefined && hasBalance(a.amounts[monthId]))
         .sort((a, b) => a.order - b.order || a.account.localeCompare(b.account))
         .forEach((a) => {
           const v = a.amounts[monthId] || 0;

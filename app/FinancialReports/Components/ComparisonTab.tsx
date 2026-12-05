@@ -11,7 +11,7 @@ import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { getComparisonData } from '../Service/FinancialReportsService';
-import { buildStatement } from '../Utils/IncomeStatement';
+import { buildStatement, visibleRowIndexes } from '../Utils/IncomeStatement';
 import { exportComparisonExcel, exportComparisonPdf } from '../Utils/ComparisonExport';
 import type { MappingData } from '../Utils/FinancialReportsTypes';
 
@@ -54,6 +54,7 @@ export default function ComparisonTab({ reloadKey }: { reloadKey: number }) {
   // months keep the order of the cards, whatever order you clicked them in
   const months = useMemo(() => (data && picked ? data.months.filter((m) => picked.includes(m.id)) : []), [data, picked]);
   const statements = useMemo(() => (data ? months.map((m) => ({ month: m, st: buildStatement(data.accounts, m.id, data.sections) })) : []), [data, months]);
+  const shownRows = useMemo(() => visibleRowIndexes(statements.map((s) => s.st)), [statements]);
   const unmapped = Math.max(0, ...statements.map((s) => s.st.unmappedAccounts));
 
   if (error && !data) return <TabFetchError message={error} onRetry={() => void load()} />;
@@ -99,11 +100,11 @@ export default function ComparisonTab({ reloadKey }: { reloadKey: number }) {
             type="button"
             onClick={() => void runExport('excel')}
             disabled={!!exporting || statements.length === 0}
-            className="flex items-center justify-center w-10 h-10 shrink-0 text-[#166534] bg-[#dcfce7] hover:bg-[#bbf7d0] border border-[#86efac] rounded-xl transition-all duration-200 shadow-sm hover:shadow active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-40"
             title="Export to Excel"
             aria-label="Export to Excel"
           >
-            {exporting === 'excel' ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileSpreadsheet className="w-5 h-5" />}
+            {exporting === 'excel' ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileSpreadsheet className="h-5 w-5 transition-transform group-hover:scale-110" />}
           </button>
           <button
             type="button"
@@ -146,7 +147,8 @@ export default function ComparisonTab({ reloadKey }: { reloadKey: number }) {
               </tr>
             </thead>
             <tbody>
-              {first.st.rows.map((row, i) => {
+              {shownRows.map((i) => {
+                const row = first.st.rows[i];
                 const isTotal = row.kind === 'total';
                 const a = first.st.rows[i];
                 const z = last.st.rows[i];
