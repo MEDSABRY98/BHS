@@ -281,7 +281,7 @@ export default function RecordScrapTab({ onReportSaved }: RecordScrapTabProps = 
                             }}
                             className="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 transition-colors flex flex-col gap-0.5"
                           >
-                            <span className="text-sm font-black text-black leading-snug line-clamp-1">
+                            <span className="text-sm font-black text-black leading-snug break-words">
                               {p['PRODUCT NAME']}
                             </span>
                             <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider flex justify-between">
@@ -302,7 +302,7 @@ export default function RecordScrapTab({ onReportSaved }: RecordScrapTabProps = 
               <div className="bg-gray-50 border border-gray-100 rounded-2xl p-3.5 relative flex items-center justify-between gap-4 h-[58px]">
                 <div className="flex-1 min-w-0">
                   <p className="text-[9px] font-black text-[#D4AF37] uppercase tracking-widest leading-none mb-1">Selected Product</p>
-                  <h4 className="text-xs font-black text-black leading-none truncate" title={selectedProduct['PRODUCT NAME']}>
+                  <h4 className="text-xs font-black text-black leading-tight break-words" title={selectedProduct['PRODUCT NAME']}>
                     {selectedProduct['PRODUCT NAME']}
                   </h4>
                 </div>
@@ -424,7 +424,7 @@ export default function RecordScrapTab({ onReportSaved }: RecordScrapTabProps = 
                         </span>
                       </td>
                       <td className="py-4 px-4 text-center">
-                        <p className="text-sm font-black text-black leading-snug line-clamp-1 max-w-[400px] mx-auto" title={e.PRODUCT_NAME}>
+                        <p className="text-sm font-black text-black leading-snug break-words mx-auto" title={e.PRODUCT_NAME}>
                           {e.PRODUCT_NAME || 'Unknown Product'}
                         </p>
                       </td>

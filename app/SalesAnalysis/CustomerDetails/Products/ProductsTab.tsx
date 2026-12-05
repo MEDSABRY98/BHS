@@ -48,7 +48,7 @@ export default function ProductsTab({ productsData, showCosts, onExport }: Produ
               <tr className="border-b border-slate-800">
                 <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-16 uppercase tracking-wider">#</th>
                 <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-36 uppercase tracking-wider">Barcode</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-64 uppercase tracking-wider">Product</th>
+                <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider">Product</th>
                 <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-32 uppercase tracking-wider">Amount</th>
                 {showCosts && <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-28 uppercase tracking-wider">Avg Cost</th>}
                 <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-28 uppercase tracking-wider">Avg Price</th>
@@ -75,7 +75,7 @@ export default function ProductsTab({ productsData, showCosts, onExport }: Produ
                   >
                     {item.barcode || '-'}
                   </td>
-                  <td className="py-3 px-4 text-base text-slate-800 font-medium text-center w-64 truncate" title={item.product}>
+                  <td className="py-3 px-4 text-base text-slate-800 font-medium text-center whitespace-normal break-words" title={item.product}>
                     {item.product}
                   </td>
                   <td className="py-3 px-4 text-base text-slate-800 font-semibold text-center">

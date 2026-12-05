@@ -166,7 +166,7 @@ export default function EditReportModal({ reportId, items, onClose, onSaved }: E
                     >
                       <Plus className="w-4 h-4 text-[#D4AF37] shrink-0" />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-black text-black truncate">{p['PRODUCT NAME']}</span>
+                        <span className="block text-sm font-black text-black break-words">{p['PRODUCT NAME']}</span>
                         <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Barcode: {p['PRODUCT BARCODE'] || 'N/A'}</span>
                       </span>
                     </button>

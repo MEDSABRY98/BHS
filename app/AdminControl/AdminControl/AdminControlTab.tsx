@@ -418,6 +418,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
     'purchase-price-tracking': [
         { id: 'product-history', label: 'Product History' },
+        { id: 'price-changes', label: 'Price Changes' },
         { id: 'supplier-comparison', label: 'Supplier Comparison' },
         { id: 'supplier-history', label: 'Supplier History' },
         { id: 'reports', label: 'Excel Reports' },

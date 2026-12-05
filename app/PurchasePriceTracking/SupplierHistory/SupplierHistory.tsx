@@ -342,7 +342,7 @@ export default function SupplierHistory({ purchases, products, suppliers }: Prop
                         </span>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className="font-bold text-slate-700 block mx-auto leading-relaxed max-w-[400px]">
+                        <span className="font-bold text-slate-700 block mx-auto leading-relaxed">
                           {p.productName}
                         </span>
                       </td>

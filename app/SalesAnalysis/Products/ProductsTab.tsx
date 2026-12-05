@@ -31,7 +31,7 @@ const ProductRow = memo(({ item, rowNumber, onProductClick }: { item: { productI
       >
         {item.barcode || '-'}
       </td>
-      <td className="py-3 px-4 text-sm text-slate-800 font-medium w-64 truncate" title={item.product}>{item.product}</td>
+      <td className="py-3 px-4 text-sm text-slate-800 font-medium whitespace-normal break-words" title={item.product}>{item.product}</td>
       <td className="py-3 px-4 text-sm text-slate-800 font-medium">{item.unit || '-'}</td>
       <td className="py-3 px-4 text-sm text-slate-800 font-semibold">
         {item.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -293,7 +293,7 @@ export default function SalesProductsTab({ userId, showCosts = true }: SalesProd
                 <tr className="border-b border-slate-800 text-center">
                   <th className="py-4 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider w-16">#</th>
                   <th className="py-4 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider w-32">Barcode</th>
-                  <th className="py-4 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider w-64">Product Name</th>
+                  <th className="py-4 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider">Product Name</th>
                   <th className="py-4 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider w-24">Unit</th>
                   <th className="py-4 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider w-32">Amount</th>
                   <th className="py-4 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider w-32">Monthly Avg</th>

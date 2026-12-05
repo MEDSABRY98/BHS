@@ -796,7 +796,7 @@ export default function ProductsPage() {
 
                   <div className="mt-4">
                     <h3
-                      className="font-black text-black text-base leading-tight group-hover:text-[#D4AF37] transition-colors line-clamp-2"
+                      className="font-black text-black text-base leading-tight group-hover:text-[#D4AF37] transition-colors break-words"
                       title={product['PRODUCT NAME']}
                     >
                       {product['PRODUCT NAME'] || '—'} {product['UNIT'] && <span className="text-gray-400 font-bold ml-1">({product['UNIT']})</span>}

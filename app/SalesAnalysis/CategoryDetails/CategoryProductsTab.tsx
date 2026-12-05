@@ -115,7 +115,7 @@ export default function CategoryProductsTab({ categoryData, category }: Category
               <tr className="border-b border-slate-800">
                 <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-16 uppercase tracking-wider">#</th>
                 <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-36 uppercase tracking-wider">Barcode</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-64 uppercase tracking-wider">Product</th>
+                <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider">Product</th>
                 <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-32 uppercase tracking-wider">Amount</th>
                 <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-28 uppercase tracking-wider">% of Category</th>
                 <th className="text-center py-3 px-4 text-xs font-bold text-slate-100 w-24 uppercase tracking-wider">Quantity</th>
@@ -129,7 +129,7 @@ export default function CategoryProductsTab({ categoryData, category }: Category
                 <tr key={item.key} className="border-b border-slate-100 hover:bg-slate-50">
                   <td className="py-3 px-4 text-base text-slate-600 font-medium text-center">{index + 1}</td>
                   <td className="py-3 px-4 text-base text-slate-800 font-medium text-center truncate" title={item.barcode}>{item.barcode}</td>
-                  <td className="py-3 px-4 text-base text-slate-800 font-medium text-center truncate" title={item.product}>{item.product}</td>
+                  <td className="py-3 px-4 text-base text-slate-800 font-medium text-center whitespace-normal break-words" title={item.product}>{item.product}</td>
                   <td className="py-3 px-4 text-base text-slate-800 font-semibold text-center">
                     {item.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>

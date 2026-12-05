@@ -6,6 +6,7 @@ import { getAllowedModuleTabIds, getCurrentUserFromStorage } from '@/app/AdminCo
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { bhs_supabase, fetchAllData } from '@/lib/secureDb';
 import ProductPriceHistory from './ProductPriceHistory/ProductPriceHistory';
+import PriceChanges from './PriceChanges/PriceChanges';
 import SupplierComparison from './SupplierComparison/SupplierComparison';
 import SupplierHistory from './SupplierHistory/SupplierHistory';
 import ReportsTab from './Reports/ReportsTab';
@@ -64,6 +65,8 @@ function PurchasePriceTrackingContent({
           onPurchasePriceUpdated={onPurchasePriceUpdated}
         />
       );
+    case 'price-changes':
+      return <PriceChanges purchases={filteredPurchases} products={products} />;
     case 'supplier-comparison':
       return (
         <SupplierComparison purchases={filteredPurchases} suppliers={suppliers} products={products} />

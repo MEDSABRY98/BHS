@@ -46,7 +46,7 @@ export default function SalesNewListingsProducts({ selectedMonth, searchQuery }:
                   <tr key={p.productId} className="hover:bg-slate-50 transition-colors text-center">
                     <td className="px-6 py-4 text-sm text-slate-500 font-medium">{idx + 1}</td>
                     <td className="px-6 py-4 text-sm text-slate-500 font-mono">{p.barcode}</td>
-                    <td className="px-6 py-4 text-sm text-slate-800 font-bold max-w-md truncate mx-auto" title={p.productName}>
+                    <td className="px-6 py-4 text-sm text-slate-800 font-bold whitespace-normal break-words" title={p.productName}>
                       {p.productName}
                     </td>
                     <td className="px-6 py-4">
@@ -83,7 +83,7 @@ export default function SalesNewListingsProducts({ selectedMonth, searchQuery }:
                   <Package className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-800 text-lg leading-tight line-clamp-1" title={selectedProduct.productName}>
+                  <h3 className="font-bold text-slate-800 text-lg leading-tight break-words" title={selectedProduct.productName}>
                     {selectedProduct.productName}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">Customers who bought this in {selectedMonth?.monthName}</p>

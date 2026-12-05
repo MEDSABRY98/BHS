@@ -226,7 +226,7 @@ export default function SupplierComparison({ purchases, products, suppliers }: P
                   <p className="text-xs font-mono font-bold text-[#D4AF37] mb-2 bg-amber-50 inline-block px-2 py-1 rounded-md">
                     {product.barcode || product.id}
                   </p>
-                  <h3 className="font-bold text-slate-800 line-clamp-2 leading-tight group-hover:text-[#D4AF37] transition-colors text-lg">
+                  <h3 className="font-bold text-slate-800 break-words leading-tight group-hover:text-[#D4AF37] transition-colors text-lg">
                     {product.name}
                   </h3>
                 </div>

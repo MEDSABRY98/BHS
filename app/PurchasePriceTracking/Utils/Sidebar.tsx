@@ -8,6 +8,7 @@ import {
   ChevronRight,
   FileSpreadsheet,
   LineChart,
+  ArrowUpDown,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ interface SidebarProps {
 
 export const PURCHASE_PRICE_TAB_IDS = [
   'product-history',
+  'price-changes',
   'supplier-comparison',
   'supplier-history',
   'reports',
@@ -31,6 +33,7 @@ export const PURCHASE_PRICE_TAB_IDS = [
 
 const TABS = [
   { id: 'product-history', label: 'Product History', icon: LineChart },
+  { id: 'price-changes', label: 'Price Changes', icon: ArrowUpDown },
   { id: 'supplier-comparison', label: 'Supplier Comparison', icon: Users },
   { id: 'supplier-history', label: 'Supplier History', icon: Building2 },
   { id: 'reports', label: 'Excel Reports', icon: FileSpreadsheet },
