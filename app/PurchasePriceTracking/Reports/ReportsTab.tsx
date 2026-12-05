@@ -193,7 +193,7 @@ export default function ReportsTab({ purchases, products, suppliers }: Props) {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {reportCards.map((report) => {
           const Icon = report.icon;
           return (
@@ -212,7 +212,7 @@ export default function ReportsTab({ purchases, products, suppliers }: Props) {
                   <div className={`p-2 rounded-lg shrink-0 ${report.iconClass}`}>
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="text-[15px] font-bold text-slate-800 leading-tight truncate">
+                  <h3 className="text-[15px] font-bold text-slate-800 leading-tight">
                     {report.title}
                   </h3>
                 </button>
@@ -221,7 +221,7 @@ export default function ReportsTab({ purchases, products, suppliers }: Props) {
                   <div className={`p-2 rounded-lg shrink-0 ${report.iconClass}`}>
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="text-[15px] font-bold text-slate-800 leading-tight truncate">
+                  <h3 className="text-[15px] font-bold text-slate-800 leading-tight">
                     {report.title}
                   </h3>
                 </div>

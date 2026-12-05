@@ -17,6 +17,7 @@ import {
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { usePurchasePriceTrackingTabAudit } from '@/app/AdminControl/Code/Audit/Model/PurchasePriceTrackingTabAudit';
 import TabLoader from '@/app/Components/Loading/TabLoader';
+import NoData from '@/app/Components/DataState/NoDataTab';
 
 export type PurchaseRecord = {
   id: string;
@@ -48,6 +49,10 @@ function PurchasePriceTrackingContent({
   onPurchasePriceUpdated: (id: string, unitPrice: number) => void;
 }) {
   const { filteredPurchases, suppliers, products } = usePurchaseModuleFilters();
+
+  if (filteredPurchases.length === 0) {
+    return <NoData message="No purchases match the current filters." />;
+  }
 
   switch (activeTab) {
     case 'product-history':

@@ -1,5 +1,6 @@
 import { isAdminRole } from '@/lib/AdminRole';
 import React, { useState, useMemo, useEffect } from 'react';
+import NoData from '@/app/Components/DataState/NoDataTab';
 import { PurchaseRecord, Product, Supplier } from '../page';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Search, TrendingUp, TrendingDown, Minus, Calendar, Package, ArrowLeft, ChevronLeft, ChevronRight, FileText, X, Pencil, Loader2, FileSpreadsheet } from 'lucide-react';
@@ -394,10 +395,7 @@ export default function ProductPriceHistory({ purchases, products, suppliers, on
         </div>
 
         {productSummaryRows.length === 0 ? (
-          <div className="bg-white/50 border border-slate-200 border-dashed rounded-[2rem] p-12 flex flex-col items-center justify-center text-slate-400">
-            <Package className="w-16 h-16 mb-4 opacity-20" />
-            <p className="font-bold text-lg">No products found matching your search.</p>
-          </div>
+          <NoData message="No products match your search or filters." />
         ) : (
           <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden flex flex-col">
             <div className="overflow-x-auto">
@@ -508,10 +506,7 @@ export default function ProductPriceHistory({ purchases, products, suppliers, on
       </div>
 
       {productPurchases.length === 0 ? (
-        <div className="bg-white/50 border border-slate-200 border-dashed rounded-[2rem] p-16 flex flex-col items-center justify-center text-slate-400">
-          <TrendingUp className="w-16 h-16 mb-4 opacity-20" />
-          <p className="font-bold text-lg">No purchase history found for this product.</p>
-        </div>
+        <NoData message="No purchase history found for this product." />
       ) : (
         <div className="space-y-6">
           {/* Stats Row */}
@@ -638,11 +633,7 @@ export default function ProductPriceHistory({ purchases, products, suppliers, on
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredTablePurchases.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-6 py-12 text-center text-slate-400 font-medium">
-                        No purchases match your search.
-                      </td>
-                    </tr>
+                    <NoData isTable colSpan={5} message="No purchases match your search." />
                   ) : (
                     paginatedTablePurchases.map((p) => (
                     <tr

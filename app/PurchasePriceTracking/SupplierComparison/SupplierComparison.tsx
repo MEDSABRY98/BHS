@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import NoData from '@/app/Components/DataState/NoDataTab';
 import { PurchaseRecord, Product, Supplier } from '../page';
 import { Search, Package, Users, TrendingDown, TrendingUp, ArrowLeft, Award, AlertTriangle } from 'lucide-react';
 import { FormatPurchasePrice, FormatPurchasePriceAed } from '../Utils/PriceFormat';
@@ -204,16 +205,15 @@ export default function SupplierComparison({ purchases, products, suppliers }: P
         </div>
 
         {filteredProducts.length === 0 ? (
-          <div className="bg-white/50 border border-slate-200 border-dashed rounded-[2rem] p-12 flex flex-col items-center justify-center text-slate-400">
-            <Package className="w-16 h-16 mb-4 opacity-20" />
-            <p className="font-bold text-lg">
-              {searchTerm
+          <NoData
+            message={
+              searchTerm
                 ? 'No products found matching your search.'
                 : supplierFilterTab === 'multi'
                   ? 'No products found with 2 or more suppliers.'
-                  : 'No products found with a single supplier.'}
-            </p>
-          </div>
+                  : 'No products found with a single supplier.'
+            }
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-12">
             {filteredProducts.map(product => (
@@ -271,10 +271,7 @@ export default function SupplierComparison({ purchases, products, suppliers }: P
       </div>
 
       {rankedSupplierStats.length === 0 ? (
-        <div className="bg-white/50 border border-slate-200 border-dashed rounded-[2rem] p-16 flex flex-col items-center justify-center text-slate-400">
-          <Users className="w-16 h-16 mb-4 opacity-20" />
-          <p className="font-bold text-lg">No suppliers found for this product.</p>
-        </div>
+        <NoData message="No suppliers found for this product." />
       ) : (
         <div className="space-y-6">
           {comparisonSummary && comparisonSummary.supplierCount >= 2 && comparisonSummary.priceSpread > 0 && (
