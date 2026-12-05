@@ -24,7 +24,7 @@ import {
 } from '../Utils/CreditNoteTypes';
 
 const TABLE = 'web_CREDIT_NOTES';
-const ALL_TABS: CreditNotesTabId[] = ['new', 'notes'];
+const ALL_TABS: CreditNotesTabId[] = ['new', 'notes', 'intercompany'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // ─────────────────────────────────────────────────────────────

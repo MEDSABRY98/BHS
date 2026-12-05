@@ -199,7 +199,7 @@ export const SYSTEMS = [
     { id: 'purchase-price-tracking', label: 'Purchase Price Tracking' },
     { id: 'purchase-planning', label: 'Purchase Planning' },
     { id: 'sales', label: 'Sales Analysis' },
-    { id: 'financial-categories', label: 'Financial Categories' },
+    { id: 'financial-categories', label: 'Financial Sales' },
     { id: 'lpo-management', label: 'Invoices Tracking' },
     { id: 'customers-discounts', label: 'Customers Discounts' },
     { id: 'collections-analysis', label: 'Collections Analysis' },
@@ -212,6 +212,7 @@ export const SYSTEMS = [
     { id: 'transfer-requests', label: 'Transfer Requests' },
     { id: 'petty-cash', label: 'Petty Cash' },
     { id: 'debit-notes', label: 'Debit Notes' },
+    { id: 'staff-advances', label: 'Staff Advances' },
     { id: 'credit-notes', label: 'Credit Notes' },
     { id: 'analytic-allocation', label: 'Analytic Allocation' },
     { id: 'forms', label: 'Forms' },
@@ -314,13 +315,20 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'new', label: 'New Petty Cash' },
         { id: 'records', label: 'My Petty Cash' },
     ],
+    'staff-advances': [
+        { id: 'summary', label: 'Summary' },
+        { id: 'payments', label: 'Payments' },
+        { id: 'entry', label: 'Entry' },
+    ],
     'debit-notes': [
         { id: 'new', label: 'New Debit Note' },
         { id: 'notes', label: 'Debit Notes' },
+        { id: 'intercompany', label: 'Intercompany Reconcile' },
     ],
     'credit-notes': [
         { id: 'new', label: 'New Credit Note' },
         { id: 'notes', label: 'Credit Notes' },
+        { id: 'intercompany', label: 'Intercompany Reconcile' },
     ],
     // Data Update: each sub-tab is one dataset (app/DataUpdate/Utils/DataUpdateTypes.ts)
     'mail-center': [
@@ -484,6 +492,7 @@ const getSystemIcon = (id: string) => {
         case 'suppliers-analysis': return <Truck className="w-5 h-5 text-indigo-400" />;
         case 'expected-cash': return <Wallet className="w-5 h-5 text-teal-500" />;
         case 'transfer-requests': return <CreditCard className="w-5 h-5 text-emerald-500" />;
+        case 'staff-advances': return <Wallet className="w-5 h-5 text-amber-600" />;
         case 'debit-notes': return <FileCheck className="w-5 h-5 text-indigo-500" />;
         case 'credit-notes': return <FileCheck className="w-5 h-5 text-emerald-500" />;
         case 'analytic-allocation': return <BarChart3 className="w-5 h-5 text-amber-500" />;

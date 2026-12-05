@@ -24,7 +24,7 @@ import {
 } from '../Utils/DebitNoteTypes';
 
 const TABLE = 'web_DEBIT_NOTES';
-const ALL_TABS: DebitNotesTabId[] = ['new', 'notes'];
+const ALL_TABS: DebitNotesTabId[] = ['new', 'notes', 'intercompany'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // ─────────────────────────────────────────────────────────────

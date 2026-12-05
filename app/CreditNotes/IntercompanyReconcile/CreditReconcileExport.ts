@@ -1,0 +1,59 @@
+'use client';
+
+// Month card downloads (Credit Notes): Excel (summary + notes) and PDF.
+
+import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
+import { compareEntries, type IntercompanyLine } from '@/app/Forms/Intercompany/IntercompanyTypes';
+import { type CreditReconcileMonth } from './CreditReconcileTypes';
+
+const fmtDate = (iso: string) => {
+  const [y, m, d] = iso.split('-');
+  return y && m && d ? `${d}/${m}/${y}` : iso;
+};
+const NOTE_TYPE = 'Credit Notes' as const;
+
+export async function exportCreditReconcileMonthExcel(g: CreditReconcileMonth) {
+  const type = NOTE_TYPE;
+  const summary = [{ Item: type, Count: g.notes.length, Amount: g.total }];
+  const rows = g.notes.flatMap((n) =>
+    (n.LINES.length ? n.LINES : [{ description: '', amount: n.TOTAL }]).map((l, i) => ({
+      'Note No.': n.ID,
+      Date: fmtDate(n.NOTE_DATE),
+      Description: l.description || '-',
+      Amount: l.amount,
+      'Note Total': i === 0 ? n.TOTAL : '',
+    })),
+  );
+  await exportStyledExcelWorkbook(
+    [
+      { name: 'Summary', data: summary, options: { numericColumns: ['Amount'] } },
+      { name: 'Notes', data: rows, options: { numericColumns: ['Amount', 'Note Total'] } },
+    ],
+    `Intercompany_Reconcile_${type.replace(' ', '_')}_${g.key}`,
+  );
+}
+
+const ACCOUNT_NAME = 'Al Marai – Dubai FMCG';
+
+/** The month as Intercompany Reconciliation lines: debit notes in the Debit column, credit notes in the Credit column, ordered by date then reference. */
+function toIntercompanyLines(g: CreditReconcileMonth): IntercompanyLine[] {
+  const lines: IntercompanyLine[] = g.notes.flatMap((n) =>
+    (n.LINES.length ? n.LINES : [{ description: '', amount: n.TOTAL }]).map((l) => ({
+      ENTRY_DATE: n.NOTE_DATE,
+      ACCOUNT_NAME: ACCOUNT_NAME,
+      REFERENCE: n.ID,
+      LABEL: l.description || null,
+      DEBIT: 'credit' === 'debit' ? l.amount : 0,
+      CREDIT: 'credit' === 'credit' ? l.amount : 0,
+    })),
+  );
+  return lines.sort(compareEntries);
+}
+
+/** Same PDF as the Intercompany Reconciliation form (same layout, order and approvals). */
+export async function exportCreditReconcileMonthPdf(g: CreditReconcileMonth) {
+  const [y, m] = g.key.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const { exportIntercompanyPdf } = await import('@/app/Forms/Intercompany/IntercompanyPdf');
+  await exportIntercompanyPdf(toIntercompanyLines(g), { dateFrom: `${g.key}-01`, dateTo: `${g.key}-${String(last).padStart(2, '0')}`, noteType: NOTE_TYPE });
+}

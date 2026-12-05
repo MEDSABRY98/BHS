@@ -13,6 +13,7 @@ import { useCreditNotesTabAudit } from '@/app/AdminControl/Code/Audit/Model/Cred
 import CreditNotesSidebar from './Utils/Sidebar';
 import CreditNoteForm from './Components/CreditNoteForm';
 import CreditNotesList from './Components/CreditNotesList';
+import CreditReconcileTab from '@/app/CreditNotes/IntercompanyReconcile/CreditReconcileTab';
 import { getCreditNotePermissions, listCreditNotes } from './Service/CreditNoteService';
 import type { CreditNote, CreditNotePermissions, CreditNotesTabId } from './Utils/CreditNoteTypes';
 
@@ -41,6 +42,7 @@ export default function CreditNotesPage() {
   const [formKey, setFormKey] = useState(0);
   const [filters, setFilters] = useState(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [reconcileKey, setReconcileKey] = useState(0);
 
   useCreditNotesTabAudit(activeTab);
 
@@ -134,7 +136,7 @@ export default function CreditNotesPage() {
       setActiveTab(tab);
     },
     visibleTabs,
-    onRefresh: canSeeNotes ? () => void loadData(true) : undefined,
+    onRefresh: activeTab === 'intercompany' ? () => setReconcileKey((k) => k + 1) : canSeeNotes ? () => void loadData(true) : undefined,
     refreshing,
     onOpenFilters: canSeeNotes && activeTab === 'notes' ? () => setFiltersOpen(true) : undefined,
     filtersActive: !!(filters.dateFrom || filters.dateTo || filters.user || filters.sort),
@@ -204,6 +206,9 @@ export default function CreditNotesPage() {
                     onDeleted={(id) => setNotes((prev) => prev.filter((n) => n.ID !== id))}
                   />
                 )
+              )}
+              {activeTab === 'intercompany' && visibleTabs.includes('intercompany') && (
+                <CreditReconcileTab refreshKey={reconcileKey} />
               )}
             </>
           )}

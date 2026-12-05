@@ -1,0 +1,489 @@
+'use client';
+
+import { useMemo, useState, type ReactNode } from 'react';
+import { ArrowLeft, Check, ChevronRight, FileSpreadsheet, FileText, Loader2, Pencil, Save, Search, Trash2, X } from 'lucide-react';
+import Dropdown from '../Utils/Dropdown';
+import { exportStaffAdvanceStatementExcel, exportStaffAdvanceStatementPdf } from '../Utils/StaffAdvancesStatement';
+import NoData from '@/app/Components/DataState/NoDataTab';
+import { toast } from '@/app/Components/Notification';
+import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
+import { deleteStaffAdvanceLine, deleteStaffAdvancePayment, renameStaffAdvanceEmployee, updateStaffAdvanceLine, updateStaffAdvancePayment } from '../Service/StaffAdvancesService';
+import { CATEGORIES, fmtDate, isZero, money, round2, type AdvData, type AdvLine, type AdvPayment } from '../Utils/StaffAdvancesTypes';
+
+const CARD = 'bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
+const TH = 'px-4 py-3 text-center text-[11px] font-black uppercase tracking-wider';
+const catRank = (c: string) => {
+  const i = CATEGORIES.indexOf(c);
+  return i === -1 ? CATEGORIES.length - 1 : i;
+};
+
+interface Props {
+  data: AdvData;
+  canDeleteLines: boolean;
+  canDeletePayments: boolean;
+  onChanged: () => void;
+}
+
+export default function SummaryTab({ data, canDeleteLines, canDeletePayments, onChanged }: Props) {
+  const [search, setSearch] = useState('');
+  const [showSettled, setShowSettled] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const { rows, cats } = useMemo(() => {
+    const by = new Map<string, Map<string, number>>();
+    for (const l of data.lines) {
+      const m = by.get(l.employee) || new Map<string, number>();
+      m.set(l.category || 'OTHER', round2((m.get(l.category || 'OTHER') || 0) + l.open));
+      by.set(l.employee, m);
+    }
+    const catSet = new Set<string>();
+    const list = Array.from(by.entries()).map(([employee, m]) => {
+      const total = round2(Array.from(m.values()).reduce((s, v) => s + v, 0));
+      m.forEach((v, c) => {
+        if (!isZero(v)) catSet.add(c);
+      });
+      return { employee, byCat: m, total };
+    });
+    return {
+      rows: list.sort((a, b) => a.employee.localeCompare(b.employee)),
+      cats: Array.from(catSet).sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b)),
+    };
+  }, [data.lines]);
+
+  const shown = rows.filter((r) => (showSettled || !isZero(r.total) || cats.some((c) => !isZero(r.byCat.get(c) || 0))) && r.employee.toLowerCase().includes(search.trim().toLowerCase()));
+  const grand = round2(shown.reduce((s, r) => s + r.total, 0));
+
+  const exportExcel = async () => {
+    const sheetRows = shown.map((r) => {
+      const o: Record<string, string | number> = { Employee: r.employee };
+      cats.forEach((c) => (o[c] = r.byCat.get(c) || 0));
+      o['Total Open'] = r.total;
+      return o;
+    });
+    await exportStyledExcelWorkbook([{ name: 'Open by Category', data: sheetRows, options: { numericColumns: [...cats, 'Total Open'] } }], 'Staff_Advances_Open_Balance');
+  };
+
+  if (selected) return <EmployeeView employee={selected} data={data} canDeleteLines={canDeleteLines} canDeletePayments={canDeletePayments} onBack={() => setSelected(null)} onChanged={onChanged} onRenamed={setSelected} />;
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Summary</h2>
+        <div className="flex items-center gap-2 flex-wrap">
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-500 select-none cursor-pointer">
+            <input type="checkbox" checked={showSettled} onChange={(e) => setShowSettled(e.target.checked)} className="accent-[#B8860B]" /> Show settled
+          </label>
+          <div className="relative">
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee" className="w-full sm:w-64 pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          </div>
+          <button onClick={() => void exportExcel()} className="h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group" title="Export to Excel" aria-label="Export to Excel">
+            <FileSpreadsheet className="h-5 w-5 transition-transform group-hover:scale-110" />
+          </button>
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <NoData title="No balances" message="Add lines from the Entry tab." />
+      ) : (
+        <>
+          <p className="text-sm font-bold text-slate-500">
+            {shown.length} employee{shown.length === 1 ? '' : 's'} · total open <span className="font-mono text-[#B8860B]">{money(grand)}</span> AED
+          </p>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
+            {shown.map((r) => {
+              const count = data.lines.filter((l) => l.employee === r.employee && !isZero(l.open)).length;
+              return (
+                <button
+                  key={r.employee}
+                  onClick={() => setSelected(r.employee)}
+                  className="group text-left bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] p-4 flex flex-col gap-2 hover:border-[#D4AF37]/50 hover:shadow-md transition-all"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-black text-slate-900 leading-snug">{r.employee}</h3>
+                    <ChevronRight className="w-4 h-4 shrink-0 mt-0.5 text-slate-300 group-hover:text-[#B8860B] transition-colors" />
+                  </div>
+                  <p className="text-[11px] font-bold text-slate-400">{count} open line{count === 1 ? '' : 's'}</p>
+                  <p className={`text-lg font-black font-mono tabular-nums ${r.total < 0 ? 'text-emerald-600' : 'text-[#B8860B]'}`}>{money(r.total)} AED</p>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+    </div>
+  );
+}
+
+type EmpView = 'open' | 'payments';
+type PayDraft = { id: string; no: number; date: string; note: string; amounts: Record<string, string> };
+type EditDraft = { id: string; employee: string; date: string; reference: string; category: string; description: string; amount: string; paid: number };
+const EDIT_INPUT = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]';
+
+function EditField({ label, children }: { label: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 text-[11px] font-black uppercase tracking-wider text-slate-400">
+      {label}
+      {children}
+    </div>
+  );
+}
+
+/** An employee's own page inside the Summary tab: two sub-tabs beside the header — what he owes, and his payments. */
+function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBack, onChanged, onRenamed }: { employee: string; data: AdvData; canDeleteLines: boolean; canDeletePayments: boolean; onBack: () => void; onChanged: () => void; onRenamed: (name: string) => void }) {
+  const [view, setView] = useState<EmpView>('open');
+  const [showAll, setShowAll] = useState(false);
+  const [editing, setEditing] = useState<EditDraft | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [exporting, setExporting] = useState<'pdf' | 'xlsx' | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null); // the name being typed (null = not renaming)
+  const [savingName, setSavingName] = useState(false);
+  const [payEdit, setPayEdit] = useState<PayDraft | null>(null);
+  const [savingPay, setSavingPay] = useState(false);
+  const employeeNames = Array.from(new Set(data.lines.map((l) => l.employee))).sort((a, b) => a.localeCompare(b));
+  const lines = data.lines.filter((l) => l.employee === employee).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const shown = showAll ? lines : lines.filter((l) => !isZero(l.open));
+  const payments = data.payments.filter((p) => p.employee === employee);
+  const totalOpen = round2(lines.reduce((s, l) => s + l.open, 0));
+
+  const saveName = async () => {
+    const next = (renaming ?? '').replace(/\s+/g, ' ').trim();
+    if (!next || next === employee) {
+      setRenaming(null);
+      return;
+    }
+    if (employeeNames.includes(next) && !window.confirm(`"${next}" already exists. Merge this employee's lines into it?`)) return;
+    setSavingName(true);
+    const res = await renameStaffAdvanceEmployee(employee, next);
+    setSavingName(false);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success('Employee renamed.');
+    setRenaming(null);
+    onRenamed(next);
+    onChanged();
+  };
+
+  const download = async (kind: 'pdf' | 'xlsx') => {
+    setExporting(kind);
+    try {
+      if (kind === 'pdf') await exportStaffAdvanceStatementPdf(employee, data);
+      else await exportStaffAdvanceStatementExcel(employee, data);
+    } catch (e: any) {
+      toast.error(e?.message || 'Download failed');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const startEdit = (l: AdvLine) => setEditing({ id: l.id, employee: l.employee, date: l.date, reference: l.reference, category: l.category, description: l.description, amount: String(l.amount), paid: l.paid });
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    setSavingEdit(true);
+    const res = await updateStaffAdvanceLine({ id: editing.id, employee: editing.employee, date: editing.date, reference: editing.reference, category: editing.category, description: editing.description, amount: Number(editing.amount) });
+    setSavingEdit(false);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success('Line updated.');
+    setEditing(null);
+    onChanged();
+  };
+
+  const removeLine = async (l: AdvLine) => {
+    if (!window.confirm('Delete this line?')) return;
+    const res = await deleteStaffAdvanceLine(l.id);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success('Line deleted.');
+    onChanged();
+  };
+
+  const openPayment = (p: AdvPayment) => setPayEdit({ id: p.id, no: p.no, date: p.date, note: p.note, amounts: Object.fromEntries(p.allocations.map((a) => [a.lineId, String(a.amount)])) });
+
+  const savePayment = async () => {
+    if (!payEdit) return;
+    setSavingPay(true);
+    const res = await updateStaffAdvancePayment({ id: payEdit.id, date: payEdit.date, note: payEdit.note, allocations: Object.entries(payEdit.amounts).map(([lineId, v]) => ({ lineId, amount: Number(v) || 0 })) });
+    setSavingPay(false);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success('Payment updated.');
+    setPayEdit(null);
+    onChanged();
+  };
+
+  const removePayment = async (id: string) => {
+    if (!window.confirm('Delete this payment? Its amounts go back to the lines as open.')) return;
+    const res = await deleteStaffAdvancePayment(id);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success('Payment deleted.');
+    setPayEdit(null);
+    onChanged();
+  };
+
+  const tabBtn = (id: EmpView, label: string, count: number) => (
+    <button
+      onClick={() => setView(id)}
+      className={`w-36 px-4 py-2 rounded-lg text-sm font-bold text-center transition-all ${view === id ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+    >
+      {label} <span className={`ml-1 text-xs ${view === id ? 'text-white/70' : 'text-slate-400'}`}>{count}</span>
+    </button>
+  );
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <button onClick={onBack} className="h-10 w-10 shrink-0 flex items-center justify-center bg-white border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 transition-all" title="Back" aria-label="Back">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div className="min-w-0">
+            {renaming === null ? (
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight truncate">{employee}</h2>
+                {canDeleteLines && (
+                  <button onClick={() => setRenaming(employee)} className="p-1.5 rounded-lg text-slate-300 hover:text-[#B8860B] hover:bg-amber-50 shrink-0" title="Edit employee name">
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <input
+                  autoFocus
+                  value={renaming}
+                  onChange={(e) => setRenaming(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void saveName();
+                    if (e.key === 'Escape') setRenaming(null);
+                  }}
+                  className="w-[min(420px,60vw)] px-3 py-1.5 bg-white border border-[#D4AF37] ring-2 ring-[#D4AF37]/30 rounded-xl text-lg font-black text-slate-900 outline-none"
+                />
+                <button onClick={() => void saveName()} disabled={savingName} className="h-9 w-9 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 disabled:opacity-50" title="Save name">
+                  {savingName ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                </button>
+                <button onClick={() => setRenaming(null)} className="h-9 w-9 flex items-center justify-center bg-white border border-slate-200 text-slate-500 rounded-xl hover:bg-slate-50" title="Cancel">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+            <p className="text-xs font-bold text-[#B8860B] font-mono">Open {money(totalOpen)} AED</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 flex-wrap">
+          {view === 'open' && (
+            <label className="flex items-center gap-2 text-xs font-bold text-slate-500 select-none cursor-pointer">
+              <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} className="accent-[#B8860B]" /> Show settled lines
+            </label>
+          )}
+          <div className="flex items-center gap-2">
+            {(['xlsx', 'pdf'] as const).map((k) => (
+              <button
+                key={k}
+                onClick={() => void download(k)}
+                disabled={exporting !== null}
+                className="h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-50"
+                title={k === 'pdf' ? 'Download statement (PDF)' : 'Download statement (Excel)'}
+                aria-label={k === 'pdf' ? 'Download statement PDF' : 'Download statement Excel'}
+              >
+                {exporting === k ? <Loader2 className="h-5 w-5 animate-spin" /> : k === 'pdf' ? <FileText className="h-5 w-5 transition-transform group-hover:scale-110" /> : <FileSpreadsheet className="h-5 w-5 transition-transform group-hover:scale-110" />}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl">
+            {tabBtn('open', 'Owed', lines.filter((l) => !isZero(l.open)).length)}
+            {tabBtn('payments', 'Payments', payments.length)}
+          </div>
+        </div>
+      </div>
+
+      {view === 'open' ? (
+        shown.length === 0 ? (
+          <NoData title="No open lines" />
+        ) : (
+          <div className={`${CARD} overflow-hidden`}>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-900 text-white">
+                  <tr>
+                    <th className={TH}>Date</th>
+                    <th className={TH}>Reference</th>
+                    <th className={TH}>Category</th>
+                    <th className={TH}>Description</th>
+                    <th className={TH}>Amount</th>
+                    <th className={TH}>Paid</th>
+                    <th className={TH}>Open</th>
+                    {canDeleteLines && <th className={`${TH} w-20`} />}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50 text-center">
+                  {shown.map((l) => (
+                    <tr key={l.id} className="hover:bg-slate-50/60">
+                      <td className="px-3 py-4 whitespace-nowrap">{fmtDate(l.date)}</td>
+                      <td className="px-3 py-4 font-mono text-xs">{l.reference || '-'}</td>
+                      <td className="px-3 py-4 text-xs font-bold text-slate-600">{l.category || '-'}</td>
+                      <td className="px-3 py-4 text-xs text-slate-600 max-w-[420px]">{l.description || '-'}</td>
+                      <td className="px-3 py-4 font-mono tabular-nums">{money(l.amount)}</td>
+                      <td className="px-3 py-4 font-mono tabular-nums text-emerald-600">{isZero(l.paid) ? '-' : money(l.paid)}</td>
+                      <td className={`px-3 py-4 font-mono font-bold tabular-nums ${l.open < 0 ? 'text-emerald-600' : 'text-[#B8860B]'}`}>{money(l.open)}</td>
+                      {canDeleteLines && (
+                        <td className="px-2 py-4 whitespace-nowrap">
+                          <button onClick={() => startEdit(l)} className="p-1.5 rounded-lg text-slate-300 hover:text-[#B8860B] hover:bg-amber-50" title="Edit line">
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          {isZero(l.paid) && (
+                            <button onClick={() => void removeLine(l)} className="p-1.5 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50" title="Delete line">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )
+      ) : payments.length === 0 ? (
+        <NoData title="No payments yet" />
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
+          {payments.map((p) => (
+            <button key={p.id} onClick={() => openPayment(p)} className={`${CARD} p-5 text-left transition-all hover:border-[#D4AF37]/60 hover:-translate-y-0.5`}>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-sm font-black text-slate-900">Payment #{p.no}</span>
+                <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+              </div>
+              <p className="mt-1 text-xs font-bold text-slate-400">{fmtDate(p.date)}</p>
+              <p className="mt-3 font-mono text-xl font-black tabular-nums text-emerald-600">{money(p.total)}</p>
+              <p className="mt-1 text-[11px] font-bold text-slate-400">{p.allocations.length} line{p.allocations.length === 1 ? '' : 's'}</p>
+              {p.note && <p className="mt-2 text-xs text-slate-500 line-clamp-2">{p.note}</p>}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {payEdit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && !savingPay && setPayEdit(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <h2 className="text-lg font-black text-slate-900">Payment #{payEdit.no}</h2>
+              <button onClick={() => setPayEdit(null)} className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Close">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+              {canDeletePayments ? (
+                <>
+                  <div className="grid grid-cols-[170px_1fr] gap-3">
+                    <EditField label="Date"><input type="date" value={payEdit.date} onChange={(e) => setPayEdit({ ...payEdit, date: e.target.value })} className={EDIT_INPUT} /></EditField>
+                    <EditField label="Note"><input value={payEdit.note} onChange={(e) => setPayEdit({ ...payEdit, note: e.target.value })} className={EDIT_INPUT} /></EditField>
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-slate-100">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-900 text-white">
+                        <tr>
+                          <th className={TH}>Date</th>
+                          <th className={TH}>Category</th>
+                          <th className={TH}>Reference</th>
+                          <th className={TH}>Paid</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50 text-center">
+                        {(payments.find((x) => x.id === payEdit.id)?.allocations || []).map((a) => (
+                          <tr key={a.lineId}>
+                            <td className="px-3 py-2 whitespace-nowrap">{fmtDate(a.date)}</td>
+                            <td className="px-3 py-2 text-[11px] font-black uppercase tracking-wide text-slate-500">{a.category}</td>
+                            <td className="px-3 py-2 text-xs text-slate-600">{a.reference || a.description || '-'}</td>
+                            <td className="px-3 py-2">
+                              <input
+                                inputMode="decimal"
+                                value={payEdit.amounts[a.lineId] ?? ''}
+                                onChange={(e) => setPayEdit({ ...payEdit, amounts: { ...payEdit.amounts, [a.lineId]: e.target.value.replace(/[^\d.]/g, '') } })}
+                                className={`${EDIT_INPUT} w-28 text-center font-mono`}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="text-sm font-bold text-slate-500">
+                    Total <span className="ml-2 font-mono text-lg font-black text-slate-900">{money(round2(Object.values(payEdit.amounts).reduce<number>((t, v) => t + (Number(v) || 0), 0)))}</span> AED
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm font-bold text-slate-400">You do not have permission to edit payments.</p>
+              )}
+            </div>
+            {canDeletePayments && (
+              <div className="flex items-center justify-between gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+                <button onClick={() => void removePayment(payEdit.id)} className="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100">
+                  <Trash2 className="w-4 h-4" /> Delete
+                </button>
+                <div className="flex gap-2">
+                  <button onClick={() => setPayEdit(null)} className="px-4 h-10 rounded-xl text-sm font-bold text-slate-500 bg-slate-100 hover:bg-slate-200">Cancel</button>
+                  <button onClick={() => void savePayment()} disabled={savingPay} className="inline-flex items-center gap-2 px-5 h-10 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 disabled:opacity-40">
+                    {savingPay ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && !savingEdit && setEditing(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <h2 className="text-lg font-black text-slate-900">Edit Line</h2>
+              <button onClick={() => setEditing(null)} className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Close">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+              {editing.paid > 0 && <p className="text-xs font-bold text-amber-600">This line has {money(editing.paid)} paid, so its employee cannot change.</p>}
+              <EditField label="Employee">
+                {editing.paid > 0 ? (
+                  <div className={`${EDIT_INPUT} bg-slate-100 text-slate-500`}>{editing.employee}</div>
+                ) : (
+                  <Dropdown value={editing.employee} onChange={(v) => setEditing({ ...editing, employee: v })} options={employeeNames} placeholder="Employee" allowCustom />
+                )}
+              </EditField>
+              <div className="grid grid-cols-2 gap-3">
+                <EditField label="Date"><input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} className={EDIT_INPUT} /></EditField>
+                <EditField label="Reference"><input value={editing.reference} onChange={(e) => setEditing({ ...editing, reference: e.target.value })} className={EDIT_INPUT} /></EditField>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <EditField label="Category"><Dropdown value={editing.category} onChange={(v) => setEditing({ ...editing, category: v })} options={CATEGORIES} searchable /></EditField>
+                <EditField label="Amount"><input inputMode="decimal" value={editing.amount} onChange={(e) => setEditing({ ...editing, amount: e.target.value.replace(/[^\d.-]/g, '') })} className={`${EDIT_INPUT} text-center font-mono`} /></EditField>
+              </div>
+              <EditField label="Description"><textarea rows={3} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className={`${EDIT_INPUT} resize-none`} /></EditField>
+            </div>
+            <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+              <button onClick={() => setEditing(null)} className="px-4 h-10 rounded-xl text-sm font-bold text-slate-500 bg-slate-100 hover:bg-slate-200">Cancel</button>
+              <button onClick={() => void saveEdit()} disabled={savingEdit} className="inline-flex items-center gap-2 px-5 h-10 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 disabled:opacity-40">
+                {savingEdit ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

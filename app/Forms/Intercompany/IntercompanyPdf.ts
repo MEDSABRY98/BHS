@@ -26,6 +26,8 @@ const COLORS = {
 export interface IntercompanyPdfOptions {
   dateFrom?: string;
   dateTo?: string;
+  /** Debit Notes / Credit Notes modules: one AMOUNT column (no debit / credit split) and the note type shown in the header */
+  noteType?: 'Debit Notes' | 'Credit Notes';
 }
 
 function drawHeader(doc: any, rows: IntercompanyLine[], opts: IntercompanyPdfOptions, margin: number, pageWidth: number): number {
@@ -38,9 +40,15 @@ function drawHeader(doc: any, rows: IntercompanyLine[], opts: IntercompanyPdfOpt
   y += 10;
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
+  doc.setFontSize(opts.noteType ? 14 : 20);
   doc.setTextColor(...COLORS.black);
   doc.text('INTERCOMPANY RECONCILIATION', margin, y);
+  if (opts.noteType) {
+    const w = doc.getTextWidth('INTERCOMPANY RECONCILIATION');
+    doc.setTextColor(...COLORS.gold);
+    doc.text(`  -  ${opts.noteType.toUpperCase()}`, margin + w, y);
+  }
+  const titleY = y;
   y += 6;
 
   doc.setFontSize(11);
@@ -56,19 +64,21 @@ function drawHeader(doc: any, rows: IntercompanyLine[], opts: IntercompanyPdfOpt
     ['PERIOD', from || to ? `${formatDate(from)}  to  ${formatDate(to)}` : '-'],
   ];
   let x = margin + contentWidth;
+  const periodY = opts.noteType ? titleY : y;
   for (let k = parts.length - 1; k >= 0; k--) {
     const [label, value] = parts[k];
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(...COLORS.black);
-    doc.text(value, x, y, { align: 'right' });
+    doc.text(value, x, periodY, { align: 'right' });
     x -= doc.getTextWidth(value) + 2;
     doc.setFontSize(7.5);
     doc.setTextColor(...COLORS.gray);
-    doc.text(label, x, y, { align: 'right' });
+    doc.text(label, x, periodY, { align: 'right' });
     x -= doc.getTextWidth(label) + 8;
   }
   y += 6;
+  if (opts.noteType) return y + 2; // Debit / Credit Notes modules: no totals boxes
 
   // Totals
   let debit = 0;
@@ -77,13 +87,15 @@ function drawHeader(doc: any, rows: IntercompanyLine[], opts: IntercompanyPdfOpt
     debit += r.DEBIT;
     credit += r.CREDIT;
   }
-  const boxes: [string, string, [number, number, number]][] = [
+  const boxes: [string, string, [number, number, number]][] = opts.noteType
+    ? [['TOTAL AMOUNT', formatAmount(round2(debit + credit)), COLORS.black]]
+    : [
     ['TOTAL DEBIT', formatAmount(round2(debit)), COLORS.green],
     ['TOTAL CREDIT', formatAmount(round2(credit)), COLORS.red],
     ['BALANCE', formatAmount(round2(debit - credit)), COLORS.black],
   ];
   const gap = 4;
-  const boxW = (contentWidth - gap * (boxes.length - 1)) / boxes.length;
+  const boxW = boxes.length === 1 ? 70 : (contentWidth - gap * (boxes.length - 1)) / boxes.length;
   boxes.forEach(([label, value, color], i) => {
     const x = margin + i * (boxW + gap);
     doc.setDrawColor(...COLORS.border);
@@ -130,14 +142,14 @@ export async function exportIntercompanyPdf(rawRows: IntercompanyLine[], opts: I
   const startY = drawHeader(doc, rows, opts, margin, pageWidth);
 
   const MISSING = 'MISSING';
+  const single = !!opts.noteType; // Debit / Credit Notes modules: no ACCOUNT column
   const body = rows.map((r, i) => [
     String(i + 1),
     formatDate(r.ENTRY_DATE),
-    r.ACCOUNT_NAME || '-',
+    ...(single ? [] : [r.ACCOUNT_NAME || '-']),
     r.REFERENCE || MISSING,
     r.LABEL || '-',
-    r.DEBIT ? formatAmount(r.DEBIT) : '-',
-    r.CREDIT ? formatAmount(r.CREDIT) : '-',
+    ...(opts.noteType ? [formatAmount(r.DEBIT + r.CREDIT)] : [r.DEBIT ? formatAmount(r.DEBIT) : '-', r.CREDIT ? formatAmount(r.CREDIT) : '-']),
   ]);
 
   const totalDebit = round2(rows.reduce((s, r) => s + r.DEBIT, 0));
@@ -146,9 +158,9 @@ export async function exportIntercompanyPdf(rawRows: IntercompanyLine[], opts: I
   const tableOptions = {
     startY,
     margin: { left: margin, right: margin, bottom: 14 },
-    head: [['#', 'DATE', 'ACCOUNT', 'REFERENCE', 'LABEL', 'DEBIT', 'CREDIT']],
+    head: [opts.noteType ? ['#', 'DATE', 'REFERENCE', 'LABEL', 'AMOUNT'] : ['#', 'DATE', 'ACCOUNT', 'REFERENCE', 'LABEL', 'DEBIT', 'CREDIT']],
     body,
-    foot: [['', '', '', '', 'TOTAL', formatAmount(totalDebit), formatAmount(totalCredit)]],
+    foot: [opts.noteType ? ['', '', '', 'TOTAL', formatAmount(round2(totalDebit + totalCredit))] : ['', '', '', '', 'TOTAL', formatAmount(totalDebit), formatAmount(totalCredit)]],
     showFoot: 'lastPage',
     theme: 'plain' as const,
     styles: {
@@ -163,19 +175,27 @@ export async function exportIntercompanyPdf(rawRows: IntercompanyLine[], opts: I
     },
     headStyles: { fillColor: COLORS.black, textColor: COLORS.gold, fontStyle: 'bold', fontSize: 8.5, lineWidth: 0 },
     footStyles: { fillColor: COLORS.black, textColor: COLORS.white, fontStyle: 'bold', fontSize: 9, lineWidth: 0 },
-    columnStyles: {
-      0: { cellWidth: 10, textColor: COLORS.gray },
-      1: { cellWidth: 22 },
-      2: { cellWidth: 40, font: 'Amiri' },
-      3: { cellWidth: 36, fontStyle: 'bold' },
-      4: { font: 'Amiri' },
-      5: { cellWidth: 28, textColor: COLORS.green, fontStyle: 'bold' },
-      6: { cellWidth: 28, textColor: COLORS.red, fontStyle: 'bold' },
-    },
+    columnStyles: single
+      ? {
+          0: { cellWidth: 10, textColor: COLORS.gray },
+          1: { cellWidth: 24 },
+          2: { cellWidth: 44, fontStyle: 'bold' },
+          3: { font: 'Amiri' },
+          4: { cellWidth: 36, textColor: COLORS.black, fontStyle: 'bold' },
+        }
+      : {
+          0: { cellWidth: 10, textColor: COLORS.gray },
+          1: { cellWidth: 22 },
+          2: { cellWidth: 40, font: 'Amiri' },
+          3: { cellWidth: 36, fontStyle: 'bold' },
+          4: { font: 'Amiri' },
+          5: { cellWidth: 28, textColor: COLORS.green, fontStyle: 'bold' },
+          6: { cellWidth: 28, textColor: COLORS.red, fontStyle: 'bold' },
+        },
     didParseCell: (data: any) => {
       if (data.section !== 'body') return;
       data.cell.styles.fillColor = data.row.index % 2 === 1 ? COLORS.lightGray : COLORS.white;
-      if (data.column.index === 3 && data.cell.raw === MISSING) {
+      if (data.column.index === (single ? 2 : 3) && data.cell.raw === MISSING) {
         data.cell.styles.textColor = COLORS.amber;
         data.cell.styles.fontSize = 7;
       }
@@ -187,5 +207,5 @@ export async function exportIntercompanyPdf(rawRows: IntercompanyLine[], opts: I
 
   drawSignatures(doc, signers, { y: (doc as any).lastAutoTable?.finalY ?? 0, margin, bottom: true, heading: 'Approvals', footer: 14 });
   addPageNumbers(doc, pageWidth, margin);
-  saveTrackedPdf(doc, `Intercompany_Reconciliation_${new Date().toISOString().slice(0, 10)}.pdf`);
+  saveTrackedPdf(doc, `Intercompany_Reconciliation${opts.noteType ? `_${opts.noteType.replace(' ', '_')}` : ''}_${opts.dateFrom ? opts.dateFrom.slice(0, 7) : new Date().toISOString().slice(0, 10)}.pdf`);
 }

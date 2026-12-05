@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ArrowLeft, FileMinus, ChevronLeft, ChevronRight, FilePlus2, ListOrdered, X, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, FileMinus, ChevronLeft, ChevronRight, FilePlus2, ListOrdered, X, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import type { DebitNotesTabId } from './DebitNoteTypes';
 
 interface DebitNotesSidebarProps {
@@ -20,6 +20,7 @@ interface DebitNotesSidebarProps {
 const ALL_TABS = [
   { id: 'new' as const, label: 'New Debit Note', icon: FilePlus2 },
   { id: 'notes' as const, label: 'Debit Notes', icon: ListOrdered },
+  { id: 'intercompany' as const, label: 'Intercompany Reconcile', icon: ArrowLeftRight },
 ];
 
 export default function DebitNotesSidebar({

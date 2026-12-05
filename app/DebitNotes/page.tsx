@@ -13,6 +13,7 @@ import { useDebitNotesTabAudit } from '@/app/AdminControl/Code/Audit/Model/Debit
 import DebitNotesSidebar from './Utils/Sidebar';
 import DebitNoteForm from './Components/DebitNoteForm';
 import DebitNotesList from './Components/DebitNotesList';
+import DebitReconcileTab from '@/app/DebitNotes/IntercompanyReconcile/DebitReconcileTab';
 import { getDebitNotePermissions, listDebitNotes } from './Service/DebitNoteService';
 import type { DebitNote, DebitNotePermissions, DebitNotesTabId } from './Utils/DebitNoteTypes';
 
@@ -41,6 +42,7 @@ export default function DebitNotesPage() {
   const [formKey, setFormKey] = useState(0);
   const [filters, setFilters] = useState(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [reconcileKey, setReconcileKey] = useState(0);
 
   useDebitNotesTabAudit(activeTab);
 
@@ -134,7 +136,7 @@ export default function DebitNotesPage() {
       setActiveTab(tab);
     },
     visibleTabs,
-    onRefresh: canSeeNotes ? () => void loadData(true) : undefined,
+    onRefresh: activeTab === 'intercompany' ? () => setReconcileKey((k) => k + 1) : canSeeNotes ? () => void loadData(true) : undefined,
     refreshing,
     onOpenFilters: canSeeNotes && activeTab === 'notes' ? () => setFiltersOpen(true) : undefined,
     filtersActive: !!(filters.dateFrom || filters.dateTo || filters.user || filters.sort),
@@ -204,6 +206,9 @@ export default function DebitNotesPage() {
                     onDeleted={(id) => setNotes((prev) => prev.filter((n) => n.ID !== id))}
                   />
                 )
+              )}
+              {activeTab === 'intercompany' && visibleTabs.includes('intercompany') && (
+                <DebitReconcileTab refreshKey={reconcileKey} />
               )}
             </>
           )}

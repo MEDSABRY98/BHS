@@ -3,7 +3,7 @@
 export const DEBIT_NOTES_SYSTEM_ID = 'debit-notes';
 export const MAX_LINES = 15;
 
-export type DebitNotesTabId = 'new' | 'notes';
+export type DebitNotesTabId = 'new' | 'notes' | 'intercompany';
 
 export interface DebitNotePermissions {
   tabs: DebitNotesTabId[];

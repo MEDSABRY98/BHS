@@ -3,7 +3,7 @@
 export const CREDIT_NOTES_SYSTEM_ID = 'credit-notes';
 export const MAX_LINES = 15;
 
-export type CreditNotesTabId = 'new' | 'notes';
+export type CreditNotesTabId = 'new' | 'notes' | 'intercompany';
 
 export interface CreditNotePermissions {
   tabs: CreditNotesTabId[];
