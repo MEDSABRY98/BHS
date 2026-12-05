@@ -37,7 +37,7 @@ export default function DashboardTab(props: SharedTabProps) {
         <>
           {/* Section 0: Last Invoices */}
           <div>
-            <h3 className="text-lg font-bold text-gray-700 mb-3 border-b pb-2">Last Invoices</h3>
+            <h3 className="text-lg font-bold text-slate-700 mb-3 border-b pb-2">Last Invoices</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Last Sale Invoice */}
               {(() => {
@@ -59,23 +59,23 @@ export default function DashboardTab(props: SharedTabProps) {
                 const totalAmount = sameDaySales.reduce((sum, inv) => sum + inv.debit, 0);
 
                 return (
-                  <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-5 rounded-xl shadow-sm border border-blue-200 relative overflow-hidden">
+                  <div className="bg-gradient-to-br from-[#D4AF37] to-[#B8860B] p-5 rounded-xl shadow-sm border border-[#D4AF37]/50 relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-3 opacity-20">
                       <span className="text-5xl">🛒</span>
                     </div>
-                    <h4 className="text-blue-700 text-xs font-bold uppercase tracking-wider mb-2">Last Sale</h4>
+                    <h4 className="text-[#B8860B] text-xs font-bold uppercase tracking-wider mb-2">Last Sale</h4>
                     {latestSale ? (
                       <>
-                        <p className="text-sm font-semibold text-blue-900 mb-1">
+                        <p className="text-sm font-semibold text-[#B8860B] mb-1">
                           {sameDaySales.length > 1 ? `${sameDaySales.length} Invoices` : latestSale.number}
                         </p>
-                        <p className="text-2xl font-bold text-blue-700 mb-1">{totalAmount.toLocaleString('en-US')}</p>
-                        <p className="text-xs text-blue-600">
+                        <p className="text-2xl font-bold text-[#B8860B] mb-1">{totalAmount.toLocaleString('en-US')}</p>
+                        <p className="text-xs text-[#B8860B]">
                           {latestDate?.toLocaleDateString('en-GB') || latestSale.date}
                         </p>
                       </>
                     ) : (
-                      <p className="text-sm text-blue-600 italic">No invoices</p>
+                      <p className="text-sm text-[#B8860B] italic">No invoices</p>
                     )}
                   </div>
                 );
@@ -166,18 +166,18 @@ export default function DashboardTab(props: SharedTabProps) {
 
           {/* Section 1: Debit Overview */}
           <div>
-            <h3 className="text-lg font-bold text-gray-700 mb-3 border-b pb-2">Debit Overview</h3>
+            <h3 className="text-lg font-bold text-slate-700 mb-3 border-b pb-2">Debit Overview</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Net Outstanding Card */}
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 relative overflow-hidden">
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-10">
                   <span className="text-6xl">💰</span>
                 </div>
-                <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Net Outstanding</h3>
+                <h3 className="text-slate-500 text-sm font-medium uppercase tracking-wider">Net Outstanding</h3>
                 <p className={`text-3xl font-bold mt-2 ${totalNetDebt > 0 ? 'text-red-600' : 'text-green-600'}`}>
                   {totalNetDebt.toLocaleString('en-US')}
                 </p>
-                <p className="text-sm text-gray-400 mt-1">Current Balance</p>
+                <p className="text-sm text-slate-400 mt-1">Current Balance</p>
               </div>
 
               {/* Total Payments Card */}
@@ -186,15 +186,15 @@ export default function DashboardTab(props: SharedTabProps) {
                 const totalPayments = payments.reduce((sum, inv) => sum + getPaymentAmount(inv), 0);
 
                 return (
-                  <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 relative overflow-hidden">
+                  <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-4 opacity-10">
                       <span className="text-6xl">💸</span>
                     </div>
-                    <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Total Payments</h3>
+                    <h3 className="text-slate-500 text-sm font-medium uppercase tracking-wider">Total Payments</h3>
                     <p className="text-3xl font-bold mt-2 text-green-600">
                       {totalPayments.toLocaleString('en-US', { maximumFractionDigits: 0 })}
                     </p>
-                    <p className="text-sm text-gray-400 mt-1">All Time</p>
+                    <p className="text-sm text-slate-400 mt-1">All Time</p>
                   </div>
                 );
               })()}
@@ -217,43 +217,43 @@ export default function DashboardTab(props: SharedTabProps) {
                   : 0;
 
                 return (
-                  <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 relative overflow-hidden">
+                  <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-4 opacity-10">
                       <span className="text-6xl">📅</span>
                     </div>
-                    <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Avg Monthly Payment</h3>
-                    <p className="text-3xl font-bold mt-2 text-blue-600">
+                    <h3 className="text-slate-500 text-sm font-medium uppercase tracking-wider">Avg Monthly Payment</h3>
+                    <p className="text-3xl font-bold mt-2 text-[#B8860B]">
                       {avgMonthlyPayment.toLocaleString('en-US', { maximumFractionDigits: 0 })}
                     </p>
-                    <p className="text-sm text-gray-400 mt-1">{paymentsByMonth.size} Active Months</p>
+                    <p className="text-sm text-slate-400 mt-1">{paymentsByMonth.size} Active Months</p>
                   </div>
                 );
               })()}
 
               {/* Payment Frequency Card */}
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 relative overflow-hidden">
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-10">
                   <span className="text-6xl">⏱️</span>
                 </div>
-                <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Payment Frequency</h3>
+                <h3 className="text-slate-500 text-sm font-medium uppercase tracking-wider">Payment Frequency</h3>
                 <p className="text-3xl font-bold mt-2 text-purple-600">
                   {dashboardMetrics.avgPaymentInterval > 0
                     ? dashboardMetrics.avgPaymentInterval.toFixed(1)
                     : '-'
                   }
                 </p>
-                <p className="text-sm text-gray-400 mt-1">
+                <p className="text-sm text-slate-400 mt-1">
                   {dashboardMetrics.avgPaymentInterval > 0 ? 'Days Between Payments' : 'N/A'}
                 </p>
               </div>
             </div>
 
             {/* Aging Analysis Section - New Requested UI */}
-            <div className="bg-white p-8 rounded-xl shadow-md border border-gray-100 mt-6 relative overflow-hidden group">
+            <div className="bg-white p-8 rounded-xl shadow-md border border-slate-100 mt-6 relative overflow-hidden group">
               <div className="flex flex-col md:flex-row items-center gap-12">
                 {/* Header Title */}
                 <div className="absolute top-6 left-8 flex items-center gap-3">
-                  <div className="w-1.5 h-5 bg-blue-500 rounded-full"></div>
+                  <div className="w-1.5 h-5 bg-amber-50 rounded-full"></div>
                   <h3 className="text-sm font-black text-slate-400 uppercase tracking-[0.2em]">Aging Analysis</h3>
                 </div>
 
@@ -346,8 +346,8 @@ export default function DashboardTab(props: SharedTabProps) {
             </div>
 
             {/* Monthly Payments Trend Chart */}
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mt-6">
-              <h3 className="text-lg font-bold text-gray-800 mb-4">Payments (Last 12 Months)</h3>
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 mt-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4">Payments (Last 12 Months)</h3>
               <div className="h-80 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
@@ -425,60 +425,60 @@ export default function DashboardTab(props: SharedTabProps) {
 
           {/* Section 2: Sales & Performance */}
           <div>
-            <h3 className="text-lg font-bold text-gray-700 mb-3 border-b pb-2">Sales Overview</h3>
+            <h3 className="text-lg font-bold text-slate-700 mb-3 border-b pb-2">Sales Overview</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Total Sales Card */}
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 relative overflow-hidden">
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-10">
                   <span className="text-6xl">🛒</span>
                 </div>
-                <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Total Sales</h3>
-                <p className="text-2xl font-bold mt-2 text-blue-600">
+                <h3 className="text-slate-500 text-sm font-medium uppercase tracking-wider">Total Sales</h3>
+                <p className="text-2xl font-bold mt-2 text-[#B8860B]">
                   {dashboardMetrics.totalSalesSum.toLocaleString('en-US')}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">Gross (SAL)</p>
+                <p className="text-xs text-slate-400 mt-1">Gross (SAL)</p>
               </div>
 
               {/* Total Returns Card */}
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 relative overflow-hidden">
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-10">
                   <span className="text-6xl">↩️</span>
                 </div>
-                <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Total Returns</h3>
+                <h3 className="text-slate-500 text-sm font-medium uppercase tracking-wider">Total Returns</h3>
                 <p className="text-2xl font-bold mt-2 text-red-500">
                   {dashboardMetrics.totalReturnsSum.toLocaleString('en-US')}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">Returns (RSAL)</p>
+                <p className="text-xs text-slate-400 mt-1">Returns (RSAL)</p>
               </div>
 
               {/* Net Sales Card */}
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 relative overflow-hidden">
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-10">
                   <span className="text-6xl">💵</span>
                 </div>
-                <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Net Sales</h3>
-                <p className="text-2xl font-bold mt-2 text-indigo-600">
+                <h3 className="text-slate-500 text-sm font-medium uppercase tracking-wider">Net Sales</h3>
+                <p className="text-2xl font-bold mt-2 text-[#B8860B]">
                   {dashboardMetrics.netSalesSum.toLocaleString('en-US')}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">Sales - Returns</p>
+                <p className="text-xs text-slate-400 mt-1">Sales - Returns</p>
               </div>
 
               {/* Avg Monthly Sales Card */}
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 relative overflow-hidden">
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-10">
                   <span className="text-6xl">📅</span>
                 </div>
-                <h3 className="text-gray-500 text-sm font-medium uppercase tracking-wider">Avg. Monthly</h3>
+                <h3 className="text-slate-500 text-sm font-medium uppercase tracking-wider">Avg. Monthly</h3>
                 <p className="text-2xl font-bold mt-2 text-purple-600">
                   {dashboardMetrics.averageMonthlySales.toLocaleString('en-US', { maximumFractionDigits: 0 })}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">Net / Active Months</p>
+                <p className="text-xs text-slate-400 mt-1">Net / Active Months</p>
               </div>
             </div>
 
             {/* Monthly Sales Trend - Moved here */}
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mt-6">
-              <h3 className="text-lg font-bold text-gray-800 mb-4">Net Sales (Last 12 Months)</h3>
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 mt-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4">Net Sales (Last 12 Months)</h3>
               <div className="h-80 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart

@@ -74,7 +74,7 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
   }, [table.getRowModel().rows]);
   return (
     <>
-      <div className="mb-4 bg-black p-4 rounded-xl border border-gray-800">
+      <div className="mb-4 bg-slate-900 p-4 rounded-xl border border-slate-800">
         <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
           {table.getHeaderGroups().map((headerGroup) => (
             <div key={headerGroup.id} className="contents">
@@ -86,7 +86,7 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
                   <div
                     key={header.id}
                     className={`flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-semibold text-sm uppercase tracking-wider text-white ${isName ? 'md:col-span-3' : 'md:col-span-1'
-                      } ${isCity ? 'hidden md:flex' : ''} hover:bg-gray-800 cursor-pointer`}
+                      } ${isCity ? 'hidden md:flex' : ''} hover:bg-slate-800 cursor-pointer`}
                   >
                     <div className="flex items-center justify-center gap-2 w-full">
                       {isName && (
@@ -107,7 +107,7 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
                             asc: '↑',
                             desc: '↓',
                           }[header.column.getIsSorted() as string] ?? (
-                              <span className="text-gray-400">↕</span>
+                              <span className="text-slate-400">↕</span>
                             )}
                         </span>
                       </button>
@@ -129,10 +129,10 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
               const groupNetDebt = group.rows.reduce((sum, row) => sum + row.original.netDebt, 0);
               return (
                 <div key={group.tag} className="space-y-2">
-                  <div className="flex items-center gap-2 px-2 py-3 bg-indigo-50 rounded-xl border border-indigo-100">
-                    <Tag className="w-5 h-5 text-indigo-600" />
-                    <h3 className="text-lg font-black text-indigo-900">{group.tag}</h3>
-                    <span className="ml-auto bg-white px-3 py-1 rounded-full text-indigo-700 font-bold text-sm border border-indigo-200">
+                  <div className="flex items-center gap-2 px-2 py-3 bg-amber-50 rounded-xl border border-indigo-100">
+                    <Tag className="w-5 h-5 text-[#B8860B]" />
+                    <h3 className="text-lg font-black text-[#B8860B]">{group.tag}</h3>
+                    <span className="ml-auto bg-white px-3 py-1 rounded-full text-[#B8860B] font-bold text-sm border border-indigo-200">
                       {group.rows.length} Customers
                     </span>
                   </div>
@@ -149,7 +149,7 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
                     return (
                       <div
                         key={`${group.tag}-${row.id}`}
-                        className="bg-white rounded-xl border-2 border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-all duration-300 hover:border-blue-300 overflow-hidden group ml-4"
+                        className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_28px_-6px_rgba(0,0,0,0.10)] transition-all duration-300 hover:border-[#D4AF37]/50 overflow-hidden group ml-4"
                       >
                         <div className="py-3 px-4">
                           <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
@@ -161,11 +161,11 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
                                   checked={selectedCustomersForDownload.has(customer.customerName)}
                                   onChange={() => toggleCustomerSelection(customer.customerName)}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer shrink-0"
+                                  className="w-5 h-5 text-[#B8860B] bg-slate-100 border-slate-300 rounded focus:ring-[#D4AF37] cursor-pointer shrink-0"
                                 />
                                 <button
                                   onClick={() => setSelectedCustomer(customer.customerName)}
-                                  className="text-lg font-bold text-gray-900 hover:text-blue-600 transition-colors text-left flex-1 group-hover:underline"
+                                  className="text-lg font-bold text-slate-900 hover:text-[#B8860B] transition-colors text-left flex-1 group-hover:underline"
                                 >
                                   {customer.customerName}
                                 </button>
@@ -173,7 +173,7 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
                             </div>
 
                             <div className="md:col-span-1 hidden md:flex items-center justify-center">
-                              <span className="text-sm font-semibold text-gray-700 text-center">
+                              <span className="text-sm font-semibold text-slate-700 text-center">
                                 {(() => {
                                   const val = customer.cities;
                                   if (val && val instanceof Set && val.size > 0) return Array.from(val).join(', ');
@@ -186,7 +186,7 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
                             <div className="md:col-span-1">
                               <button
                                 onClick={() => setSelectedCustomerForMonths(customer.customerName)}
-                                className={`text-xl font-bold transition-colors w-full text-center ${netDebt > 0 ? 'text-red-600 hover:text-red-700' : netDebt < 0 ? 'text-green-600 hover:text-green-700' : 'text-gray-600 hover:text-gray-700'}`}
+                                className={`text-xl font-bold transition-colors w-full text-center ${netDebt > 0 ? 'text-red-600 hover:text-red-700' : netDebt < 0 ? 'text-green-600 hover:text-green-700' : 'text-slate-600 hover:text-slate-700'}`}
                               >
                                 {netDebt.toLocaleString('en-US')}
                               </button>
@@ -194,7 +194,7 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
 
                             <div className="md:col-span-1 flex items-center justify-center">
                               <div className="text-center">
-                                <span className="text-lg font-bold text-gray-700">
+                                <span className="text-lg font-bold text-slate-700">
                                   {customer.avgPaymentInterval ? `${customer.avgPaymentInterval.toFixed(1)} days` : '-'}
                                 </span>
                               </div>
@@ -222,19 +222,19 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
                   })}
 
                   {/* Tag Total Row */}
-                  <div className="ml-4 bg-gray-50 rounded-xl border border-gray-200 p-3 mt-2 shadow-sm">
+                  <div className="ml-4 bg-slate-50 rounded-xl border border-slate-200 p-3 mt-2 shadow-sm">
                     <div className="grid grid-cols-1 md:grid-cols-7 gap-4 items-center">
                       <div className="md:col-span-3">
-                        <span className="font-bold text-gray-700">Total for {group.tag}</span>
+                        <span className="font-bold text-slate-700">Total for {group.tag}</span>
                       </div>
                       <div className="md:col-span-1 hidden md:block"></div>
                       <div className="md:col-span-1 text-center">
-                        <span className={`text-xl font-black ${groupNetDebt > 0 ? 'text-red-600' : groupNetDebt < 0 ? 'text-green-600' : 'text-gray-600'}`}>
+                        <span className={`text-xl font-black ${groupNetDebt > 0 ? 'text-red-600' : groupNetDebt < 0 ? 'text-green-600' : 'text-slate-600'}`}>
                           {groupNetDebt.toLocaleString('en-US')}
                         </span>
                       </div>
                       <div className="md:col-span-1 text-center">
-                        <span className="font-bold text-gray-500">
+                        <span className="font-bold text-slate-500">
                           {(() => {
                             const c = group.rows.filter(d => d.original.avgPaymentInterval);
                             if (!c.length) return '-';
@@ -251,19 +251,19 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
             })}
           </div>
 
-          <div className="bg-white rounded-xl border-2 border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.08)] mt-6 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] mt-6 overflow-hidden">
             <div className="py-3 px-4">
               <div className="grid grid-cols-1 md:grid-cols-7 gap-4 items-center">
                 <div className="md:col-span-3"></div>
                 <div className="md:col-span-1 hidden md:block"></div>
                 <div className="md:col-span-1">
-                  <p className={`text-xl font-bold text-center ${taggedData.reduce((sum, c) => sum + c.netDebt, 0) > 0 ? 'text-red-600' : taggedData.reduce((sum, c) => sum + c.netDebt, 0) < 0 ? 'text-green-600' : 'text-gray-600'}`}>
+                  <p className={`text-xl font-bold text-center ${taggedData.reduce((sum, c) => sum + c.netDebt, 0) > 0 ? 'text-red-600' : taggedData.reduce((sum, c) => sum + c.netDebt, 0) < 0 ? 'text-green-600' : 'text-slate-600'}`}>
                     {taggedData.reduce((sum, c) => sum + c.netDebt, 0).toLocaleString('en-US')}
                   </p>
                 </div>
                 <div className="md:col-span-1 flex items-center justify-center">
                   <div className="text-center">
-                    <span className="text-lg font-bold text-gray-700">
+                    <span className="text-lg font-bold text-slate-700">
                       {(() => {
                         const c = taggedData.filter(d => d.avgPaymentInterval);
                         if (!c.length) return '-';
@@ -273,7 +273,7 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
                     </span>
                   </div>
                 </div>
-                <div className="md:col-span-1"><p className="text-xl font-bold text-blue-600 text-center" title="Total Customers Count">{taggedData.length}</p></div>
+                <div className="md:col-span-1"><p className="text-xl font-bold text-[#B8860B] text-center" title="Total Customers Count">{taggedData.length}</p></div>
               </div>
             </div>
           </div>

@@ -19,7 +19,7 @@ function formatCurrency(value: number) {
 function YoYBadge({ change }: { change: number | null }) {
   if (change === null) {
     return (
-      <p className="text-xs text-gray-400 mt-1">No same-period last year data</p>
+      <p className="text-xs text-slate-400 mt-1">No same-period last year data</p>
     );
   }
 
@@ -49,57 +49,57 @@ export default function InsightsKpiCards({
 
   return (
     <div className="grid grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 xl:gap-3 min-w-0">
-      <div className="bg-white rounded-xl border border-gray-200 p-3 xl:p-4 min-w-0">
-        <p className="text-[10px] xl:text-xs font-medium text-gray-500 uppercase tracking-wide mb-1 truncate">Open Debt (as-of)</p>
-        <p className="text-lg xl:text-2xl font-bold text-gray-900 truncate">{formatCurrency(metrics.totalOpenDebt)}</p>
-        <p className="text-[10px] xl:text-xs text-gray-400 mt-1 truncate">Open balances with aging logic</p>
+      <div className="bg-white rounded-xl border border-slate-200 p-3 xl:p-4 min-w-0">
+        <p className="text-[10px] xl:text-xs font-medium text-slate-500 uppercase tracking-wide mb-1 truncate">Open Debt (as-of)</p>
+        <p className="text-lg xl:text-2xl font-bold text-slate-900 truncate">{formatCurrency(metrics.totalOpenDebt)}</p>
+        <p className="text-[10px] xl:text-xs text-slate-400 mt-1 truncate">Open balances with aging logic</p>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-3 xl:p-4 min-w-0">
-        <p className="text-[10px] xl:text-xs font-medium text-gray-500 uppercase tracking-wide mb-1 truncate">Net Sales (period)</p>
+      <div className="bg-white rounded-xl border border-slate-200 p-3 xl:p-4 min-w-0">
+        <p className="text-[10px] xl:text-xs font-medium text-slate-500 uppercase tracking-wide mb-1 truncate">Net Sales (period)</p>
         {salesLoading ? (
           <div className="h-7 xl:h-8 flex items-center mt-0.5">
-            <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+            <Loader2 className="w-5 h-5 text-slate-400 animate-spin" />
           </div>
         ) : (
           <>
-            <p className="text-lg xl:text-2xl font-bold text-gray-900 truncate">{formatCurrency(metrics.period.netSales)}</p>
+            <p className="text-lg xl:text-2xl font-bold text-slate-900 truncate">{formatCurrency(metrics.period.netSales)}</p>
             <YoYBadge change={metrics.period.netSalesYoYChange} />
           </>
         )}
-        <p className="text-[10px] xl:text-xs text-gray-400 mt-1 truncate">SAL − RSAL only</p>
+        <p className="text-[10px] xl:text-xs text-slate-400 mt-1 truncate">SAL − RSAL only</p>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-3 xl:p-4 min-w-0">
-        <p className="text-[10px] xl:text-xs font-medium text-gray-500 uppercase tracking-wide mb-1 truncate">Avg Monthly Net Sales</p>
+      <div className="bg-white rounded-xl border border-slate-200 p-3 xl:p-4 min-w-0">
+        <p className="text-[10px] xl:text-xs font-medium text-slate-500 uppercase tracking-wide mb-1 truncate">Avg Monthly Net Sales</p>
         {salesLoading ? (
           <div className="h-7 xl:h-8 flex items-center mt-0.5">
-            <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+            <Loader2 className="w-5 h-5 text-slate-400 animate-spin" />
           </div>
         ) : (
-          <p className="text-lg xl:text-2xl font-bold text-gray-900 truncate">{formatCurrency(avgMonthlyNetSales)}</p>
+          <p className="text-lg xl:text-2xl font-bold text-slate-900 truncate">{formatCurrency(avgMonthlyNetSales)}</p>
         )}
-        <p className="text-[10px] xl:text-xs text-gray-400 mt-1 truncate">{periodMonthsLabel}</p>
+        <p className="text-[10px] xl:text-xs text-slate-400 mt-1 truncate">{periodMonthsLabel}</p>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-3 xl:p-4 min-w-0">
-        <p className="text-[10px] xl:text-xs font-medium text-gray-500 uppercase tracking-wide mb-1 truncate">Collections (period)</p>
-        <p className="text-lg xl:text-2xl font-bold text-gray-900 truncate">{formatCurrency(metrics.period.collections)}</p>
+      <div className="bg-white rounded-xl border border-slate-200 p-3 xl:p-4 min-w-0">
+        <p className="text-[10px] xl:text-xs font-medium text-slate-500 uppercase tracking-wide mb-1 truncate">Collections (period)</p>
+        <p className="text-lg xl:text-2xl font-bold text-slate-900 truncate">{formatCurrency(metrics.period.collections)}</p>
         <YoYBadge change={metrics.period.collectionsYoYChange} />
-        <p className="text-[10px] xl:text-xs text-gray-400 mt-1 truncate">Payment / R-Payment net</p>
+        <p className="text-[10px] xl:text-xs text-slate-400 mt-1 truncate">Payment / R-Payment net</p>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-3 xl:p-4 min-w-0">
-        <p className="text-[10px] xl:text-xs font-medium text-gray-500 uppercase tracking-wide mb-1 truncate">Avg Monthly Collections</p>
-        <p className="text-lg xl:text-2xl font-bold text-gray-900 truncate">{formatCurrency(avgMonthlyCollections)}</p>
-        <p className="text-[10px] xl:text-xs text-gray-400 mt-1 truncate">{periodMonthsLabel}</p>
+      <div className="bg-white rounded-xl border border-slate-200 p-3 xl:p-4 min-w-0">
+        <p className="text-[10px] xl:text-xs font-medium text-slate-500 uppercase tracking-wide mb-1 truncate">Avg Monthly Collections</p>
+        <p className="text-lg xl:text-2xl font-bold text-slate-900 truncate">{formatCurrency(avgMonthlyCollections)}</p>
+        <p className="text-[10px] xl:text-xs text-slate-400 mt-1 truncate">{periodMonthsLabel}</p>
       </div>
 
       <div className="flex flex-col gap-2 min-w-[60px] xl:min-w-[70px]">
         <button
           onClick={onOpenFilters}
           title="Open Insights Filters"
-          className="flex-1 flex items-center justify-center bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors relative border border-blue-100"
+          className="flex-1 flex items-center justify-center bg-amber-50 text-[#B8860B] rounded-xl hover:bg-amber-50 transition-colors relative border border-[#D4AF37]/50"
         >
           <Filter className="w-5 h-5 xl:w-6 xl:h-6" />
         </button>
@@ -107,7 +107,7 @@ export default function InsightsKpiCards({
           onClick={onClearFilters}
           title="Clear Filters"
           disabled={!filtersActive && !hasPendingChanges}
-          className="flex-1 flex items-center justify-center bg-rose-50 text-rose-600 rounded-xl hover:bg-rose-100 transition-colors border border-rose-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 disabled:border-gray-200"
+          className="flex-1 flex items-center justify-center bg-rose-50 text-rose-600 rounded-xl hover:bg-rose-100 transition-colors border border-rose-100 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-200"
         >
           <FilterX className="w-5 h-5 xl:w-6 xl:h-6" />
         </button>

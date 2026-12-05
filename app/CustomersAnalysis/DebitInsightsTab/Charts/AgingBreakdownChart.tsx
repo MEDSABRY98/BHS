@@ -142,7 +142,7 @@ export default function AgingBreakdownChart({ breakdown, totalDebt, forPdf = fal
                   </p>
                   <p className="flex items-center justify-between gap-6 mt-1">
                     <span className="text-slate-600">% of Total</span>
-                    <span className="font-semibold text-indigo-600">{(point?.pct ?? 0).toFixed(1)}%</span>
+                    <span className="font-semibold text-[#B8860B]">{(point?.pct ?? 0).toFixed(1)}%</span>
                   </p>
                 </div>
               );
@@ -168,10 +168,10 @@ export default function AgingBreakdownChart({ breakdown, totalDebt, forPdf = fal
   }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 h-[500px]">
-      <h3 className="text-sm font-semibold text-gray-900 mb-4">
+    <div className="bg-white rounded-xl border border-slate-200 p-4 h-[500px]">
+      <h3 className="text-sm font-semibold text-slate-900 mb-4">
         Aging Breakdown
-        <span className="ml-2 text-gray-400 font-normal">({formatBarAmount(total)})</span>
+        <span className="ml-2 text-slate-400 font-normal">({formatBarAmount(total)})</span>
       </h3>
       {chart}
     </div>

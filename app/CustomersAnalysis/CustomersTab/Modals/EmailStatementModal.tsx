@@ -26,8 +26,8 @@ const EmailStatementModal: React.FC<EmailStatementModalProps> = ({
         {/* Header */}
         <div className="flex justify-between items-start px-6 pt-6 pb-4">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center border border-blue-100">
-              <Mail className="h-6 w-6 text-blue-600" />
+            <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center border border-[#D4AF37]/50">
+              <Mail className="h-6 w-6 text-[#B8860B]" />
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-900">Generate Statements</h3>
@@ -48,15 +48,15 @@ const EmailStatementModal: React.FC<EmailStatementModalProps> = ({
           <div className="mb-6">
             <label className="block text-sm font-semibold text-slate-700 mb-2">Export Format</label>
             <div className="flex gap-4">
-              <label className={`flex-1 cursor-pointer border rounded-xl p-3 flex flex-col items-center justify-center gap-1 hover:bg-slate-50 transition-all ${exportFormat === 'excel' ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}>
+              <label className={`flex-1 cursor-pointer border rounded-xl p-3 flex flex-col items-center justify-center gap-1 hover:bg-slate-50 transition-all ${exportFormat === 'excel' ? 'border-[#D4AF37]/50 bg-amber-50' : 'border-slate-200'}`}>
                 <input type="radio" name="exportFormatModal" className="sr-only" checked={exportFormat === 'excel'} onChange={() => setExportFormat('excel')} />
                 <span className="text-sm font-bold text-slate-900">Excel Only</span>
               </label>
-              <label className={`flex-1 cursor-pointer border rounded-xl p-3 flex flex-col items-center justify-center gap-1 hover:bg-slate-50 transition-all ${exportFormat === 'pdf' ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}>
+              <label className={`flex-1 cursor-pointer border rounded-xl p-3 flex flex-col items-center justify-center gap-1 hover:bg-slate-50 transition-all ${exportFormat === 'pdf' ? 'border-[#D4AF37]/50 bg-amber-50' : 'border-slate-200'}`}>
                 <input type="radio" name="exportFormatModal" className="sr-only" checked={exportFormat === 'pdf'} onChange={() => setExportFormat('pdf')} />
                 <span className="text-sm font-bold text-slate-900">PDF Only</span>
               </label>
-              <label className={`flex-1 cursor-pointer border rounded-xl p-3 flex flex-col items-center justify-center gap-1 hover:bg-slate-50 transition-all ${exportFormat === 'both' ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}>
+              <label className={`flex-1 cursor-pointer border rounded-xl p-3 flex flex-col items-center justify-center gap-1 hover:bg-slate-50 transition-all ${exportFormat === 'both' ? 'border-[#D4AF37]/50 bg-amber-50' : 'border-slate-200'}`}>
                 <input type="radio" name="exportFormatModal" className="sr-only" checked={exportFormat === 'both'} onChange={() => setExportFormat('both')} />
                 <span className="text-sm font-bold text-slate-900">Both</span>
               </label>
@@ -71,7 +71,7 @@ const EmailStatementModal: React.FC<EmailStatementModalProps> = ({
                 <input
                   type="radio"
                   name="invoiceFormatEmail"
-                  className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                  className="w-4 h-4 text-[#B8860B] border-slate-300 focus:ring-[#D4AF37]"
                   checked={isShortInvoiceId}
                   onChange={() => setIsShortInvoiceId(true)}
                 />
@@ -84,7 +84,7 @@ const EmailStatementModal: React.FC<EmailStatementModalProps> = ({
                 <input
                   type="radio"
                   name="invoiceFormatEmail"
-                  className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                  className="w-4 h-4 text-[#B8860B] border-slate-300 focus:ring-[#D4AF37]"
                   checked={!isShortInvoiceId}
                   onChange={() => setIsShortInvoiceId(false)}
                 />
@@ -107,7 +107,7 @@ const EmailStatementModal: React.FC<EmailStatementModalProps> = ({
             <button
               onClick={() => onConfirm(isShortInvoiceId, exportFormat)}
               disabled={isProcessing}
-              className="flex-1 py-3 px-4 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm shadow-blue-200 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 disabled:pointer-events-none"
+              className="flex-1 py-3 px-4 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-900 shadow-sm shadow-blue-200 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 disabled:pointer-events-none"
             >
               {isProcessing ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>

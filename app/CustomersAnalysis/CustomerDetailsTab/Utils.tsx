@@ -132,7 +132,7 @@ export const renderNoteWithLinks = (text: string) => {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-blue-600 hover:text-blue-800 underline break-all"
+        className="text-[#B8860B] hover:text-[#B8860B] underline break-all"
         onClick={(e) => e.stopPropagation()}
       >
         {match[0]}

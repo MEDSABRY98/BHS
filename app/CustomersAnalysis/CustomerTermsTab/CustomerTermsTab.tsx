@@ -298,16 +298,16 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
   const totalExceeded = useMemo(() => viewData.reduce((sum, c) => sum + c.exceededAmount, 0), [viewData]);
 
   return (
-    <div className="p-6 font-sans">
+    <div className="font-sans">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-normal text-black tracking-tighter flex items-center gap-3">
-            <FileText className="w-8 h-8 text-blue-500 shrink-0" />
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+            <FileText className="w-8 h-8 text-[#B8860B] shrink-0" />
             Customer Terms
           </h1>
           <div className="flex flex-wrap gap-2">
-            <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-black border border-blue-100 shadow-sm">
+            <span className="bg-amber-50 text-[#B8860B] px-3 py-1 rounded-full text-xs font-black border border-[#D4AF37]/50 shadow-sm">
               {filteredCustomers.length} Customers
             </span>
             {totalExceeded > 0.01 && (
@@ -320,22 +320,22 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
 
         <div className="flex flex-col md:flex-row items-center gap-3 w-full md:w-auto">
           {/* View Toggles */}
-          <div className="flex items-center bg-gray-100 p-1 rounded-xl shrink-0 self-start md:self-auto w-full md:w-auto">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl shrink-0 self-start md:self-auto w-full md:w-auto">
             <button
               onClick={() => setViewMode('DEFAULT')}
-              className={`flex-1 md:w-32 px-4 py-2 text-center text-xs font-black uppercase tracking-wider rounded-lg transition-all ${viewMode === 'DEFAULT' ? 'bg-white text-black shadow-sm' : 'text-gray-500 hover:text-black hover:bg-gray-200/50'}`}
+              className={`flex-1 md:w-32 px-4 py-2 text-center text-xs font-black uppercase tracking-wider rounded-lg transition-all ${viewMode === 'DEFAULT' ? 'bg-white text-black shadow-sm' : 'text-slate-500 hover:text-black hover:bg-slate-200/50'}`}
             >
               Default
             </button>
             <button
               onClick={() => setViewMode('NO TAGS')}
-              className={`flex-1 md:w-32 px-4 py-2 text-center text-xs font-black uppercase tracking-wider rounded-lg transition-all ${viewMode === 'NO TAGS' ? 'bg-white text-black shadow-sm' : 'text-gray-500 hover:text-black hover:bg-gray-200/50'}`}
+              className={`flex-1 md:w-32 px-4 py-2 text-center text-xs font-black uppercase tracking-wider rounded-lg transition-all ${viewMode === 'NO TAGS' ? 'bg-white text-black shadow-sm' : 'text-slate-500 hover:text-black hover:bg-slate-200/50'}`}
             >
               No Tags
             </button>
             <button
               onClick={() => setViewMode('TAGS ONLY')}
-              className={`flex-1 md:w-32 px-4 py-2 text-center text-xs font-black uppercase tracking-wider rounded-lg transition-all ${viewMode === 'TAGS ONLY' ? 'bg-black text-white shadow-sm' : 'text-gray-500 hover:text-black hover:bg-gray-200/50'}`}
+              className={`flex-1 md:w-32 px-4 py-2 text-center text-xs font-black uppercase tracking-wider rounded-lg transition-all ${viewMode === 'TAGS ONLY' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-black hover:bg-slate-200/50'}`}
             >
               Tags Only
             </button>
@@ -343,13 +343,13 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
 
           <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="relative flex-1 md:w-80">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400" />
               <input
                 type="text"
                 placeholder="Search by customer, ID or city..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 pl-11 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-bold transition-all"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 pl-11 pr-4 focus:outline-none focus:ring-0 focus:border-[#D4AF37] text-sm font-bold transition-all"
               />
             </div>
 
@@ -357,8 +357,8 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
               onClick={openFilterModal}
               className={`flex items-center justify-center h-11 w-11 rounded-xl transition-colors shadow-sm shrink-0 cursor-pointer ${
                 appliedStatusFilter !== 'ALL' || appliedMinExceededDays || appliedMinExceededAmount
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                  : 'bg-white hover:bg-gray-50 border border-gray-200 text-gray-700'
+                  ? 'bg-slate-900 hover:bg-slate-900 text-white'
+                  : 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-700'
               }`}
               title="Filter Customers"
             >
@@ -415,16 +415,16 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
 
       {/* Edit Modal */}
       {selectedCustomer && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/20 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/20 animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+            <div className="p-6 border-b border-slate-50 flex items-center justify-between">
               <div>
                 <h3 className="text-xl font-bold">Edit Customer Terms</h3>
-                <p className="text-sm text-gray-500 font-bold mt-1 line-clamp-1">{selectedCustomer.customerName}</p>
+                <p className="text-sm text-slate-500 font-bold mt-1 line-clamp-1">{selectedCustomer.customerName}</p>
               </div>
               <button 
                 onClick={() => setSelectedCustomer(null)}
-                className="p-2 text-gray-400 hover:text-black hover:bg-gray-50 rounded-xl transition-all"
+                className="p-2 text-slate-400 hover:text-black hover:bg-slate-50 rounded-xl transition-all"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -441,7 +441,7 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
                   min="0"
                   step="1"
                   required
-                  className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
+                  className="w-full px-5 py-3.5 bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
                 />
               </div>
 
@@ -455,13 +455,13 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
                   min="0"
                   step="any"
                   required
-                  className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
+                  className="w-full px-5 py-3.5 bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
                 />
               </div>
 
               <div className="space-y-3 pt-2">
                 <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">Account Status</label>
-                <label className="flex items-center gap-3 p-4 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors">
+                <label className="flex items-center gap-3 p-4 border border-slate-100 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
                   <div className="relative">
                     <input 
                       type="checkbox" 
@@ -469,13 +469,13 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
                       checked={editAccountStatus === 'ON_HOLD'}
                       onChange={(e) => setEditAccountStatus(e.target.checked ? 'ON_HOLD' : 'ACTIVE')}
                     />
-                    <div className="w-11 h-6 bg-emerald-100 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
+                    <div className="w-11 h-6 bg-emerald-100 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
                   </div>
                   <div>
                     <div className="text-sm font-black text-black">
                       {editAccountStatus === 'ON_HOLD' ? 'Suspend Account (On Hold)' : 'Active Account'}
                     </div>
-                    <div className="text-[10px] text-gray-500 font-bold">
+                    <div className="text-[10px] text-slate-500 font-bold">
                       {editAccountStatus === 'ON_HOLD' ? 'This customer is currently suspended.' : 'This customer can make new transactions.'}
                     </div>
                   </div>
@@ -486,14 +486,14 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
                 <button
                   type="button"
                   onClick={() => setSelectedCustomer(null)}
-                  className="flex-1 py-4 bg-gray-50 text-gray-400 hover:text-black font-black text-xs uppercase tracking-wider rounded-xl transition-all"
+                  className="flex-1 py-4 bg-slate-50 text-slate-400 hover:text-black font-black text-xs uppercase tracking-wider rounded-xl transition-all"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex-1 py-4 bg-black text-[#D4AF37] hover:bg-gray-900 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-xl shadow-black/10 flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="flex-1 py-4 bg-slate-900 text-[#D4AF37] hover:bg-slate-900 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-xl shadow-black/10 flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
                 </button>
@@ -505,16 +505,16 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
 
       {/* Filter Modal */}
       {isFilterOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/20 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/20 animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+            <div className="p-6 border-b border-slate-50 flex items-center justify-between">
               <div>
                 <h3 className="text-xl font-bold">Filter Options</h3>
-                <p className="text-sm text-gray-500 font-bold mt-1">Narrow down customers list</p>
+                <p className="text-sm text-slate-500 font-bold mt-1">Narrow down customers list</p>
               </div>
               <button 
                 onClick={() => setIsFilterOpen(false)}
-                className="p-2 text-gray-400 hover:text-black hover:bg-gray-50 rounded-xl transition-all"
+                className="p-2 text-slate-400 hover:text-black hover:bg-slate-50 rounded-xl transition-all"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -545,7 +545,7 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
                   placeholder="e.g. 30"
                   min="0"
                   step="1"
-                  className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
+                  className="w-full px-5 py-3.5 bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
                 />
               </div>
 
@@ -558,7 +558,7 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
                   placeholder="e.g. 5000"
                   min="0"
                   step="any"
-                  className="w-full px-5 py-3.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
+                  className="w-full px-5 py-3.5 bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
                 />
               </div>
 
@@ -566,14 +566,14 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="flex-1 py-4 bg-gray-50 text-gray-400 hover:text-red-600 font-black text-xs uppercase tracking-wider rounded-xl transition-all"
+                  className="flex-1 py-4 bg-slate-50 text-slate-400 hover:text-red-600 font-black text-xs uppercase tracking-wider rounded-xl transition-all"
                 >
                   Clear Filters
                 </button>
                 <button
                   type="button"
                   onClick={applyFilters}
-                  className="flex-1 py-4 bg-black text-[#D4AF37] hover:bg-gray-900 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-xl shadow-black/10 flex items-center justify-center gap-2"
+                  className="flex-1 py-4 bg-slate-900 text-[#D4AF37] hover:bg-slate-900 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-xl shadow-black/10 flex items-center justify-center gap-2"
                 >
                   Apply Filters
                 </button>
@@ -585,7 +585,7 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
 
       {/* Aging Chart Modal */}
       {selectedCustomerForAging && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="bg-slate-900 px-6 py-4 flex justify-between items-center text-white">
               <h2 className="text-xl font-black tracking-tight">{selectedCustomerForAging.customerName} - Aging Debt</h2>

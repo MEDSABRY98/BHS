@@ -84,7 +84,7 @@ export default function CustomerEmailsModal({
                     className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"
                   >
                     <Mail className="h-4 w-4 text-purple-600 shrink-0" />
-                    <a href={`mailto:${email}`} className="text-sm font-semibold text-slate-800 break-all hover:text-blue-600">
+                    <a href={`mailto:${email}`} className="text-sm font-semibold text-slate-800 break-all hover:text-[#B8860B]">
                       {email}
                     </a>
                   </li>
@@ -93,7 +93,7 @@ export default function CustomerEmailsModal({
 
               <button
                 onClick={handleCopyAll}
-                className="mt-4 w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
+                className="mt-4 w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-900 transition-all flex items-center justify-center gap-2"
               >
                 {copiedAll ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 {copiedAll ? 'Copied!' : 'Copy All Emails'}

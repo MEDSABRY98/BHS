@@ -513,18 +513,18 @@ export default function CityTab({ data }: CityTabProps) {
   const totalDebt = cityAnalysis.reduce((sum, r) => sum + r.netDebt, 0);
 
   return (
-    <div className="p-6 font-sans">
+    <div className="font-sans">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-normal text-black tracking-tighter flex items-center gap-3">
-            <Users className="w-8 h-8 text-blue-500 shrink-0" />
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+            <Users className="w-8 h-8 text-[#B8860B] shrink-0" />
             Cities Analysis
           </h1>
           <div className="flex flex-wrap gap-2">
-            <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-black border border-blue-100 shadow-sm">
+            <span className="bg-amber-50 text-[#B8860B] px-3 py-1 rounded-full text-xs font-black border border-[#D4AF37]/50 shadow-sm">
               {filteredData.length} {searchQuery && `of ${cityAnalysis.length}`} Cities
             </span>
-            <span className={`px-3 py-1 rounded-full text-xs font-black border shadow-sm ${totalDebt > 0 ? 'bg-red-50 text-red-700 border-red-100' : totalDebt < 0 ? 'bg-green-50 text-green-700 border-green-100' : 'bg-gray-50 text-gray-700 border-gray-100'}`}>
+            <span className={`px-3 py-1 rounded-full text-xs font-black border shadow-sm ${totalDebt > 0 ? 'bg-red-50 text-red-700 border-red-100' : totalDebt < 0 ? 'bg-green-50 text-green-700 border-green-100' : 'bg-slate-50 text-slate-700 border-slate-100'}`}>
               Total Debt: {totalDebt.toLocaleString('en-US')}
             </span>
           </div>
@@ -535,7 +535,7 @@ export default function CityTab({ data }: CityTabProps) {
             placeholder="Search by city..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+            className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37] shadow-sm"
           />
         </div>
       </div>
@@ -578,9 +578,9 @@ export default function CityTab({ data }: CityTabProps) {
                 </tr>
               ))}
             </thead>
-            <tbody className="divide-y divide-gray-150">
+            <tbody className="divide-y divide-slate-150">
               {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id} className="group hover:bg-gray-50/50 transition-all text-center">
+                  <tr key={row.id} className="group hover:bg-slate-50/50 transition-all text-center">
                     {row.getVisibleCells().map((cell) => {
                       const getWidth = () => {
                         const columnId = cell.column.id;
@@ -600,7 +600,7 @@ export default function CityTab({ data }: CityTabProps) {
                     })}
                   </tr>
                 ))}
-              <tr className="bg-gray-100 font-bold border-t-2 border-gray-300 text-center">
+              <tr className="bg-slate-100 font-bold border-t-2 border-slate-300 text-center">
                 <td className="py-3 px-4 text-lg font-black text-black" style={{ width: '25%' }}>Total</td>
                 <td className="py-3 px-4 text-lg font-black text-black" style={{ width: '15%' }}>
                   {filteredData.reduce((sum, r) => sum + r.customerCount, 0)}

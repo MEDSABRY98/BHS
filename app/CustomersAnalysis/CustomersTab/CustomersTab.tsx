@@ -725,7 +725,7 @@ export default function CustomersTab({
             type="checkbox"
             checked={filteredData.length > 0 && selectedCustomersForDownload.size === filteredData.length}
             onChange={toggleSelectAll}
-            className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+            className="w-4 h-4 text-[#B8860B] bg-slate-100 border-slate-300 rounded focus:ring-[#D4AF37]"
             title="Select All"
             onClick={(e) => e.stopPropagation()}
           />
@@ -741,14 +741,14 @@ export default function CustomersTab({
               checked={selectedCustomersForDownload.has(name)}
               onChange={() => toggleCustomerSelection(name)}
               onClick={(e) => e.stopPropagation()}
-              className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 shrink-0"
+              className="w-4 h-4 text-[#B8860B] bg-slate-100 border-slate-300 rounded focus:ring-[#D4AF37] shrink-0"
             />
             <button
               onClick={() => {
                 setSelectedCustomer(name);
                 if (onCustomerToggle) onCustomerToggle(true);
               }}
-              className="font-bold text-gray-900 hover:text-blue-600 text-left transition-colors truncate"
+              className="font-bold text-slate-900 hover:text-[#B8860B] text-left transition-colors truncate"
             >
               {name}
             </button>
@@ -757,7 +757,7 @@ export default function CustomersTab({
                 e.stopPropagation();
                 copyToClipboard(name);
               }}
-              className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-600"
+              className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600"
               title="Copy"
             >
               <FileText size={14} />
@@ -781,7 +781,7 @@ export default function CustomersTab({
       cell: (info) => (
         <button
           onClick={() => setSelectedCustomerForMonths(info.row.original.customerName)}
-          className={`font-bold ${info.getValue() > 0 ? 'text-red-600' : info.getValue() < 0 ? 'text-green-600' : 'text-gray-600'}`}
+          className={`font-bold ${info.getValue() > 0 ? 'text-red-600' : info.getValue() < 0 ? 'text-green-600' : 'text-slate-600'}`}
         >
           {info.getValue().toLocaleString('en-US')}
         </button>
@@ -794,7 +794,7 @@ export default function CustomersTab({
       cell: (info) => {
         const val = info.getValue();
         return (
-          <div className="font-bold text-gray-700">
+          <div className="font-bold text-slate-700">
             {val ? `${val.toFixed(1)} days` : '-'}
           </div>
         );
@@ -855,12 +855,12 @@ export default function CustomersTab({
   }
 
   return (
-    <div className="flex flex-col h-full bg-white">
+    <div className="flex flex-col h-full space-y-4">
       {/* Header Toolbar */}
-      <div className="p-2 bg-white border-b border-gray-200 flex items-center gap-3 shadow-sm overflow-x-auto no-scrollbar">
+      <div className="p-2.5 bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] flex items-center gap-3 overflow-x-auto no-scrollbar shrink-0">
         <div className="w-10 shrink-0">
           {onBack && (
-            <button onClick={onBack} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+            <button onClick={onBack} className="p-2 hover:bg-slate-100 rounded-lg transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
               </svg>
@@ -869,7 +869,7 @@ export default function CustomersTab({
         </div>
 
         <div className="flex flex-1 items-center justify-center gap-2">
-          <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-black shadow-sm" title="Total Customers">
+          <span className="bg-amber-50 text-[#B8860B] px-3 py-1 rounded-full text-sm font-black shadow-sm" title="Total Customers">
             {headerCount}
           </span>
           <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-sm font-black shadow-sm" title="Total Net Debt">
@@ -880,11 +880,11 @@ export default function CustomersTab({
             <input
               type="text"
               placeholder="Search customers..."
-              className="w-full bg-gray-50 border border-gray-200 text-gray-900 text-sm py-2 px-4 pl-9 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all font-bold"
+              className="w-full bg-white border border-slate-200/60 text-slate-900 text-sm py-2 px-4 pl-9 rounded-2xl focus:outline-none focus:ring-0 focus:border-[#D4AF37] transition-all font-bold shadow-sm"
               value={filters.search}
               onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
             />
-            <div className="absolute left-3 top-2.5 text-gray-400">
+            <div className="absolute left-3 top-2.5 text-slate-400">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
@@ -893,15 +893,15 @@ export default function CustomersTab({
 
 
 
-          <div className="h-6 w-px bg-gray-200 mx-1 shrink-0"></div>
+          <div className="h-6 w-px bg-slate-200 mx-1 shrink-0"></div>
 
           {/* View Mode Toggle */}
-          <div className="bg-gray-100 p-1 rounded-xl flex items-center shrink-0">
+          <div className="bg-slate-100 p-1 rounded-xl flex items-center shrink-0">
             {(['DEFAULT', 'SUMMARY', 'YEARLY', 'NO TAGS', 'TAGS ONLY'] as const).map(m => (
               <button
                 key={m}
                 onClick={() => setViewMode(m)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${viewMode === m ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${viewMode === m ? 'bg-white text-[#B8860B] shadow-sm' : 'text-slate-500 hover:text-slate-700'
                   }`}
               >
                 {m === 'NO TAGS' ? 'No Tags' : m === 'TAGS ONLY' ? 'Tags Only' : m.charAt(0) + m.slice(1).toLowerCase()}
@@ -912,12 +912,12 @@ export default function CustomersTab({
 
 
           <CustomersExcelButton filteredData={baseFilteredData} data={data} yearlyPivotData={yearlyPivotData} />
-          <button onClick={() => setIsSummaryExportModalOpen(true)} className="p-2.5 bg-white border border-gray-200 rounded-xl hover:border-red-400 text-red-600 transition-all shadow-sm shrink-0" title="Export PDF">
+          <button onClick={() => setIsSummaryExportModalOpen(true)} className="p-2.5 bg-white border border-slate-200 rounded-xl hover:border-red-400 text-red-600 transition-all shadow-sm shrink-0" title="Export PDF">
             <FileText size={20} />
           </button>
 
           {selectedCustomersForDownload.size > 0 && (
-            <div className="flex items-center gap-1 bg-blue-600 p-1 rounded-xl shadow-lg animate-in zoom-in-95 duration-200 shrink-0">
+            <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl shadow-lg animate-in zoom-in-95 duration-200 shrink-0">
               <button onClick={handleBulkDownload} className="w-9 h-9 flex items-center justify-center hover:bg-white/20 rounded-lg text-white transition-colors font-black text-sm" title="Download Summary PDF">
                 D
               </button>
@@ -946,7 +946,7 @@ export default function CustomersTab({
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-auto p-4 md:p-6">
+      <div className="flex-1 overflow-auto">
 
         {filteredData.length === 0 ? (
           <NoData />

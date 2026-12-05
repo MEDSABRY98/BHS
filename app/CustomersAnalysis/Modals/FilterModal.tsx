@@ -47,7 +47,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
 
   return (
     <div className="relative">
-      <label className="block text-[11px] font-bold text-gray-400 mb-2 tracking-wider uppercase">
+      <label className="block text-[11px] font-bold text-slate-400 mb-2 tracking-wider uppercase">
         {label}
       </label>
       <button
@@ -56,7 +56,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
         className="w-full bg-slate-50 border-2 border-slate-100 text-slate-700 text-sm py-3 px-4 rounded-xl focus:outline-none focus:border-indigo-500 hover:bg-slate-100 hover:border-slate-200 transition-all font-semibold flex justify-between items-center text-left"
       >
         <span>{selectedOption.label}</span>
-        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${isOpen ? 'rotate-180 text-indigo-500' : ''}`} />
+        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-300 ${isOpen ? 'rotate-180 text-[#B8860B]' : ''}`} />
       </button>
 
       {isOpen && (
@@ -73,12 +73,12 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
                 }}
                 className={`w-full text-left px-4 py-3 text-sm transition-colors flex justify-between items-center ${
                   opt.value === value
-                    ? 'bg-indigo-50 text-indigo-700 font-bold'
+                    ? 'bg-amber-50 text-[#B8860B] font-bold'
                     : 'text-slate-600 hover:bg-slate-50 font-medium'
                 }`}
               >
                 <span>{opt.label}</span>
-                {opt.value === value && <Check className="w-4 h-4 text-indigo-600" />}
+                {opt.value === value && <Check className="w-4 h-4 text-[#B8860B]" />}
               </button>
             ))}
           </div>
@@ -384,13 +384,13 @@ const FilterModal: React.FC<FilterModalProps> = ({
         {/* Header */}
         <div className="px-8 py-6 border-b border-slate-100 flex justify-between items-center bg-white z-10">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600">
+            <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-[#B8860B]">
               <Filter className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800">Advanced Filters</h3>
               <p className="text-sm text-slate-500 font-medium mt-0.5">
-                <span className="text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-md">{filteredDataCount}</span> results match your criteria
+                <span className="text-[#B8860B] font-bold bg-amber-50 px-2 py-0.5 rounded-md">{filteredDataCount}</span> results match your criteria
               </p>
             </div>
           </div>
@@ -405,7 +405,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
             <button
               onClick={handleApplyFilters}
               title="Apply Filters"
-              className="p-2 hover:bg-indigo-50 text-indigo-600 rounded-full transition-colors"
+              className="p-2 hover:bg-amber-50 text-[#B8860B] rounded-full transition-colors"
             >
               <Check className="w-5 h-5" />
             </button>
@@ -432,7 +432,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-semibold transition-all duration-200 ${
                     isActive 
-                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' 
+                      ? 'bg-slate-900 text-white shadow-md shadow-indigo-200' 
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
@@ -442,7 +442,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                   </div>
                   {badgeCount > 0 && (
                     <div className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-700'
+                      isActive ? 'bg-white/20 text-white' : 'bg-amber-50 text-[#B8860B]'
                     }`}>
                       {badgeCount}
                     </div>
@@ -508,7 +508,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                             checked={draftFilters.hideZeroAndNegativeBalance}
                             onChange={(e) => updateDraftFilter('hideZeroAndNegativeBalance', e.target.checked)}
                           />
-                          <div className={`w-12 h-6 rounded-full transition-colors duration-300 ${draftFilters.hideZeroAndNegativeBalance ? 'bg-indigo-500' : 'bg-slate-200'}`}></div>
+                          <div className={`w-12 h-6 rounded-full transition-colors duration-300 ${draftFilters.hideZeroAndNegativeBalance ? 'bg-amber-50' : 'bg-slate-200'}`}></div>
                           <div className={`absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-300 shadow-sm ${draftFilters.hideZeroAndNegativeBalance ? 'translate-x-6' : 'translate-x-0'}`}></div>
                         </div>
                       </label>
@@ -525,7 +525,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                             checked={draftFilters.hideZeroBalanceOnly}
                             onChange={(e) => updateDraftFilter('hideZeroBalanceOnly', e.target.checked)}
                           />
-                          <div className={`w-12 h-6 rounded-full transition-colors duration-300 ${draftFilters.hideZeroBalanceOnly ? 'bg-indigo-500' : 'bg-slate-200'}`}></div>
+                          <div className={`w-12 h-6 rounded-full transition-colors duration-300 ${draftFilters.hideZeroBalanceOnly ? 'bg-amber-50' : 'bg-slate-200'}`}></div>
                           <div className={`absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-300 shadow-sm ${draftFilters.hideZeroBalanceOnly ? 'translate-x-6' : 'translate-x-0'}`}></div>
                         </div>
                       </label>
@@ -542,7 +542,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                             checked={draftFilters.hideNegativeBalanceOnly}
                             onChange={(e) => updateDraftFilter('hideNegativeBalanceOnly', e.target.checked)}
                           />
-                          <div className={`w-12 h-6 rounded-full transition-colors duration-300 ${draftFilters.hideNegativeBalanceOnly ? 'bg-indigo-500' : 'bg-slate-200'}`}></div>
+                          <div className={`w-12 h-6 rounded-full transition-colors duration-300 ${draftFilters.hideNegativeBalanceOnly ? 'bg-amber-50' : 'bg-slate-200'}`}></div>
                           <div className={`absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-300 shadow-sm ${draftFilters.hideNegativeBalanceOnly ? 'translate-x-6' : 'translate-x-0'}`}></div>
                         </div>
                       </label>
@@ -552,14 +552,14 @@ const FilterModal: React.FC<FilterModalProps> = ({
                       <div className="flex bg-slate-100 p-1 rounded-xl shadow-sm border border-slate-200 w-full sm:w-96">
                         <button
                           onClick={() => updateDraftFilter('agingMode', 'days')}
-                          className={`flex-1 px-4 py-2.5 text-sm font-bold rounded-lg transition-colors text-center ${draftFilters.agingMode === 'days' ? 'bg-white text-indigo-700 shadow' : 'text-slate-500 hover:text-slate-700'}`}
+                          className={`flex-1 px-4 py-2.5 text-sm font-bold rounded-lg transition-colors text-center ${draftFilters.agingMode === 'days' ? 'bg-white text-[#B8860B] shadow' : 'text-slate-500 hover:text-slate-700'}`}
                           title="Calculate aging by exact days from invoice date"
                         >
                           Exact Days
                         </button>
                         <button
                           onClick={() => updateDraftFilter('agingMode', 'months')}
-                          className={`flex-1 px-4 py-2.5 text-sm font-bold rounded-lg transition-colors text-center ${draftFilters.agingMode === 'months' ? 'bg-white text-indigo-700 shadow' : 'text-slate-500 hover:text-slate-700'}`}
+                          className={`flex-1 px-4 py-2.5 text-sm font-bold rounded-lg transition-colors text-center ${draftFilters.agingMode === 'months' ? 'bg-white text-[#B8860B] shadow' : 'text-slate-500 hover:text-slate-700'}`}
                           title="Calculate aging by payment terms in calendar months"
                         >
                           Calendar Months
@@ -610,7 +610,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => updateDraftFilter('selectedCustomerClasses', [...uniqueCustomerClasses])}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors"
+                        className="text-xs font-bold text-[#B8860B] hover:text-[#B8860B] bg-amber-50 hover:bg-amber-50 px-3 py-1.5 rounded-lg transition-colors"
                       >
                         Select All
                       </button>
@@ -637,7 +637,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                             onClick={() => toggleCustomerClass(cls)}
                             className={`px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 border-2 ${
                               isSelected
-                                ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm'
+                                ? 'border-indigo-600 bg-amber-50 text-[#B8860B] shadow-sm'
                                 : 'border-slate-100 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                             }`}
                           >
@@ -660,7 +660,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => updateDraftFilter('selectedCustomerTags', [...uniqueCustomerTags])}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors"
+                        className="text-xs font-bold text-[#B8860B] hover:text-[#B8860B] bg-amber-50 hover:bg-amber-50 px-3 py-1.5 rounded-lg transition-colors"
                       >
                         Select All
                       </button>
@@ -687,7 +687,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                             onClick={() => toggleCustomerTag(tag)}
                             className={`px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 border-2 ${
                               isSelected
-                                ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm'
+                                ? 'border-indigo-600 bg-amber-50 text-[#B8860B] shadow-sm'
                                 : 'border-slate-100 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                             }`}
                           >
@@ -710,7 +710,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => updateDraftFilter('overdueYear', [...uniqueYears])}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors"
+                        className="text-xs font-bold text-[#B8860B] hover:text-[#B8860B] bg-amber-50 hover:bg-amber-50 px-3 py-1.5 rounded-lg transition-colors"
                       >
                         Select All
                       </button>
@@ -737,12 +737,12 @@ const FilterModal: React.FC<FilterModalProps> = ({
                             onClick={() => toggleOverdueYear(year)}
                             className={`py-4 rounded-xl text-lg font-bold transition-all flex flex-col items-center justify-center gap-1 border-2 ${
                               isSelected
-                                ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm'
+                                ? 'border-indigo-600 bg-amber-50 text-[#B8860B] shadow-sm'
                                 : 'border-slate-100 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                             }`}
                           >
                             {year}
-                            {isSelected && <CheckCircle2 className="w-4 h-4 text-indigo-500" />}
+                            {isSelected && <CheckCircle2 className="w-4 h-4 text-[#B8860B]" />}
                           </button>
                         );
                       })}
@@ -760,7 +760,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                     <div className="flex items-center space-x-2">
                       <button
                         onClick={() => updateDraftFilter('overdueMonth', [...displayedMonths])}
-                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors"
+                        className="text-xs font-bold text-[#B8860B] hover:text-[#B8860B] bg-amber-50 hover:bg-amber-50 px-3 py-1.5 rounded-lg transition-colors"
                       >
                         Select All
                       </button>
@@ -774,13 +774,13 @@ const FilterModal: React.FC<FilterModalProps> = ({
                   </div>
 
                   {draftFilters.overdueYear?.length > 0 && (
-                    <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex justify-between items-center">
-                      <p className="text-sm text-blue-800 font-medium">
+                    <div className="bg-amber-50 border border-[#D4AF37]/50 rounded-xl p-4 flex justify-between items-center">
+                      <p className="text-sm text-[#B8860B] font-medium">
                         Showing months for year(s): <span className="font-bold">{draftFilters.overdueYear.join(', ')}</span>
                       </p>
                       <button
                         onClick={() => updateDraftFilter('overdueYear', [])}
-                        className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-white px-3 py-1.5 rounded-lg shadow-sm"
+                        className="text-xs font-bold text-[#B8860B] hover:text-[#B8860B] bg-white px-3 py-1.5 rounded-lg shadow-sm"
                       >
                         Show All
                       </button>
@@ -801,7 +801,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                             onClick={() => toggleOverdueMonth(month)}
                             className={`py-3 px-2 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 border-2 ${
                               isSelected
-                                ? 'border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm'
+                                ? 'border-indigo-600 bg-amber-50 text-[#B8860B] shadow-sm'
                                 : 'border-slate-100 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                             }`}
                           >

@@ -39,7 +39,7 @@ export default function CustomerTermsNoTagsView({
             <th className="py-4.5 px-4 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1">
               &gt; <input 
                 type="number" 
-                className="w-14 text-center bg-slate-800 text-white rounded border border-slate-700 px-1 py-0.5 text-sm focus:outline-none focus:border-blue-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                className="w-14 text-center bg-slate-800 text-white rounded border border-slate-700 px-1 py-0.5 text-sm focus:outline-none focus:border-[#D4AF37]/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
                 value={customOverdueDays} 
                 onChange={(e) => setCustomOverdueDays(Number(e.target.value) || 0)} 
               />
@@ -52,15 +52,15 @@ export default function CustomerTermsNoTagsView({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-150">
+        <tbody className="divide-y divide-slate-150">
           {filteredCustomers.map((c, index) => (
-            <tr key={index} className="group hover:bg-gray-50/50 transition-all text-center">
-              <td className="py-3 px-4 text-center text-xs font-black text-gray-400">{index + 1}</td>
+            <tr key={index} className="group hover:bg-slate-50/50 transition-all text-center">
+              <td className="py-3 px-4 text-center text-xs font-black text-slate-400">{index + 1}</td>
               <td className="py-3 px-4 text-left">
                 <div className="flex flex-col items-start gap-1">
                   <button 
                     onClick={() => setSelectedCustomerForAging(c)}
-                    className={`font-black text-sm block truncate max-w-xs cursor-pointer transition-colors hover:underline ${c.accountStatus === 'ON_HOLD' ? 'text-gray-400 line-through' : 'text-black'}`}
+                    className={`font-black text-sm block truncate max-w-xs cursor-pointer transition-colors hover:underline ${c.accountStatus === 'ON_HOLD' ? 'text-slate-400 line-through' : 'text-black'}`}
                     title={c.customerName}
                   >
                     {c.customerName}
@@ -73,12 +73,12 @@ export default function CustomerTermsNoTagsView({
                 </div>
               </td>
               <td className="py-3 px-4 text-center">
-                <span className="inline-flex items-center px-2.5 py-1 bg-blue-50 text-blue-600 rounded-lg text-xs font-black uppercase tracking-wider">
+                <span className="inline-flex items-center px-2.5 py-1 bg-amber-50 text-[#B8860B] rounded-lg text-xs font-black uppercase tracking-wider">
                   {c.city}
                 </span>
               </td>
               <td className="py-3 px-4 text-center">
-                <span className="inline-block px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-sm font-black">
+                <span className="inline-block px-3 py-1 bg-amber-50 text-[#B8860B] rounded-lg text-sm font-black">
                   {c.paymentTerm} days
                 </span>
               </td>
@@ -97,17 +97,17 @@ export default function CustomerTermsNoTagsView({
                 </span>
               </td>
               <td className="py-3 px-4 text-center">
-                <span className={`text-sm font-black whitespace-nowrap ${c.severeDebt > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                <span className={`text-sm font-black whitespace-nowrap ${c.severeDebt > 0 ? 'text-red-600' : 'text-slate-400'}`}>
                   {c.severeDebt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
                 </span>
               </td>
               <td className="py-3 px-4 text-center">
                 {c.creditLimit > 0 ? (
-                  <span className="text-sm font-black text-gray-500 whitespace-nowrap">
+                  <span className="text-sm font-black text-slate-500 whitespace-nowrap">
                     {c.creditLimit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
                   </span>
                 ) : (
-                  <span className="text-xs text-gray-300 font-bold">—</span>
+                  <span className="text-xs text-slate-300 font-bold">—</span>
                 )}
               </td>
               <td className="py-3 px-4 text-center">
@@ -125,13 +125,13 @@ export default function CustomerTermsNoTagsView({
                     {c.exceededPercentage.toFixed(1)}%
                   </span>
                 ) : (
-                  <span className="text-xs text-gray-300 font-bold">—</span>
+                  <span className="text-xs text-slate-300 font-bold">—</span>
                 )}
               </td>
               <td className="py-3 px-4 text-center">
                 <button 
                   onClick={() => openEditModal(c)}
-                  className="p-2 bg-gray-50 text-gray-400 hover:text-black hover:bg-gray-100 rounded-lg transition-all"
+                  className="p-2 bg-slate-50 text-slate-400 hover:text-black hover:bg-slate-100 rounded-lg transition-all"
                   title="Edit Terms"
                 >
                   <Edit2 className="w-4 h-4" />
@@ -141,11 +141,11 @@ export default function CustomerTermsNoTagsView({
           ))}
           
           {/* Total Footer Row */}
-          <tr className="bg-gray-100 font-bold border-t-2 border-gray-300 text-center">
+          <tr className="bg-slate-100 font-bold border-t-2 border-slate-300 text-center">
             <td className="py-3 px-4">-</td>
             <td className="py-3 px-4 text-sm font-black text-black">Total</td>
             <td className="py-3 px-4">-</td>
-            <td className="py-3 px-4 text-sm font-black text-indigo-600">
+            <td className="py-3 px-4 text-sm font-black text-[#B8860B]">
               {Math.round(filteredCustomers.reduce((sum, c) => sum + c.paymentTerm, 0) / (filteredCustomers.length || 1))} days avg
             </td>
             <td className="py-3 px-4 text-sm font-black text-red-600">
@@ -157,7 +157,7 @@ export default function CustomerTermsNoTagsView({
             <td className="py-3 px-4 text-sm font-black text-red-600">
               {filteredCustomers.reduce((sum, c) => sum + c.severeDebt, 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
             </td>
-            <td className="py-3 px-4 text-sm font-black text-gray-500">
+            <td className="py-3 px-4 text-sm font-black text-slate-500">
               {filteredCustomers.reduce((sum, c) => sum + c.creditLimit, 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
             </td>
             <td className="py-3 px-4 text-sm font-black text-red-600">

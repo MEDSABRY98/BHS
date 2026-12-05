@@ -61,7 +61,7 @@ const formatGrowth = (growth: number | null, netSalesCurrent: number, netSalesPr
 };
 
 const growthColorClass = (growth: number | null, netSalesCurrent: number, netSalesPrev: number) => {
-  if (netSalesPrev <= 0 && netSalesCurrent > 0) return 'text-blue-600';
+  if (netSalesPrev <= 0 && netSalesCurrent > 0) return 'text-[#B8860B]';
   if (growth === null || growth === 0) return 'text-slate-500';
   return growth > 0 ? 'text-emerald-600' : 'text-rose-600';
 };
@@ -438,7 +438,7 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
           const city = info.row.original.city;
           return (
             <div className="flex items-start justify-center gap-2 w-full">
-              <span className="font-medium text-gray-900 whitespace-normal break-words leading-snug text-center min-w-0">
+              <span className="font-medium text-slate-900 whitespace-normal break-words leading-snug text-center min-w-0">
                 {info.getValue()}
               </span>
               {city && (
@@ -508,7 +508,7 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
       columnHelper.accessor('totalAging', {
         header: 'Total',
         cell: (info) => (
-          <span className={`font-bold ${info.getValue() > 0 ? 'text-gray-900' : 'text-green-600'}`}>
+          <span className={`font-bold ${info.getValue() > 0 ? 'text-slate-900' : 'text-green-600'}`}>
             {info.getValue().toLocaleString('en-US')}
           </span>
         ),
@@ -538,18 +538,18 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
             placeholder="Search by customer or city..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-slate-50 transition-all focus:bg-white text-center"
+            className="w-full max-w-md px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] text-sm bg-slate-50 transition-all focus:bg-white text-center"
           />
 
           <div className="relative min-w-[200px] shrink-0" ref={salesSourceDropdownRef}>
             <button
               type="button"
               onClick={() => setSalesSourceOpen((open) => !open)}
-              className="w-full whitespace-nowrap px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-semibold text-slate-700 flex items-center justify-between gap-3 transition-all hover:bg-white hover:border-slate-300 shadow-sm"
+              className="w-full whitespace-nowrap px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-0 focus:border-[#D4AF37] font-semibold text-slate-700 flex items-center justify-between gap-3 transition-all hover:bg-white hover:border-slate-300 shadow-sm"
             >
               <span className="text-sm truncate">{selectedSalesSourceLabel}</span>
               {salesLoading ? (
-                <Loader2 className="w-4 h-4 text-blue-500 animate-spin shrink-0" />
+                <Loader2 className="w-4 h-4 text-[#B8860B] animate-spin shrink-0" />
               ) : (
                 <ChevronDown
                   className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${salesSourceOpen ? 'rotate-180' : ''}`}
@@ -570,12 +570,12 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
                           setSalesSourceOpen(false);
                         }}
                         className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 text-sm transition-colors ${isSelected
-                            ? 'bg-blue-50 text-blue-900 font-semibold'
+                            ? 'bg-amber-50 text-[#B8860B] font-semibold'
                             : 'text-slate-700 hover:bg-slate-50'
                           }`}
                       >
                         <span>{opt.label}</span>
-                        {isSelected && <Check className="w-4 h-4 text-blue-500 shrink-0" />}
+                        {isSelected && <Check className="w-4 h-4 text-[#B8860B] shrink-0" />}
                       </button>
                     );
                   })}
@@ -588,10 +588,10 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
             <button
               type="button"
               onClick={() => setCityDropdownOpen((open) => !open)}
-              className="w-full min-w-[220px] whitespace-nowrap px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-semibold text-slate-700 flex items-center justify-between gap-3 transition-all hover:bg-white hover:border-slate-300 shadow-sm"
+              className="w-full min-w-[220px] whitespace-nowrap px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-0 focus:border-[#D4AF37] font-semibold text-slate-700 flex items-center justify-between gap-3 transition-all hover:bg-white hover:border-slate-300 shadow-sm"
             >
               <span className="inline-flex items-center gap-2 flex-1 min-w-0">
-                <MapPin className="w-4 h-4 text-blue-500 shrink-0" />
+                <MapPin className="w-4 h-4 text-[#B8860B] shrink-0" />
                 <span className="text-sm truncate">
                   {selectedCity === 'ALL' ? 'All Cities' : selectedCity}
                 </span>
@@ -611,7 +611,7 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
                       value={citySearch}
                       onChange={(e) => setCitySearch(e.target.value)}
                       placeholder="Search city..."
-                      className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium text-slate-800"
+                      className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] text-sm font-medium text-slate-800"
                     />
                   </div>
                 </div>
@@ -625,15 +625,15 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
                       setCitySearch('');
                     }}
                     className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition-colors text-sm ${selectedCity === 'ALL'
-                        ? 'bg-blue-50 text-blue-900 font-bold'
+                        ? 'bg-amber-50 text-[#B8860B] font-bold'
                         : 'hover:bg-slate-50 text-slate-700'
                       }`}
                   >
                     <span className="inline-flex items-center gap-2">
-                      <MapPin className={`w-3.5 h-3.5 ${selectedCity === 'ALL' ? 'text-blue-500' : 'text-slate-400'}`} />
+                      <MapPin className={`w-3.5 h-3.5 ${selectedCity === 'ALL' ? 'text-[#B8860B]' : 'text-slate-400'}`} />
                       All Cities
                     </span>
-                    {selectedCity === 'ALL' && <Check className="w-4 h-4 text-blue-500 shrink-0" />}
+                    {selectedCity === 'ALL' && <Check className="w-4 h-4 text-[#B8860B] shrink-0" />}
                   </button>
 
                   {filteredCitiesForDropdown.length === 0 ? (
@@ -653,15 +653,15 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
                             setCitySearch('');
                           }}
                           className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors text-sm whitespace-nowrap ${isSelected
-                              ? 'bg-blue-50 text-blue-900 font-bold'
+                              ? 'bg-amber-50 text-[#B8860B] font-bold'
                               : 'hover:bg-slate-50 text-slate-700'
                             }`}
                         >
                           <span className="inline-flex items-center gap-2">
-                            <MapPin className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-blue-500' : 'text-slate-400'}`} />
+                            <MapPin className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-[#B8860B]' : 'text-slate-400'}`} />
                             <span>{city}</span>
                           </span>
-                          {isSelected && <Check className="w-4 h-4 text-blue-500 shrink-0" />}
+                          {isSelected && <Check className="w-4 h-4 text-[#B8860B] shrink-0" />}
                         </button>
                       );
                     })
@@ -717,7 +717,7 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {table.getRowModel().rows.map((row, idx) => (
-                  <tr key={row.id} className={`border-b hover:bg-blue-50/50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
+                  <tr key={row.id} className={`border-b hover:bg-amber-50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
                     {row.getVisibleCells().map((cell) => {
                       const id = cell.column.id;
                       let width = '8%';

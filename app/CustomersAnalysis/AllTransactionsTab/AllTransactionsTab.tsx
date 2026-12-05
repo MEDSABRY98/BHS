@@ -204,13 +204,13 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
       case 'Return':
         return 'bg-orange-100 text-orange-700';
       case 'Sales':
-        return 'bg-blue-100 text-blue-700';
+        return 'bg-amber-50 text-[#B8860B]';
       case 'OB':
         return 'bg-purple-100 text-purple-700';
       case 'Our-Paid':
         return 'bg-emerald-100 text-emerald-800';
       default:
-        return 'bg-gray-100 text-gray-700';
+        return 'bg-slate-100 text-slate-700';
     }
   };
 
@@ -236,7 +236,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
           return (
             <button
               onClick={() => setSelectedInvoiceNumber(invoiceNumber)}
-              className="text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-mono text-sm truncate max-w-full block mx-auto"
+              className="text-[#B8860B] hover:text-[#B8860B] hover:underline cursor-pointer font-mono text-sm truncate max-w-full block mx-auto"
               title={invoiceNumber}
             >
               {displayText}
@@ -260,7 +260,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
       columnHelper.accessor('credit', {
         header: 'Credit',
         cell: (info) =>
-          <span className="font-black text-gray-500">{info.getValue().toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>,
+          <span className="font-black text-slate-500">{info.getValue().toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>,
       }),
       columnHelper.accessor('netAmount', {
         header: 'Net Amount',
@@ -279,9 +279,9 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
         cell: (info) => {
           const matching = info.getValue();
           return matching ? (
-            <span className="text-blue-600 font-mono text-sm">{matching}</span>
+            <span className="text-[#B8860B] font-mono text-sm">{matching}</span>
           ) : (
-            <span className="text-gray-400">-</span>
+            <span className="text-slate-400">-</span>
           );
         },
       }),
@@ -330,16 +330,16 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
   };
 
   return (
-    <div className="p-6 font-sans">
+    <div className="font-sans">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-normal text-black tracking-tighter flex items-center gap-3">
-            <ListMinus className="w-8 h-8 text-blue-500 shrink-0" />
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+            <ListMinus className="w-8 h-8 text-[#B8860B] shrink-0" />
             All Transactions
           </h1>
           <div className="flex flex-wrap gap-2">
-            <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-black border border-blue-100 shadow-sm">
+            <span className="bg-amber-50 text-[#B8860B] px-3 py-1 rounded-full text-xs font-black border border-[#D4AF37]/50 shadow-sm">
               {filteredItems.length.toLocaleString()} {debouncedSearch && `of ${allTransactions.length.toLocaleString()}`} Trans
             </span>
           </div>
@@ -352,7 +352,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
               onClick={() => setViewMode('details')}
               className={`px-4 py-2 font-black text-xs uppercase tracking-wider rounded-lg transition-all ${viewMode === 'details'
                 ? 'bg-slate-900 text-white shadow'
-                : 'text-gray-500 hover:text-black'
+                : 'text-slate-500 hover:text-black'
                 }`}
             >
               Detail View
@@ -362,7 +362,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
               onClick={() => setViewMode('byCustomer')}
               className={`px-4 py-2 font-black text-xs uppercase tracking-wider rounded-lg transition-all ${viewMode === 'byCustomer'
                 ? 'bg-slate-900 text-white shadow'
-                : 'text-gray-500 hover:text-black'
+                : 'text-slate-500 hover:text-black'
                 }`}
             >
               Group by Customer
@@ -380,7 +380,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
       </div>
 
       {/* Filters - Unified Row */}
-      <div className="mb-6 flex flex-wrap items-center justify-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-100 shadow-sm">
+      <div className="mb-6 flex flex-wrap items-center justify-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100 shadow-sm">
         {/* Search Box */}
         <div className="flex-1 min-w-[300px] max-w-md">
           <input
@@ -388,39 +388,39 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
             placeholder="Search transactions..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+            className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] shadow-sm"
           />
         </div>
 
         {/* Date Filters Wrapper */}
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">From:</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">From:</span>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white shadow-sm"
+              className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] text-sm bg-white shadow-sm"
             />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">To:</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">To:</span>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white shadow-sm"
+              className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] text-sm bg-white shadow-sm"
             />
           </div>
         </div>
 
         {/* Type Filter */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Type:</span>
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Type:</span>
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as any)}
-            className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white shadow-sm min-w-[160px]"
+            className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] text-sm bg-white shadow-sm min-w-[160px]"
           >
             <option value="ALL">All Types</option>
             <option value="Payment">Payments</option>
@@ -483,9 +483,9 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
                       </tr>
                     ))}
                   </thead>
-                  <tbody className="divide-y divide-gray-150">
+                  <tbody className="divide-y divide-slate-150">
                     {table.getRowModel().rows.map((row) => (
-                      <tr key={row.id} className="group hover:bg-gray-50/50 transition-all text-center">
+                      <tr key={row.id} className="group hover:bg-slate-50/50 transition-all text-center">
                         {row.getVisibleCells().map((cell) => {
                           const getWidth = () => {
                             const columnId = cell.column.id;
@@ -512,7 +512,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
                       </tr>
                     ))}
                     {filteredItems.length > 0 && (
-                      <tr className="bg-gray-100 font-bold border-t-2 border-gray-300 text-center">
+                      <tr className="bg-slate-100 font-bold border-t-2 border-slate-300 text-center">
                         <td className="py-5 px-4 text-sm font-black text-black">Total</td>
                         <td className="py-5 px-4">-</td>
                         <td className="py-5 px-4">-</td>
@@ -523,7 +523,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
                             maximumFractionDigits: 2,
                           })}
                         </td>
-                        <td className="py-5 px-4 text-sm font-black text-gray-500">
+                        <td className="py-5 px-4 text-sm font-black text-slate-500">
                           {filteredItems.reduce((sum, item) => sum + item.credit, 0).toLocaleString('en-US', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
@@ -556,45 +556,45 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
 
             {/* Pagination Controls */}
             {table.getRowModel().rows.length > 0 && filteredItems.length > 0 && (
-              <div className="px-4 py-3 border-t border-gray-200 bg-gray-50 flex items-center justify-between">
+              <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => table.setPageIndex(0)}
                     disabled={!table.getCanPreviousPage()}
-                    className="px-3 py-1 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-1 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {'<<'}
                   </button>
                   <button
                     onClick={() => table.previousPage()}
                     disabled={!table.getCanPreviousPage()}
-                    className="px-3 py-1 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-1 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {'<'}
                   </button>
                   <button
                     onClick={() => table.nextPage()}
                     disabled={!table.getCanNextPage()}
-                    className="px-3 py-1 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-1 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {'>'}
                   </button>
                   <button
                     onClick={() => table.setPageIndex(table.getPageCount() - 1)}
                     disabled={!table.getCanNextPage()}
-                    className="px-3 py-1 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-3 py-1 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {'>>'}
                   </button>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-slate-700">
                     Page{' '}
                     <strong>
                       {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
                     </strong>
                   </span>
-                  <span className="text-sm text-gray-700">
+                  <span className="text-sm text-slate-700">
                     Showing {table.getRowModel().rows.length} of {filteredItems.length} items
                   </span>
                   <select
@@ -602,7 +602,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
                     onChange={(e) => {
                       table.setPageSize(Number(e.target.value));
                     }}
-                    className="px-2 py-1 text-sm border border-gray-300 rounded-md bg-white"
+                    className="px-2 py-1 text-sm border border-slate-300 rounded-md bg-white"
                   >
                     {[25, 50, 100, 200, 250].map((pageSize) => (
                       <option key={pageSize} value={pageSize}>
@@ -646,19 +646,19 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
                     return (
                       <Fragment key={row.customerName}>
                         <tr
-                          className="border-b hover:bg-gray-50 cursor-pointer"
+                          className="border-b hover:bg-slate-50 cursor-pointer"
                           onClick={() =>
                             setExpandedCustomer((prev) =>
                               prev === row.customerName ? null : row.customerName,
                             )
                           }
                         >
-                          <td className="px-4 py-3 text-left text-base font-semibold text-gray-900">
+                          <td className="px-4 py-3 text-left text-base font-semibold text-slate-900">
                             <div className="flex items-center gap-2">
                               <span
                                 className={`inline-flex h-6 w-6 items-center justify-center rounded-full border text-xs font-bold ${isExpanded
-                                  ? 'bg-blue-600 text-white border-blue-600'
-                                  : 'bg-white text-blue-700 border-blue-300'
+                                  ? 'bg-slate-900 text-white border-[#D4AF37]/50'
+                                  : 'bg-white text-[#B8860B] border-[#D4AF37]/50'
                                   }`}
                               >
                                 {isExpanded ? '-' : '+'}
@@ -667,7 +667,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
                             </div>
                           </td>
                           <td className="px-4 py-3 text-center text-base">
-                            <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                            <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-amber-50 text-[#B8860B] border border-[#D4AF37]/50">
                               {row.itemCount}
                             </span>
                           </td>
@@ -696,9 +696,9 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
                           </td>
                         </tr>
                         {isExpanded && (
-                          <tr className="bg-gray-50 border-b">
+                          <tr className="bg-slate-50 border-b">
                             <td colSpan={5} className="px-4 py-3">
-                              <div className="text-sm font-semibold text-gray-700 mb-2">
+                              <div className="text-sm font-semibold text-slate-700 mb-2">
                                 Transactions for {row.customerName}
                               </div>
                               <div className="overflow-x-auto">
@@ -765,7 +765,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
                                                 })}
                                               </span>
                                             </td>
-                                            <td className="px-3 py-1.5 text-center text-xs text-gray-600">
+                                            <td className="px-3 py-1.5 text-center text-xs text-slate-600">
                                               {item.matching || '-'}
                                             </td>
                                           </tr>
@@ -780,7 +780,7 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
                       </Fragment>
                     );
                   })}
-                  <tr className="bg-gray-100 font-bold border-t-2 border-gray-300">
+                  <tr className="bg-slate-100 font-bold border-t-2 border-slate-300">
                     <td className="px-4 py-3 text-left text-base">
                       Total ({groupedByCustomer.length.toLocaleString('en-US')} customer
                       {groupedByCustomer.length === 1 ? '' : 's'})
@@ -835,28 +835,28 @@ export default function AllTransactionsTab({ data = [] }: AllTransactionsTabProp
       {/* Invoice Number Popup */}
       {selectedInvoiceNumber && (
         <div
-          className="fixed inset-0 bg-black/20 backdrop-blur-[2px] flex items-center justify-center z-50"
+          className="fixed inset-0 bg-slate-900/20 backdrop-blur-[2px] flex items-center justify-center z-50"
           onClick={() => setSelectedInvoiceNumber(null)}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full mx-4 border border-gray-100"
+            className="bg-white rounded-xl shadow-2xl p-6 max-w-md w-full mx-4 border border-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold text-gray-900">Invoice Number</h3>
+              <h3 className="text-xl font-bold text-slate-900">Invoice Number</h3>
               <button
                 onClick={() => setSelectedInvoiceNumber(null)}
-                className="text-gray-500 hover:text-gray-700 text-2xl font-bold"
+                className="text-slate-500 hover:text-slate-700 text-2xl font-bold"
               >
                 ×
               </button>
             </div>
-            <div className="bg-gray-50 p-4 rounded-lg mb-4">
+            <div className="bg-slate-50 p-4 rounded-lg mb-4">
               <p className="text-lg font-mono break-all">{selectedInvoiceNumber}</p>
             </div>
             <button
               onClick={() => setSelectedInvoiceNumber(null)}
-              className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+              className="w-full bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-slate-900 transition-colors"
             >
               Close
             </button>

@@ -89,7 +89,7 @@ export default function CustomersFilterModal({
       <div className="relative w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 shrink-0">
+            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-amber-50 text-[#B8860B] shrink-0">
               {mode === 'customers' ? <Users className="w-4 h-4" /> : <Tag className="w-4 h-4" />}
             </div>
             <div className="min-w-0">
@@ -117,7 +117,7 @@ export default function CustomersFilterModal({
               }}
               className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-all ${
                 mode === 'customers'
-                  ? 'bg-indigo-600 text-white shadow-sm'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
               }`}
             >
@@ -132,7 +132,7 @@ export default function CustomersFilterModal({
               }}
               className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-all ${
                 mode === 'tags'
-                  ? 'bg-indigo-600 text-white shadow-sm'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
               }`}
             >
@@ -186,14 +186,14 @@ export default function CustomersFilterModal({
                 <label
                   key={item}
                   className={`w-full px-5 py-2.5 flex items-center gap-3 cursor-pointer transition-colors border-b border-slate-50 last:border-0 ${
-                    isSelected ? 'bg-indigo-50 text-indigo-900' : 'text-slate-700 hover:bg-slate-50'
+                    isSelected ? 'bg-amber-50 text-[#B8860B]' : 'text-slate-700 hover:bg-slate-50'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => toggleItem(item)}
-                    className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
+                    className="w-4 h-4 rounded border-slate-300 text-[#B8860B] focus:ring-indigo-500 shrink-0"
                   />
                   <span className={`text-sm truncate ${isSelected ? 'font-semibold' : 'font-medium'}`}>
                     {item}

@@ -101,7 +101,7 @@ function ApplyAmountInput({
           onCommit(draft);
           setIsEditing(false);
         }}
-        className="w-32 px-2 py-1 text-sm border border-gray-300 rounded-md text-center font-mono tabular-nums"
+        className="w-32 px-2 py-1 text-sm border border-slate-300 rounded-md text-center font-mono tabular-nums"
       />
     </div>
   );
@@ -503,7 +503,7 @@ export default function PaymentReconciliationTab({
                 type="checkbox"
                 checked={isChecked}
                 onChange={(e) => toggleRowApplied(row.original, e.target.checked)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="w-4 h-4 rounded border-slate-300 text-[#B8860B] focus:ring-[#D4AF37]"
               />
             </div>
           );
@@ -583,7 +583,7 @@ export default function PaymentReconciliationTab({
   });
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-2xl p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -643,7 +643,7 @@ export default function PaymentReconciliationTab({
                             e.stopPropagation();
                             handleSelectAllCustomers(filteredDropdownCustomers);
                           }}
-                          className="mt-2 text-xs font-semibold text-blue-600 hover:text-blue-800"
+                          className="mt-2 text-xs font-semibold text-[#B8860B] hover:text-[#B8860B]"
                         >
                           Toggle all visible
                         </button>
@@ -659,7 +659,7 @@ export default function PaymentReconciliationTab({
                               type="checkbox"
                               checked={groupCustomers.includes(cust)}
                               onChange={() => toggleCustomer(cust)}
-                              className="rounded border-gray-300 text-blue-600"
+                              className="rounded border-slate-300 text-[#B8860B]"
                             />
                             <span className="truncate">{cust}</span>
                           </label>
@@ -676,7 +676,7 @@ export default function PaymentReconciliationTab({
                     setIsTagsPickerOpen(true);
                   }}
                   className={`relative shrink-0 w-[46px] h-[46px] flex items-center justify-center rounded-xl border shadow-sm transition-all ${selectedCustomerTags.length > 0
-                      ? 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
+                      ? 'bg-amber-50 border-indigo-200 text-[#B8860B] hover:bg-amber-50'
                       : 'bg-white border-slate-300 text-slate-600 hover:border-slate-400 hover:bg-slate-50'
                     }`}
                   title="Select by customer tags"
@@ -684,7 +684,7 @@ export default function PaymentReconciliationTab({
                 >
                   <Tag className="w-4 h-4" />
                   {selectedCustomerTags.length > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold leading-[18px] text-center">
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-slate-900 text-white text-[10px] font-bold leading-[18px] text-center">
                       {selectedCustomerTags.length}
                     </span>
                   )}
@@ -767,7 +767,7 @@ export default function PaymentReconciliationTab({
         <>
           <div className="flex flex-wrap items-center justify-between gap-4 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
             <div className="flex flex-wrap gap-4 text-sm items-center">
-              <span className="text-blue-700 font-semibold bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
+              <span className="text-[#B8860B] font-semibold bg-amber-50 px-2.5 py-1 rounded-lg border border-[#D4AF37]/50">
                 <strong>Debit:</strong> {formatAmount(filteredOpenTotal)} AED
               </span>
               <span className="w-px h-5 bg-slate-300 hidden sm:block" />
@@ -806,7 +806,7 @@ export default function PaymentReconciliationTab({
               type="button"
               onClick={handleAutoFifo}
               disabled={!hasValidPayment || openRows.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-900 disabled:opacity-50"
             >
               <ArrowDownWideNarrow className="w-4 h-4" />
               Auto-fill FIFO
@@ -821,24 +821,24 @@ export default function PaymentReconciliationTab({
                 placeholder="Search invoices..."
                 value={tableSearchQuery}
                 onChange={(e) => setTableSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm"
+                className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm"
               />
             </div>
 
-            <div className="flex items-center bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden px-2">
+            <div className="flex items-center bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden px-2">
               <input
                 type="date"
                 value={dateFromFilter}
                 onChange={(e) => setDateFromFilter(e.target.value)}
-                className="bg-transparent border-none text-sm font-medium text-gray-700 focus:ring-0 py-2 px-2 cursor-pointer w-[130px]"
+                className="bg-transparent border-none text-sm font-medium text-slate-700 focus:ring-0 py-2 px-2 cursor-pointer w-[130px]"
                 title="From date"
               />
-              <div className="w-px h-5 bg-gray-200 mx-1" />
+              <div className="w-px h-5 bg-slate-200 mx-1" />
               <input
                 type="date"
                 value={dateToFilter}
                 onChange={(e) => setDateToFilter(e.target.value)}
-                className="bg-transparent border-none text-sm font-medium text-gray-700 focus:ring-0 py-2 px-2 cursor-pointer w-[130px]"
+                className="bg-transparent border-none text-sm font-medium text-slate-700 focus:ring-0 py-2 px-2 cursor-pointer w-[130px]"
                 title="To date"
               />
               {(dateFromFilter || dateToFilter) && (
@@ -848,7 +848,7 @@ export default function PaymentReconciliationTab({
                     setDateFromFilter('');
                     setDateToFilter('');
                   }}
-                  className="p-1 hover:bg-red-50 text-gray-400 hover:text-red-500 rounded-lg"
+                  className="p-1 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-lg"
                   title="Clear dates"
                 >
                   <X className="w-4 h-4" />
@@ -862,7 +862,7 @@ export default function PaymentReconciliationTab({
                 onClick={() => setIsOverdueMonthDropdownOpen(!isOverdueMonthDropdownOpen)}
                 className={`w-full flex items-center justify-between px-4 py-2 rounded-lg border font-medium text-sm transition-all ${isOverdueMonthDropdownOpen || selectedOverdueMonthFilter.length > 0
                     ? 'bg-red-50 border-red-200 text-red-700 ring-2 ring-red-100'
-                    : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
               >
                 <div className="flex items-center gap-2 truncate">
@@ -885,8 +885,8 @@ export default function PaymentReconciliationTab({
                     className="fixed inset-0 z-20"
                     onClick={() => setIsOverdueMonthDropdownOpen(false)}
                   />
-                  <div className="absolute left-0 right-0 mt-2 bg-white rounded-xl shadow-xl border border-gray-100 z-30 max-h-80 overflow-y-auto">
-                    <div className="p-3 border-b border-gray-100 bg-gray-50 sticky top-0">
+                  <div className="absolute left-0 right-0 mt-2 bg-white rounded-xl shadow-xl border border-slate-100 z-30 max-h-80 overflow-y-auto">
+                    <div className="p-3 border-b border-slate-100 bg-slate-50 sticky top-0">
                       <label className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-white">
                         <input
                           type="checkbox"
@@ -899,19 +899,19 @@ export default function PaymentReconciliationTab({
                               e.target.checked ? [...availableOverdueMonths] : [],
                             )
                           }
-                          className="rounded border-gray-300 text-red-600 focus:ring-red-500"
+                          className="rounded border-slate-300 text-red-600 focus:ring-red-500"
                         />
-                        <span className="text-sm font-semibold text-gray-700">Select All</span>
+                        <span className="text-sm font-semibold text-slate-700">Select All</span>
                       </label>
                     </div>
                     <div className="p-2 space-y-1">
                       {availableOverdueMonths.length === 0 && (
-                        <div className="text-center text-sm text-gray-500 py-2">No overdue months</div>
+                        <div className="text-center text-sm text-slate-500 py-2">No overdue months</div>
                       )}
                       {availableOverdueMonths.map((month) => (
                         <label
                           key={month}
-                          className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-gray-50"
+                          className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-slate-50"
                         >
                           <input
                             type="checkbox"
@@ -925,9 +925,9 @@ export default function PaymentReconciliationTab({
                                 );
                               }
                             }}
-                            className="rounded border-gray-300 text-red-600 focus:ring-red-500"
+                            className="rounded border-slate-300 text-red-600 focus:ring-red-500"
                           />
-                          <span className="text-sm text-gray-600">{month}</span>
+                          <span className="text-sm text-slate-600">{month}</span>
                         </label>
                       ))}
                     </div>

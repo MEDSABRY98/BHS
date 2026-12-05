@@ -35,12 +35,12 @@ export default function NotesTab(props: SharedTabProps) {
               autoResizeTextarea(e.currentTarget);
             }}
             placeholder="Type your note here..."
-            className="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y min-h-24 max-h-[360px]"
+            className="flex-1 p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] resize-y min-h-24 max-h-[360px]"
           />
           <button
             onClick={handleAddNote}
             disabled={!newNote.trim()}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed self-end"
+            className="px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed self-end"
           >
             Add Note
           </button>
@@ -65,11 +65,11 @@ export default function NotesTab(props: SharedTabProps) {
                   <div className="flex justify-between items-start mb-2">
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-gray-900">{note.user}</span>
-                        <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">User</span>
+                        <span className="font-bold text-slate-900">{note.user}</span>
+                        <span className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-full">User</span>
                       </div>
                       {note.timestamp && (
-                        <span className="text-sm text-gray-500">
+                        <span className="text-sm text-slate-500">
                           {new Date(note.timestamp).toLocaleString('en-US', {
                             dateStyle: 'medium',
                             timeStyle: 'short'
@@ -96,7 +96,7 @@ export default function NotesTab(props: SharedTabProps) {
                               setEditingNoteId(note.rowIndex);
                               setEditingNoteContent(note.content);
                             }}
-                            className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                            className="text-[#B8860B] hover:text-[#B8860B] text-sm font-medium"
                           >
                             Edit
                           </button>
@@ -120,10 +120,10 @@ export default function NotesTab(props: SharedTabProps) {
                           setEditingNoteContent(e.target.value);
                           autoResizeTextarea(e.currentTarget);
                         }}
-                        className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y min-h-24 max-h-[360px] mb-2"
+                        className="w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D4AF37] resize-y min-h-24 max-h-[360px] mb-2"
                       />
                       <div className="flex justify-between items-center">
-                        <label className="flex items-center gap-2 cursor-pointer text-gray-700 hover:bg-gray-50 px-3 py-1.5 rounded transition-colors border border-gray-200">
+                        <label className="flex items-center gap-2 cursor-pointer text-slate-700 hover:bg-slate-50 px-3 py-1.5 rounded transition-colors border border-slate-200">
                           <input
                             type="checkbox"
                             checked={note.isSolved || false}
@@ -140,13 +140,13 @@ export default function NotesTab(props: SharedTabProps) {
                               setEditingNoteContent('');
                               requestAnimationFrame(() => autoResizeTextarea(editNoteRef.current));
                             }}
-                            className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg text-sm"
+                            className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg text-sm"
                           >
                             Cancel
                           </button>
                           <button
                             onClick={() => handleUpdateNote(note.rowIndex, editingNoteContent, note.isSolved)}
-                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
+                            className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-900 text-sm"
                           >
                             Save Changes
                           </button>
@@ -155,7 +155,7 @@ export default function NotesTab(props: SharedTabProps) {
                     </div>
                   ) : (
                     <div className="flex justify-between items-start gap-4">
-                      <div className="text-gray-700 whitespace-pre-wrap text-lg flex-1">
+                      <div className="text-slate-700 whitespace-pre-wrap text-lg flex-1">
                         {renderNoteWithLinks(note.content)}
                       </div>
                       {/* Quick Toggle for Solved Status (even if not editing content) */}

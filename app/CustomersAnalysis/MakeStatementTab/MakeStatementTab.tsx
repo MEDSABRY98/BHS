@@ -149,7 +149,7 @@ export default function MakeStatementTab() {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
         <div>
           <h2 className="text-xl font-black text-black">Make Manual Statement</h2>
 
@@ -157,7 +157,7 @@ export default function MakeStatementTab() {
         <div className="flex items-center gap-3">
           <button
             onClick={handleDownloadTemplate}
-            className="flex items-center justify-center w-10 h-10 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-xl transition-all border border-gray-200"
+            className="flex items-center justify-center w-10 h-10 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl transition-all border border-slate-200"
             title="Download Template"
           >
             <Download className="w-5 h-5" />
@@ -182,17 +182,17 @@ export default function MakeStatementTab() {
       </div>
 
       {customerGroups.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm min-h-[400px]">
+        <div className="flex flex-col items-center justify-center py-20 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm min-h-[400px]">
           <div className="relative flex h-8 w-8 mb-4">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-8 w-8 bg-blue-500"></span>
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-50 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-8 w-8 bg-amber-50"></span>
           </div>
-          <p className="text-gray-500 font-bold text-lg">Waiting for uploaded data...</p>
+          <p className="text-slate-500 font-bold text-lg">Waiting for uploaded data...</p>
         </div>
       ) : (
-        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-6">
+        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-6">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-black text-gray-600 uppercase tracking-widest">
+            <div className="text-sm font-black text-slate-600 uppercase tracking-widest">
               Found {customerGroups.length} Customers
             </div>
             <button
@@ -206,26 +206,26 @@ export default function MakeStatementTab() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {customerGroups.map((group, idx) => (
-              <div key={idx} className="border border-gray-100 rounded-2xl p-5 hover:border-[#D4AF37] hover:shadow-md transition-all group flex flex-col justify-between">
+              <div key={idx} className="border border-slate-100 rounded-2xl p-5 hover:border-[#D4AF37] hover:shadow-md transition-all group flex flex-col justify-between">
                 <div>
                   <h3 className="font-black text-lg text-black truncate" title={group.customerName}>
                     {group.customerName}
                   </h3>
-                  <div className="text-xs text-gray-500 font-bold mt-1">
+                  <div className="text-xs text-slate-500 font-bold mt-1">
                     {group.rows.length} Transactions
                   </div>
                   
                   <div className="mt-4 space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-gray-400 font-bold">Total Debit</span>
+                      <span className="text-slate-400 font-bold">Total Debit</span>
                       <span className="font-bold text-red-500">{group.totalDebit.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} AED</span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-gray-400 font-bold">Total Credit</span>
+                      <span className="text-slate-400 font-bold">Total Credit</span>
                       <span className="font-bold text-emerald-500">{group.totalCredit.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} AED</span>
                     </div>
-                    <div className="flex justify-between text-sm pt-2 border-t border-gray-50 mt-2">
-                      <span className="text-gray-600 font-black">Net Balance</span>
+                    <div className="flex justify-between text-sm pt-2 border-t border-slate-50 mt-2">
+                      <span className="text-slate-600 font-black">Net Balance</span>
                       <span className={`font-black ${group.balance > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
                         {group.balance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} AED
                       </span>
@@ -233,10 +233,10 @@ export default function MakeStatementTab() {
                   </div>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-gray-50">
+                <div className="mt-6 pt-4 border-t border-slate-50">
                   <button
                     onClick={() => handleDownloadPDF(group)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-black hover:bg-gray-800 text-white rounded-xl font-bold text-xs transition-all"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs transition-all"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     Download PDF
