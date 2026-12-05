@@ -15,7 +15,7 @@ import type { MappingAccount, MappingData, Section } from '../Utils/FinancialRep
 
 const UNMAPPED = 'Not mapped';
 
-export default function MappingTab({ canEdit, reloadKey, onChanged }: { canEdit: boolean; reloadKey: number; onChanged: () => void }) {
+export default function MappingTab({ canEdit, reloadKey, onChanged, embedded = false }: { canEdit: boolean; reloadKey: number; onChanged: () => void; embedded?: boolean }) {
   const [data, setData] = useState<MappingData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -80,7 +80,7 @@ export default function MappingTab({ canEdit, reloadKey, onChanged }: { canEdit:
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">Mapping</h1>
+        {!embedded && <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">Mapping</h1>}
         <div className="flex flex-wrap items-center gap-3">
           {unmappedCount > 0 && (
             <button

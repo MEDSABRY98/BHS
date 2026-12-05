@@ -8,6 +8,7 @@ import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NiceSelect, { type NiceOption } from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { toast } from '@/app/Components/Notification';
+import MappingTab from '@/app/FinancialReports/Components/MappingTab';
 import { createAccount, createSection, deleteAccount, deleteSection, getManageData, updateAccount, updateSection } from '../Service/FinancialReportsService';
 import { BLOCK_LABELS, BLOCK_ORDER, NET_SALES_KEY, type MappingAccount, type MappingData, type Section, type SectionBlock, type SectionSign } from '../Utils/FinancialReportsTypes';
 
@@ -24,7 +25,11 @@ type Props = { canEdit: boolean; reloadKey: number; onChanged: () => void };
 export default function ManageTab({ canEdit, reloadKey, onChanged }: Props) {
   const [data, setData] = useState<MappingData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<'sections' | 'accounts'>('sections');
+  const [view, setView] = useState<'sections' | 'accounts' | 'mapping'>('sections');
+  const [visitedViews, setVisitedViews] = useState<Set<string>>(() => new Set(['sections']));
+  useEffect(() => {
+    setVisitedViews((prev) => (prev.has(view) ? prev : new Set(prev).add(view)));
+  }, [view]);
 
   const load = useCallback(async () => {
     try {
@@ -49,22 +54,33 @@ export default function ManageTab({ canEdit, reloadKey, onChanged }: Props) {
           {([
             ['sections', 'Sections'],
             ['accounts', 'Accounts'],
+            ['mapping', 'Mapping'],
           ] as const).map(([id, label]) => (
             <button
               key={id}
               type="button"
               onClick={() => setView(id)}
-              className={`px-5 py-2 rounded-lg text-sm font-bold transition-all ${view === id ? 'bg-black text-[#D4AF37] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+              className={`w-28 py-2 rounded-lg text-sm font-bold transition-all ${view === id ? 'bg-black text-[#D4AF37] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
             >
               {label}
             </button>
           ))}
         </div>
       </div>
-      {view === 'sections' ? (
-        <SectionsPanel data={data} canEdit={canEdit} onChanged={onChanged} />
-      ) : (
-        <AccountsPanel data={data} canEdit={canEdit} onChanged={onChanged} />
+      {visitedViews.has('sections') && (
+        <div className={view === 'sections' ? '' : 'hidden'}>
+          <SectionsPanel data={data} canEdit={canEdit} onChanged={onChanged} />
+        </div>
+      )}
+      {visitedViews.has('accounts') && (
+        <div className={view === 'accounts' ? '' : 'hidden'}>
+          <AccountsPanel data={data} canEdit={canEdit} onChanged={onChanged} />
+        </div>
+      )}
+      {visitedViews.has('mapping') && (
+        <div className={view === 'mapping' ? '' : 'hidden'}>
+          <MappingTab embedded canEdit={canEdit} reloadKey={reloadKey} onChanged={onChanged} />
+        </div>
       )}
     </div>
   );
@@ -73,6 +89,7 @@ export default function ManageTab({ canEdit, reloadKey, onChanged }: Props) {
 // ── Sections ─────────────────────────────────────────────────
 
 function SectionsPanel({ data, canEdit, onChanged }: { data: MappingData; canEdit: boolean; onChanged: () => void }) {
+  const [search, setSearch] = useState('');
   const [name, setName] = useState('');
   const [block, setBlock] = useState<SectionBlock>('opex');
   const [sign, setSign] = useState<SectionSign>('expense');
@@ -86,6 +103,11 @@ function SectionsPanel({ data, canEdit, onChanged }: { data: MappingData; canEdi
     for (const a of data.accounts) if (a.line) m.set(a.line, (m.get(a.line) || 0) + 1);
     return m;
   }, [data.accounts]);
+
+  const shownSections = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q ? data.sections.filter((s) => s.name.toLowerCase().includes(q) || BLOCK_LABELS[s.block].toLowerCase().includes(q)) : data.sections;
+  }, [data.sections, search]);
 
   const run = async (key: string, fn: () => Promise<unknown>, done?: () => void) => {
     setBusy(key);
@@ -115,6 +137,14 @@ function SectionsPanel({ data, canEdit, onChanged }: { data: MappingData; canEdi
 
   return (
     <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-black text-slate-900">Sections <span className="text-slate-400 text-base">({data.sections.length})</span></h2>
+        <div className="relative w-64">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search section..." className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#D4AF37]" />
+        </div>
+      </div>
+
       {canEdit && (
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 grid grid-cols-1 lg:grid-cols-[1fr_240px_200px_auto] gap-3 items-center">
           <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} placeholder="New section name" className={inputCls} />
@@ -139,7 +169,7 @@ function SectionsPanel({ data, canEdit, onChanged }: { data: MappingData; canEdi
             </tr>
           </thead>
           <tbody>
-            {data.sections.map((s) => {
+            {shownSections.map((s) => {
               const isEditing = editing?.key === s.key;
               const locked = s.key === NET_SALES_KEY;
               return (

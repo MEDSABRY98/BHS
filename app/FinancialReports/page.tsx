@@ -3,7 +3,6 @@
 import { isAdminRole } from '@/lib/AdminRole';
 import { useState, useEffect } from 'react';
 import UploadTab from '@/app/FinancialReports/Components/UploadTab';
-import MappingTab from '@/app/FinancialReports/Components/MappingTab';
 import PnlTab from '@/app/FinancialReports/Components/PnlTab';
 import ManageTab from '@/app/FinancialReports/Components/ManageTab';
 import ComparisonTab from '@/app/FinancialReports/Components/ComparisonTab';
@@ -22,7 +21,6 @@ import {
   X,
   Lock,
   Upload,
-  Table2,
   FileText,
   Settings2,
   GitCompare,
@@ -36,7 +34,6 @@ import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 const FIN_TABS: { id: FinancialReportsTabId; label: string; icon: typeof Plus }[] = [
   { id: 'upload', label: 'Upload', icon: Upload },
   { id: 'manage', label: 'Manage', icon: Settings2 },
-  { id: 'mapping', label: 'Mapping', icon: Table2 },
   { id: 'pnl', label: 'P&L', icon: FileText },
   { id: 'comparison', label: 'Comparison', icon: GitCompare },
   { id: 'breakeven', label: 'Break-Even Point', icon: Target },
@@ -403,11 +400,6 @@ export default function MoneyTrackingPage() {
             {visited.has('upload') && (
               <div className={activeSubTab === 'upload' ? '' : 'hidden'}>
                 <UploadTab canEdit={canEdit} reloadKey={reloadKey} onChanged={onChanged} />
-              </div>
-            )}
-            {visited.has('mapping') && (
-              <div className={activeSubTab === 'mapping' ? '' : 'hidden'}>
-                <MappingTab canEdit={canEdit} reloadKey={reloadKey} onChanged={onChanged} />
               </div>
             )}
             {visited.has('manage') && (

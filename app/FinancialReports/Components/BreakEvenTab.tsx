@@ -1,6 +1,6 @@
 'use client';
 
-// Break-Even Point tab: pick one or two months (and which costs count as variable) and see the contribution margin,
+// Break-Even Point tab: pick one or more months (and which costs count as variable) and see the contribution margin,
 // the break-even revenue and the revenue-vs-costs chart. The PDF icon downloads the same two pages as a file.
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -28,7 +28,6 @@ import {
 } from '../Utils/BreakEvenCalc';
 import { exportBreakEvenPdf } from '../Utils/BreakEvenExport';
 
-const MAX_MONTHS = 2;
 const shortName = (n: string) => (/cost of goods sold/i.test(n) ? 'COGS' : n);
 
 export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
@@ -92,9 +91,9 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
         <div className="w-64">
           <MultiSelect
             value={monthIds.map(String)}
-            onChange={(v) => v.length && setMonthIds(v.slice(-MAX_MONTHS).map(Number))} // a 3rd pick replaces the oldest one
+            onChange={(v) => v.length && setMonthIds(v.map(Number))}
             options={data.months.map((m) => ({ value: String(m.id), label: m.name }))}
-            allLabel="Select up to 2 months"
+            allLabel="Select months"
             hideAll
             noun="months"
             hideFooter
@@ -314,21 +313,21 @@ function Progress({ c }: { c: BreakEvenCalc }) {
   const done = c.revenue >= be;
   const place = (p: number) => ({ left: `${p}%`, transform: `translateX(-${p > 80 ? 100 : p < 20 ? 0 : 50}%)` });
   return (
-    <div className="space-y-3">
+    <div className="space-y-1">
       <p className="text-sm font-bold text-slate-800">
         {done
           ? `Revenue is above break-even by ${fmtInt(c.revenue - be)}.`
           : `Revenue has to grow by ${fmtInt(be - c.revenue)}${c.gapPct !== null ? ` (${fmtSignedPct1(c.gapPct)})` : ''} to reach break-even.`}
       </p>
-      <div className="relative h-24">
+      <div className="relative h-[68px]">
         <div className="absolute top-0 text-xs text-slate-600 whitespace-nowrap" style={place(revPct)}>
           {c.monthName} revenue <b className="text-slate-900">{fmtInt(c.revenue)}</b>
         </div>
-        <div className="absolute top-6 left-0 right-0 h-5 rounded-full bg-slate-200 overflow-hidden">
+        <div className="absolute top-5 left-0 right-0 h-4 rounded-full bg-slate-200 overflow-hidden">
           <div className={`h-full rounded-full ${done ? 'bg-green-600' : 'bg-[#d97757]'}`} style={{ width: `${Math.max(0.8, revPct)}%` }} />
         </div>
-        <div className="absolute top-[18px] h-9 w-[3px] bg-black rounded" style={{ left: `calc(${bePct}% - 1.5px)` }} />
-        <div className="absolute top-[60px] text-xs text-slate-600 whitespace-nowrap" style={place(bePct)}>
+        <div className="absolute top-[14px] h-6 w-[3px] bg-black rounded" style={{ left: `calc(${bePct}% - 1.5px)` }} />
+        <div className="absolute top-[42px] text-xs text-slate-600 whitespace-nowrap" style={place(bePct)}>
           Break-even <b className="text-slate-900">{fmtInt(be)}</b>
         </div>
       </div>
@@ -398,6 +397,64 @@ function BreakEvenSvg({ c }: { c: BreakEvenCalc }) {
         </g>
       )}
     </svg>
+  );
+}
+
+
+/** One chart over time: months left to right (oldest first), a separate lane for revenue, total costs and break-even revenue. */
+function MultiBreakEvenSvg({ cs }: { cs: BreakEvenCalc[] }) {
+  const n = cs.length;
+  const VW = Math.max(700, n * 150 + 100); // roomy gap between one month and the next
+  const laneH = 150;
+  const laneGap = 34;
+  const padL = 64;
+  const padR = 24;
+  const top = 14;
+  const lanes = [
+    { name: 'Revenue', color: '#0d0d0d', vals: cs.map((c) => c.revenue as number | null) },
+    { name: 'Total costs', color: '#64748b', vals: cs.map((c) => costAt(c, c.revenue) as number | null) },
+    { name: 'Break-even revenue', color: '#d97757', vals: cs.map((c) => c.breakEven as number | null) },
+  ];
+  const VH = top + lanes.length * laneH + (lanes.length - 1) * laneGap + 40;
+  const w = VW - padL - padR;
+  const px = (i: number) => padL + (n === 1 ? w / 2 : (i / (n - 1)) * w * 0.8 + w * 0.1);
+  return (
+    <div className="overflow-x-auto">
+      <svg viewBox={`0 0 ${VW} ${VH}`} className="w-full h-auto" style={{ minWidth: Math.min(VW, n * 130 + 80) }} role="img" aria-label="Break-even by month">
+        {lanes.map((lane, li) => {
+          const y0 = top + li * (laneH + laneGap);
+          const vals = lane.vals.filter((v): v is number => v !== null);
+          const sc = chartScale({ ...cs[0], breakEven: Math.max(...vals, 1), revenue: 0, netFixedCosts: 0 } as BreakEvenCalc);
+          const innerTop = y0 + 22; // room for the value labels above the highest point
+          const innerH = laneH - 22;
+          const py = (v: number) => innerTop + innerH - (v / sc.max) * innerH;
+          const pts = lane.vals.map((v, i) => (v === null ? null : { x: px(i), y: py(v), v })).filter((q): q is { x: number; y: number; v: number } => q !== null);
+          return (
+            <g key={lane.name}>
+              <rect x={padL} y={y0} width={w} height={laneH} rx={10} fill="#faf9f5" stroke="#eceae0" />
+              <text x={padL + 12} y={y0 + 16} fontSize={11} fontWeight={800} fill={lane.color}>{lane.name}</text>
+              {sc.ticks.map((t) => (
+                <g key={t}>
+                  <line x1={padL} y1={py(t)} x2={padL + w} y2={py(t)} stroke="#eceae0" strokeWidth={1} />
+                  <text x={padL - 8} y={py(t) + 3.5} textAnchor="end" fontSize={10} fill="#64748b">{tickLabel(t)}</text>
+                </g>
+              ))}
+              {pts.length > 1 && <polyline points={pts.map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke={lane.color} strokeWidth={3} strokeLinejoin="round" />}
+              {pts.map((q, k) => (
+                <g key={k}>
+                  <circle cx={q.x} cy={q.y} r={5} fill={lane.color} stroke="#fff" strokeWidth={2} />
+                  <text x={q.x} y={q.y - 11} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={lane.color}>{fmtInt(q.v)}</text>
+                </g>
+              ))}
+            </g>
+          );
+        })}
+        {cs.map((c, i) => (
+          <text key={c.monthName} x={px(i)} y={VH - 14} textAnchor="middle" fontSize={11} fontWeight={700} fill="#334155">{c.monthName}</text>
+        ))}
+      </svg>
+      <p className="text-center text-xs text-slate-500 mt-2">Oldest month on the left. Each line has its own lane and scale. Revenue above the break-even value means that month is in profit.</p>
+    </div>
   );
 }
 
@@ -567,23 +624,18 @@ function CompareView({ cs }: { cs: BreakEvenCalc[] }) {
         </div>
 
         <Heading>Where you are against break-even</Heading>
-        <div className="space-y-4">
+        <div className="space-y-1">
           {cs.map((c) => (
             <div key={c.monthName}>
-              <div className="text-sm font-extrabold text-slate-900 mb-1">{c.monthName}</div>
+              <div className="text-sm font-extrabold text-slate-900">{c.monthName}</div>
               <Progress c={c} />
             </div>
           ))}
         </div>
 
         <Heading>Revenue vs total costs</Heading>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {cs.map((c) => (
-            <div key={c.monthName}>
-              <div className="text-center text-sm font-extrabold text-slate-900 mb-2">{c.monthName}</div>
-              <BreakEvenSvg c={c} />
-            </div>
-          ))}
+        <div className={cs.length > 3 ? 'w-full' : 'max-w-3xl mx-auto'}>
+          <MultiBreakEvenSvg cs={cs} />
         </div>
       </div>
     </div>
