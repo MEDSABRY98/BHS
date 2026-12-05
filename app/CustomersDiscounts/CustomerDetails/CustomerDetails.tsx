@@ -21,7 +21,7 @@ interface CustomerDetailsProps {
   selectedCustomer: CustomerView;
   activeTab: CustomerDetailsTab;
   setActiveTab: (tab: CustomerDetailsTab) => void;
-  setCurrentView: (view: "grid" | "add" | "details") => void;
+  setCurrentView: (view: "grid" | "details") => void;
   setSelectedCustomer: (c: null) => void;
   pendingMonthGroups: MonthGroup[];
   semiSettledMonthGroups: MonthGroup[];
