@@ -42,7 +42,7 @@ function build(employee: string, data: AdvData) {
   const cats = Array.from(byCat.entries())
     .map(([category, g]) => ({ category, count: g.count, charged: round2(g.charged), paid: round2(g.paid), open: round2(g.open) }))
     .filter((g) => !isZero(g.open) || !isZero(g.paid))
-    .sort((a, b) => catRank(a.category) - catRank(b.category) || a.category.localeCompare(b.category));
+    .sort((a, b) => b.charged - a.charged || a.category.localeCompare(b.category));
 
   const totals = {
     charged: round2(lines.reduce((s, l) => s + l.amount, 0)),
