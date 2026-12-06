@@ -97,5 +97,19 @@ export default function DebitInsightsSidebar({
         <SidebarFilterButton onClick={() => { onOpenFilters(); onCloseMobile?.(); }} active={!!(filtersActive || filtersPending)} />
         <SidebarRefreshButton onClick={onRefresh} refreshing={!!isRefreshing} />
       </SidebarFooter>
+
+      {/* Portal-like Tooltip for Collapsed Sidebar */}
+      {hoveredTab && isCollapsed && (
+        <div 
+          className="fixed z-[100] flex items-center pointer-events-none animate-in fade-in slide-in-from-left-2 duration-200"
+          style={{ top: hoveredTab.top - 2, left: 70 }}
+        >
+          <div className="w-2 h-2 bg-white border-l border-b border-[#B8860B] rotate-45 -mr-1 z-10 relative"></div>
+          <div className="bg-white border border-[#B8860B] text-slate-900 px-3 py-1.5 rounded-lg shadow-xl text-[13px] font-bold tracking-wide relative z-0 whitespace-nowrap">
+            {hoveredTab.label}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
