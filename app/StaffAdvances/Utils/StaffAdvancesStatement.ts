@@ -27,7 +27,7 @@ const catRank = (c: string) => {
 function build(employee: string, data: AdvData) {
   const lines = data.lines.filter((l) => l.employee === employee);
   const payments = data.payments.filter((p) => p.employee === employee).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.no - b.no));
-  const openLines = lines.filter((l) => !isZero(l.open)).sort((a, b) => catRank(a.category) - catRank(b.category) || (a.date < b.date ? -1 : 1));
+  const openLines = lines.filter((l) => !isZero(l.open)).sort((a, b) => catRank(a.category) - catRank(b.category) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || Number(!isZero(b.paid)) - Number(!isZero(a.paid)));
 
   const byCat = new Map<string, { count: number; charged: number; paid: number; open: number }>();
   for (const l of lines) {
