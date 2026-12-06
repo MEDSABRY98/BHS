@@ -95,36 +95,3 @@ export function computeDeductions(data: any[], discounts: DiscountDef[]) {
   }
   return { byMain, byRep };
 }
-
-type MonthRowLike = { m: string; sales: number; cost: number; paid: number; free: number; returns: number; freeCost: number };
-type CatLike = { name: string; group: string; sales: number; cost: number; monthly: MonthRowLike[] };
-
-/** Every month's expenses go on the category each line was charged to (lines with no category are old water lines: split over the water categories by sales). */
-export function applyExpensesToCats(cats: CatLike[], expenseByMonth: Map<string, Map<string, number>>, months: string[]) {
-  let applied = 0;
-  for (const m of months) {
-    const byCat = expenseByMonth.get(m);
-    if (!byCat) continue;
-    for (const [category, e] of byCat) {
-      if (!(e > 0)) continue;
-      const targets = cats.filter((c) => (category ? c.name === category : c.group === 'Water'));
-      if (!targets.length) continue;
-      let w = targets.map((c) => Math.max(c.monthly.find((x) => x.m === m)?.sales ?? 0, 0));
-      let sum = w.reduce((a, b) => a + b, 0);
-      if (sum <= 0) { w = targets.map((c) => Math.max(c.sales, 0)); sum = w.reduce((a, b) => a + b, 0); }
-      if (sum <= 0 && targets.length === 1) { w = [1]; sum = 1; }
-      if (sum <= 0) continue;
-      targets.forEach((c, i) => {
-        const share = (e * w[i]) / sum;
-        if (!share) return;
-        c.cost += share;
-        let row = c.monthly.find((x) => x.m === m);
-        if (!row) { row = { m, sales: 0, cost: 0, paid: 0, free: 0, returns: 0, freeCost: 0 }; c.monthly.push(row); }
-        row.cost += share;
-      });
-      applied += e;
-    }
-  }
-  cats.forEach((c) => c.monthly.sort((a, b) => a.m.localeCompare(b.m)));
-  return applied;
-}

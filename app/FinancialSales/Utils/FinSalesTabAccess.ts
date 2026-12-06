@@ -7,7 +7,6 @@ export const FIN_SALES_TABS = [
   { id: 'customers', label: 'Customers' },
   { id: 'trends', label: 'Trends' },
   { id: 'leakage', label: 'Free Goods & Returns' },
-  { id: 'expenses', label: 'Expenses' },
 ] as const;
 
 export type FinSalesTabId = (typeof FIN_SALES_TABS)[number]['id'];

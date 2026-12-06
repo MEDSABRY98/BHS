@@ -12,7 +12,7 @@ import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
 import { f0, f2, pct1 } from '@/app/FinancialSales/Utils/FinSalesCalculations';
 import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Kpi, Badge, gpTone, TableCard, THEAD, THCELL, Pills } from '@/app/FinancialSales/Components/FinSalesUi';
 
-interface P { name: string; category: string; categoryName: string; group: string; sales: number; cost: number; paidUnits: number; freeUnits: number; returns: number; freeCost: number; customers: number; opex: number }
+interface P { name: string; category: string; categoryName: string; group: string; sales: number; cost: number; paidUnits: number; freeUnits: number; returns: number; freeCost: number; customers: number }
 type Row = P & { gp: number; gpPct: number; abc: 'A' | 'B' | 'C'; unitPrice: number; flag: string };
 const FILTERS = [['all', 'All'], ['A', 'Class A'], ['loss', 'Loss-making'], ['low', 'Low margin < 10%'], ['free', 'Has free goods']] as const;
 export default function ProductsTab() {
@@ -77,8 +77,8 @@ export default function ProductsTab() {
   const bottom = useMemo(() => [...rows].sort((a, b) => a.gp - b.gp).slice(0, 10).map(r => ({ name: r.name, GP: Math.round(r.gp) })), [rows]);
 
   const exportExcel = async () => {
-    const headers = ['Product', 'Category', 'Group', 'ABC', 'Paid Units', 'Free Units', 'Avg Price', 'Net Sales', ...(showCosts ? ['GP', 'GP %', 'Free Cost', 'Expenses', 'Flag'] : []), 'Returns', 'Customers'];
-    const out = visible.map(r => [r.name, r.categoryName, r.group, r.abc, r.paidUnits, r.freeUnits, Number(r.unitPrice.toFixed(2)), r.sales, ...(showCosts ? [r.gp, Number(r.gpPct.toFixed(2)), r.freeCost, r.opex, r.flag] : []), r.returns, r.customers]);
+    const headers = ['Product', 'Category', 'Group', 'ABC', 'Paid Units', 'Free Units', 'Avg Price', 'Net Sales', ...(showCosts ? ['GP', 'GP %', 'Free Cost', 'Flag'] : []), 'Returns', 'Customers'];
+    const out = visible.map(r => [r.name, r.categoryName, r.group, r.abc, r.paidUnits, r.freeUnits, Number(r.unitPrice.toFixed(2)), r.sales, ...(showCosts ? [r.gp, Number(r.gpPct.toFixed(2)), r.freeCost, r.flag] : []), r.returns, r.customers]);
     await exportSalesExcelTable(headers, out, `financial_products_${new Date().toISOString().split('T')[0]}.xlsx`, { sheetName: 'Products', numericColumns: ['Net Sales', 'GP', 'Free Cost', 'Returns'] });
   };
 
@@ -114,7 +114,7 @@ export default function ProductsTab() {
         <table className="w-full text-sm">
           <thead className={THEAD}><tr>
             {th('Product', 'name')}{th('Category', 'categoryName')}{th('Customers', 'customers')}{th('ABC', 'abc')}{th('Paid', 'paidUnits')}{th('Free', 'freeUnits')}{th('Avg Price', 'unitPrice')}
-            {th('Net Sales', 'sales')}{th('GP', 'gp', !showCosts)}{th('GP %', 'gpPct', !showCosts)}{th('Free Cost', 'freeCost', !showCosts)}{th('Expenses', 'opex', !showCosts)}
+            {th('Net Sales', 'sales')}{th('GP', 'gp', !showCosts)}{th('GP %', 'gpPct', !showCosts)}{th('Free Cost', 'freeCost', !showCosts)}
           </tr></thead>
           <tbody className="text-center divide-y divide-slate-50">
             {pageRows.length === 0 && <NoData isTable colSpan={12} title="NO PRODUCTS FOUND" message="Try another search, category or filter." />}
@@ -126,7 +126,7 @@ export default function ProductsTab() {
                 <td><Badge tone={r.abc === 'A' ? 'good' : r.abc === 'B' ? 'warn' : 'neutral'}>{r.abc}</Badge></td>
                 <td className="font-mono">{f0(r.paidUnits)}</td><td className="font-mono">{f0(r.freeUnits)}</td><td className="font-mono">{f2(r.unitPrice)}</td>
                 <td className="font-mono font-bold text-[#B8860B]">{f2(r.sales)}</td>
-                {showCosts && <><td className={`font-mono font-bold ${r.gp < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{f2(r.gp)}</td><td><Badge tone={gpTone(r.gpPct)}>{pct1(r.gpPct)}</Badge></td><td className="font-mono text-slate-500">{f2(r.freeCost)}</td><td className="font-mono text-slate-500">{f2(r.opex)}</td></>}
+                {showCosts && <><td className={`font-mono font-bold ${r.gp < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{f2(r.gp)}</td><td><Badge tone={gpTone(r.gpPct)}>{pct1(r.gpPct)}</Badge></td><td className="font-mono text-slate-500">{f2(r.freeCost)}</td></>}
               </tr>))}
           </tbody>
         </table>
