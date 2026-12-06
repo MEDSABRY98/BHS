@@ -89,9 +89,13 @@ function DebitPageShell({
   }, [activeTab, visitedTabs, ensureFullData]);
 
   useEffect(() => {
+    // the page itself scrolls (not a inner box), so a new tab must start at the top whatever the previous tab's position was
     if (mainContentRef.current) {
       mainContentRef.current.scrollTop = 0;
     }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
   }, [activeTab]);
 
   const handleRefreshAll = () => {
