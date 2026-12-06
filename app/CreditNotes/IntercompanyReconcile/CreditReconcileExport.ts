@@ -43,8 +43,8 @@ function toIntercompanyLines(g: CreditReconcileMonth): IntercompanyLine[] {
       ACCOUNT_NAME: ACCOUNT_NAME,
       REFERENCE: n.ID,
       LABEL: l.description || null,
-      DEBIT: 'credit' === 'debit' ? l.amount : 0,
-      CREDIT: 'credit' === 'credit' ? l.amount : 0,
+      DEBIT: 0,
+      CREDIT: l.amount,
     })),
   );
   return lines.sort(compareEntries);
