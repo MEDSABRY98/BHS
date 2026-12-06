@@ -36,12 +36,14 @@ export function CustomerPopup({ name, onClose, mode }: { name: string | null; on
   }, [name, onClose]);
 
   if (!name || !c) return null;
-  const openTotal = c.open.filter((r) => r.amount > 1).reduce((s, r) => s + r.amount, 0);
+  // Each month shows its own net open amount (credits stay in their own month, so the bars add up to the Balance)
+  const openMonths = [...c.open].sort((a: any, b: any) => String(a.key ?? '').localeCompare(String(b.key ?? '')));
+  const openTotal = openMonths.reduce((sum, r) => sum + r.amount, 0);
   const collectedTotal = c.collected.filter((r) => r.amount > 1).reduce((s, r) => s + r.amount, 0);
 
   // months with more than 1 AED only, oldest → newest; amount + share of the total on top of each bar
   const chart = (all: { month: string; amount: number }[], color: string, emptyText: string) => {
-    const rows = all.filter((r) => r.amount > 1).sort((a: any, b: any) => String(a.key ?? '').localeCompare(String(b.key ?? ''))); // oldest → newest
+    const rows = all.filter((r) => Math.abs(r.amount) > 1).sort((a: any, b: any) => String(a.key ?? '').localeCompare(String(b.key ?? ''))); // oldest → newest
     const total = rows.reduce((sum, r) => sum + r.amount, 0);
     const data = rows.map((r) => ({ ...r, share: total ? (r.amount / total) * 100 : 0 }));
     if (!data.length) {
@@ -108,7 +110,7 @@ export function CustomerPopup({ name, onClose, mode }: { name: string | null; on
                 <h4 className="text-sm font-black text-slate-900">Open Debit by Invoice Month</h4>
                 <span className="text-xs font-bold text-slate-500">Total {Money(openTotal)}</span>
               </div>
-              {chart(c.open, GOLD, 'No open debit')}
+              {chart(openMonths, GOLD, 'No open debit')}
             </>
           ) : (
             <>
