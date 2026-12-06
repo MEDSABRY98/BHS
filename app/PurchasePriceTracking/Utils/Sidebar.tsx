@@ -121,7 +121,7 @@ export default function Sidebar({
       <SidebarFooter isCollapsed={isCollapsed}>
         <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={() => setIsSidebarOpen(!isSidebarOpen)} />
         {FilterNode}
-        <SidebarRefreshButton onClick={onRefresh} />
+        <SidebarRefreshButton />
       </SidebarFooter>
 
       {/* Portal-like Tooltip for Collapsed Sidebar */}
