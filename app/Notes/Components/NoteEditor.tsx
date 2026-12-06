@@ -10,7 +10,7 @@ import Dropdown from './NotesDropdown';
 import type { NoteMeta } from '../Utils/NotesTypes';
 
 const NOTE_CSS = `
-.note-body{outline:none;min-height:55vh;font-size:15px;line-height:1.75;color:#1e293b;word-break:break-word}
+.note-body{outline:none;min-height:55vh;font-size:1.35rem;font-weight:400;line-height:1.7;color:#1e293b;word-break:break-word}
 .note-body h1{font-size:1.75rem;font-weight:900;margin:1.1em 0 .4em;line-height:1.3}
 .note-body h2{font-size:1.35rem;font-weight:800;margin:1em 0 .35em;line-height:1.35}
 .note-body h3{font-size:1.1rem;font-weight:800;margin:.9em 0 .3em}
@@ -71,6 +71,9 @@ export default function NoteEditor({ note, roomLabels, currentPath, onMovePath, 
   const [tags, setTags] = useState<string[]>(note.tags);
   const [tagInput, setTagInput] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const linkRange = useRef<Range | null>(null);
   const [status, setStatus] = useState<Status>('saved');
   const [active, setActive] = useState<Record<string, boolean>>({});
 
@@ -179,10 +182,26 @@ export default function NoteEditor({ note, roomLabels, currentPath, onMovePath, 
   };
 
   const addLink = () => {
-    const url = (window.prompt('Link address (https://…)') || '').trim();
-    if (!/^(https?:\/\/|mailto:)/i.test(url)) {
-      if (url) toast.error('The link must start with https://');
+    const sel = window.getSelection();
+    const ed = editorRef.current;
+    linkRange.current = sel && sel.rangeCount && ed?.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+    setLinkUrl('https://');
+    setLinkOpen(true);
+  };
+
+  const applyLink = () => {
+    let url = linkUrl.trim();
+    if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = `https://${url}`;
+    if (!/^(https?:\/\/|mailto:)/i.test(url) || url === 'https://') {
+      toast.error('Enter a valid link, e.g. https://example.com');
       return;
+    }
+    setLinkOpen(false);
+    editorRef.current?.focus();
+    const sel = window.getSelection();
+    if (sel && linkRange.current) {
+      sel.removeAllRanges();
+      sel.addRange(linkRange.current);
     }
     exec('createLink', url);
   };
@@ -224,6 +243,38 @@ export default function NoteEditor({ note, roomLabels, currentPath, onMovePath, 
   return (
     <div className="flex flex-col h-full bg-white">
       <style>{NOTE_CSS}</style>
+      {linkOpen && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setLinkOpen(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+            <div className="px-6 pt-7 pb-5 flex flex-col items-center text-center">
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center mb-4">
+                <Link2 className="w-6 h-6 text-[#B8860B]" />
+              </div>
+              <h3 className="text-lg font-black text-slate-900 tracking-tight">Add link</h3>
+              <input
+                autoFocus
+                dir="ltr"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') applyLink();
+                  if (e.key === 'Escape') setLinkOpen(false);
+                }}
+                placeholder="https://example.com"
+                className="mt-4 w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-800 outline-none focus:border-[#D4AF37] focus:bg-white focus:ring-2 focus:ring-[#D4AF37]/20"
+              />
+            </div>
+            <div className="flex gap-2 px-6 pb-6">
+              <button onClick={() => setLinkOpen(false)} className="flex-1 h-11 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all">
+                Cancel
+              </button>
+              <button onClick={applyLink} className="flex-1 h-11 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all">
+                Add
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center gap-2 px-4 sm:px-6 py-3 border-b border-slate-100 shrink-0">
         <button onClick={onBack} className="lg:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-xl" aria-label="Back to the list">
@@ -291,7 +342,7 @@ export default function NoteEditor({ note, roomLabels, currentPath, onMovePath, 
       )}
 
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-4 sm:px-8 py-6">
+        <div className="w-full max-w-6xl mx-auto px-4 sm:px-10 py-6">
           <input
             dir="auto"
             value={title}
