@@ -1,25 +1,8 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton, SidebarActionButton } from '@/app/Components/Layout/SidebarFooter';
 
 import { useState } from 'react';
-import { 
-  Users, 
-  FileText, 
-  CalendarDays, 
-  LayoutDashboard,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  RefreshCcw,
-  Wallet,
-  Filter,
-  MapPin,
-  UserCheck,
-  UserX,
-  FileDown,
-  FileSpreadsheet,
-  Loader2
-} from 'lucide-react';
+import { Users, CalendarDays, LayoutDashboard, ArrowLeft, ChevronRight, X, Wallet, Filter, MapPin, UserCheck, UserX, FileDown, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { useCollectionsAnalysis } from '../Context/CollectionsAnalysisContext';
 import GlobalFiltersModal from './GlobalFiltersModal';
 import { toast } from '@/app/Components/Notification';
@@ -194,50 +177,17 @@ export default function PaymentSidebar({
       </nav>
 
       {/* Footer controls */}
-      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center mx-auto' : 'flex-row justify-center'} gap-2 shrink-0`}>
-                  <button
-                    onClick={onToggleCollapse}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 group border border-slate-200 shrink-0"
-                    title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-                  >
-                    {isCollapsed ? <ChevronRight className="w-5 h-5 shrink-0" /> : <ChevronLeft className="w-5 h-5 shrink-0" />}
-                  </button>
-                  <button
-                    onClick={() => setIsFilterModalOpen(true)}
-                    className={`flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 group border border-slate-200 shrink-0 ${dateRange.start || dateRange.end ? 'bg-indigo-50 border-indigo-200 text-indigo-600' : ''}`}
-                    title="Global Filters"
-                  >
-                    <Filter className="w-5 h-5 shrink-0" />
-                  </button>
-                  <button
-                    onClick={handleRefresh}
-                    title={refreshing ? 'Refreshing...' : 'Refresh Data'}
-                    disabled={refreshing}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 disabled:cursor-not-allowed group border border-slate-200 shrink-0"
-                  >
-                    <RefreshCcw className={`w-5 h-5 shrink-0 ${refreshing ? 'animate-spin text-[#D4AF37]' : ''}`} />
-                  </button>
-                  <button
-                    onClick={handleExportReport}
-                    disabled={isExportingReport}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 disabled:opacity-50 group border border-slate-200 shrink-0"
-                    title="Export PDF Report"
-                  >
-                    {isExportingReport
-                      ? <Loader2 className="w-5 h-5 shrink-0 animate-spin text-[#D4AF37]" />
-                      : <FileDown className="w-5 h-5 shrink-0" />}
-                  </button>
-                  <button
-                    onClick={handleExportExcel}
-                    disabled={isExportingExcel}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-emerald-50 rounded-xl transition-all duration-200 text-emerald-600 disabled:opacity-50 group border border-slate-200 shrink-0"
-                    title="Export Excel Report"
-                  >
-                    {isExportingExcel
-                      ? <Loader2 className="w-5 h-5 shrink-0 animate-spin text-[#D4AF37]" />
-                      : <FileSpreadsheet className="w-5 h-5 shrink-0" />}
-                  </button>
-                </div>
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
+        <SidebarFilterButton onClick={() => setIsFilterModalOpen(true)} active={!!(dateRange.start || dateRange.end)} title="Global Filters" />
+        <SidebarRefreshButton onClick={handleRefresh} refreshing={refreshing} />
+        <SidebarActionButton onClick={handleExportReport} loading={isExportingReport} title="Export PDF Report">
+          {isExportingReport ? <Loader2 className="w-5 h-5 animate-spin text-[#D4AF37]" /> : <FileDown className="w-5 h-5" />}
+        </SidebarActionButton>
+        <SidebarActionButton onClick={handleExportExcel} loading={isExportingExcel} title="Export Excel Report" className="!text-emerald-600 hover:!bg-emerald-50">
+          {isExportingExcel ? <Loader2 className="w-5 h-5 animate-spin text-[#D4AF37]" /> : <FileSpreadsheet className="w-5 h-5" />}
+        </SidebarActionButton>
+      </SidebarFooter>
 
       {/* Portal-like Tooltip for Collapsed Sidebar */}
       {hoveredTab && isCollapsed && (

@@ -197,7 +197,6 @@ export const SYSTEMS = [
     { id: 'inventory-scrap', label: 'Inventory Scrap' },
     { id: 'inventory-transfer', label: 'Inventory Transfer' },
     { id: 'purchase-price-tracking', label: 'Purchase Price Tracking' },
-    { id: 'purchase-planning', label: 'Purchase Planning' },
     { id: 'sales', label: 'Sales Analysis' },
     { id: 'financial-categories', label: 'Financial Sales' },
     { id: 'lpo-management', label: 'Invoices Tracking' },

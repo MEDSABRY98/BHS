@@ -79,7 +79,7 @@ export const useCustomerData = (data: InvoiceRow[] = [], filters: any, mode: any
         if (!a) return false;
         switch (overdueAging) {
           case 'AT_DATE': return Math.abs(a.atDate) > 0.01;
-          case '1-30': return Math.abs(a.oneToThirty) > 0.01;
+          case '0-30': case '1-30': return Math.abs(a.oneToThirty) > 0.01;
           case '31-60': return Math.abs(a.thirtyOneToSixty) > 0.01;
           case '61-90': return Math.abs(a.sixtyOneToNinety) > 0.01;
           case '91-120': return Math.abs(a.ninetyOneToOneTwenty) > 0.01;

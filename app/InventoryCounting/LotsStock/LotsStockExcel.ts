@@ -105,7 +105,7 @@ export async function downloadLotStockTemplate(): Promise<void> {
 }
 
 /**
- * Reads the first worksheet. Rows without lot number and quantity are skipped (empty template rows).
+ * Reads the first worksheet. Rows without a quantity are skipped (empty template rows). Lot number and expiry date may be empty.
  * Throws an Error with a readable message (one line per bad row).
  */
 export async function parseLotStockExcel(file: File): Promise<LotStockUploadRow[]> {
@@ -124,7 +124,7 @@ export async function parseLotStockExcel(file: File): Promise<LotStockUploadRow[
       if (key) map[col] = key;
     });
     const keys = new Set(Object.values(map));
-    if (keys.has('lot') && keys.has('qty') && (keys.has('productId') || keys.has('barcode'))) {
+    if (keys.has('qty') && (keys.has('productId') || keys.has('barcode'))) {
       headerRow = r;
       colMap = map;
       break;
@@ -145,12 +145,11 @@ export async function parseLotStockExcel(file: File): Promise<LotStockUploadRow[
 
     const lotNumber = String(raw.lot ?? '').trim();
     const qtyText = String(raw.qty ?? '').trim();
-    if (!lotNumber && !qtyText) continue; // empty template row
+    if (!qtyText) continue; // empty template row (a row needs a quantity; the lot number and expiry date are optional)
 
     const qty = toNumber(raw.qty);
     const expiry = toIsoDate(raw.expiry);
-    if (!lotNumber) errors.push(`Row ${r}: lot number is empty`);
-    else if (qty === null) errors.push(`Row ${r}: quantity is not a number`);
+    if (qty === null) errors.push(`Row ${r}: quantity is not a number`);
     else if (expiry === undefined) errors.push(`Row ${r}: expiry date "${String(raw.expiry)}" is not valid (use yyyy-mm-dd)`);
     else {
       rows.push({

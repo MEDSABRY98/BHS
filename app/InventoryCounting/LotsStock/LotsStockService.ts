@@ -2,6 +2,7 @@
 import { requireSession } from '@/lib/session';
 
 import { bhs_supabase } from '@/lib/supabase';
+import { invalidateLiveStockCache } from '../Service/InventoryCountingService';
 
 // Stock per lot used by the mobile Inventory Counting (expected qty when a count session opens).
 const LOTS_TABLE = 'app_INVENTORY_COUNT_LOTS';
@@ -104,7 +105,7 @@ export async function fetchLotStockSummary(): Promise<LotStockSummary> {
 }
 
 /**
- * Adds / updates lots from the uploaded sheet (key = product + lot number).
+ * Adds / updates lots from the uploaded sheet (key = product + lot number; a row may have no lot number, then it is the product's one lot-less row).
  * Nothing is saved when any row has an error. Lots that are not in the file are left as they are.
  */
 export async function uploadLotStock(rows: LotStockUploadRow[]): Promise<LotStockUploadResult> {
@@ -137,10 +138,6 @@ export async function uploadLotStock(rows: LotStockUploadRow[]): Promise<LotStoc
       errors.push(`${label}: product not found (ID "${id}", barcode "${barcode}")`);
       continue;
     }
-    if (!lotNumber) {
-      errors.push(`${label}: lot number is empty`);
-      continue;
-    }
     if (!Number.isFinite(r.qty) || r.qty < 0) {
       errors.push(`${label}: quantity must be 0 or more`);
       continue;
@@ -152,7 +149,7 @@ export async function uploadLotStock(rows: LotStockUploadRow[]): Promise<LotStoc
     const key = `${productId}|${lotNumber}`;
     const firstRow = seen.get(key);
     if (firstRow !== undefined) {
-      errors.push(`${label}: lot "${lotNumber}" of product ${productId} is repeated (first on row ${firstRow})`);
+      errors.push(lotNumber ? `${label}: lot "${lotNumber}" of product ${productId} is repeated (first on row ${firstRow})` : `${label}: product ${productId} is repeated without a lot number (first on row ${firstRow})`);
       continue;
     }
     seen.set(key, r.rowNumber);
@@ -172,6 +169,7 @@ export async function uploadLotStock(rows: LotStockUploadRow[]): Promise<LotStoc
       };
     }
   }
+  await invalidateLiveStockCache();
   return { ok: true, saved: payload.length, errors: [] };
 }
 
@@ -194,5 +192,6 @@ export async function clearLotStock(): Promise<LotStockClearResult> {
   if ((remaining ?? 0) > 0) {
     throw new Error(`${(remaining ?? 0).toLocaleString()} lots could not be deleted (check the table permissions).`);
   }
+  await invalidateLiveStockCache();
   return { deleted: count ?? 0 };
 }

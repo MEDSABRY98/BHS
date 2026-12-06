@@ -1474,19 +1474,21 @@ export function SalesFilterButton({
           ? fixedSize
             ? 'bg-white border-slate-200 text-slate-500 hover:bg-slate-100'
             : 'bg-white border-slate-200 text-slate-400 hover:border-[#D4AF37] hover:text-[#B8860B] hover:bg-amber-50'
-          : hasPendingFilterChanges
-            ? `bg-amber-500 border-amber-600 text-white ${fixedSize ? '' : 'shadow-lg shadow-amber-200'}`
-            : `bg-slate-900 border-[#D4AF37] text-white ${fixedSize ? '' : 'shadow-lg shadow-slate-900/20'}`
+          : fixedSize
+            ? 'bg-amber-50 border-amber-300 text-[#B8860B] hover:bg-amber-100'
+            : hasPendingFilterChanges
+              ? 'bg-amber-500 border-amber-600 text-white shadow-lg shadow-amber-200'
+              : 'bg-slate-900 border-[#D4AF37] text-white shadow-lg shadow-slate-900/20'
       }`}
       title="Open Global Filters"
     >
       <div className="flex items-center gap-2">
         <Filter
-          className={`w-5 h-5 transition-transform group-hover:scale-110 ${showBadge ? 'animate-pulse' : ''}`}
+          className={`w-5 h-5 ${fixedSize ? '' : 'transition-transform group-hover:scale-110'} ${showBadge && !fixedSize ? 'animate-pulse' : ''}`}
         />
       </div>
       {showBadge && (
-        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 rounded-full border-2 border-white shadow-sm" />
+        <span className={`absolute rounded-full border-2 border-white ${fixedSize ? 'top-1.5 right-1.5 w-2.5 h-2.5 bg-amber-400' : '-top-1 -right-1 w-3.5 h-3.5 bg-red-500 shadow-sm'}`} />
       )}
     </button>
   );

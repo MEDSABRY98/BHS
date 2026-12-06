@@ -1,22 +1,9 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 
 import { isAdminRole } from '@/lib/AdminRole';
 import { useState, useEffect } from 'react';
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  FileText,
-  History,
-  Archive,
-  Layers,
-  PackageSearch,
-  RefreshCw,
-  Users,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowLeft, ChevronRight, ClipboardList, FileText, History, Archive, Layers, PackageSearch, Users, X, type LucideIcon } from 'lucide-react';
 
 export type InventoryCountingTabId = 'total_count' | 'user_comparison' | 'record' | 'archive' | 'lots_stock' | 'reports';
 
@@ -225,28 +212,10 @@ export default function Sidebar({
         })}
       </nav>
 
-      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center mx-auto' : 'flex-row justify-center'} gap-2 shrink-0`}>
-                  <button
-                    type="button"
-                    onClick={onToggleCollapse}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 group border border-slate-200 shrink-0"
-                    title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-                  >
-                    {isCollapsed ? <ChevronRight className="w-5 h-5 shrink-0" /> : <ChevronLeft className="w-5 h-5 shrink-0" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleTriggerRefresh();
-                      onCloseMobile?.();
-                    }}
-                    disabled={isCurrentTabRefreshing}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 disabled:cursor-not-allowed group border border-slate-200 shrink-0"
-                    title="Refresh Tab"
-                  >
-                    <RefreshCw className={`w-5 h-5 shrink-0 ${isCurrentTabRefreshing ? 'animate-spin text-[#D4AF37]' : ''}`} />
-                  </button>
-                </div>
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
+        <SidebarRefreshButton onClick={() => { handleTriggerRefresh(); onCloseMobile?.(); }} refreshing={isCurrentTabRefreshing} title="Refresh Tab" />
+      </SidebarFooter>
 
       {/* Portal-like Tooltip for Collapsed Sidebar */}
       {hoveredTab && isCollapsed && (

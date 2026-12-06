@@ -1,15 +1,7 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 import { useState } from 'react';
-import {
-  PlusCircle,
-  List,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  DollarSign,
-  X,
-  RefreshCw
-} from 'lucide-react';
+import { PlusCircle, List, ArrowLeft, ChevronRight, DollarSign, X } from 'lucide-react';
 
 export type VouchersTabId = 'new' | 'saved';
 
@@ -121,24 +113,10 @@ export default function VouchersSidebar({
       </nav>
 
       {/* Toggle Collapse & Refresh Buttons */}
-      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center gap-3' : 'justify-center gap-3'} shrink-0`}>
-                  <button
-                    onClick={onToggleCollapse}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500"
-                    title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-                  >
-                    {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-                  </button>
-                  {onRefresh && (
-                    <button
-                      onClick={onRefresh}
-                      className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500"
-                      title="Refresh Vouchers Data"
-                    >
-                      <RefreshCw className="w-5 h-5" />
-                    </button>
-                  )}
-                </div>
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
+        <SidebarRefreshButton onClick={onRefresh} />
+      </SidebarFooter>
 
       {/* Portal-like Tooltip for Collapsed Sidebar */}
       {hoveredTab && isCollapsed && (

@@ -1,9 +1,10 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 
 // Same look as the ROI sidebar: Back Home, app icon, Products / Suppliers, Collapse / Filters / Refresh.
 
 import { useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, Percent, Table2, SlidersHorizontal, Split, Truck, Users } from 'lucide-react';
+import { ArrowLeft, ChevronRight, X, Percent, Table2, Split, Truck, Users } from 'lucide-react';
 import type { ValueChainTab } from './Types';
 
 const TABS: { id: ValueChainTab; label: string; icon: typeof Table2 }[] = [
@@ -91,35 +92,11 @@ export default function ValueChainSidebar({ isCollapsed, onToggleCollapse, onClo
       </nav>
 
       {/* Footer controls */}
-      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center' : 'flex-row justify-center'} gap-2 shrink-0`}>
-        <button
-          onClick={onToggleCollapse}
-          className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl text-slate-500 border border-slate-200 shrink-0"
-          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-        >
-          {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-        </button>
-        <button
-          onClick={() => {
-            setFiltersOpen(true);
-            onCloseMobile?.();
-          }}
-          onMouseEnter={hover('Filters')}
-          onMouseLeave={() => setHovered(null)}
-          className="flex items-center justify-center w-10 h-10 rounded-xl bg-slate-900 text-[#D4AF37] hover:bg-slate-800 shrink-0"
-          title="Filters"
-        >
-          <SlidersHorizontal className="w-5 h-5" />
-        </button>
-        <button
-          onClick={() => void refresh()}
-          disabled={isRefreshing}
-          title={isRefreshing ? 'Refreshing...' : 'Refresh Data'}
-          className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl text-slate-500 border border-slate-200 disabled:cursor-not-allowed disabled:opacity-50 shrink-0"
-        >
-          <RefreshCcw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-[#D4AF37]' : ''}`} />
-        </button>
-      </div>
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
+        <SidebarFilterButton onClick={() => { setFiltersOpen(true); onCloseMobile?.(); }} onMouseEnter={hover('Filters')} onMouseLeave={() => setHovered(null)} />
+        <SidebarRefreshButton onClick={() => refresh()} refreshing={isRefreshing} />
+      </SidebarFooter>
 
       {hovered && isCollapsed && (
         <div className="fixed z-[100] flex items-center pointer-events-none animate-in fade-in slide-in-from-left-2 duration-200" style={{ top: hovered.top - 2, left: 70 }}>

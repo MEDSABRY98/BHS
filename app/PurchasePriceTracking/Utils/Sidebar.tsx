@@ -1,17 +1,8 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 import { useState } from 'react';
 import React, { useMemo } from 'react';
-import {
-  ArrowLeft,
-  Building2,
-  ChevronLeft,
-  ChevronRight,
-  FileSpreadsheet,
-  LineChart,
-  ArrowUpDown,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
+import { ArrowLeft, Building2, ChevronRight, FileSpreadsheet, LineChart, ArrowUpDown, TrendingUp, Users } from 'lucide-react';
 import { getAllowedModuleTabIds } from '@/app/AdminControl/AdminControl/AdminControlTab';
 
 interface SidebarProps {
@@ -127,19 +118,11 @@ export default function Sidebar({
         })}
       </nav>
 
-      <div className="p-4 border-t border-slate-100 mt-auto flex flex-col gap-2 shrink-0 items-center justify-center">
-                  <div className={`flex gap-2 ${isCollapsed ? 'flex-col' : 'flex-row items-center'}`}>
-                    {FilterNode}
-                    <button
-                      type="button"
-                      onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                      className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-400"
-                      title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-                    >
-                      {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-                    </button>
-                  </div>
-                </div>
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={() => setIsSidebarOpen(!isSidebarOpen)} />
+        {FilterNode}
+        <SidebarRefreshButton onClick={onRefresh} />
+      </SidebarFooter>
 
       {/* Portal-like Tooltip for Collapsed Sidebar */}
       {hoveredTab && isCollapsed && (

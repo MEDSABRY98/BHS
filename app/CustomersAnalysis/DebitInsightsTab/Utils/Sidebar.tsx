@@ -1,16 +1,7 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 import { useState } from 'react';
-import {
-  ArrowLeft,
-  BarChart3,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Filter,
-  Loader2,
-  RefreshCcw,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, BarChart3, ChevronRight, X } from 'lucide-react';
 
 interface DebitInsightsSidebarProps {
   isCollapsed: boolean;
@@ -101,66 +92,10 @@ export default function DebitInsightsSidebar({
         </div>
       )}
 
-      <div className="p-4 border-t border-white/5 mt-auto flex flex-col gap-3 shrink-0">
-                  <button
-                    type="button"
-                    onClick={onToggleCollapse}
-                    className="flex items-center justify-center w-10 h-10 mx-auto hover:bg-white/10 rounded-xl transition-all duration-200 text-slate-400 group"
-                    title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-                  >
-                    {isCollapsed ? (
-                      <ChevronRight className="w-5 h-5 shrink-0" />
-                    ) : (
-                      <ChevronLeft className="w-5 h-5 shrink-0" />
-                    )}
-                  </button>
-                  <div className={`flex ${isCollapsed ? 'flex-col' : 'flex-row'} items-center justify-center gap-3`}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onOpenFilters();
-                        onCloseMobile?.();
-                      }}
-                      className="flex items-center justify-center w-10 h-10 hover:bg-white/10 rounded-xl transition-all duration-200 text-slate-400 group relative"
-                      title="Filters"
-                    >
-                      <Filter className="w-5 h-5 shrink-0 group-hover:text-white transition-colors" />
-                      {(filtersActive || filtersPending) && (
-                        <span
-                          className={`absolute top-2 right-2 w-2 h-2 rounded-full ${
-                            filtersPending ? 'bg-amber-400' : 'bg-blue-400'
-                          }`}
-                        />
-                      )}
-                    </button>
-
-                    {onRefresh && (
-                      <button
-                        type="button"
-                        onClick={onRefresh}
-                        disabled={isRefreshing}
-                        className="flex items-center justify-center w-10 h-10 hover:bg-white/10 rounded-xl transition-all duration-200 text-blue-400 disabled:opacity-50 group"
-                        title="Refresh Data"
-                      >
-                        <RefreshCcw className={`w-5 h-5 shrink-0 group-hover:text-blue-300 transition-colors ${isRefreshing ? 'animate-spin' : ''}`} />
-                      </button>
-                    )}
-                  </div>
-                  <div className="w-full h-[1px] bg-white/5 my-1" />
-                </div>
-
-      {/* Portal-like Tooltip for Collapsed Sidebar */}
-      {hoveredTab && isCollapsed && (
-        <div 
-          className="fixed z-[100] flex items-center pointer-events-none animate-in fade-in slide-in-from-left-2 duration-200"
-          style={{ top: hoveredTab.top - 2, left: 70 }}
-        >
-          <div className="w-2 h-2 bg-white border-l border-b border-[#B8860B] rotate-45 -mr-1 z-10 relative"></div>
-          <div className="bg-white border border-[#B8860B] text-slate-900 px-3 py-1.5 rounded-lg shadow-xl text-[13px] font-bold tracking-wide relative z-0 whitespace-nowrap">
-            {hoveredTab.label}
-          </div>
-        </div>
-      )}
-    </div>
+      <SidebarFooter isCollapsed={isCollapsed} dark>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
+        <SidebarFilterButton onClick={() => { onOpenFilters(); onCloseMobile?.(); }} active={!!(filtersActive || filtersPending)} />
+        <SidebarRefreshButton onClick={onRefresh} refreshing={!!isRefreshing} />
+      </SidebarFooter>
   );
 }

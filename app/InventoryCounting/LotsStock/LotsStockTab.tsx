@@ -183,10 +183,6 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
           </button>
         </div>
 
-        <p className="text-xs font-semibold text-slate-400 max-w-xl mx-auto">
-          The template has the header row only. Fill Product ID (or Barcode), Lot Number, Expiry Date (yyyy-mm-dd) and Qty.
-          Repeat the product on as many rows as it has lots. Existing lots are updated, new lots are added.
-        </p>
       </div>
 
       {confirmDelete && (

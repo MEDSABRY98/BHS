@@ -232,8 +232,7 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
             const diffTime = today.getTime() - targetDate.getTime();
             daysOverdue = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
           }
-          if (daysOverdue <= 0) atDate += amountToAge;
-          else if (daysOverdue <= 30) oneToThirty += amountToAge;
+          if (daysOverdue <= 30) oneToThirty += amountToAge;
           else if (daysOverdue <= 60) thirtyOneToSixty += amountToAge;
           else if (daysOverdue <= 90) sixtyOneToNinety += amountToAge;
           else if (daysOverdue <= 120) ninetyOneToOneTwenty += amountToAge;
@@ -481,12 +480,8 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
           );
         },
       }),
-      columnHelper.accessor('atDate', {
-        header: '0',
-        cell: (info) => (info.getValue() || 0).toLocaleString('en-US'),
-      }),
       columnHelper.accessor('oneToThirty', {
-        header: '1 - 30',
+        header: '0 - 30',
         cell: (info) => info.getValue().toLocaleString('en-US'),
       }),
       columnHelper.accessor('thirtyOneToSixty', {

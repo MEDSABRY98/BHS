@@ -1,19 +1,8 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 import { useState } from 'react';
 import React, { useMemo } from 'react';
-import {
-  ArrowLeft,
-  BarChart3,
-  Calculator,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  ShieldCheck,
-  Users,
-  Filter,
-  RefreshCw,
-  Table2,
-} from 'lucide-react';
+import { ArrowLeft, BarChart3, Calculator, Calendar, ChevronRight, ShieldCheck, Users, Filter, Table2 } from 'lucide-react';
 import { getAllowedModuleTabIds } from '@/app/AdminControl/AdminControl/AdminControlTab';
 import CustomersFilterModal from '../Modals/CustomersFilterModal';
 
@@ -143,42 +132,11 @@ export default function Sidebar({
 
       </nav>
 
-      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col' : 'flex-row'} items-center justify-center gap-2 shrink-0`}>
-                  <button
-                    type="button"
-                    onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 group border border-slate-200 shrink-0"
-                    title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-                  >
-                    {isCollapsed ? <ChevronRight className="w-5 h-5 shrink-0" /> : <ChevronLeft className="w-5 h-5 shrink-0" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsFilterModalOpen(true)}
-                    className={`relative flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 ${
-                      isFilterModalOpen ? 'text-[#D4AF37] bg-slate-50' : 'text-slate-400'
-                    }`}
-                    title="Filter Customers"
-                  >
-                    <Filter className="w-5 h-5 shrink-0" />
-                    {(selectedCity !== "All" || selectedDiscountType !== "All") && (
-                      <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
-                    )}
-                  </button>
-                  {onRefresh && (
-                    <button
-                      type="button"
-                      onClick={onRefresh}
-                      disabled={refreshing}
-                      className={`flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 disabled:cursor-not-allowed ${
-                        refreshing ? 'text-[#D4AF37]' : 'text-slate-400'
-                      }`}
-                      title="Refresh data"
-                    >
-                      <RefreshCw className={`w-5 h-5 shrink-0 ${refreshing ? 'animate-spin' : ''}`} />
-                    </button>
-                  )}
-                </div>
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={() => setIsSidebarOpen(!isSidebarOpen)} />
+        <SidebarFilterButton onClick={() => setIsFilterModalOpen(true)} active={selectedCity !== "All" || selectedDiscountType !== "All"} title="Filter Customers" />
+        <SidebarRefreshButton onClick={onRefresh} refreshing={refreshing} />
+      </SidebarFooter>
 
       {/* Portal-like Tooltip for Collapsed Sidebar */}
       {hoveredTab && isCollapsed && (

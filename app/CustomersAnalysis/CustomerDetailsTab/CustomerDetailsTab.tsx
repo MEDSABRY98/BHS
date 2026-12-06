@@ -1230,9 +1230,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         daysOverdue = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       }
 
-      if (daysOverdue <= 0) {
-        summary.atDate += amount;
-      } else if (daysOverdue <= 30) {
+      if (daysOverdue <= 30) {
         summary.oneToThirty += amount;
       } else if (daysOverdue <= 60) {
         summary.thirtyOneToSixty += amount;
@@ -1273,8 +1271,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         target.setHours(0, 0, 0, 0);
         daysOverdue = Math.ceil((today.getTime() - target.getTime()) / (1000 * 60 * 60 * 24));
       }
-      if (daysOverdue <= 0) summary.atDate += amount;
-      else if (daysOverdue <= 30) summary.oneToThirty += amount;
+      if (daysOverdue <= 30) summary.oneToThirty += amount;
       else if (daysOverdue <= 60) summary.thirtyOneToSixty += amount;
       else if (daysOverdue <= 90) summary.sixtyOneToNinety += amount;
       else if (daysOverdue <= 120) summary.ninetyOneToOneTwenty += amount;
@@ -2029,8 +2026,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
 
     // Aging Data for Chart
     const pieData = [
-      { name: 'Current', value: chartAging.atDate, color: '#10B981' }, // Green
-      { name: '1-30 Days', value: chartAging.oneToThirty, color: '#3B82F6' }, // Blue
+      { name: '0-30 Days', value: chartAging.oneToThirty, color: '#3B82F6' }, // Blue
       { name: '31-60 Days', value: chartAging.thirtyOneToSixty, color: '#8B5CF6' }, // Purple
       { name: '61-90 Days', value: chartAging.sixtyOneToNinety, color: '#F59E0B' }, // Yellow/Amber
       { name: '91-120 Days', value: chartAging.ninetyOneToOneTwenty, color: '#F97316' }, // Orange

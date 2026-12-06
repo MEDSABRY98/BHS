@@ -1,7 +1,8 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton, SidebarActionButton } from '@/app/Components/Layout/SidebarFooter';
 
 import { useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, UserRound, ShoppingCart, Wallet, CreditCard, FileDown, Loader2, Filter, Gauge } from 'lucide-react';
+import { ArrowLeft, ChevronRight, X, UserRound, ShoppingCart, Wallet, CreditCard, FileDown, Loader2, Gauge } from 'lucide-react';
 import { UseSalespersonData } from '../Context/SalespersonDataContext';
 import { toast } from '@/app/Components/Notification';
 
@@ -119,43 +120,14 @@ export default function SalespersonSidebar({
       </nav>
 
       {/* Footer controls */}
-      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center' : 'flex-row justify-center'} gap-2 shrink-0`}>
-        <button
-          onClick={onToggleCollapse}
-          className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl text-slate-500 border border-slate-200 shrink-0"
-          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-        >
-          {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-        </button>
-        <button
-          onClick={() => {
-            onOpenFilters();
-            if (onCloseMobile) onCloseMobile();
-          }}
-          title="Filters (salesperson and period)"
-          className={`flex items-center justify-center w-10 h-10 rounded-xl border shrink-0 ${
-            selectedId ? 'hover:bg-slate-100 text-slate-500 border-slate-200' : 'bg-gradient-to-br from-[#D4AF37] to-[#B8860B] text-white border-transparent shadow-lg shadow-[#D4AF37]/30'
-          }`}
-        >
-          <Filter className="w-5 h-5" />
-        </button>
-        <button
-          onClick={() => void refresh()}
-          disabled={isRefreshing || !selectedId}
-          title={isRefreshing ? 'Refreshing...' : 'Refresh Data'}
-          className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl text-slate-500 border border-slate-200 disabled:cursor-not-allowed disabled:opacity-50 shrink-0"
-        >
-          <RefreshCcw className={`w-5 h-5 ${isRefreshing ? 'animate-spin text-[#D4AF37]' : ''}`} />
-        </button>
-        <button
-          onClick={handleExport}
-          disabled={isExporting || !data}
-          title={data ? 'Export PDF Report' : 'Pick a salesperson first'}
-          className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl text-slate-500 border border-slate-200 disabled:cursor-not-allowed disabled:opacity-50 shrink-0"
-        >
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
+        <SidebarFilterButton onClick={() => { onOpenFilters(); onCloseMobile?.(); }} active={!selectedId} title="Filters (salesperson and period)" />
+        <SidebarRefreshButton onClick={() => refresh()} refreshing={isRefreshing} disabled={!selectedId} />
+        <SidebarActionButton onClick={handleExport} loading={isExporting} disabled={!data} title={data ? 'Export PDF Report' : 'Pick a salesperson first'}>
           {isExporting ? <Loader2 className="w-5 h-5 animate-spin text-[#D4AF37]" /> : <FileDown className="w-5 h-5" />}
-        </button>
-      </div>
+        </SidebarActionButton>
+      </SidebarFooter>
 
       {hoveredTab && isCollapsed && (
         <div className="fixed z-[100] flex items-center pointer-events-none animate-in fade-in slide-in-from-left-2 duration-200" style={{ top: hoveredTab.top - 2, left: 70 }}>

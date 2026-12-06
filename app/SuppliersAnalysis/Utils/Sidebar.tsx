@@ -1,18 +1,8 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 
 import { useState } from 'react';
-import { 
-  Users, 
-  FileText, 
-  CalendarDays, 
-  LayoutDashboard,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  RefreshCcw,
-  Filter
-} from 'lucide-react';
+import { Users, CalendarDays, LayoutDashboard, ArrowLeft, ChevronRight, X, Filter } from 'lucide-react';
 import { useSuppliersData } from '../Context/SuppliersDataContext';
 import GlobalFiltersModal from './GlobalFiltersModal';
 
@@ -132,32 +122,11 @@ export default function SuppliersSidebar({
       </nav>
 
       {/* Footer controls */}
-      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center mx-auto' : 'flex-row justify-center'} gap-2 shrink-0`}>
-                  <button
-                    onClick={onToggleCollapse}
-                    className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 group border border-slate-200 shrink-0"
-                    title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-                  >
-                    {isCollapsed ? <ChevronRight className="w-5 h-5 shrink-0" /> : <ChevronLeft className="w-5 h-5 shrink-0" />}
-                  </button>
-                  <button
-                    onClick={() => setIsFilterModalOpen(true)}
-                    className={`flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 group border border-slate-200 shrink-0 ${dateRange.start || dateRange.end ? 'bg-indigo-50 border-indigo-200 text-indigo-600' : ''}`}
-                    title="Global Filters"
-                  >
-                    <Filter className="w-5 h-5 shrink-0" />
-                  </button>
-                  {onRefresh && (
-                    <button
-                      onClick={onRefresh}
-                      title="Refresh Data"
-                      disabled={isRefreshing}
-                      className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 disabled:opacity-50 group border border-slate-200 shrink-0"
-                    >
-                      <RefreshCcw className={`w-5 h-5 shrink-0 ${isRefreshing ? 'animate-spin text-[#D4AF37]' : ''}`} />
-                    </button>
-                  )}
-                </div>
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
+        <SidebarFilterButton onClick={() => setIsFilterModalOpen(true)} active={!!(dateRange.start || dateRange.end)} title="Global Filters" />
+        <SidebarRefreshButton onClick={onRefresh} refreshing={isRefreshing} />
+      </SidebarFooter>
 
       {/* Portal-like Tooltip for Collapsed Sidebar */}
       {hoveredTab && isCollapsed && (

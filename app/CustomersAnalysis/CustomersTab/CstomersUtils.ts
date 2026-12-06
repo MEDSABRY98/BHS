@@ -556,8 +556,7 @@ export function generateCustomerAnalysis(data: InvoiceRow[], agingMode: 'days' |
           if (daysOverdue > 0) {
             maxOverdueDays = Math.max(maxOverdueDays, daysOverdue);
           }
-          if (daysOverdue <= 0) agingBreakdown.atDate += invNetDebt;
-          else if (daysOverdue <= 30) agingBreakdown.oneToThirty += invNetDebt;
+          if (daysOverdue <= 30) agingBreakdown.oneToThirty += invNetDebt;
           else if (daysOverdue <= 60) agingBreakdown.thirtyOneToSixty += invNetDebt;
           else if (daysOverdue <= 90) agingBreakdown.sixtyOneToNinety += invNetDebt;
           else if (daysOverdue <= 120) agingBreakdown.ninetyOneToOneTwenty += invNetDebt;
@@ -576,8 +575,7 @@ export function generateCustomerAnalysis(data: InvoiceRow[], agingMode: 'days' |
         if (daysOverdue > 0) {
           maxOverdueDays = Math.max(maxOverdueDays, daysOverdue);
         }
-        if (daysOverdue <= 0) agingBreakdown.atDate += groupNetDebt;
-        else if (daysOverdue <= 30) agingBreakdown.oneToThirty += groupNetDebt;
+        if (daysOverdue <= 30) agingBreakdown.oneToThirty += groupNetDebt;
         else if (daysOverdue <= 60) agingBreakdown.thirtyOneToSixty += groupNetDebt;
         else if (daysOverdue <= 90) agingBreakdown.sixtyOneToNinety += groupNetDebt;
         else if (daysOverdue <= 120) agingBreakdown.ninetyOneToOneTwenty += groupNetDebt;

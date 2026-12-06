@@ -1,6 +1,7 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 import { useState } from 'react';
-import { ArrowLeft, Wallet, ChevronLeft, ChevronRight, FilePlus2, LayoutGrid, X, RefreshCw, BarChart3, Layers, Users } from 'lucide-react';
+import { ArrowLeft, Wallet, ChevronRight, FilePlus2, LayoutGrid, X, BarChart3, Layers, Users } from 'lucide-react';
 import type { PettyCashTabId } from './PettyCashTypes';
 
 interface PettyCashSidebarProps {
@@ -110,25 +111,10 @@ export default function PettyCashSidebar({
       </nav>
 
       {/* Collapse & Refresh */}
-      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center gap-3' : 'justify-center gap-3'} shrink-0`}>
-        <button
-          onClick={onToggleCollapse}
-          className="hidden lg:flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500"
-          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-        >
-          {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-        </button>
-        {onRefresh && (
-          <button
-            onClick={onRefresh}
-            disabled={refreshing}
-            className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all duration-200 text-slate-500 disabled:opacity-50"
-            title="Refresh Data"
-          >
-            <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
-          </button>
-        )}
-      </div>
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
+        <SidebarRefreshButton onClick={onRefresh} refreshing={refreshing} />
+      </SidebarFooter>
 
       {hoveredTab && isCollapsed && (
         <div

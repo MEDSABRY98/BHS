@@ -1,7 +1,8 @@
 'use client';
+import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 
 import { useMemo, useState } from 'react';
-import { BarChart3, Award, Users, Scale, Calendar, Tag, Package, Sparkles, FileText, ArrowLeft, ChevronLeft, ChevronRight, X, RefreshCcw, Layers, LucideIcon } from 'lucide-react';
+import { BarChart3, Award, Users, Scale, Calendar, Tag, Package, Sparkles, FileText, ArrowLeft, ChevronRight, X, Layers, LucideIcon } from 'lucide-react';
 import { SalesFilterButton } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { getAllowedSalesTabIds, SalesTabId } from './salesTabPermissions';
 
@@ -80,17 +81,11 @@ export default function SalesAnalysisSidebar({ activeTab, onTabChange, currentUs
       </nav>
 
 
-      <div className={`p-4 border-t border-slate-100 mt-auto flex ${isCollapsed ? 'flex-col items-center mx-auto' : 'flex-row justify-center'} gap-2 shrink-0`}>
-        <button onClick={onToggleCollapse} className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all text-slate-500 border border-slate-200 shrink-0" title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}>
-          {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-        </button>
+      <SidebarFooter isCollapsed={isCollapsed}>
+        <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
         <SalesFilterButton fixedSize />
-        {onRefresh && (
-          <button onClick={onRefresh} className="flex items-center justify-center w-10 h-10 hover:bg-slate-100 rounded-xl transition-all text-slate-500 border border-slate-200 shrink-0 group" title="Refresh data">
-            <RefreshCcw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
-          </button>
-        )}
-      </div>
+        <SidebarRefreshButton onClick={onRefresh} />
+      </SidebarFooter>
 
       {hovered && isCollapsed && (
         <div className="fixed z-[100] flex items-center pointer-events-none animate-in fade-in slide-in-from-left-2 duration-200" style={{ top: hovered.top - 2, left: 70 }}>
