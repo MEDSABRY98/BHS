@@ -1,6 +1,6 @@
 'use server';
 
-// Financial Sales — the monthly water-project expenses: one card per month with free lines (name + amount), entered by hand.
+// Financial Sales — the monthly expenses: one card per month with free lines (name + category it is charged to + amount), entered by hand.
 
 import { getSessionUser, isAdminUser, requireSession, UnauthorizedError } from '@/lib/session';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
@@ -39,7 +39,7 @@ export async function getFinSalesExpenses(): Promise<Result<{ rows: ExpenseRow[]
 const validMonth = (m: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
 
 /** Saves one month card: a free list of expense lines (name + amount). An empty list removes the month. */
-export async function saveFinSalesExpenses(input: { month: string; lines: { name: string; amount: number }[] }): Promise<Result> {
+export async function saveFinSalesExpenses(input: { month: string; lines: { name: string; category: string; amount: number }[] }): Promise<Result> {
   try {
     const user = await requireExpensesTab();
     const month = String(input.month || '').trim();
@@ -47,10 +47,11 @@ export async function saveFinSalesExpenses(input: { month: string; lines: { name
     const lines = (Array.isArray(input.lines) ? input.lines : [])
       .map((l) => {
         const n = Number(l?.amount);
-        return { name: String(l?.name || '').trim().slice(0, 120), amount: Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0 };
+        return { name: String(l?.name || '').trim().slice(0, 120), category: String(l?.category || '').trim().slice(0, 120), amount: Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0 };
       })
       .filter((l) => l.name || l.amount);
     if (lines.some((l) => !l.name)) return { success: false, error: 'Every expense needs a name.' };
+    if (lines.some((l) => !l.category)) return { success: false, error: 'Every expense needs a category.' };
     const db = getSupabaseAdmin();
     if (lines.length === 0) {
       const { error } = await db.from(EXPENSES_TABLE).delete().eq('MONTH', month);

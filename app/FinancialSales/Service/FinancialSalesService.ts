@@ -4,7 +4,7 @@ import { getFilteredSalesData, memoSalesResult } from '@/app/SalesAnalysis/Cache
 import { applySalesCommonFilters } from '@/app/SalesAnalysis/Utils/SalesDataFilters';
 import { isReturnInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 import { loadFinSalesExtras } from '../Utils/FinSalesExtras';
-import { applyWaterExpensesToCats, computeDeductions, monthsOf } from '../Utils/FinSalesDeductions';
+import { applyExpensesToCats, computeDeductions, monthsOf } from '../Utils/FinSalesDeductions';
 
 type MonthAgg = { m: string; sales: number; cost: number; paid: number; free: number; returns: number; freeCost: number };
 type Dim = { name: string; sales: number; cost: number; paidUnits: number; freeUnits: number; returns: number; freeCost: number };
@@ -90,11 +90,11 @@ async function baseCompute(userId: string, filters: any) {
     paid: a.paid, free: a.free, sales: a.sales, returns: a.returns, cost: a.cost, freeCost: a.freeCost,
     monthly: Array.from(a.months.values()).sort((x, y) => x.m.localeCompare(y.m)),
   }));
-  // the hand-entered water-project expenses go on the water categories (month by month)
+  // the hand-entered expenses go on the category each line was charged to (month by month)
   // (filter "Gross Profit shown": after / before the expenses)
   if (filters?.netProfit !== false) {
     const ex = await loadFinSalesExtras();
-    applyWaterExpensesToCats(result, ex.expenseByMonth, monthsOf(data));
+    applyExpensesToCats(result, ex.expenseByMonth, monthsOf(data));
   }
   return result;
 }
@@ -181,13 +181,17 @@ async function productsCompute(userId: string, filters: any) {
     const c = it.customerMainName || it.customerName; if (c) p.customers.add(String(c));
   }
   const list = Array.from(prods.values()).map(p => ({ ...p, customers: p.customers.size, opex: 0 }));
-  // water-project expenses of the period, split over the water products by their sales
+  // expenses of the period: each category's expenses are split over its products by their sales
   const ex = filters?.netProfit !== false ? await loadFinSalesExtras() : null;
-  let total = 0;
-  if (ex) for (const m of monthsOf(data)) total += ex.expenseByMonth.get(m) || 0;
-  const water = list.filter(p => p.group === 'Water');
-  const weight = water.reduce((a, p) => a + Math.max(p.sales, 0), 0);
-  if (total > 0 && weight > 0) water.forEach(p => { p.opex = (total * Math.max(p.sales, 0)) / weight; p.cost += p.opex; });
+  if (ex) {
+    const perCat = new Map<string, number>();
+    for (const m of monthsOf(data)) for (const [cat, e] of ex.expenseByMonth.get(m) || []) perCat.set(cat, (perCat.get(cat) || 0) + e);
+    for (const [cat, total] of perCat) {
+      const targets = list.filter((p) => (cat ? p.categoryName === cat : p.group === 'Water'));
+      const weight = targets.reduce((a, p) => a + Math.max(p.sales, 0), 0);
+      if (total > 0 && weight > 0) targets.forEach((p) => { const part = (total * Math.max(p.sales, 0)) / weight; p.opex += part; p.cost += part; });
+    }
+  }
   return list;
 }
 export async function getFinSalesProducts(userId: string, filters: any) {

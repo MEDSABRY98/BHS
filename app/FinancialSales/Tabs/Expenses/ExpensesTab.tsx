@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, CalendarPlus, Check, ChevronRight, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { deleteFinSalesExpenseMonth, getFinSalesExpenses, saveFinSalesExpenses } from '@/app/FinancialSales/Service/FinSalesExpensesService';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
@@ -9,18 +9,22 @@ import TabLoader from '@/app/Components/Loading/TabLoader';
 import { toast } from '@/app/Components/Notification';
 import { f2 } from '@/app/FinancialSales/Utils/FinSalesCalculations';
 import { PAGE, PageHeader } from '@/app/FinancialSales/Components/FinSalesUi';
+import Dropdown from '@/app/FinancialSales/Components/FinSalesDropdown';
+import { useFinSales } from '@/app/FinancialSales/Context/FinSalesContext';
 
-type Line = { key: number; name: string; amount: string };
+type Line = { key: number; name: string; category: string; amount: string };
 type Card = { month: string; lines: Line[]; savedSig: string | null };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const monthTitle = (k: string) => `${MONTHS[Number(k.slice(5, 7)) - 1] ?? k} ${k.slice(0, 4)}`;
 const amt = (v: string) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
-const sigOf = (lines: Line[]) => JSON.stringify(lines.filter((l) => l.name.trim() || amt(l.amount)).map((l) => [l.name.trim(), amt(l.amount)]));
+const sigOf = (lines: Line[]) => JSON.stringify(lines.filter((l) => l.name.trim() || amt(l.amount)).map((l) => [l.name.trim(), l.category, amt(l.amount)]));
+/** old lines were water-only and carry no category */
+const LEGACY_CATEGORY = 'Drinking Water';
 const cardTotal = (c: Card) => c.lines.reduce((s, l) => s + amt(l.amount), 0);
 const INPUT = 'px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]';
 
-/** Water-project expenses: one card per month, each with free lines (expense name + amount). They are taken off the water categories / products (Gross Profit). */
+/** Expenses: one card per month, each with free lines (expense name + the category it is charged to + amount). They are taken off that category and its products (Gross Profit). */
 export default function ExpensesTab() {
   const [cards, setCards] = useState<Card[]>([]);
   const [newMonth, setNewMonth] = useState('');
@@ -29,8 +33,9 @@ export default function ExpensesTab() {
   const [busy, setBusy] = useState('');
   const [openMonth, setOpenMonth] = useState('');
   const keySeq = useRef(1);
+  const { cats } = useFinSales();
 
-  const mkLine = (name = '', amount = ''): Line => ({ key: keySeq.current++, name, amount });
+  const mkLine = (name = '', amount = '', category = ''): Line => ({ key: keySeq.current++, name, category, amount });
   const sortCards = (list: Card[]) => [...list].sort((a, b) => (a.month < b.month ? 1 : -1));
 
   const load = async () => {
@@ -40,13 +45,20 @@ export default function ExpensesTab() {
     if (!res.success) setError(res.error);
     else {
       setCards(sortCards(res.rows.map((r) => {
-        const lines = r.lines.map((l) => mkLine(l.name, l.amount ? String(l.amount) : ''));
+        const lines = r.lines.map((l) => mkLine(l.name, l.amount ? String(l.amount) : '', l.category || LEGACY_CATEGORY));
         return { month: r.month, lines, savedSig: sigOf(lines) };
       })));
     }
     setLoading(false);
   };
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the categories to charge to: every category of the report, plus any already used on a saved line
+  const categoryOptions = useMemo(() => {
+    const names = new Set<string>(cats.map((c) => c.name));
+    cards.forEach((c) => c.lines.forEach((l) => l.category && names.add(l.category)));
+    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  }, [cats, cards]);
 
   const patch = (month: string, fn: (c: Card) => Card) => setCards((p) => p.map((c) => (c.month === month ? fn(c) : c)));
 
@@ -59,8 +71,9 @@ export default function ExpensesTab() {
 
   const save = async (c: Card) => {
     if (c.lines.some((l) => !l.name.trim() && amt(l.amount))) { toast.error('Every expense needs a name.'); return; }
+    if (c.lines.some((l) => (l.name.trim() || amt(l.amount)) && !l.category)) { toast.error('Choose the category for every expense.'); return; }
     setBusy(c.month);
-    const res = await saveFinSalesExpenses({ month: c.month, lines: c.lines.map((l) => ({ name: l.name.trim(), amount: amt(l.amount) })) });
+    const res = await saveFinSalesExpenses({ month: c.month, lines: c.lines.map((l) => ({ name: l.name.trim(), category: l.category, amount: amt(l.amount) })) });
     setBusy('');
     if (!res.success) { toast.error(res.error); return; }
     const cleaned = c.lines.filter((l) => l.name.trim() || amt(l.amount));
@@ -92,7 +105,7 @@ export default function ExpensesTab() {
     const saving = busy === c.month;
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) setOpenMonth(''); }}>
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
           <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
             <div>
               <h2 className="text-lg font-black text-slate-900">{monthTitle(c.month)}</h2>
@@ -114,6 +127,14 @@ export default function ExpensesTab() {
                   onChange={(e) => patch(c.month, (x) => ({ ...x, lines: x.lines.map((y) => (y.key === l.key ? { ...y, name: e.target.value } : y)) }))}
                   className={`${INPUT} flex-1 min-w-0`}
                 />
+                <Dropdown
+                  value={l.category}
+                  onChange={(v) => patch(c.month, (x) => ({ ...x, lines: x.lines.map((y) => (y.key === l.key ? { ...y, category: v } : y)) }))}
+                  options={categoryOptions}
+                  placeholder="Charge to…"
+                  searchable
+                  className="w-56 shrink-0"
+                />
                 <input
                   type="text"
                   inputMode="decimal"
@@ -131,24 +152,34 @@ export default function ExpensesTab() {
                 </button>
               </div>
             ))}
-            <button
-              onClick={() => patch(c.month, (x) => ({ ...x, lines: [...x.lines, mkLine()] }))}
-              className="mt-2 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl hover:bg-slate-100 transition-all"
-            >
-              <Plus className="w-3.5 h-3.5" /> Add Expense
-            </button>
           </div>
 
-          <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
-            <button onClick={() => void removeCard(c)} disabled={saving} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-rose-100 bg-rose-50 text-rose-500 text-sm font-bold hover:bg-rose-100 transition-all disabled:opacity-40">
-              <Trash2 className="w-4 h-4" /> Delete Month
+          <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+            <button
+              onClick={() => patch(c.month, (x) => ({ ...x, lines: [...x.lines, mkLine()] }))}
+              className="h-10 w-10 shrink-0 flex items-center justify-center bg-white border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-100 transition-all shadow-sm"
+              title="Add Expense"
+              aria-label="Add Expense"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => void removeCard(c)}
+              disabled={saving}
+              className="h-10 w-10 shrink-0 flex items-center justify-center rounded-xl border border-rose-100 bg-rose-50 text-rose-500 hover:bg-rose-100 transition-all disabled:opacity-40"
+              title="Delete Month"
+              aria-label="Delete Month"
+            >
+              <Trash2 className="w-4 h-4" />
             </button>
             <button
               onClick={() => void save(c)}
               disabled={!dirty || saving}
-              className={`inline-flex items-center gap-2 px-5 py-2 rounded-xl border text-sm font-bold transition-all ${dirty ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800' : 'bg-slate-100 text-slate-300 border-slate-100'} disabled:cursor-not-allowed`}
+              className={`h-10 w-10 shrink-0 flex items-center justify-center rounded-xl border transition-all ${dirty ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800' : 'bg-slate-100 text-slate-300 border-slate-100'} disabled:cursor-not-allowed`}
+              title={dirty ? 'Save' : 'Saved'}
+              aria-label="Save"
             >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : dirty ? <Save className="w-4 h-4" /> : <Check className="w-4 h-4" />} {dirty ? 'Save' : 'Saved'}
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : dirty ? <Save className="w-4 h-4" /> : <Check className="w-4 h-4" />}
             </button>
           </div>
         </div>
@@ -158,7 +189,7 @@ export default function ExpensesTab() {
 
   return (
     <div className={PAGE}>
-      <PageHeader title="Expenses" subtitle="Water project — monthly expenses, taken off the water categories and products profit">
+      <PageHeader title="Expenses" subtitle="Monthly expenses, each charged to a category">
         <div className="flex items-center gap-2">
           <input type="month" value={newMonth} onChange={(e) => setNewMonth(e.target.value)} className="px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-[#D4AF37]/40" />
           <button onClick={addCard} className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-sm">

@@ -77,7 +77,7 @@ export default function ProductsTab() {
   const bottom = useMemo(() => [...rows].sort((a, b) => a.gp - b.gp).slice(0, 10).map(r => ({ name: r.name, GP: Math.round(r.gp) })), [rows]);
 
   const exportExcel = async () => {
-    const headers = ['Product', 'Category', 'Group', 'ABC', 'Paid Units', 'Free Units', 'Avg Price', 'Net Sales', ...(showCosts ? ['GP', 'GP %', 'Free Cost', 'Water Expenses', 'Flag'] : []), 'Returns', 'Customers'];
+    const headers = ['Product', 'Category', 'Group', 'ABC', 'Paid Units', 'Free Units', 'Avg Price', 'Net Sales', ...(showCosts ? ['GP', 'GP %', 'Free Cost', 'Expenses', 'Flag'] : []), 'Returns', 'Customers'];
     const out = visible.map(r => [r.name, r.categoryName, r.group, r.abc, r.paidUnits, r.freeUnits, Number(r.unitPrice.toFixed(2)), r.sales, ...(showCosts ? [r.gp, Number(r.gpPct.toFixed(2)), r.freeCost, r.opex, r.flag] : []), r.returns, r.customers]);
     await exportSalesExcelTable(headers, out, `financial_products_${new Date().toISOString().split('T')[0]}.xlsx`, { sheetName: 'Products', numericColumns: ['Net Sales', 'GP', 'Free Cost', 'Returns'] });
   };
@@ -114,7 +114,7 @@ export default function ProductsTab() {
         <table className="w-full text-sm">
           <thead className={THEAD}><tr>
             {th('Product', 'name')}{th('Category', 'categoryName')}{th('Customers', 'customers')}{th('ABC', 'abc')}{th('Paid', 'paidUnits')}{th('Free', 'freeUnits')}{th('Avg Price', 'unitPrice')}
-            {th('Net Sales', 'sales')}{th('GP', 'gp', !showCosts)}{th('GP %', 'gpPct', !showCosts)}{th('Free Cost', 'freeCost', !showCosts)}{th('Water Expenses', 'opex', !showCosts)}
+            {th('Net Sales', 'sales')}{th('GP', 'gp', !showCosts)}{th('GP %', 'gpPct', !showCosts)}{th('Free Cost', 'freeCost', !showCosts)}{th('Expenses', 'opex', !showCosts)}
           </tr></thead>
           <tbody className="text-center divide-y divide-slate-50">
             {pageRows.length === 0 && <NoData isTable colSpan={12} title="NO PRODUCTS FOUND" message="Try another search, category or filter." />}

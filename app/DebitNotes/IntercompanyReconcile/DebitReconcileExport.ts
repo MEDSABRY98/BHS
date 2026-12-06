@@ -52,8 +52,19 @@ function toIntercompanyLines(g: DebitReconcileMonth): IntercompanyLine[] {
 
 /** Same PDF as the Intercompany Reconciliation form (same layout, order and approvals). */
 export async function exportDebitReconcileMonthPdf(g: DebitReconcileMonth) {
-  const [y, m] = g.key.split('-').map(Number);
-  const last = new Date(y, m, 0).getDate();
+  let dateFrom: string;
+  let dateTo: string;
+  if (/^\d{4}-\d{2}$/.test(g.key)) {
+    const [y, m] = g.key.split('-').map(Number);
+    const last = new Date(y, m, 0).getDate();
+    dateFrom = `${g.key}-01`;
+    dateTo = `${g.key}-${String(last).padStart(2, '0')}`;
+  } else {
+    // the opening balance card is not a month: use the first and last note dates
+    const dates = g.notes.map((n) => n.NOTE_DATE).filter(Boolean).sort();
+    dateFrom = dates[0] || '';
+    dateTo = dates[dates.length - 1] || '';
+  }
   const { exportIntercompanyPdf } = await import('@/app/Forms/Intercompany/IntercompanyPdf');
-  await exportIntercompanyPdf(toIntercompanyLines(g), { dateFrom: `${g.key}-01`, dateTo: `${g.key}-${String(last).padStart(2, '0')}`, noteType: NOTE_TYPE });
+  await exportIntercompanyPdf(toIntercompanyLines(g), { dateFrom, dateTo, noteType: NOTE_TYPE });
 }

@@ -50,3 +50,29 @@ export function groupByMonth(notes: CreditReconcileNote[]): CreditReconcileMonth
     })
     .sort((a, b) => (a.key < b.key ? 1 : -1));
 }
+
+/** Opening balance lines (description starts with "OB #") are a separate account: they get their own card instead of a month. */
+export const OB_KEY = 'opening-balance';
+const OB_RE = /^\s*OB\s*#/i;
+
+export function splitOpeningBalance(notes: CreditReconcileNote[]): { regular: CreditReconcileNote[]; ob: CreditReconcileNote[] } {
+  const regular: CreditReconcileNote[] = [];
+  const ob: CreditReconcileNote[] = [];
+  for (const n of notes) {
+    const obLines = n.LINES.filter((l) => OB_RE.test(l.description));
+    if (obLines.length === 0) {
+      regular.push(n);
+      continue;
+    }
+    const rest = n.LINES.filter((l) => !OB_RE.test(l.description));
+    ob.push({ ...n, LINES: obLines, TOTAL: round2(obLines.reduce((t, l) => t + l.amount, 0)) });
+    if (rest.length) regular.push({ ...n, LINES: rest, TOTAL: round2(rest.reduce((t, l) => t + l.amount, 0)) });
+  }
+  return { regular, ob };
+}
+
+export function openingBalanceGroup(ob: CreditReconcileNote[]): CreditReconcileMonth | null {
+  if (ob.length === 0) return null;
+  const sorted = [...ob].sort((a, b) => (a.NOTE_DATE !== b.NOTE_DATE ? (a.NOTE_DATE < b.NOTE_DATE ? -1 : 1) : a.ID.localeCompare(b.ID, undefined, { numeric: true })));
+  return { key: OB_KEY, label: 'Opening Balance', notes: sorted, total: round2(sorted.reduce((t, n) => t + n.TOTAL, 0)) };
+}

@@ -10,7 +10,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { getCreditReconcileNotes } from './CreditReconcileService';
 import { exportCreditReconcileMonthExcel, exportCreditReconcileMonthPdf } from './CreditReconcileExport';
-import { groupByMonth, money, type CreditReconcileMonth, type CreditReconcileNote, type CreditReconcileSystem } from './CreditReconcileTypes';
+import { groupByMonth, money, openingBalanceGroup, splitOpeningBalance, type CreditReconcileMonth, type CreditReconcileNote, type CreditReconcileSystem } from './CreditReconcileTypes';
 
 const BTN = 'h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-40';
 
@@ -36,7 +36,12 @@ export default function CreditReconcileTab({ refreshKey = 0 }: { refreshKey?: nu
     void load();
   }, [load, refreshKey]);
 
-  const months = useMemo(() => groupByMonth(notes || []), [notes]);
+  // opening balance lines ("OB #...") are a separate account, so they are a card of their own, first, and are not counted in any month
+  const months = useMemo(() => {
+    const { regular, ob } = splitOpeningBalance(notes || []);
+    const obGroup = openingBalanceGroup(ob);
+    return obGroup ? [obGroup, ...groupByMonth(regular)] : groupByMonth(regular);
+  }, [notes]);
 
   const run = async (g: CreditReconcileMonth, kind: 'pdf' | 'xlsx') => {
     setBusy(`${g.key}-${kind}`);
