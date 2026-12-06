@@ -231,6 +231,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'petty-cash', title: 'Petty Cash', path: '/PettyCash', color: 'teal' },
     { id: 'debit-notes', title: 'Debit Notes', path: '/DebitNotes', color: 'indigo' },
     { id: 'staff-advances', title: 'Staff Advances', path: '/StaffAdvances', color: 'yellow' },
+    { id: 'notes', title: 'Notes', path: '/Notes', color: 'purple' },
     { id: 'credit-notes', title: 'Credit Notes', path: '/CreditNotes', color: 'emerald' },
     { id: 'analytic-allocation', title: 'Analytic Allocation', path: '/AnalyticAllocation', color: 'yellow' },
     { id: 'forms', title: 'Forms', path: '/Forms', color: 'violet' },

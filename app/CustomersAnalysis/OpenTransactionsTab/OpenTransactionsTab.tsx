@@ -10,7 +10,9 @@ import {
   createColumnHelper,
   PaginationState,
 } from '@tanstack/react-table';
-import { FileSpreadsheet, Activity } from 'lucide-react';
+import { FileSpreadsheet, FileText, Loader2, Activity, X } from 'lucide-react';
+import { toast } from '@/app/Components/Notification';
+import { collectOpenSales, exportOpenSalesPdf } from './OpenSalesPdf';
 import { InvoiceRow } from '@/types';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { useDebouncedValue } from '../Hooks/useDebouncedValue';
@@ -62,6 +64,9 @@ export default function OpenTransactionsTab({ data }: CustomersOpenMatchesTabPro
   });
   const [viewMode, setViewMode] = useState<'details' | 'byCustomer'>('details');
   const [expandedCustomer, setExpandedCustomer] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfDialog, setPdfDialog] = useState(false);
+  const [pdfUpTo, setPdfUpTo] = useState('');
 
   const openMatches = useMemo(() => {
     const customerGroups = new Map<string, InvoiceRow[]>();
@@ -390,6 +395,28 @@ export default function OpenTransactionsTab({ data }: CustomersOpenMatchesTabPro
     );
   };
 
+  // one page per sales rep with partially paid sales invoices up to the chosen date (not limited by this tab's search / date / type filters)
+  const exportOpenSalesReport = async () => {
+    if (!pdfUpTo) {
+      toast.error('Choose the date first.');
+      return;
+    }
+    const reps = collectOpenSales(data, pdfUpTo);
+    if (reps.length === 0) {
+      toast.error('No partially paid sales invoices up to this date.');
+      return;
+    }
+    setPdfBusy(true);
+    try {
+      await exportOpenSalesPdf(reps, pdfUpTo);
+      setPdfDialog(false);
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not create the PDF.');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   return (
     <div className="p-6 font-sans">
       {/* Header Section */}
@@ -437,8 +464,46 @@ export default function OpenTransactionsTab({ data }: CustomersOpenMatchesTabPro
           >
             <FileSpreadsheet className="h-5 w-5" />
           </button>
+          <button
+            onClick={() => {
+              if (!pdfUpTo) {
+                const d = new Date();
+                setPdfUpTo(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+              }
+              setPdfDialog(true);
+            }}
+            className="flex items-center justify-center h-11 w-11 bg-rose-600 hover:bg-rose-700 text-white rounded-xl transition-colors shadow-sm shrink-0 cursor-pointer disabled:opacity-60"
+            title="Partially paid sales invoices PDF (page per sales rep)"
+            aria-label="Partially paid sales invoices PDF"
+          >
+            <FileText className="h-5 w-5" />
+          </button>
         </div>
       </div>
+
+      {pdfDialog && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && !pdfBusy && setPdfDialog(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <h2 className="text-lg font-black text-slate-900">Partially paid sales invoices</h2>
+              <button onClick={() => setPdfDialog(false)} disabled={pdfBusy} className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Close">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="px-6 py-5 space-y-2">
+              <label className="flex flex-col gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-400">
+                Report up to
+                <input type="date" value={pdfUpTo} onChange={(e) => setPdfUpTo(e.target.value)} className="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 normal-case tracking-normal outline-none focus:ring-2 focus:ring-blue-500/40" />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+              <button onClick={() => void exportOpenSalesReport()} disabled={pdfBusy || !pdfUpTo} className="inline-flex items-center gap-2 px-5 h-10 bg-rose-600 text-white rounded-xl text-sm font-bold hover:bg-rose-700 disabled:opacity-50">
+                {pdfBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />} Download PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Filters - Unified Row */}
       <div className="mb-6 flex flex-wrap items-center justify-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-100 shadow-sm">

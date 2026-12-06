@@ -213,6 +213,7 @@ export const SYSTEMS = [
     { id: 'petty-cash', label: 'Petty Cash' },
     { id: 'debit-notes', label: 'Debit Notes' },
     { id: 'staff-advances', label: 'Staff Advances' },
+    { id: 'notes', label: 'Notes' },
     { id: 'credit-notes', label: 'Credit Notes' },
     { id: 'analytic-allocation', label: 'Analytic Allocation' },
     { id: 'forms', label: 'Forms' },
@@ -319,6 +320,9 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'summary', label: 'Summary' },
         { id: 'payments', label: 'Payments' },
         { id: 'entry', label: 'Entry' },
+    ],
+    'notes': [
+        { id: 'notes', label: 'Notes' },
     ],
     'debit-notes': [
         { id: 'new', label: 'New Debit Note' },
@@ -493,6 +497,7 @@ const getSystemIcon = (id: string) => {
         case 'expected-cash': return <Wallet className="w-5 h-5 text-teal-500" />;
         case 'transfer-requests': return <CreditCard className="w-5 h-5 text-emerald-500" />;
         case 'staff-advances': return <Wallet className="w-5 h-5 text-amber-600" />;
+        case 'notes': return <ListChecks className="w-5 h-5 text-violet-500" />;
         case 'debit-notes': return <FileCheck className="w-5 h-5 text-indigo-500" />;
         case 'credit-notes': return <FileCheck className="w-5 h-5 text-emerald-500" />;
         case 'analytic-allocation': return <BarChart3 className="w-5 h-5 text-amber-500" />;
