@@ -40,6 +40,8 @@ export type LedgerRow = {
   debit: number;
   credit: number;
   matching: string;
+  /** open amount of a matched group, from the sheet (the row that carries it) */
+  residualAmount?: number;
   paymentTerm?: number;
   isCustomerVendor?: boolean;
 };

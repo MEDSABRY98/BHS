@@ -6,8 +6,7 @@
 //  Collections : payments in his share of the ledger
 // ════════════════════════════════════════════════════════════════
 
-import type { InvoiceRow } from '@/types';
-import { computeCustomerAging, computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
+import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { getPaymentCategory } from '@/app/CollectionsAnalysis/Utils/PaymentType';
 import type { AgingMode, LedgerRow, Period, SalespersonData } from './Types';
@@ -377,6 +376,23 @@ export const AGING_BUCKETS = [
 
 type BucketKey = (typeof AGING_BUCKETS)[number]['key'];
 
+/**
+ * Open amount of each row of ONE customer — the same rule as the customer's Overdue tab (Customers Analysis):
+ * an unmatched row = its net; a matched row = only the residual the sheet puts on it (residualAmount).
+ */
+function openAmountsOf(rows: LedgerRow[]): Map<LedgerRow, number> {
+  const out = new Map<LedgerRow, number>();
+  for (const r of rows) {
+    if (!r.matching) {
+      const net = r.debit - r.credit;
+      if (Math.abs(net) > 0.01) out.set(r, net);
+    } else if (r.residualAmount !== undefined && Math.abs(r.residualAmount) > 0.01) {
+      out.set(r, r.residualAmount);
+    }
+  }
+  return out;
+}
+
 export function ComputeDebit(data: SalespersonData, mode: AgingMode) {
   const byCustomer = new Map<string, LedgerRow[]>();
   for (const r of data.ledger) {
@@ -406,9 +422,18 @@ export function ComputeDebit(data: SalespersonData, mode: AgingMode) {
   const cityMap = new Map<string, { city: string; balance: number; customers: number }>();
 
   byCustomer.forEach((rows, name) => {
-    const res = computeCustomerAging(rows as unknown as InvoiceRow[], new Date(), mode);
+    const aging: Record<BucketKey, number> = { atDate: 0, oneToThirty: 0, thirtyOneToSixty: 0, sixtyOneToNinety: 0, ninetyOneToOneTwenty: 0, older: 0 };
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let netDebt = 0;
+    openAmountsOf(rows).forEach((amount, r) => {
+      const d = computeDaysOverdue(r.dueDate, r.date, today, r.paymentTerm, mode);
+      const key: BucketKey = d <= 0 ? 'atDate' : d <= 30 ? 'oneToThirty' : d <= 60 ? 'thirtyOneToSixty' : d <= 90 ? 'sixtyOneToNinety' : d <= 120 ? 'ninetyOneToOneTwenty' : 'older';
+      aging[key] += amount;
+      netDebt += amount;
+    });
+    const res = { netDebt };
     if (res.netDebt <= 0.01) return;
-    const aging = res.agingBreakdown as Record<BucketKey, number>;
     AGING_BUCKETS.forEach((b) => (totals[b.key] += aging[b.key] || 0));
     const overdue = res.netDebt - (aging.atDate || 0);
     const city = rows.find((r) => r.city)?.city || 'Unknown';
@@ -451,21 +476,12 @@ export function LedgerOverdueAbove(data: SalespersonData, days: number, mode: Ag
   ref.setHours(0, 0, 0, 0);
 
   byCustomer.forEach((rows) => {
-    const groupNet = new Map<string, number>();
-    const mainRow = new Map<string, LedgerRow>();
-    for (const r of rows) {
-      if (!r.matching) continue;
-      groupNet.set(r.matching, (groupNet.get(r.matching) || 0) + r.debit - r.credit);
-      const cur = mainRow.get(r.matching);
-      if (!cur || r.debit > cur.debit) mainRow.set(r.matching, r);
-    }
-    for (const r of rows) {
-      const amount = !r.matching ? r.debit - r.credit : mainRow.get(r.matching) === r ? groupNet.get(r.matching) || 0 : 0;
-      if (amount <= 0.01) continue;
+    openAmountsOf(rows).forEach((amount, r) => {
+      if (amount <= 0.01) return;
       if (computeDaysOverdue(r.dueDate, r.date, ref, r.paymentTerm, mode) > days) {
-        out.push({ ...r, debit: amount, credit: 0, matching: '' });
+        out.push({ ...r, debit: amount, credit: 0, matching: '', residualAmount: 0 });
       }
-    }
+    });
   });
   return out;
 }
@@ -792,22 +808,13 @@ function monthKeyOf(v: string): string {
 export function CustomerMonthly(data: SalespersonData, customerName: string) {
   const rows = data.ledger.filter((r) => r.customerName === customerName);
 
-  // open items: unmatched rows, and the residual of each matching group on its main invoice (same as the aging)
-  const groupNet = new Map<string, number>();
-  const mainRow = new Map<string, LedgerRow>();
-  for (const r of rows) {
-    if (!r.matching) continue;
-    groupNet.set(r.matching, (groupNet.get(r.matching) || 0) + r.debit - r.credit);
-    const cur = mainRow.get(r.matching);
-    if (!cur || r.debit > cur.debit) mainRow.set(r.matching, r);
-  }
+  // open items: same rule as the customer's Overdue tab (unmatched rows + the sheet residual of matched groups)
   const openByMonth = new Map<string, number>();
-  for (const r of rows) {
-    const amount = !r.matching ? r.debit - r.credit : mainRow.get(r.matching) === r ? groupNet.get(r.matching) || 0 : 0;
+  openAmountsOf(rows).forEach((amount, r) => {
     const k = monthKeyOf(r.date);
-    if (Math.abs(amount) <= 0.01 || !k) continue;
+    if (Math.abs(amount) <= 0.01 || !k) return;
     openByMonth.set(k, (openByMonth.get(k) || 0) + amount);
-  }
+  });
   const monthLabel = (k: string) => `${MONTHS[Number(k.slice(5, 7)) - 1]} ${k.slice(2, 4)}`;
   const open = [...openByMonth]
     .filter(([, v]) => Math.abs(v) > 0.01)
@@ -823,7 +830,7 @@ export function CustomerMonthly(data: SalespersonData, customerName: string) {
     if (e) e.amount += paymentAmount(r);
   }
 
-  const balance = rows.reduce((s, r) => s + r.debit - r.credit, 0);
+  const balance = [...openAmountsOf(rows).values()].reduce((s, v) => s + v, 0);
   return {
     balance,
     open,

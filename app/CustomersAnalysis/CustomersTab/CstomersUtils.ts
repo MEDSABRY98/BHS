@@ -521,93 +521,43 @@ export function generateCustomerAnalysis(data: InvoiceRow[], agingMode: 'days' |
     const openInvoicesAging: { amount: number, daysOverdue: number }[] = [];
     let totalOverdue = 0;
     let maxOverdueDays = 0;
-    const matchingGroups = new Map<string, InvoiceRow[]>();
-    customerInvoices.forEach(inv => {
-      const key = inv.matching || 'UNMATCHED';
-      const group = matchingGroups.get(key) || [];
-      group.push(inv);
-      matchingGroups.set(key, group);
-    });
-
-    const matchingResiduals = new Map<string, InvoiceRow>();
-    matchingGroups.forEach((group, matchingKey) => {
-      if (matchingKey === 'UNMATCHED') return;
-      let groupNetDebt = group.reduce((sum, inv) => sum + (inv.debit - inv.credit), 0);
-      if (Math.abs(groupNetDebt) <= 0.01) return;
-      let residualHolder = group[0];
-      let maxDebit = -1;
-      group.forEach(inv => { if (inv.debit > maxDebit) { maxDebit = inv.debit; residualHolder = inv; } });
-      matchingResiduals.set(matchingKey, residualHolder);
-    });
-
-    matchingGroups.forEach((group, matchingKey) => {
-      const groupNetDebt = group.reduce((sum, inv) => sum + (inv.debit - inv.credit), 0);
-      if (Math.abs(groupNetDebt) <= 0.01) return;
-      if (matchingKey === 'UNMATCHED') {
-        group.forEach(inv => {
-          const invNetDebt = inv.debit - inv.credit;
-          if (Math.abs(invNetDebt) <= 0.01) return;
-          let daysOverdue = 0;
-          let targetDate = inv.dueDate ? parseDate(inv.dueDate) : (inv.date ? parseDate(inv.date) : null);
-          if (targetDate) {
-            const today = new Date(); today.setHours(0, 0, 0, 0); targetDate.setHours(0, 0, 0, 0);
-            daysOverdue = Math.ceil((today.getTime() - targetDate.getTime()) / (1000 * 60 * 60 * 24));
-          }
-          if (daysOverdue > 0) {
-            maxOverdueDays = Math.max(maxOverdueDays, daysOverdue);
-          }
-          if (daysOverdue <= 30) agingBreakdown.oneToThirty += invNetDebt;
-          else if (daysOverdue <= 60) agingBreakdown.thirtyOneToSixty += invNetDebt;
-          else if (daysOverdue <= 90) agingBreakdown.sixtyOneToNinety += invNetDebt;
-          else if (daysOverdue <= 120) agingBreakdown.ninetyOneToOneTwenty += invNetDebt;
-          else agingBreakdown.older += invNetDebt;
-          totalOverdue += invNetDebt;
-          openInvoicesAging.push({ amount: invNetDebt, daysOverdue });
-        });
-      } else {
-        const firstInv = group[0];
-        let daysOverdue = 0;
-        let targetDate = firstInv.dueDate ? parseDate(firstInv.dueDate) : (firstInv.date ? parseDate(firstInv.date) : null);
-        if (targetDate) {
-          const today = new Date(); today.setHours(0, 0, 0, 0); targetDate.setHours(0, 0, 0, 0);
-          daysOverdue = Math.ceil((today.getTime() - targetDate.getTime()) / (1000 * 60 * 60 * 24));
-        }
-        if (daysOverdue > 0) {
-          maxOverdueDays = Math.max(maxOverdueDays, daysOverdue);
-        }
-        if (daysOverdue <= 30) agingBreakdown.oneToThirty += groupNetDebt;
-        else if (daysOverdue <= 60) agingBreakdown.thirtyOneToSixty += groupNetDebt;
-        else if (daysOverdue <= 90) agingBreakdown.sixtyOneToNinety += groupNetDebt;
-        else if (daysOverdue <= 120) agingBreakdown.ninetyOneToOneTwenty += groupNetDebt;
-        else agingBreakdown.older += groupNetDebt;
-        totalOverdue += groupNetDebt;
-        openInvoicesAging.push({ amount: groupNetDebt, daysOverdue });
-      }
-    });
-
+    // Open items = exactly the Overdue tab of the customer:
+    //  - an unmatched row with a net amount, or
+    //  - a matched row that carries a residual (residualAmount from the sheet) -> the residual.
     let hasOBFlag = false;
     let openOBAmount = 0;
-    matchingGroups.forEach((group, matchingKey) => {
-      if (matchingKey === 'UNMATCHED') {
-        group.forEach(inv => {
-          const invNetDebt = inv.debit - inv.credit;
-          if (Math.abs(invNetDebt) > 0.01 && (inv.number?.toString().toUpperCase() || '').startsWith('OB')) {
-            hasOBFlag = true; openOBAmount += invNetDebt;
-          }
-        });
+    customerInvoices.forEach(inv => {
+      let openAmount = 0;
+      if (!inv.matching) {
+        const net = inv.debit - inv.credit;
+        if (Math.abs(net) <= 0.01) return;
+        openAmount = net;
+      } else if (inv.residualAmount !== undefined && Math.abs(inv.residualAmount) > 0.01) {
+        openAmount = inv.residualAmount;
       } else {
-        const residualHolder = matchingResiduals.get(matchingKey);
-        if (residualHolder) {
-          const groupNetDebt = group.reduce((sum, inv) => sum + (inv.debit - inv.credit), 0);
-          if (Math.abs(groupNetDebt) > 0.01 && (residualHolder.number?.toString().toUpperCase() || '').startsWith('OB')) {
-            hasOBFlag = true; openOBAmount += groupNetDebt;
-          }
-        }
+        return;
+      }
+      let daysOverdue = 0;
+      const targetDate = inv.dueDate ? parseDate(inv.dueDate) : (inv.date ? parseDate(inv.date) : null);
+      if (targetDate) {
+        const today = new Date(); today.setHours(0, 0, 0, 0); targetDate.setHours(0, 0, 0, 0);
+        daysOverdue = Math.ceil((today.getTime() - targetDate.getTime()) / (1000 * 60 * 60 * 24));
+      }
+      if (daysOverdue > 0) maxOverdueDays = Math.max(maxOverdueDays, daysOverdue);
+      if (daysOverdue <= 30) agingBreakdown.oneToThirty += openAmount;
+      else if (daysOverdue <= 60) agingBreakdown.thirtyOneToSixty += openAmount;
+      else if (daysOverdue <= 90) agingBreakdown.sixtyOneToNinety += openAmount;
+      else if (daysOverdue <= 120) agingBreakdown.ninetyOneToOneTwenty += openAmount;
+      else agingBreakdown.older += openAmount;
+      totalOverdue += openAmount;
+      openInvoicesAging.push({ amount: openAmount, daysOverdue });
+      if ((inv.number?.toString().toUpperCase() || '').startsWith('OB')) {
+        hasOBFlag = true; openOBAmount += openAmount;
       }
     });
 
     return {
-      customerId: c.customerId, customerName: c.customerName, totalDebit: c.totalDebit, totalCredit: c.totalCredit, netDebt: c.netDebt,
+      customerId: c.customerId, customerName: c.customerName, totalDebit: c.totalDebit, totalCredit: c.totalCredit, netDebt: totalOverdue,
       creditLimit: c.creditLimit, paymentTerm: c.paymentTerm, accountStatus: c.accountStatus,
       netSales: c.netSales || 0, transactionCount: c.transactionCount, hasOpenMatchings: hasOpen, cities: c.cities, customerTags: c.customerTags, customerClasses: c.customerClasses, invoiceNumbers: c.invoiceNumbers,
       lastPaymentDate: c.lastPaymentDate, lastPaymentMatching: c.lastPaymentMatching, lastPaymentAmount: c.lastPaymentAmount,

@@ -151,33 +151,11 @@ export default function AgesTab({ data }: AgesTabProps) {
       };
 
       // Identify Open Items (Unmatched + Residuals)
-      const matchingTotals = new Map<string, number>();
-      const maxDebits = new Map<string, number>();
-      const mainInvoiceIndices = new Map<string, number>();
-
-      // Pass 1: Analyze Matchings
-      customerInvoices.forEach((inv, idx) => {
-        if (inv.matching) {
-          const net = inv.debit - inv.credit;
-          matchingTotals.set(inv.matching, (matchingTotals.get(inv.matching) || 0) + net);
-
-          const currentMax = maxDebits.get(inv.matching) ?? -1;
-          // Logic to pick main invoice (largest debit)
-          if (inv.debit > currentMax) {
-            maxDebits.set(inv.matching, inv.debit);
-            mainInvoiceIndices.set(inv.matching, idx);
-          } else if (!mainInvoiceIndices.has(inv.matching)) {
-            maxDebits.set(inv.matching, inv.debit);
-            mainInvoiceIndices.set(inv.matching, idx);
-          }
-        }
-      });
-
       // Pass 2: Aging Calculation
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      customerInvoices.forEach((inv, idx) => {
+      customerInvoices.forEach((inv) => {
         let amountToAge = 0;
         let shouldAge = false;
 
@@ -187,15 +165,10 @@ export default function AgesTab({ data }: AgesTabProps) {
             amountToAge = net;
             shouldAge = true;
           }
-        } else {
-          // It is matched. Check if it is main invoice
-          if (mainInvoiceIndices.get(inv.matching) === idx) {
-            const residual = matchingTotals.get(inv.matching) || 0;
-            if (Math.abs(residual) > 0.01) {
-              amountToAge = residual;
-              shouldAge = true;
-            }
-          }
+        } else if (inv.residualAmount !== undefined && Math.abs(inv.residualAmount) > 0.01) {
+          // Matched: the open amount is the residual from the sheet (same as the customer's Overdue tab)
+          amountToAge = inv.residualAmount;
+          shouldAge = true;
         }
 
         if (shouldAge) {
@@ -234,6 +207,9 @@ export default function AgesTab({ data }: AgesTabProps) {
           }
         }
       });
+
+      // Net debt = the open items (same as the customer's Overdue tab)
+      summary.total = summary.atDate + summary.oneToThirty + summary.thirtyOneToSixty + summary.sixtyOneToNinety + summary.ninetyOneToOneTwenty + summary.older;
 
       // Include in summary if there is significant debt or open items
       const hasValues = Math.abs(summary.total) > 0.01 ||

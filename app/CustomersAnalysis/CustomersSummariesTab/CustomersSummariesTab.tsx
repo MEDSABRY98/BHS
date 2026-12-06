@@ -181,37 +181,17 @@ export default function CustomersSummariesTab({ data, onRefresh }: CustomersSumm
 
       // Aging Logic
       let atDate = 0, oneToThirty = 0, thirtyOneToSixty = 0, sixtyOneToNinety = 0, ninetyOneToOneTwenty = 0, older = 0;
-      const matchingTotals = new Map<string, number>();
-      const maxDebits = new Map<string, number>();
-      const mainInvoiceIndices = new Map<string, number>();
-
-      customerInvoices.forEach((inv, idx) => {
-        if (inv.matching) {
-          const net = inv.debit - inv.credit;
-          matchingTotals.set(inv.matching, (matchingTotals.get(inv.matching) || 0) + net);
-          const currentMax = maxDebits.get(inv.matching) ?? -1;
-          if (inv.debit > currentMax) {
-            maxDebits.set(inv.matching, inv.debit);
-            mainInvoiceIndices.set(inv.matching, idx);
-          } else if (!mainInvoiceIndices.has(inv.matching)) {
-            maxDebits.set(inv.matching, inv.debit);
-            mainInvoiceIndices.set(inv.matching, idx);
-          }
-        }
-      });
-
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      customerInvoices.forEach((inv, idx) => {
+      customerInvoices.forEach((inv) => {
         let amountToAge = 0;
         let shouldAge = false;
         if (!inv.matching) {
           const net = inv.debit - inv.credit;
           if (Math.abs(net) > 0.01) { amountToAge = net; shouldAge = true; }
-        } else if (mainInvoiceIndices.get(inv.matching) === idx) {
-          const residual = matchingTotals.get(inv.matching) || 0;
-          if (Math.abs(residual) > 0.01) { amountToAge = residual; shouldAge = true; }
+        } else if (inv.residualAmount !== undefined && Math.abs(inv.residualAmount) > 0.01) {
+          amountToAge = inv.residualAmount; shouldAge = true;
         }
 
         if (shouldAge) {

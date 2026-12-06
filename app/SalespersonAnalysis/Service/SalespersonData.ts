@@ -170,6 +170,7 @@ export async function BuildSalespersonData(opts: {
       debit: Number(r.debit) || 0,
       credit: Number(r.credit) || 0,
       matching: key,
+      residualAmount: Number(r.residualAmount) || 0,
       paymentTerm: r.paymentTerm,
       isCustomerVendor: r.isCustomerVendor,
     });
