@@ -3,7 +3,7 @@
 export const ANALYTIC_SYSTEM_ID = 'analytic-allocation';
 export const COMPANY_NAME = 'ALMARAI ALARABIA TRADING';
 
-export type AnalyticTabId = 'accounts' | 'projects' | 'people' | 'allocate' | 'archive';
+export type AnalyticTabId = 'accounts' | 'projects' | 'people' | 'allocate' | 'archive' | 'expenses';
 
 export interface AnalyticPermissions {
   tabs: AnalyticTabId[];
@@ -17,6 +17,23 @@ export interface SplitItem {
   /** optional project: the same account can be listed twice, with and without a project (like Odoo) */
   PROJECT?: string;
 }
+
+/** What was charged to an account / project in one month (Expenses tab). AMOUNT keeps its sign (negative = a cost, like the Odoo export). */
+export interface ExpenseEntry {
+  ID: string; // uuid
+  NAME: string; // the account or project name
+  KIND: 'account' | 'project' | ''; // '' = a name that is in neither list
+  MONTH: string; // yyyy-mm
+  AMOUNT: number;
+}
+
+export const monthTitle = (m: string): string => {
+  const [y, mo] = String(m || '').split('-').map(Number);
+  if (!y || !mo) return String(m || '');
+  return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
+/** names are matched ignoring case and extra spaces */
+export const nameKey = (s: string) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 export interface AnalyticProject {
   ID: string; // uuid

@@ -350,6 +350,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'projects', label: 'Projects' },
         { id: 'people', label: 'People' },
         { id: 'archive', label: 'Archive' },
+        { id: 'expenses', label: 'Expenses' },
     ],
     // Forms: each form id opens the form, '<id>-archive' its saved forms (app/Forms/Shared/FormsRegistry.ts)
     'forms': [

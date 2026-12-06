@@ -6,6 +6,7 @@
 //   web_ANALYTIC_PROJECTS     projects (optional, chosen next to an account in a split)
 //   web_ANALYTIC_PEOPLE       people + their default split (ACCOUNTS jsonb)
 //   web_ANALYTIC_ALLOCATIONS  saved allocations (archive) with PEOPLE + LINES jsonb snapshots
+//   web_ANALYTIC_EXPENSES     what was charged to each account / project per month (one row per name + month)
 // Accounts and people are shared by everyone with the tab. Archive: each user sees his own, the admin sees all;
 // only the admin edits / deletes a saved allocation.
 
@@ -26,13 +27,16 @@ import {
   type Allocation,
   type AllocationInput,
   type AllocationPerson,
+  type ExpenseEntry,
+  nameKey,
 } from '../Utils/AnalyticTypes';
 
 const ACCOUNTS = 'web_ANALYTIC_ACCOUNTS';
 const PROJECTS = 'web_ANALYTIC_PROJECTS';
 const PEOPLE = 'web_ANALYTIC_PEOPLE';
 const ALLOCATIONS = 'web_ANALYTIC_ALLOCATIONS';
-const ALL_TABS: AnalyticTabId[] = ['allocate', 'accounts', 'projects', 'people', 'archive'];
+const EXPENSES = 'web_ANALYTIC_EXPENSES';
+const ALL_TABS: AnalyticTabId[] = ['allocate', 'accounts', 'projects', 'people', 'archive', 'expenses'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // ─────────────────────────────────────────────────────────────
@@ -362,4 +366,110 @@ export async function deleteAllocation(id: string): Promise<{ success: true }> {
   const { error } = await getSupabaseAdmin().from(ALLOCATIONS).delete().eq('ID', id);
   if (error) throw new Error(error.message);
   return { success: true };
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Expenses: the amounts charged to an account / project, month by month
+// ─────────────────────────────────────────────────────────────
+const EXP_COLUMNS = 'ID, NAME, KIND, MONTH, AMOUNT';
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const toExpense = (r: any): ExpenseEntry => ({ ID: String(r.ID), NAME: String(r.NAME || ''), KIND: r.KIND === 'account' || r.KIND === 'project' ? r.KIND : '', MONTH: String(r.MONTH || ''), AMOUNT: round2(Number(r.AMOUNT) || 0) });
+const expenseError = (error: any) =>
+  error?.code === '42P01' || /relation .* does not exist|Could not find the table/i.test(String(error?.message || ''))
+    ? new Error('The expenses table is not created yet (web_ANALYTIC_EXPENSES). Run the SQL for it first.')
+    : new Error(error?.message || 'Database error');
+
+/** the account / project list: lower-case name → the saved name + its kind */
+async function nameIndex() {
+  const db = getSupabaseAdmin();
+  const [a, p] = await Promise.all([db.from(ACCOUNTS).select('NAME'), db.from(PROJECTS).select('NAME')]);
+  const map = new Map<string, { name: string; kind: 'account' | 'project' }>();
+  (p.data || []).forEach((r: any) => map.set(nameKey(r.NAME), { name: String(r.NAME), kind: 'project' }));
+  (a.data || []).forEach((r: any) => map.set(nameKey(r.NAME), { name: String(r.NAME), kind: 'account' })); // an account wins when both have the name
+  return map;
+}
+
+export async function listAnalyticExpenses(): Promise<ExpenseEntry[]> {
+  await requireTab('expenses');
+  const out: ExpenseEntry[] = [];
+  const size = 1000;
+  for (let from = 0; ; from += size) {
+    const { data, error } = await getSupabaseAdmin().from(EXPENSES).select(EXP_COLUMNS).order('MONTH', { ascending: false }).range(from, from + size - 1);
+    if (error) throw expenseError(error);
+    out.push(...(data || []).map(toExpense));
+    if (!data || data.length < size) break;
+  }
+  return out;
+}
+
+/** Saves the amount of one name in one month (it replaces what was there). */
+export async function saveAnalyticExpense(input: { NAME: string; MONTH: string; AMOUNT: number }): Promise<ExpenseEntry> {
+  await requireTab('expenses');
+  const NAME = cleanName(input?.NAME, 120);
+  if (!NAME) throw new Error('Name is required');
+  const MONTH = String(input?.MONTH || '');
+  if (!MONTH_RE.test(MONTH)) throw new Error('Choose the month');
+  const AMOUNT = round2(Number(input?.AMOUNT));
+  if (!Number.isFinite(AMOUNT)) throw new Error('Enter the amount');
+  const hit = (await nameIndex()).get(nameKey(NAME));
+  const { data, error } = await getSupabaseAdmin()
+    .from(EXPENSES)
+    .upsert({ NAME: hit?.name || NAME, KIND: hit?.kind || '', MONTH, AMOUNT, UPDATED_AT: new Date().toISOString() }, { onConflict: 'NAME,MONTH' })
+    .select(EXP_COLUMNS)
+    .single();
+  if (error) throw expenseError(error);
+  return toExpense(data);
+}
+
+export async function deleteAnalyticExpense(id: string): Promise<void> {
+  await requireTab('expenses');
+  const { error } = await getSupabaseAdmin().from(EXPENSES).delete().eq('ID', id);
+  if (error) throw expenseError(error);
+}
+
+/** Deletes everything saved for one account / project (all its months). Returns how many amounts were deleted. */
+export async function deleteAnalyticExpenseItem(names: string[]): Promise<number> {
+  await requireTab('expenses');
+  const list = Array.from(new Set((Array.isArray(names) ? names : []).map((n) => cleanName(n, 120)).filter(Boolean)));
+  if (!list.length) throw new Error('Choose the account or project');
+  const { data, error } = await getSupabaseAdmin().from(EXPENSES).delete().in('NAME', list).select('ID');
+  if (error) throw expenseError(error);
+  return data?.length || 0;
+}
+
+/** Deletes a whole month: the amounts of every account and project in it. Returns how many were deleted. */
+export async function deleteAnalyticExpenseMonth(month: string): Promise<number> {
+  await requireTab('expenses');
+  if (!MONTH_RE.test(String(month || ''))) throw new Error('Choose the month');
+  const { data, error } = await getSupabaseAdmin().from(EXPENSES).delete().eq('MONTH', month).select('ID');
+  if (error) throw expenseError(error);
+  return data?.length || 0;
+}
+
+/** Excel import: every row = one name in one month; an existing name + month is replaced. Returns how many were saved. */
+export async function importAnalyticExpenses(rows: { name: string; month: string; amount: number }[]): Promise<number> {
+  await requireTab('expenses');
+  if (!Array.isArray(rows) || !rows.length) throw new Error('Nothing to import');
+  if (rows.length > 5000) throw new Error('Too many rows at once (max 5000)');
+  const index = await nameIndex();
+  const merged = new Map<string, { NAME: string; KIND: string; MONTH: string; AMOUNT: number; UPDATED_AT: string }>();
+  const now = new Date().toISOString();
+  for (const r of rows) {
+    const name = cleanName(r?.name, 120);
+    const month = String(r?.month || '');
+    const amount = round2(Number(r?.amount));
+    if (!name || !MONTH_RE.test(month) || !Number.isFinite(amount)) throw new Error('A row has a missing name, month or amount');
+    const hit = index.get(nameKey(name));
+    const key = `${nameKey(name)}|${month}`;
+    const prev = merged.get(key);
+    // the same name twice in one month in the file: the amounts are added
+    merged.set(key, { NAME: hit?.name || name, KIND: hit?.kind || '', MONTH: month, AMOUNT: round2((prev?.AMOUNT || 0) + amount), UPDATED_AT: now });
+  }
+  const list = Array.from(merged.values());
+  const db = getSupabaseAdmin();
+  for (let i = 0; i < list.length; i += 500) {
+    const { error } = await db.from(EXPENSES).upsert(list.slice(i, i + 500), { onConflict: 'NAME,MONTH' });
+    if (error) throw expenseError(error);
+  }
+  return list.length;
 }

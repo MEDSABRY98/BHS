@@ -16,8 +16,9 @@ import ProjectsPanel from './Components/ProjectsPanel';
 import PeopleTab from './Components/PeopleTab';
 import AllocateTab from './Components/AllocateTab';
 import ArchiveTab from './Components/ArchiveTab';
-import { getAnalyticPermissions, listAllocations, listAnalyticAccounts, listAnalyticPeople, listAnalyticProjects } from './Service/AnalyticService';
-import type { Allocation, AnalyticAccount, AnalyticPermissions, AnalyticPerson, AnalyticProject, AnalyticTabId } from './Utils/AnalyticTypes';
+import ExpensesTab from './Components/ExpensesTab';
+import { getAnalyticPermissions, listAllocations, listAnalyticAccounts, listAnalyticExpenses, listAnalyticPeople, listAnalyticProjects } from './Service/AnalyticService';
+import type { Allocation, AnalyticAccount, AnalyticPermissions, AnalyticPerson, AnalyticProject, AnalyticTabId, ExpenseEntry } from './Utils/AnalyticTypes';
 
 const NO_ACCESS: AnalyticPermissions = { tabs: [], admin: false };
 const newestFirst = (a: Allocation, b: Allocation) => (a.ALLOC_DATE !== b.ALLOC_DATE ? (a.ALLOC_DATE < b.ALLOC_DATE ? 1 : -1) : String(b.CREATED_AT).localeCompare(String(a.CREATED_AT)));
@@ -37,6 +38,7 @@ export default function AnalyticAllocationPage() {
   const [projects, setProjects] = useState<AnalyticProject[]>([]);
   const [people, setPeople] = useState<AnalyticPerson[]>([]);
   const [allocations, setAllocations] = useState<Allocation[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -91,17 +93,26 @@ export default function AnalyticAllocationPage() {
 
   const visibleTabs = useMemo(() => permissions?.tabs ?? [], [permissions]);
   const canSeeArchive = visibleTabs.includes('archive');
+  const canSeeExpenses = visibleTabs.includes('expenses');
 
   const loadData = useCallback(
     async (silent = false) => {
       if (silent) setRefreshing(true);
       else setLoading(true);
       try {
-        const [acc, prj, ppl, arc] = await Promise.all([listAnalyticAccounts(), listAnalyticProjects(), listAnalyticPeople(), canSeeArchive ? listAllocations() : Promise.resolve([])]);
+        const [acc, prj, ppl, arc, exp] = await Promise.all([
+          listAnalyticAccounts(),
+          listAnalyticProjects(),
+          listAnalyticPeople(),
+          canSeeArchive ? listAllocations() : Promise.resolve([]),
+          // the expenses table may not exist yet: a failure there must not block the other tabs
+          canSeeExpenses ? listAnalyticExpenses().catch(() => [] as ExpenseEntry[]) : Promise.resolve([] as ExpenseEntry[]),
+        ]);
         setAccounts(acc);
         setProjects(prj);
         setPeople(ppl);
         setAllocations(arc);
+        setExpenses(exp);
         setLoadError(null);
         setLoaded(true);
       } catch (err: any) {
@@ -113,7 +124,7 @@ export default function AnalyticAllocationPage() {
         setRefreshing(false);
       }
     },
-    [canSeeArchive],
+    [canSeeArchive, canSeeExpenses],
   );
 
   useEffect(() => {
@@ -210,6 +221,9 @@ export default function AnalyticAllocationPage() {
                   }}
                 />
                 </div>
+              )}
+              {activeTab === 'expenses' && canSeeExpenses && (
+                <ExpensesTab expenses={expenses} accounts={accounts} projects={projects} onChange={setExpenses} reload={async () => setExpenses(await listAnalyticExpenses())} />
               )}
               {activeTab === 'archive' && canSeeArchive && (
                 <ArchiveTab
