@@ -210,6 +210,7 @@ export async function BuildDebitCollectionsReportPdf(
     setFill(C.gold);
     doc.roundedRect(M, y - 4, 1.6, 6, 0.8, 0.8, 'F');
     font('bold', 12);
+    if (/[؀-ۿ]/.test(text)) doc.setFont(nameFont, 'normal');
     setText(C.ink);
     doc.text(text, M + 4, y + 0.6);
     if (sub) {
@@ -429,27 +430,59 @@ export async function BuildDebitCollectionsReportPdf(
       body: debit.cities.slice(0, TOP).map((c) => [c.city, money(c.balance), debit.openDebit ? `${((c.balance / debit.openDebit) * 100).toFixed(1)}%` : '-', whole(c.customers)]),
       boldCols: [0, 1],
     });
-    table({
-      title: 'Customers Debit',
-      sub: `All ${debit.customers.length} customer${debit.customers.length === 1 ? '' : 's'} with a balance, by balance`,
-      head: ['#', 'Customer', 'Balance', ...AGING_BUCKETS.map((b) => b.label), 'Last Pay'],
-      foot: ['', 'Total', money(debit.openDebit), ...debit.buckets.map((b) => (Math.abs(b.amount) < 0.01 ? '-' : shortMoney(b.amount))), ''],
-      body: debit.customers.map((c, i) => [
+    // customers: first the ones without a tag, then (new page) the tagged ones grouped by tag
+    type DebitCust = (typeof debit.customers)[number];
+    const tagsOf = (name: string): string[] => data.tagsByCustomer?.[name] || [];
+    const custRows = (list: DebitCust[]) =>
+      list.map((c, i) => [
         i + 1,
         c.name,
         money(c.balance),
         ...AGING_BUCKETS.map((b) => (Math.abs(c.aging[b.key] || 0) < 0.01 ? '-' : shortMoney(c.aging[b.key]))),
         c.lastPayment ? fmtDay(c.lastPayment) : 'Never',
-      ]),
-      nameCols: [1],
-      boldCols: [2],
-      colWidths: { 0: 7, 1: 44 },
-      didParseCell: (d) => {
-        if (d.section !== 'body') return;
-        if (d.column.index >= 7 && d.column.index <= 8 && d.cell.raw !== '-') d.cell.styles.textColor = C.red;
-        if (d.column.index === 9 && d.cell.raw === 'Never') d.cell.styles.textColor = C.red;
-      },
-    });
+      ]);
+    const custFoot = (label: string, list: DebitCust[]) => [
+      '',
+      label,
+      money(list.reduce((t, c) => t + c.balance, 0)),
+      ...AGING_BUCKETS.map((b) => {
+        const v = list.reduce((t, c) => t + (c.aging[b.key] || 0), 0);
+        return Math.abs(v) < 0.01 ? '-' : shortMoney(v);
+      }),
+      '',
+    ];
+    const custTable = (title: string, sub: string, list: DebitCust[], footLabel: string) =>
+      table({
+        title,
+        sub,
+        head: ['#', 'Customer', 'Balance', ...AGING_BUCKETS.map((b) => b.label), 'Last Pay'],
+        foot: custFoot(footLabel, list),
+        body: custRows(list),
+        nameCols: [1],
+        boldCols: [2],
+        colWidths: { 0: 7, 1: 44 },
+        didParseCell: (d) => {
+          if (d.section !== 'body') return;
+          if (d.column.index >= 7 && d.column.index <= 8 && d.cell.raw !== '-') d.cell.styles.textColor = C.red;
+          if (d.column.index === 9 && d.cell.raw === 'Never') d.cell.styles.textColor = C.red;
+        },
+      });
+    const plural = (n: number) => `${n} customer${n === 1 ? '' : 's'}`;
+    const untagged = debit.customers.filter((c) => tagsOf(c.name).length === 0);
+    const tagged = debit.customers.filter((c) => tagsOf(c.name).length > 0);
+    custTable('Customers Debit — No Tag', `${plural(untagged.length)} without a tag, by balance`, untagged, 'Total (no tag)');
+    if (tagged.length) {
+      const byTag = new Map<string, DebitCust[]>();
+      tagged.forEach((c) => tagsOf(c.name).forEach((t) => byTag.set(t, [...(byTag.get(t) || []), c])));
+      const tagNames = [...byTag.keys()].sort((x, y2) => x.localeCompare(y2));
+      doc.addPage();
+      header();
+      y = 40;
+      tagNames.forEach((t) => {
+        const list = byTag.get(t)!;
+        custTable(`Tag: ${t}`, `${plural(list.length)}, by balance`, list, `Total (${t})`);
+      });
+    }
 
     // ── COLLECTIONS ──
     y = newPage(who, 'Collections');

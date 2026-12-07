@@ -8,14 +8,14 @@ import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
 import { exportSalesExcel } from '@/app/SalesAnalysis/Export/ExcelExport';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, LabelList } from 'recharts';
 
-interface SalesST_ByProductProps {
+interface ByProductTabProps {
   productList: any[];
   refreshTrigger?: number;
   loading: boolean;
   showCosts?: boolean;
 }
 
-export default function SalesST_ByProduct({ productList, loading, refreshTrigger, showCosts = true }: SalesST_ByProductProps) {
+export default function ByProductTab({ productList, loading, refreshTrigger, showCosts = true }: ByProductTabProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [appliedSearchQuery, setAppliedSearchQuery] = useState('');
   const [customerSearchQuery, setCustomerSearchQuery] = useState('');

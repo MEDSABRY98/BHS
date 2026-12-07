@@ -12,9 +12,9 @@ import {
 import NoData from '@/app/Components/DataState/NoDataTab';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
 import { exportSalesExcel } from '@/app/SalesAnalysis/Export/ExcelExport';
-import { generateCustomerMarginProducts } from './CustomerMarginProducts';
+import { generateCustomerMarginProducts } from './Utils/CustomerMarginPdf';
 
-interface SalesST_CustomerMarginProps {
+interface CustomerMarginTabProps {
   subCustomersData: any[];
   loading: boolean;
 }
@@ -62,10 +62,10 @@ function computeCustomerMargin(customer: any) {
   return { avgCost, avgSell, diff, marginPct, productCount: products.length };
 }
 
-export default function SalesST_CustomerMarginTab({
+export default function CustomerMarginTab({
   subCustomersData,
   loading,
-}: SalesST_CustomerMarginProps) {
+}: CustomerMarginTabProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);

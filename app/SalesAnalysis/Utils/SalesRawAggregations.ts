@@ -347,7 +347,7 @@ export function buildStockReportFromRaw(globallyFilteredData: any[]) {
   const upsertCustomerProduct = (
     map: Map<string, any>,
     key: string,
-    init: { customerId: string; latestName: string },
+    init: { customerId: string; latestName: string; mainName?: string },
     item: any,
     pNum: number,
     productKey: string
@@ -357,10 +357,12 @@ export function buildStockReportFromRaw(globallyFilteredData: any[]) {
         customerId: init.customerId,
         latestName: init.latestName,
         allNames: new Set<string>(),
+        mainNames: new Set<string>(),
         products: new Map(),
       });
     }
     const entry = map.get(key)!;
+    if (init.mainName) entry.mainNames.add(init.mainName.toLowerCase());
     if (item.customerMainName) entry.allNames.add(item.customerMainName.toLowerCase());
     if (item.customerName) entry.allNames.add(item.customerName.toLowerCase());
 
@@ -386,6 +388,7 @@ export function buildStockReportFromRaw(globallyFilteredData: any[]) {
       customerId: entry.customerId,
       customer: entry.latestName,
       allNames: Array.from(entry.allNames),
+      mainNames: Array.from(entry.mainNames),
       products: Array.from(entry.products.values()).map((p: any) => ({
         barcode: p.barcode,
         product: p.product,
@@ -431,7 +434,7 @@ export function buildStockReportFromRaw(globallyFilteredData: any[]) {
     upsertCustomerProduct(
       subCustomerMap,
       subKey,
-      { customerId: item.customerId || '', latestName: subName },
+      { customerId: item.customerId || '', latestName: subName, mainName },
       item,
       pNum,
       productKey

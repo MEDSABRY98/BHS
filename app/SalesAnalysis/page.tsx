@@ -9,7 +9,7 @@ import SalesCustomersComparisonTab from './Comparison/ComparisonTab';
 import SalesDailySalesTab from './DailySales/DailySalesTab';
 import SalesProductsTab from './Products/ProductsTab';
 import SalesCategoriesTab from './Categories/CategoriesTab';
-import SalesStockReportTab from './StockReport/StockReportTab';
+import SalesStockAnalysisTab from './StockAnalysis/StockAnalysisTab';
 import SalesSidebar from './Utils/Sidebar';
 import SalesTabPanel from './Shared/TabPanel';
 import SalesTabLoader from './Shared/TabLoader';
@@ -271,7 +271,7 @@ export default function SalesAnalysisPage() {
           <SalesCategoriesTab userId={salesUserId} />
         </SalesTabPanel>
         <SalesTabPanel tabId="sales-download-form" activeTab={activeTab} isVisited={visitedTabs.has('sales-download-form')}>
-          <SalesStockReportTab userId={salesUserId} showCosts={showCosts} />
+          <SalesStockAnalysisTab userId={salesUserId} showCosts={showCosts} />
         </SalesTabPanel>
       </div>
     );
