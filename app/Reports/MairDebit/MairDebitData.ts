@@ -95,10 +95,6 @@ const dayNum = (iso: string) => {
   return Math.round(Date.UTC(y, m - 1, d) / 86_400_000);
 };
 const daysBetween = (fromIso: string, toIso: string) => (fromIso && toIso ? dayNum(toIso) - dayNum(fromIso) : 0);
-const addDays = (iso: string, n: number) => {
-  const t = new Date((dayNum(iso) + n) * 86_400_000);
-  return t.toISOString().slice(0, 10);
-};
 
 /** Is this ledger row a customer of the group? (customer tag, or the name itself) */
 export function inGroup(r: InvoiceRow): boolean {
@@ -138,10 +134,9 @@ export function buildOpenLines(rows: InvoiceRow[], salesKeys: Set<string>): Open
 
 const inVariant = (l: OpenLine, v: MairVariant) => (v === 'al-ain' ? !l.date || l.date <= CUTOFF || l.meat : !!l.date && l.date >= SPLIT && !l.meat);
 
+// Same rule as the Overdue tab of the customer details (Customers Analysis): due date, otherwise the invoice date.
 function dueOf(l: OpenLine): string {
-  if (l.dueDate) return l.dueDate;
-  if (l.date) return l.term > 0 ? addDays(l.date, l.term) : l.date;
-  return '';
+  return l.dueDate || l.date || '';
 }
 
 function bucketOf(basis: AgingBasis, l: OpenLine, asOf: string): number {
