@@ -9,6 +9,8 @@ import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord 
 import { canSeeArchive, formsOf } from './FormsPermissions';
 import { FORMS_SYSTEM_ID, formById } from './FormsRegistry';
 import type { FormAccess, FormRecord, FormSavePayload } from './FormsArchiveTypes';
+import { SUPPLIER_PAYMENT_FORM_ID } from '../SupplierPayment/SupplierPaymentTypes';
+import { duplicateMessage, findDuplicatePayment } from '../SupplierPayment/Service/SupplierPaymentRules';
 
 const TABLE = 'web_FORMS_ARCHIVE';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -93,6 +95,15 @@ export async function saveFormRecord(formId: string, input: FormSavePayload, id?
   if (!form) throw new Error('Unknown form');
   const rec = clean(input);
   const db = getSupabaseAdmin();
+
+  // Supplier Payment: one form per supplier per due month (checked against every user's forms)
+  if (formId === SUPPLIER_PAYMENT_FORM_ID) {
+    const d = (rec.DATA || {}) as any;
+    if (d.SUPPLIER_NAME && d.PERIOD_FROM) {
+      const dup = await findDuplicatePayment(db, formId, { id: d.SUPPLIER_ID, name: d.SUPPLIER_NAME }, String(d.PERIOD_FROM), id);
+      if (dup) throw new Error(duplicateMessage(String(d.SUPPLIER_NAME), String(d.PERIOD_FROM), dup.refNo));
+    }
+  }
 
   if (id) {
     if (!isAdminUser(user, FORMS_SYSTEM_ID, 'edit')) throw new UnauthorizedError('Only the admin can edit a saved form.');

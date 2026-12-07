@@ -7,7 +7,7 @@ import { toast } from '@/app/Components/Notification';
 import ConfirmDialog from './ConfirmDialog';
 import { deleteDebitNote } from '../Service/DebitNoteService';
 import { generateDebitNotePdf } from '../Utils/DebitNotePdf';
-import { formatAmount, formatDate, round2, type DebitNote } from '../Utils/DebitNoteTypes';
+import { formatAmount, formatDate, round2, totalsText, type DebitNote } from '../Utils/DebitNoteTypes';
 
 /** Styled dropdown for the filters pop-up (replaces the browser's plain <select>). */
 function FilterSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
@@ -145,19 +145,19 @@ export default function DebitNotesList({ notes, admin, canEdit, onEdit, onDelete
     return [...filtered].sort(flat[sort] || byDefault);
   }, [filtered, sort]);
   const groupTotals = useMemo(() => {
-    const m = new Map<string, { count: number; amount: number }>();
-    const add = (k: string, v: number) => {
-      const t = m.get(k) || { count: 0, amount: 0 };
-      t.count++;
-      t.amount = round2(t.amount + v);
-      m.set(k, t);
-    };
+    const m = new Map<string, { count: number; items: DebitNote[] }>();
     for (const n of filtered) {
-      add(monthKey(n.NOTE_DATE), n.TOTAL);
+      const k = monthKey(n.NOTE_DATE);
+      const t = m.get(k) || { count: 0, items: [] };
+      t.count++;
+      t.items.push(n);
+      m.set(k, t);
     }
     return m;
   }, [filtered]);
 
+  const totalLabel = totalsText(filtered); // per currency, never mixed
+  const singleCurrency = new Set(filtered.map((n) => n.CURRENCY || 'AED')).size <= 1;
   const total = round2(filtered.reduce((s, n) => s + n.TOTAL, 0));
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   useEffect(() => setPage(1), [search, dateFrom, dateTo, user, sort]);
@@ -191,14 +191,16 @@ export default function DebitNotesList({ notes, admin, canEdit, onEdit, onDelete
         'Debit Note No.': n.ID,
         'Date': formatDate(n.NOTE_DATE),
         'Description': n.LINES.map((l) => l.description).filter(Boolean).join(' | ') || n.BODY_TEXT,
-        'Amount (AED)': n.TOTAL,
+        'Currency': n.CURRENCY || 'AED',
+        'Amount': n.TOTAL,
         ...(admin ? { 'Created By': userOf(n) } : {}),
       }));
       notesSheet.push({
         'Debit Note No.': 'TOTAL',
         'Date': '',
         'Description': `${sorted.length} notes`,
-        'Amount (AED)': total,
+        'Currency': singleCurrency ? filtered[0]?.CURRENCY || 'AED' : 'Mixed',
+        'Amount': singleCurrency ? total : '',
         ...(admin ? { 'Created By': '' } : {}),
       });
       const linesSheet: Record<string, unknown>[] = sorted.flatMap((n) =>
@@ -206,13 +208,14 @@ export default function DebitNotesList({ notes, admin, canEdit, onEdit, onDelete
           'Debit Note No.': n.ID,
           'Date': formatDate(n.NOTE_DATE),
           'Line Description': l.description,
-          'Amount (AED)': l.amount,
+          'Currency': n.CURRENCY || 'AED',
+          'Amount': l.amount,
         })),
       );
       await exportStyledExcelWorkbook(
         [
-          { name: 'Debit Notes', data: notesSheet, options: { columnWidth: 24, numericColumns: ['Amount (AED)'] } },
-          { name: 'Lines', data: linesSheet, options: { columnWidth: 24, numericColumns: ['Amount (AED)'] } },
+          { name: 'Debit Notes', data: notesSheet, options: { columnWidth: 24, numericColumns: ['Amount'] } },
+          { name: 'Lines', data: linesSheet, options: { columnWidth: 24, numericColumns: ['Amount'] } },
         ],
         `debit_notes_${new Date().toISOString().split('T')[0]}`,
       );
@@ -247,7 +250,7 @@ export default function DebitNotesList({ notes, admin, canEdit, onEdit, onDelete
         <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">Debit Notes</h1>
         <div className="self-start sm:self-auto flex items-center gap-2">
           <span className="px-3.5 py-2 rounded-xl bg-white border border-slate-100 shadow-sm text-sm font-bold text-slate-700">
-            <span className="text-slate-400 mr-1">{filtered.length} ·</span>AED {formatAmount(total)}
+            <span className="text-slate-400 mr-1">{filtered.length} ·</span>{totalLabel}
           </span>
           <button
             onClick={() => void exportExcel()}
@@ -283,7 +286,7 @@ export default function DebitNotesList({ notes, admin, canEdit, onEdit, onDelete
                 <th className="py-4 px-3">Debit Note No.</th>
                 <th className="py-4 px-3">Date</th>
                 <th className="py-4 px-3">Description</th>
-                <th className="py-4 px-3">Amount (AED)</th>
+                <th className="py-4 px-3">Amount</th>
                 {admin && <th className="py-4 px-3">Created By</th>}
                 <th className="py-4 px-3">Actions</th>
               </tr>
@@ -305,7 +308,7 @@ export default function DebitNotesList({ notes, admin, canEdit, onEdit, onDelete
                             <div className="flex items-center justify-between gap-3">
                               <span className="font-black text-[#1F3864] uppercase tracking-wide text-xs">{monthLabel(mk)}</span>
                               <span className="text-xs font-bold text-slate-600">
-                                <span className="text-slate-400 mr-1">{mt?.count} ·</span>AED {formatAmount(mt?.amount || 0)}
+                                <span className="text-slate-400 mr-1">{mt?.count} ·</span>{totalsText(mt?.items || [])}
                               </span>
                             </div>
                           </td>
@@ -320,7 +323,10 @@ export default function DebitNotesList({ notes, admin, canEdit, onEdit, onDelete
                           </p>
                           {n.LINES.length > 1 && <p className="text-[11px] font-semibold text-slate-400">+ {n.LINES.length - 1} more line{n.LINES.length > 2 ? 's' : ''}</p>}
                         </td>
-                        <td className="py-3 px-3 font-black text-slate-900 whitespace-nowrap">{formatAmount(n.TOTAL)}</td>
+                        <td className="py-3 px-3 font-black text-slate-900 whitespace-nowrap">
+                          <span className="mr-1 text-[11px] font-bold text-slate-400">{n.CURRENCY || 'AED'}</span>
+                          {formatAmount(n.TOTAL)}
+                        </td>
                         {admin && <td className="py-3 px-3 text-slate-600 font-semibold whitespace-nowrap">{n.CREATED_BY_NAME || n.CREATED_BY}</td>}
                         <td className="py-3 px-3">
                           <div className="flex items-center justify-center gap-1">
@@ -431,7 +437,7 @@ export default function DebitNotesList({ notes, admin, canEdit, onEdit, onDelete
         message={
           deleteTarget ? (
             <>
-              AED {formatAmount(deleteTarget.TOTAL)} · {formatDate(deleteTarget.NOTE_DATE)}
+              {deleteTarget.CURRENCY || 'AED'} {formatAmount(deleteTarget.TOTAL)} · {formatDate(deleteTarget.NOTE_DATE)}
               <br />
               This can&apos;t be undone.
             </>

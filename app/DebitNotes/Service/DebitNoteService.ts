@@ -6,11 +6,11 @@
 // Numbering is shared by all users: DN-<year>-001, 002 … (restarts every year).
 
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { CURRENCIES, amountWordsIn } from '../../Forms/Shared/FormsCurrency';
 import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
 import {
   DEBIT_NOTES_SYSTEM_ID,
   MAX_LINES,
-  amountToWords,
   cleanSigners,
   formatNoteNumber,
   linesTotal,
@@ -70,6 +70,7 @@ function normalize(row: any, names: Map<string, string>): DebitNote {
       amount: Number(l?.amount) || 0,
     })),
     CREATED_BY_NAME: names.get(String(row.CREATED_BY)) || '',
+    CURRENCY: CURRENCIES.some((c) => c.code === row.CURRENCY) ? String(row.CURRENCY) : 'AED', // old notes have no currency = AED
     EXTRA_SIGNERS: cleanSigners(row.EXTRA_SIGNERS),
   };
 }
@@ -81,7 +82,7 @@ async function userNames(ids: string[]): Promise<Map<string, string>> {
   return new Map((data || []).map((u: any) => [String(u.ID), String(u.NAME || '')]));
 }
 
-function cleanInput(input: DebitNoteInput): { NOTE_DATE: string; BODY_TEXT: string; LINES: DebitNoteLine[]; EXTRA_SIGNERS: string[] } {
+function cleanInput(input: DebitNoteInput): { NOTE_DATE: string; BODY_TEXT: string; LINES: DebitNoteLine[]; EXTRA_SIGNERS: string[]; CURRENCY: string } {
   const date = String(input?.NOTE_DATE || '').trim();
   if (!DATE_RE.test(date)) throw new Error('Date is required');
   const body = String(input?.BODY_TEXT || '').trim().slice(0, 1500);
@@ -100,7 +101,8 @@ function cleanInput(input: DebitNoteInput): { NOTE_DATE: string; BODY_TEXT: stri
     if (!l.description) throw new Error(`Line ${i + 1}: description is required`);
     if (!(l.amount > 0)) throw new Error(`Line ${i + 1}: amount must be greater than zero`);
   });
-  return { NOTE_DATE: date, BODY_TEXT: body, LINES: lines, EXTRA_SIGNERS: cleanSigners(input?.EXTRA_SIGNERS) };
+  const currency = CURRENCIES.some((c) => c.code === input?.CURRENCY) ? String(input.CURRENCY) : 'AED';
+  return { NOTE_DATE: date, BODY_TEXT: body, LINES: lines, EXTRA_SIGNERS: cleanSigners(input?.EXTRA_SIGNERS), CURRENCY: currency };
 }
 
 async function maxNumber(year: number): Promise<number> {
@@ -144,7 +146,7 @@ export async function saveDebitNote(input: DebitNoteInput): Promise<DebitNote> {
   const db = getSupabaseAdmin();
   const clean = cleanInput(input);
   const total = linesTotal(clean.LINES);
-  const record = { ...clean, TOTAL: total, AMOUNT_IN_WORDS: amountToWords(total) };
+  const record = { ...clean, TOTAL: total, AMOUNT_IN_WORDS: amountWordsIn(total, clean.CURRENCY) };
 
   // Edit (admin only). The number stays the same.
   if (input?.ID) {

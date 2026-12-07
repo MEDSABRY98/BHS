@@ -28,6 +28,7 @@ export interface CreditNote {
   UPDATED_BY?: string | null;
   UPDATED_AT?: string | null;
   EXTRA_SIGNERS?: string[]; // optional signatures chosen on the form (see OPTIONAL_SIGNERS)
+  CURRENCY?: string;        // code from Forms/Shared/FormsCurrency; missing in old notes = AED
 }
 
 export type CreditNoteInput = {
@@ -36,6 +37,7 @@ export type CreditNoteInput = {
   BODY_TEXT: string;
   LINES: CreditNoteLine[];
   EXTRA_SIGNERS?: string[];
+  CURRENCY?: string;
 };
 
 // ── Signatures on the PDF: Accounts Department · CEO (no optional signers any more) ──
@@ -71,6 +73,22 @@ export const DEFAULT_BODY =
 export const SUPPORTING_TEXT = 'Supporting documents attached; they form an integral part of this credit note.';
 
 // ── Helpers ─────────────────────────────────────────────────────────────
+/** Totals per currency: [{ code: 'AED', amount: 1000 }, { code: 'USD', amount: 200 }] — never adds different currencies together. */
+export function totalsByCurrency(items: { TOTAL: number; CURRENCY?: string }[]): { code: string; amount: number }[] {
+  const m = new Map<string, number>();
+  for (const n of items) {
+    const c = n.CURRENCY || 'AED';
+    m.set(c, round2((m.get(c) || 0) + (Number(n.TOTAL) || 0)));
+  }
+  return Array.from(m, ([code, amount]) => ({ code, amount })).sort((a, b) => (a.code === 'AED' ? -1 : b.code === 'AED' ? 1 : a.code.localeCompare(b.code)));
+}
+
+/** "AED 1,000.00 · USD 200.00" */
+export function totalsText(items: { TOTAL: number; CURRENCY?: string }[]): string {
+  const t = totalsByCurrency(items);
+  return t.length ? t.map((x) => `${x.code} ${formatAmount(x.amount)}`).join(' · ') : `AED ${formatAmount(0)}`;
+}
+
 export function round2(n: number): number {
   return Math.round((Number(n) || 0) * 100) / 100;
 }

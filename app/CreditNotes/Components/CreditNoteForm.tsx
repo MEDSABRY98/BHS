@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CalendarDays, Hash, Loader2, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
+import { CURRENCIES, amountWordsIn } from '../../Forms/Shared/FormsCurrency';
 import { getNextCreditNoteNumber, saveCreditNote } from '../Service/CreditNoteService';
 import { generateCreditNotePdf } from '../Utils/CreditNotePdf';
 import {
@@ -10,7 +12,6 @@ import {
   ISSUED_BY,
   ISSUED_TO,
   MAX_LINES,
-  amountToWords,
   formatAmount,
   round2,
   uaeToday,
@@ -100,12 +101,14 @@ export default function CreditNoteForm({ editNote = null, onSaved, onCancelEdit 
   const isEdit = !!editNote;
   const init = () => ({
     date: editNote?.NOTE_DATE || uaeToday(),
+    currency: editNote?.CURRENCY || 'AED',
     body: editNote?.BODY_TEXT || DEFAULT_BODY,
     lines: editNote?.LINES.length
       ? editNote.LINES.map((l) => emptyLine({ description: l.description, amount: formatAmount(l.amount) }))
       : [emptyLine()],
   });
   const [date, setDate] = useState(init().date);
+  const [currency, setCurrency] = useState(init().currency);
   const [body, setBody] = useState(init().body);
   const [lines, setLines] = useState<FormLine[]>(init().lines);
   const [nextNo, setNextNo] = useState<string>(editNote?.ID || '');
@@ -126,7 +129,7 @@ export default function CreditNoteForm({ editNote = null, onSaved, onCancelEdit 
   }, [date, isEdit]);
 
   const total = useMemo(() => round2(lines.reduce((s, l) => s + parseAmount(l.amount), 0)), [lines]);
-  const words = total > 0 ? amountToWords(total) : '';
+  const words = total > 0 ? amountWordsIn(total, currency) : '';
 
   const update = (key: number, patch: Partial<FormLine>) => {
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -142,6 +145,7 @@ export default function CreditNoteForm({ editNote = null, onSaved, onCancelEdit 
   const reset = () => {
     const i = init();
     setDate(i.date);
+    setCurrency(i.currency);
     setBody(i.body);
     setLines(i.lines);
     setErrors({});
@@ -172,11 +176,12 @@ export default function CreditNoteForm({ editNote = null, onSaved, onCancelEdit 
       const saved = await saveCreditNote({
         ID: editNote?.ID,
         NOTE_DATE: date,
+        CURRENCY: currency,
         BODY_TEXT: body.trim(),
         EXTRA_SIGNERS: [],
         LINES: list.map((l) => ({ description: l.description.trim(), amount: parseAmount(l.amount) })),
       });
-      toast.success(`${saved.ID} ${isEdit ? 'updated' : 'saved'} — AED ${formatAmount(saved.TOTAL)}`);
+      toast.success(`${saved.ID} ${isEdit ? 'updated' : 'saved'} — ${saved.CURRENCY || 'AED'} ${formatAmount(saved.TOTAL)}`);
       try {
         await generateCreditNotePdf(saved);
       } catch {
@@ -292,7 +297,9 @@ export default function CreditNoteForm({ editNote = null, onSaved, onCancelEdit 
                 </label>
                 <div className="rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3">
                   <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Currency</p>
-                  <p className="mt-1.5 text-base font-black text-slate-900">UAE Dirham (AED)</p>
+                  <div className="mt-1.5">
+                    <NiceSelect value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c.code, label: c.name, hint: c.code }))} />
+                  </div>
                 </div>
               </div>
 
@@ -338,7 +345,7 @@ export default function CreditNoteForm({ editNote = null, onSaved, onCancelEdit 
                 <div className="hidden sm:grid grid-cols-[52px_minmax(0,1fr)_190px_44px] bg-[#182E56] text-[10px] font-black uppercase tracking-[0.18em] text-white">
                   <span className="py-3 text-center">No.</span>
                   <span className="py-3 text-center">Description</span>
-                  <span className="py-3 text-center">Amount (AED)</span>
+                  <span className="py-3 text-center">Amount ({currency})</span>
                   <span />
                 </div>
                 <div className="divide-y divide-slate-100">

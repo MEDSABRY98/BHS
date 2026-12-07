@@ -6,6 +6,7 @@ import { getSessionUser, UnauthorizedError } from '@/lib/session';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { formsOf } from '../../Shared/FormsPermissions';
 import { SUPPLIER_PAYMENT_FORM_ID } from '../SupplierPaymentTypes';
+import { duplicateMessage, findDuplicatePayment, openValueOf } from './SupplierPaymentRules';
 
 export type PaymentSupplier = { id: string; name: string; paymentTerm: number };
 
@@ -32,4 +33,30 @@ export async function listPaymentSuppliers(): Promise<PaymentSupplier[]> {
     if (!data || data.length < size) break;
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
+
+async function requireFormUser() {
+  const user = await getSessionUser();
+  if (!user) throw new UnauthorizedError('Your session has expired. Please log in again.');
+  if (!formsOf(user).includes(SUPPLIER_PAYMENT_FORM_ID)) throw new UnauthorizedError("You don't have permission to use this form.");
+  return user;
+}
+
+/** Open value owed to this supplier for the chosen month (periodFrom = yyyy-mm-01), from Suppliers Analysis (web_SUPPLIERS_ANALYSIS). */
+export async function getSupplierOpenValue(supplierId: string, periodFrom: string): Promise<number> {
+  await requireFormUser();
+  return openValueOf(getSupabaseAdmin(), supplierId, periodFrom);
+}
+
+/** Early warning for the form: is there already a saved form for this supplier + month? (the save itself re-checks) */
+export async function checkPaymentDuplicate(
+  supplierId: string,
+  supplierName: string,
+  periodFrom: string,
+  excludeId?: string | null,
+): Promise<{ exists: boolean; refNo?: string; message?: string }> {
+  await requireFormUser();
+  if (!supplierName || !/^\d{4}-\d{2}-01$/.test(periodFrom)) return { exists: false };
+  const dup = await findDuplicatePayment(getSupabaseAdmin(), SUPPLIER_PAYMENT_FORM_ID, { id: supplierId, name: supplierName }, periodFrom, excludeId);
+  return dup ? { exists: true, refNo: dup.refNo, message: duplicateMessage(supplierName, periodFrom, dup.refNo) } : { exists: false };
 }

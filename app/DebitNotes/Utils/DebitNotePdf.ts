@@ -10,6 +10,7 @@ import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
 import { ISSUED_BY, ISSUED_TO, SUPPORTING_TEXT, formatAmount, formatLongDate, type DebitNote } from './DebitNoteTypes';
+import { currencyOf } from '../../Forms/Shared/FormsCurrency';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 
@@ -94,7 +95,7 @@ export async function generateDebitNotePdf(note: DebitNote) {
   const cols: [string, string][] = [
     ['Debit Note No.', note.ID],
     ['Date', formatLongDate(note.NOTE_DATE)],
-    ['Currency', 'UAE Dirham (AED)'],
+    ['Currency', currencyOf(note.CURRENCY).name],
   ];
   cols.forEach(([l, v], i) => {
     const x = M + 6 + (i * CW) / 3;
@@ -179,7 +180,7 @@ export async function generateDebitNotePdf(note: DebitNote) {
     startY: y,
     margin: { left: M, right: M, bottom: 16 },
     theme: 'plain',
-    head: [['No.', 'Description', 'Amount (AED)']],
+    head: [['No.', 'Description', `Amount (${currencyOf(note.CURRENCY).code})`]],
     body: note.LINES.map((l, i) => [String(i + 1).padStart(2, '0'), l.description, formatAmount(l.amount)]),
     styles: { font: 'helvetica', fontSize: 8.8, textColor: C.ink, halign: 'center', valign: 'middle', cellPadding: { top: 3.4, bottom: 3.4, left: 3, right: 3 } },
     headStyles: { fillColor: C.navy, textColor: C.white, fontStyle: 'bold', fontSize: 7.6, halign: 'center' },
@@ -223,14 +224,14 @@ export async function generateDebitNotePdf(note: DebitNote) {
     doc.text(v, W - M - 5, yy, { align: 'right' });
   };
   sub('Lines', String(note.LINES.length), y + 6.5);
-  sub('Subtotal (AED)', formatAmount(note.TOTAL), y + 12);
+  sub(`Subtotal (${currencyOf(note.CURRENCY).code})`, formatAmount(note.TOTAL), y + 12);
   doc.setFillColor(...C.navy);
   doc.roundedRect(tx, y + boxH - 11, tw, 11, 2.5, 2.5, 'F');
   label('Total Debited', tx + 5, y + boxH - 4.2, C.accent, 6.8);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11.5);
   doc.setTextColor(...C.white);
-  doc.text(`AED ${formatAmount(note.TOTAL)}`, W - M - 5, y + boxH - 3.7, { align: 'right' });
+  doc.text(`${currencyOf(note.CURRENCY).code} ${formatAmount(note.TOTAL)}`, W - M - 5, y + boxH - 3.7, { align: 'right' });
 
   doc.setFillColor(...C.white);
   doc.setDrawColor(...C.border);

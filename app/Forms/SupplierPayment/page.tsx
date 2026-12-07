@@ -11,7 +11,7 @@ import { formatAmount, round2, uaeToday } from '../Shared/FormsUtils';
 import { CURRENCIES, amountWordsIn } from '../Shared/FormsCurrency';
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { PAYMENT_METHODS, SUPPLIER_PAYMENT_FORM_ID, type PaymentMethod, type SupplierPayment } from './SupplierPaymentTypes';
-import { listPaymentSuppliers, type PaymentSupplier } from './Service/SupplierPaymentService';
+import { checkPaymentDuplicate, getSupplierOpenValue, listPaymentSuppliers, type PaymentSupplier } from './Service/SupplierPaymentService';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 
 export default function SupplierPaymentPage() {
@@ -64,6 +64,9 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
   const [dueDate, setDueDate] = useState(init?.DUE_DATE || '');
   const [notes, setNotes] = useState(init?.NOTES || '');
   const [errors, setErrors] = useState<Record<string, boolean>>({});
+  const [openValue, setOpenValue] = useState<number | null>(null); // from Suppliers Analysis (open value)
+  const [openLoading, setOpenLoading] = useState(false);
+  const [dupMsg, setDupMsg] = useState('');
 
   // suppliers dropdown (Data Base → Suppliers)
   useEffect(() => {
@@ -83,6 +86,44 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
     setPaymentTerm(s && s.paymentTerm > 0 ? `${s.paymentTerm} days` : '');
   };
 
+  const supplierId = suppliers?.find((x) => x.name === supplier)?.id || init?.SUPPLIER_ID || '';
+  const periodFrom = month && /^(19|20)\d{2}$/.test(year) ? `${year}-${month}-01` : '';
+
+  // amount due = the supplier's open value in Suppliers Analysis for the chosen month (still editable)
+  useEffect(() => {
+    setOpenValue(null);
+    if (!supplierId || !periodFrom) return;
+    let live = true;
+    setOpenLoading(true);
+    getSupplierOpenValue(supplierId, periodFrom)
+      .then((v) => {
+        if (!live) return;
+        setOpenValue(v);
+        if (!ctx.editing) {
+          setAmount(v > 0 ? formatAmount(v) : '');
+          if (v > 0) clearErr('amount');
+        }
+      })
+      .catch((e: any) => live && toast.error(e?.message || 'Could not load the open value'))
+      .finally(() => live && setOpenLoading(false));
+    return () => {
+      live = false;
+    };
+  }, [supplierId, periodFrom]);
+
+  // one form per supplier per month: warn as soon as supplier + month are chosen (the save re-checks on the server)
+  useEffect(() => {
+    setDupMsg('');
+    if (!supplier || !periodFrom) return;
+    let live = true;
+    checkPaymentDuplicate(supplierId, supplier, periodFrom, ctx.editing?.ID)
+      .then((r) => live && setDupMsg(r.exists ? r.message || 'A form already exists for this supplier and month.' : ''))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [supplier, supplierId, periodFrom, ctx.editing?.ID]);
+
   const value = parseAmount(amount);
   const isCheque = method === 'cheque';
   const clearErr = (k: string) => setErrors((p) => ({ ...p, [k]: false }));
@@ -100,6 +141,8 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
     setDueDate('');
     setNotes('');
     setErrors({});
+    setOpenValue(null);
+    setDupMsg('');
   };
 
   /** the filled form, or null (fields highlighted) */
@@ -116,9 +159,14 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
       toast.error('Fill the highlighted fields');
       return null;
     }
+    if (dupMsg) {
+      toast.error(dupMsg);
+      return null;
+    }
     return {
       DATE: date,
       SUPPLIER_NAME: supplier.trim(),
+      SUPPLIER_ID: supplierId || undefined,
       PERIOD_FROM: `${year}-${month}-01`,
       PERIOD_TO: `${year}-${month}-${String(new Date(Number(year), Number(month), 0).getDate()).padStart(2, '0')}`,
       AMOUNT: value,
@@ -245,6 +293,23 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
             </div>
           </div>
           {value > 0 && <p className="-mt-3 text-xs font-semibold italic text-slate-400">{amountWordsIn(value, currency)}</p>}
+          {supplier && (
+            <p className="-mt-3 text-xs font-semibold text-slate-500">
+              {openLoading
+                ? 'Loading open value from Suppliers Analysis...'
+                : openValue === null
+                  ? null
+                  : openValue > 0
+                    ? `Open value in Suppliers Analysis for ${MONTHS[Number(month) - 1]} ${year}: ${formatAmount(openValue)} AED`
+                    : 'No open value in Suppliers Analysis for this supplier in the chosen month.'}
+              {openValue !== null && openValue > 0 && value !== openValue && (
+                <button type="button" onClick={() => setAmount(formatAmount(openValue))} className="ml-2 font-black text-[#C4A052] hover:underline">
+                  Use it
+                </button>
+              )}
+            </p>
+          )}
+          {dupMsg && <p className="-mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600">{dupMsg}</p>}
 
           {/* Period · Payment term · Due date */}
           <div className={`grid grid-cols-1 gap-4 ${isCheque ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
