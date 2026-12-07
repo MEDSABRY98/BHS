@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useRef, useDeferredValue } from 'react';
 import { exportDebitExcelTable } from '@/app/CustomersAnalysis/Utils/ExcelExport';
 import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
 import {
@@ -157,6 +157,11 @@ const toNetOnlyOpenInvoices = (invList: InvoiceWithNetDebt[]): InvoiceWithNetDeb
     });
 };
 
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthYearLabel = (d: Date) => `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+const monthLabel = (d: Date) => MONTH_NAMES[d.getMonth()];
+const shortMonthLabel = (d: Date) => MONTH_NAMES[d.getMonth()].slice(0, 3);
+
 export default function CustomerDetails({ customerName, invoices, onBack, initialTab = 'dashboard' }: CustomerDetailsProps) {
   const { customersWithEmails, globalFilters } = useDebitData();
   const MATCHING_FILTER_ALL_OPEN = 'All Open Matchings';
@@ -167,6 +172,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   const [invoiceSorting, setInvoiceSorting] = useState<SortingState>([{ id: 'date', desc: false }]);
   const [overdueSorting, setOverdueSorting] = useState<SortingState>([{ id: 'date', desc: false }]);
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
+  const deferredSearchQuery = useDeferredValue(invoiceSearchQuery);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 50,
@@ -609,7 +615,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
       if (inv.date) {
         const date = new Date(inv.date);
         if (!isNaN(date.getTime())) {
-          const monthYear = date.toLocaleString('en-US', { month: 'long', year: 'numeric' }); // e.g., January 2025
+          const monthYear = monthYearLabel(date); // e.g., January 2025
           monthsSet.add(monthYear);
         }
       }
@@ -736,7 +742,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
       if (inv.date) {
         const date = new Date(inv.date);
         if (!isNaN(date.getTime())) {
-          const monthYear = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+          const monthYear = monthYearLabel(date);
           monthsSet.add(monthYear);
         }
       }
@@ -778,7 +784,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         if (!inv.date) return false;
         const date = new Date(inv.date);
         if (isNaN(date.getTime())) return false;
-        const monthYear = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        const monthYear = monthYearLabel(date);
         return selectedMonthFilter.includes(monthYear);
       });
     }
@@ -789,7 +795,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         if (!inv.date) return false;
         const date = new Date(inv.date);
         if (isNaN(date.getTime())) return false;
-        const monthYear = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        const monthYear = monthYearLabel(date);
         return selectedOverdueMonthFilter.includes(monthYear);
       });
     }
@@ -835,8 +841,8 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
     }
 
     // Search Query
-    if (invoiceSearchQuery.trim()) {
-      const query = invoiceSearchQuery.toLowerCase();
+    if (deferredSearchQuery.trim()) {
+      const query = deferredSearchQuery.toLowerCase();
       filtered = filtered.filter((inv) =>
         inv.number.toLowerCase().includes(query) ||
         inv.matching?.toLowerCase().includes(query) ||
@@ -865,7 +871,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
     }
 
     return [...filtered].sort(compareInvoicesByDateAsc);
-  }, [invoicesWithNetDebt, selectedYearFilter, selectedMonthFilter, selectedOverdueMonthFilter, selectedMatchingFilter, invoiceSearchQuery, showOB, showSales, showReturns, showPayments, showDiscounts, showJV, startDateFilter, endDateFilter]);
+  }, [invoicesWithNetDebt, selectedYearFilter, selectedMonthFilter, selectedOverdueMonthFilter, selectedMatchingFilter, deferredSearchQuery, showOB, showSales, showReturns, showPayments, showDiscounts, showJV, startDateFilter, endDateFilter]);
 
 
 
@@ -889,7 +895,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         if (!inv.date) return false;
         const date = new Date(inv.date);
         if (isNaN(date.getTime())) return false;
-        const monthYear = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        const monthYear = monthYearLabel(date);
         return selectedMonthFilter.includes(monthYear);
       });
     }
@@ -900,7 +906,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         if (!inv.date) return false;
         const date = new Date(inv.date);
         if (isNaN(date.getTime())) return false;
-        const monthYear = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        const monthYear = monthYearLabel(date);
         return selectedOverdueMonthFilter.includes(monthYear);
       });
     }
@@ -947,8 +953,8 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
     }
 
     // Search Query
-    if (invoiceSearchQuery.trim()) {
-      const query = invoiceSearchQuery.toLowerCase();
+    if (deferredSearchQuery.trim()) {
+      const query = deferredSearchQuery.toLowerCase();
       filtered = filtered.filter((inv) =>
         inv.number.toLowerCase().includes(query) ||
         inv.matching?.toLowerCase().includes(query) ||
@@ -978,7 +984,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
     }
 
     return [...filtered].sort(compareInvoicesByDateAsc);
-  }, [overdueInvoices, selectedYearFilter, selectedMonthFilter, selectedOverdueMonthFilter, selectedMatchingFilter, invoiceSearchQuery, showOB, showSales, showReturns, showPayments, showDiscounts, showJV, startDateFilter, endDateFilter]);
+  }, [overdueInvoices, selectedYearFilter, selectedMonthFilter, selectedOverdueMonthFilter, selectedMatchingFilter, deferredSearchQuery, showOB, showSales, showReturns, showPayments, showDiscounts, showJV, startDateFilter, endDateFilter]);
 
   // Prepare monthly debt data
   const monthlyDebt = useMemo(() => {
@@ -992,7 +998,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
       if (isNaN(date.getTime())) return;
 
       const year = date.getFullYear().toString();
-      const month = date.toLocaleString('en-US', { month: 'long' });
+      const month = monthLabel(date);
       const key = `${year}-${month}`;
 
       const existing = monthlyMap.get(key) || {
@@ -1108,7 +1114,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
     for (let i = 11; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const year = d.getFullYear().toString();
-      const month = d.toLocaleString('en-US', { month: 'long' });
+      const month = monthLabel(d);
       months.push({ year, month, credit: 0 });
     }
 
@@ -1123,7 +1129,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
       if (!date || isNaN(date.getTime())) return;
 
       const year = date.getFullYear().toString();
-      const month = date.toLocaleString('en-US', { month: 'long' });
+      const month = monthLabel(date);
       const idx = indexByKey.get(`${year}-${month}`);
       if (idx === undefined) return;
 
@@ -1340,7 +1346,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         cell: (info) => {
           const date = info.row.original.parsedDate ?? parseInvoiceDate(info.getValue());
           if (!date || isNaN(date.getTime())) return info.getValue() || '';
-          return `${date.getDate()}-${date.toLocaleDateString('en-US', { month: 'short' })}-${date.getFullYear()}`;
+          return `${date.getDate()}-${shortMonthLabel(date)}-${date.getFullYear()}`;
         },
       }),
       invoiceColumnHelper.display({
@@ -1481,7 +1487,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         cell: (info) => {
           const date = info.row.original.parsedDate ?? parseInvoiceDate(info.getValue());
           if (!date || isNaN(date.getTime())) return info.getValue() || '';
-          return `${date.getDate()}-${date.toLocaleDateString('en-US', { month: 'short' })}-${date.getFullYear()}`;
+          return `${date.getDate()}-${shortMonthLabel(date)}-${date.getFullYear()}`;
         },
       }),
       overdueColumnHelper.display({
@@ -1622,7 +1628,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         if (!inv.date) return false;
         const date = new Date(inv.date);
         if (isNaN(date.getTime())) return false;
-        const monthYear = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        const monthYear = monthYearLabel(date);
         return selectedMonthFilter.includes(monthYear);
       });
     }
@@ -1633,7 +1639,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         if (!inv.date) return false;
         const date = new Date(inv.date);
         if (isNaN(date.getTime())) return false;
-        const monthYear = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        const monthYear = monthYearLabel(date);
         return selectedOverdueMonthFilter.includes(monthYear);
       });
     }
@@ -1656,8 +1662,8 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
     }
 
     // Search Query
-    if (invoiceSearchQuery.trim()) {
-      const query = invoiceSearchQuery.toLowerCase();
+    if (deferredSearchQuery.trim()) {
+      const query = deferredSearchQuery.toLowerCase();
       filtered = filtered.filter((inv) =>
         inv.number.toLowerCase().includes(query) ||
         inv.matching?.toLowerCase().includes(query) ||
@@ -1703,7 +1709,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
       jv: jvTotal,
       overdue: overdueTotalDifference
     };
-  }, [invoicesWithNetDebt, selectedYearFilter, selectedMonthFilter, selectedOverdueMonthFilter, selectedMatchingFilter, invoiceSearchQuery, availableMatchingsWithResidual, startDateFilter, endDateFilter, overdueTotalDifference]);
+  }, [invoicesWithNetDebt, selectedYearFilter, selectedMonthFilter, selectedOverdueMonthFilter, selectedMatchingFilter, deferredSearchQuery, availableMatchingsWithResidual, startDateFilter, endDateFilter, overdueTotalDifference]);
 
 
 
@@ -1852,7 +1858,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
           if (!inv.date) return false;
           const date = new Date(inv.date);
           if (isNaN(date.getTime())) return false;
-          const monthYear = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+          const monthYear = monthYearLabel(date);
           return selectedMonths.includes(monthYear);
         });
 
@@ -1898,7 +1904,9 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   };
 
   // Calculate Dashboard Metrics
-  const dashboardMetrics = useMemo(() => {
+  const needsDashboardMetrics = activeTab === 'dashboard' || showPaymentModal || showCollectionModal;
+  const dashboardMetrics = useMemo<any>(() => {
+    if (!needsDashboardMetrics) return { pieData: [] };
     const totalSales = filteredInvoices.reduce((acc, inv) => acc + inv.debit, 0);
     const totalPaid = filteredInvoices.reduce((acc, inv) => acc + inv.credit, 0);
     const collectionRate = totalSales > 0 ? (totalPaid / totalSales) * 100 : 0;
@@ -2092,7 +2100,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
       paymentsCount3m,
       avgPaymentInterval
     };
-  }, [filteredInvoices, filteredOverdueInvoices, chartAging]);
+  }, [needsDashboardMetrics, filteredInvoices, filteredOverdueInvoices, chartAging]);
 
   // Use the sum of pieData to keep chart and pills perfectly aligned
   const agingTotal = useMemo(

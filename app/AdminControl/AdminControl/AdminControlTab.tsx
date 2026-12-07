@@ -383,6 +383,8 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'products-cost', label: 'Products Cost' },
         { id: 'salespersons-debit', label: 'Salespersons Debit & Collections' },
         { id: 'suppliers-payables', label: 'Suppliers Payables' },
+        { id: 'mair-al-ain-debit', label: 'Al Marai Al Ain · Debit up to 31/08/2026' },
+        { id: 'mair-dxb-debit', label: 'Al Marai Dubai · Debit from 01/09/2026' },
     ],
     'suppliers-analysis': [
         { id: 'suppliers', label: 'Suppliers Analysis' },

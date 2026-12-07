@@ -144,12 +144,22 @@ export default function DebitDatabasePage() {
         let nextNumber = ctx.maxId + 1;
         let done = 0;
         try {
-          for (const batch of batches) {
+          // 3 batches at a time (every batch has its own fixed R-numbers, so the order does not matter)
+          const starts: number[] = [];
+          batches.forEach((b) => {
+            starts.push(nextNumber);
+            nextNumber += b.length;
+          });
+          const WAVE = 3;
+          for (let w = 0; w < batches.length; w += WAVE) {
             setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
-            const res = await insertDebitChunk(JSON.stringify(batch), nextNumber, stamp);
-            if (!res.success) throw new Error(res.error);
-            nextNumber += batch.length;
-            done += batch.length;
+            const results = await Promise.allSettled(batches.slice(w, w + WAVE).map((b, i) => insertDebitChunk(JSON.stringify(b), starts[w + i], stamp)));
+            let failure = '';
+            results.forEach((r, i) => {
+              if (r.status === 'fulfilled' && r.value.success) done += batches[w + i].length;
+              else if (!failure) failure = r.status === 'fulfilled' ? (r.value as any).error || 'Insert failed' : r.reason?.message || 'Insert failed';
+            });
+            if (failure) throw new Error(failure);
           }
           toast.success(`${data.length} rows inserted successfully.`);
           fetchCount();

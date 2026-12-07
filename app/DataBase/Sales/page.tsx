@@ -856,17 +856,27 @@ export default function SalesDBPage() {
       const insertedIds: string[] = [];
       let failedFrom = -1;
       try {
-        for (let i = 0; i < uploadRows.length; i += chunkSize) {
-          const chunk = uploadRows.slice(i, i + chunkSize);
-          const { error: insertErr } = await bhs_supabas
-            .from('web_Sales_DB')
-            .insert(chunk);
-
-          if (insertErr) {
-            failedFrom = i;
-            throw insertErr;
+        // 4 chunks at a time; a wave is always finished before we decide, so the rollback below knows every row that went in
+        const WAVE = 4;
+        for (let w = 0; w < uploadRows.length; w += chunkSize * WAVE) {
+          const starts = Array.from({ length: WAVE }, (_, k) => w + k * chunkSize).filter((s) => s < uploadRows.length);
+          const results = await Promise.all(
+            starts.map(async (s) => {
+              const chunk = uploadRows.slice(s, s + chunkSize);
+              const { error } = await bhs_supabas.from('web_Sales_DB').insert(chunk);
+              return { s, chunk, error };
+            }),
+          );
+          let firstError: any = null;
+          for (const r of results) {
+            if (r.error) {
+              if (failedFrom < 0 || r.s < failedFrom) failedFrom = r.s;
+              if (!firstError) firstError = r.error;
+            } else {
+              insertedIds.push(...r.chunk.map((x) => x.ID));
+            }
           }
-          insertedIds.push(...chunk.map((r) => r.ID));
+          if (firstError) throw firstError;
         }
       } catch (insertError: any) {
         for (let i = 0; i < insertedIds.length; i += 500) {

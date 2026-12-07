@@ -204,7 +204,7 @@ async function buildFromDB(): Promise<any[]> {
       ranges.push({ from: i, to: i + step - 1 });
     }
 
-    const batchSize = 3;
+    const batchSize = 8;
     const allResults: any[] = [];
 
     for (let i = 0; i < ranges.length; i += batchSize) {
@@ -300,7 +300,7 @@ export async function getSalesDelta(watermark: string): Promise<any[]> {
       ranges.push({ from: i, to: i + step - 1 });
     }
 
-    const batchSize = 3;
+    const batchSize = 8;
     const allResults: any[] = [];
 
     for (let i = 0; i < ranges.length; i += batchSize) {

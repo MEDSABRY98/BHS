@@ -2,6 +2,7 @@
 import { isSalesInvoiceNo, isReturnInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 import { inSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
 import { requireSession, getSessionUser, isAdminUser, UnauthorizedError } from '@/lib/session';
+import { after } from 'next/server';
 
 /** Deleting sales needs the same right as the Delete button in DataBase (database-actions: delete). */
 async function requireSalesDeleteRight() {
@@ -123,13 +124,24 @@ export async function deleteSalesMonth(year: number, month: number) {
   return { success: true };
 }
 
-/** The Sales tabs read the saved cache file — rebuild it so deleted rows disappear there too. */
+/**
+ * The Sales tabs read the saved cache file — rebuild it so deleted rows disappear there too.
+ * The rebuild reads the whole Sales table, so it runs AFTER the answer is sent (the delete returns at once).
+ */
 async function rebuildCacheAfterDelete() {
+  invalidateMemoryCache();
+  const job = async () => {
+    try {
+      await buildAndSaveCache();
+    } catch (e) {
+      console.error('Sales deleted but cache rebuild failed (press Refresh in Sales):', e);
+      invalidateMemoryCache();
+    }
+  };
   try {
-    await buildAndSaveCache();
-  } catch (e) {
-    console.error('Sales deleted but cache rebuild failed (press Refresh in Sales):', e);
-    invalidateMemoryCache();
+    after(job);
+  } catch {
+    void job(); // not inside a request: run it without waiting
   }
 }
 

@@ -14,6 +14,7 @@ import {
   verifyPassword,
 } from '@/lib/session';
 import { buildAndSaveCache, invalidateMemoryCache } from '@/app/SalesAnalysis/Cache/SalesCache';
+import { after } from 'next/server';
 import { invalidateMappingCache } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
 
 // ------------------------------------------------------------------------------------------------
@@ -49,13 +50,21 @@ function mergeErrorMessage(error: { code?: string; message?: string }): string {
   return error.message || 'Merge failed';
 }
 
+/** Rebuilds the Sales cache after the answer is sent (it reads the whole Sales table), so the action does not wait for it. */
 async function rebuildSalesCacheSafe(label: string) {
   invalidateMemoryCache();
   invalidateMappingCache();
+  const job = async () => {
+    try {
+      await buildAndSaveCache();
+    } catch (cacheError) {
+      console.error(`${label} succeeded but sales cache rebuild failed:`, cacheError);
+    }
+  };
   try {
-    await buildAndSaveCache();
-  } catch (cacheError) {
-    console.error(`${label} succeeded but sales cache rebuild failed:`, cacheError);
+    after(job);
+  } catch {
+    void job();
   }
 }
 
@@ -690,21 +699,24 @@ export async function getDebitUploadContext() {
       if (data.length < pageSize) break;
     }
 
-    // all existing IDs (paged: one query is capped at 1000 rows, which gave wrong "max" numbers)
+    // Highest R-number. The numbers are zero-padded, so inside the same digit count the text order is the numeric order:
+    // one small query per digit count (in parallel) instead of reading every row of the table.
     let maxId = 0;
-    for (let from = 0; ; from += pageSize) {
-      const { data, error } = await bhs_supabase
-        .from('mix_DEBIT')
-        .select('ID')
-        .order('ID')
-        .range(from, from + pageSize - 1);
-      if (error) throw new Error('Failed to read existing IDs: ' + error.message);
-      if (!data || data.length === 0) break;
-      for (const row of data as any[]) {
-        const match = String(row.ID ?? '').match(/R-(\d+)/);
-        if (match) maxId = Math.max(maxId, parseInt(match[1], 10));
-      }
-      if (data.length < pageSize) break;
+    const tops = await Promise.all(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(async (digits) => {
+        const { data, error } = await bhs_supabase
+          .from('mix_DEBIT')
+          .select('ID')
+          .like('ID', `R-${'_'.repeat(digits)}`)
+          .order('ID', { ascending: false })
+          .limit(1);
+        if (error) throw new Error('Failed to read existing IDs: ' + error.message);
+        return String((data as any[])?.[0]?.ID ?? '');
+      }),
+    );
+    for (const id of tops) {
+      const match = id.match(/R-(\d+)/);
+      if (match) maxId = Math.max(maxId, parseInt(match[1], 10));
     }
 
     return { success: true as const, customers, maxId };
