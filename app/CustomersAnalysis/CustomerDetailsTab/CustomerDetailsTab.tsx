@@ -2104,13 +2104,13 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
 
   // Use the sum of pieData to keep chart and pills perfectly aligned
   const agingTotal = useMemo(
-    () => dashboardMetrics.pieData.reduce((sum, item) => sum + item.value, 0),
+    () => dashboardMetrics.pieData.reduce((sum: number, item: any) => sum + item.value, 0),
     [dashboardMetrics.pieData],
   );
 
   const stackedAgingData = useMemo(() => {
     const row: Record<string, number | string> = { label: 'Aging' };
-    dashboardMetrics.pieData.forEach((entry, idx) => {
+    dashboardMetrics.pieData.forEach((entry: any, idx: number) => {
       row[`bucket-${idx}`] = entry.value;
     });
     return [row];
@@ -2118,7 +2118,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
 
   const agingBuckets = useMemo(
     () =>
-      dashboardMetrics.pieData.map((entry, idx) => {
+      dashboardMetrics.pieData.map((entry: any, idx: number) => {
         const percent = agingTotal > 0 ? (entry.value / agingTotal) * 100 : 0;
         return {
           ...entry,
