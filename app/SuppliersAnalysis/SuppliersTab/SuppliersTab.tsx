@@ -259,7 +259,7 @@ export default function SuppliersTab() {
               title="Statement (Excel)"
               onClick={() => setExportModal({ id, name, kind: 'excel' })}
               disabled={!!busy}
-              className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+              className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
             >
               {busy === `excel-${id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
             </button>
@@ -269,7 +269,7 @@ export default function SuppliersTab() {
               title="Statement (PDF)"
               onClick={() => setExportModal({ id, name, kind: 'pdf' })}
               disabled={!!busy}
-              className="flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-500 border border-red-200 hover:bg-red-500 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+              className="flex items-center justify-center w-9 h-9 rounded-xl bg-red-50 text-red-500 border border-red-200 hover:bg-red-500 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
             >
               {busy === `pdf-${id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
             </button>
@@ -355,7 +355,7 @@ export default function SuppliersTab() {
             type="button"
             onClick={exportToExcel}
             title="Export to Excel"
-            className="flex items-center justify-center w-9 h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-colors shadow-sm cursor-pointer"
+            className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4" />
           </button>
@@ -365,7 +365,7 @@ export default function SuppliersTab() {
             onClick={() => setExportModal({ id: '', name: 'All suppliers', kind: 'zip' })}
             disabled={!!busy}
             title="All suppliers' statements (ZIP of PDFs)"
-            className="flex items-center justify-center gap-2 h-9 px-3 bg-red-500 hover:bg-red-600 text-white rounded-xl transition-colors shadow-sm cursor-pointer disabled:opacity-60"
+            className="flex items-center justify-center gap-2 h-9 min-w-9 px-2.5 rounded-xl bg-red-50 text-red-500 border border-red-200 hover:bg-red-500 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
           >
             {busy === 'zip-' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileArchive className="w-4 h-4" />}
             {busy === 'zip-' && zipProgress && <span className="text-xs font-bold max-w-[220px] truncate">{zipProgress}</span>}

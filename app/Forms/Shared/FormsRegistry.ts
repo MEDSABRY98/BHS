@@ -83,6 +83,13 @@ export const FORMS: FormDefinition[] = [
     path: '/Forms/ExpenseClaim',
     prefix: 'EC',
   },
+  {
+    id: 'supplier-reconcile',
+    title: 'Supplier Reconciliation',
+    description: "Upload the supplier's statement and ours (PDF, Excel or CSV): matched items, differences and what is missing on each side, as Excel or PDF.",
+    path: '/Forms/SupplierReconcile',
+    prefix: 'SR',
+  },
 ];
 
 export const formById = (id: string) => FORMS.find((f) => f.id === id);

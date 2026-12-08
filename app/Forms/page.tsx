@@ -75,7 +75,7 @@ export default function FormsPage() {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-black">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <div className="flex items-center gap-4">
           <button
             onClick={() => (window.location.href = '/')}
@@ -97,7 +97,7 @@ export default function FormsPage() {
         ) : forms.length === 0 ? (
           <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have access to any form.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {forms.map((f) => (
               <button
                 key={f.id}

@@ -1,0 +1,195 @@
+'use client';
+
+// Suppliers Analysis → Months: one card per month (the open amount of that month); a card opens
+// the suppliers of that month with their open amount and PDF / Excel download.
+
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft, CalendarDays, FileSpreadsheet, FileText, Loader2, Search } from 'lucide-react';
+import NoData from '../../Components/DataState/NoDataTab';
+import { toast } from '../../Components/Notification';
+import { useSuppliersData } from '../Context/SuppliersDataContext';
+import { buildSupplierStatement } from '../SuppliersTab/Statement/StatementData';
+import { generateSupplierStatementPDF } from '../SuppliersTab/Statement/StatementPdf';
+import { generateSupplierStatementExcel } from '../SuppliersTab/Statement/StatementExcel';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthName = (key: string) => (key === 'none' ? 'No Date' : `${MONTHS[Number(key.slice(5, 7)) - 1] || key} ${key.slice(0, 4)}`);
+const money = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const tone = (v: number) => (v > 0 ? 'text-red-500' : v < 0 ? 'text-emerald-500' : 'text-slate-400');
+
+interface MonthData {
+  key: string;
+  total: number;
+  suppliers: { id: string; name: string; amount: number }[];
+}
+
+export default function MonthsTab() {
+  const { suppliers, transactions } = useSuppliersData();
+  const [open, setOpen] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [rowBusy, setRowBusy] = useState<string | null>(null);
+
+  // open amount per month per supplier = sum of the residual amounts of that month's entries
+  const months = useMemo<MonthData[]>(() => {
+    const nameOf: Record<string, string> = {};
+    suppliers.forEach((s) => (nameOf[s['SUPPLIER ID']] = s['SUPPLIER NAME'] || s['SUPPLIER ID']));
+    const map = new Map<string, Map<string, number>>();
+    transactions.forEach((t) => {
+      const id = t['SUPPLIER ID'];
+      const residual = Number(t['RESIDUAL AMOUNT']) || 0;
+      if (!id || residual === 0) return;
+      const d = t.DATE ? String(t.DATE).split('T')[0] : '';
+      const key = /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : 'none';
+      if (!map.has(key)) map.set(key, new Map());
+      const m = map.get(key)!;
+      m.set(id, (m.get(id) || 0) + residual);
+    });
+    return Array.from(map.entries())
+      .map(([key, m]) => {
+        const list = Array.from(m.entries())
+          .map(([id, amount]) => ({ id, name: nameOf[id] || id, amount: round2(amount) }))
+          .filter((x) => Math.abs(x.amount) >= 0.01)
+          .sort((a, b) => a.name.localeCompare(b.name));
+        return { key, total: round2(list.reduce((s, x) => s + x.amount, 0)), suppliers: list };
+      })
+      .filter((x) => x.suppliers.length)
+      .sort((a, b) => b.key.localeCompare(a.key));
+  }, [suppliers, transactions]);
+
+  const current = open ? months.find((m) => m.key === open) : null;
+  const rows = useMemo(() => {
+    if (!current) return [];
+    const q = search.trim().toLowerCase();
+    return q ? current.suppliers.filter((s) => s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q)) : current.suppliers;
+  }, [current, search]);
+  const rowsTotal = round2(rows.reduce((s, r) => s + r.amount, 0));
+
+  // one supplier's open items of this month, as PDF or Excel
+  const exportSupplier = async (kind: 'pdf' | 'xl', id: string, name: string) => {
+    if (!current || current.key === 'none' || rowBusy) return;
+    setRowBusy(`${kind}-${id}`);
+    try {
+      const list = buildSupplierStatement(id, transactions, 'open', current.key.slice(0, 4), current.key.slice(5, 7));
+      if (!list.length) {
+        toast.warning(`No open items for ${name} in ${monthName(current.key)}.`);
+        return;
+      }
+      if (kind === 'xl') await generateSupplierStatementExcel(name, list);
+      else await generateSupplierStatementPDF(name, list);
+    } catch {
+      toast.error('Could not create the file');
+    } finally {
+      setRowBusy(null);
+    }
+  };
+
+  if (!months.length) return <NoData title="NO DATA FOUND" message="No open amounts for any month." />;
+
+  // one month: the suppliers table
+  if (current) {
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => { setOpen(null); setSearch(''); }} className="w-10 h-10 rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 flex items-center justify-center" title="Back to months" aria-label="Back">
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight">{monthName(current.key)}</h2>
+              <p className="text-xs font-bold text-slate-400">
+                {rows.length} suppliers · Total {money(rowsTotal)}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search supplier..." className="h-10 w-56 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+          <div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-black text-xs font-black uppercase tracking-[0.12em] text-white text-center border-b-2 border-[#C4A052]">
+                  <th className="py-3.5 px-4 w-16">#</th>
+                  <th className="py-3.5 px-4">Supplier</th>
+                  <th className="py-3.5 px-4 w-64">Open Amount</th>
+                  <th className="py-3.5 px-4 w-36">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {rows.map((r, i) => (
+                  <tr key={r.id} className="text-center hover:bg-slate-50/60">
+                    <td className="py-3 px-4 text-xs font-black text-slate-400">{i + 1}</td>
+                    <td className="py-3 px-4 font-bold text-slate-800" dir="auto">
+                      {r.name}
+                    </td>
+                    <td className={`py-3 px-4 font-mono font-bold tabular-nums ${tone(r.amount)}`}>{money(r.amount)}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-center gap-2">
+                        <button type="button" title="Excel" onClick={() => void exportSupplier('xl', r.id, r.name)} disabled={!!rowBusy || current.key === 'none'} className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-50 cursor-pointer">
+                          {rowBusy === `xl-${r.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
+                        </button>
+                        <button type="button" title="PDF" onClick={() => void exportSupplier('pdf', r.id, r.name)} disabled={!!rowBusy || current.key === 'none'} className="flex items-center justify-center w-9 h-9 rounded-xl bg-red-50 text-red-500 border border-red-200 hover:bg-red-500 hover:text-white transition-all disabled:opacity-50 cursor-pointer">
+                          {rowBusy === `pdf-${r.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {!rows.length && (
+                  <tr>
+                    <td colSpan={4} className="py-10 text-center text-sm font-bold text-slate-400">
+                      No suppliers match the search
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+              <tfoot>
+                <tr className="bg-[#182E56] text-center">
+                  <td colSpan={2} className="py-3.5 px-4 text-[11px] font-black uppercase tracking-[0.18em] text-[#C4A052]">
+                    Total
+                  </td>
+                  <td className="py-3.5 px-4 font-mono font-black text-white tabular-nums">{money(rowsTotal)}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // the months: a card each
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Months</h2>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        {months.map((m) => (
+          <button key={m.key} type="button" onClick={() => setOpen(m.key)} className="group relative text-left bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-md hover:border-[#C4A052]/60 transition-all overflow-hidden">
+            <div className="h-1.5 bg-[#182E56]" />
+            <div className="h-[2px] bg-[#C4A052]" />
+            <div className="p-5">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-lg bg-[#F5F7FB] text-[#182E56] group-hover:bg-[#182E56] group-hover:text-[#C4A052] transition-colors">
+                  <CalendarDays className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">{monthName(m.key)}</h3>
+              </div>
+              <p className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Open amount</p>
+              <p className={`text-2xl font-black tabular-nums ${tone(m.total)}`}>{money(m.total)}</p>
+              <p className="mt-1 text-xs font-bold text-slate-400">{m.suppliers.length} suppliers</p>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

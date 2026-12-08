@@ -374,6 +374,8 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'monthly-accrual-archive', label: 'Monthly Accrual · Archive' },
         { id: 'expense-claim', label: 'Expense Claim' },
         { id: 'expense-claim-archive', label: 'Expense Claim · Archive' },
+        { id: 'supplier-reconcile', label: 'Supplier Reconciliation' },
+        { id: 'supplier-reconcile-archive', label: 'Supplier Reconciliation · Archive' },
     ],
     // To Do List: add tasks, and the day cards (history is part of them)
     'todo-list': [

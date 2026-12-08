@@ -2,7 +2,7 @@
 import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 
 import { useState } from 'react';
-import { Users, CalendarDays, LayoutDashboard, ArrowLeft, ChevronRight, X, Filter } from 'lucide-react';
+import { Users, CalendarDays, CalendarRange, LayoutDashboard, ArrowLeft, ChevronRight, X, Filter } from 'lucide-react';
 import { useSuppliersData } from '../Context/SuppliersDataContext';
 import GlobalFiltersModal from './GlobalFiltersModal';
 
@@ -17,7 +17,8 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { id: 'suppliers', label: 'Suppliers Overview', icon: Users },
+  { id: 'suppliers', label: 'Suppliers List', icon: Users },
+  { id: 'months', label: 'Months', icon: CalendarRange },
   { id: 'aging', label: 'Aging of Suppliers', icon: CalendarDays },
 ];
 

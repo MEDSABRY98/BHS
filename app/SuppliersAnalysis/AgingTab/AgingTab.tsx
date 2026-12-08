@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import NoData from '../../Components/DataState/NoDataTab';
 import { useSuppliersData } from '../Context/SuppliersDataContext';
-import { Search, FileSpreadsheet, Eye, EyeOff } from 'lucide-react';
+import { Search, FileSpreadsheet, FileText, Loader2, Eye, EyeOff } from 'lucide-react';
 import { exportStyledExcel } from '../../Components/Export/ExcelExport';
 import { 
   useReactTable, 
@@ -17,6 +17,7 @@ export default function AgingTab() {
   const { suppliers, transactions, loading, error } = useSuppliersData();
   const [searchTerm, setSearchTerm] = useState('');
   const [hideZero, setHideZero] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [sorting, setSorting] = useState<SortingState>([{ id: 'SUPPLIER NAME', desc: false }]);
 
   const agingData = useMemo(() => {
@@ -133,7 +134,7 @@ export default function AgingTab() {
   const filteredData = useMemo(() => {
     let list = Object.values(agingData);
     if (hideZero) {
-      list = list.filter(item => item.balance <= -0.01);
+      list = list.filter(item => Math.abs(item.balance) >= 0.01);
     }
     if (searchTerm) {
       const lower = searchTerm.toLowerCase();
@@ -292,6 +293,31 @@ export default function AgingTab() {
     });
   };
 
+  const exportToPdf = async () => {
+    const list = table.getRowModel().rows.map((row) => {
+      const d = row.original;
+      return {
+        id: String(d.supplier['SUPPLIER ID'] || ''),
+        name: String(d.supplier['SUPPLIER NAME'] || 'Unknown'),
+        balance: d.balance,
+        notDue: d.notDue,
+        b1: d.bucket_1_30,
+        b2: d.bucket_31_60,
+        b3: d.bucket_61_90,
+        b4: d.bucket_91_120,
+        b5: d.bucket_over_120,
+      };
+    });
+    if (!list.length || pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      const { generateAgingPdf } = await import('./AgingPdf');
+      await generateAgingPdf(list, new Date().toISOString().split('T')[0]);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[400px]">
@@ -311,7 +337,7 @@ export default function AgingTab() {
           <button
             type="button"
             onClick={() => setHideZero(v => !v)}
-            title={hideZero ? 'Show all suppliers' : 'Hide zero & positive balance suppliers'}
+            title={hideZero ? 'Show all suppliers' : 'Hide zero balance suppliers'}
             className={`flex items-center justify-center w-9 h-9 rounded-xl border transition-all ${
               hideZero
                 ? 'bg-[#D4AF37]/10 border-[#D4AF37]/40 text-[#D4AF37]'
@@ -324,9 +350,18 @@ export default function AgingTab() {
             type="button"
             onClick={exportToExcel}
             title="Export to Excel"
-            className="flex items-center justify-center w-9 h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-colors shadow-sm cursor-pointer"
+            className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void exportToPdf()}
+            disabled={pdfBusy}
+            title="Export to PDF"
+            className="flex items-center justify-center w-9 h-9 rounded-xl bg-red-50 text-red-500 border border-red-200 hover:bg-red-500 hover:text-white transition-all disabled:opacity-50 cursor-pointer"
+          >
+            {pdfBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
           </button>
         </div>
 
