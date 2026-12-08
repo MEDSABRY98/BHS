@@ -13,6 +13,11 @@ import Modal from './Modal';
 import { sendRebateRequest } from '../Service/MailService';
 import { MONTH_NAMES, unwrap, type MailLogRow, type MailStatus, type RebateItem } from '../Utils/MailTypes';
 
+/** Zoho refuses a mailbox that sends too fast ("550 5.4.6 Unusual sending activity"): wait between emails, and stop the run when it says so */
+const SEND_GAP_MS = 4000;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const isSendingLimit = (msg: string) => /unusual sending activity|5\.4\.6|sending limit|too many (messages|emails)|rate limit/i.test(msg);
+
 type Group = 'normal' | 'tags' | 'lulu';
 
 interface RebatesTabProps {
@@ -97,9 +102,15 @@ export default function RebatesTab({ status, items, onSent, headerEl, active }: 
         });
       } catch (e: any) {
         setSent((p) => ({ ...p, [c.key]: 'failed' }));
-        toast.error(`${c.name}: ${e?.message || 'Could not send'}`);
+        const msg = String(e?.message || 'Could not send');
+        toast.error(`${c.name}: ${msg}`);
+        if (isSendingLimit(msg)) {
+          toast.error('Zoho paused sending from this mailbox. The run was stopped — the rest are still ticked; try again in 30–60 minutes.');
+          break;
+        }
       }
       setDone(i + 1);
+      if (i < chosen.length - 1) await pause(SEND_GAP_MS);
     }
     setRunning(false);
     if (ok) toast.success(`${ok} of ${chosen.length} sent`);
