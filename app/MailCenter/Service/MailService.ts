@@ -10,7 +10,7 @@
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
 import { resolveCustomerEmailTargets, splitEmails as splitStoredEmails, getAllCustomerEmailsStrict, getLuluEmailsStrict } from '@/lib/supabase';
-import { buildAttachment, ledgerFor, type MailFile } from '../Server/Attachments';
+import { buildAttachment, customerHasStatement, ledgerFor, type MailFile } from '../Server/Attachments';
 import { connectMailbox, disconnectMailbox, getMailConnection, mailClientReady, mailProblem, mailScopes, sendFromMailbox } from '../Server/MailZoho';
 import {
   DEFAULT_BODY,
@@ -447,12 +447,18 @@ async function bulkOne(
   checkEmails(name, to);
   const cc = cleanList([...luluCc, ...cleanList(input.cc)]).filter((e) => !to.includes(e));
   checkEmails('CC', cc);
+  // a customer of the group with nothing open must not stop the whole group email: it just gets no file of its own
+  let fileMembers = members;
+  if (tag && input.attachment && input.perCustomer) {
+    fileMembers = [];
+    for (const m of members) if (await customerHasStatement(user, m.name, input.attachment.scope, input.dateTo)) fileMembers.push(m);
+  }
   const attachments: AttachmentSpec[] = !input.attachment
     ? []
     : tag
       ? [
           { kind: 'group-statement', tag, format: input.attachment.format, scope: input.attachment.scope, dateTo: input.dateTo },
-          ...(input.perCustomer ? members.map((m): AttachmentSpec => ({ kind: 'customer-statement', customerName: m.name, customerId: m.id || null, format: input.attachment!.format, scope: input.attachment!.scope, dateTo: input.dateTo })) : []),
+          ...(input.perCustomer ? fileMembers.map((m): AttachmentSpec => ({ kind: 'customer-statement', customerName: m.name, customerId: m.id || null, format: input.attachment!.format, scope: input.attachment!.scope, dateTo: input.dateTo })) : []),
         ]
       : [{ kind: 'customer-statement', customerName: name, customerId: input.customerId || null, format: input.attachment.format, scope: input.attachment.scope, dateTo: input.dateTo }];
   return sendOne(user, { to, cc, bcc: [], subject: String(input.subject || '').trim().slice(0, 250) || 'Statement of Account', body: String(input.body || ''), attachments, batchId: input.batchId });

@@ -110,6 +110,12 @@ function statementRows(rows: InvoiceRow[], scope: 'all' | 'open', dateTo: string
   return list;
 }
 
+/** does this customer have anything to put in a statement for this choice? (a group email skips the ones that have nothing) */
+export async function customerHasStatement(user: SessionUserRecord, customerName: string, scope: 'all' | 'open', dateTo: string | null): Promise<boolean> {
+  const rows = (await ledgerFor(user)).filter((r) => r.customerName === customerName);
+  return rows.length > 0 && statementRows(rows, scope, dateTo).length > 0;
+}
+
 async function groupExcel(tag: string, rows: { customerName: string; date: string; number: string; debit: number; credit: number; difference: number }[]): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'BHS Analysis';
