@@ -51,6 +51,7 @@ export default function SuppliersPage() {
   const [SUPPLIER_NAME, setSUPPLIER_NAME] = useState('');
   const [SUPPLIER_ID, setSUPPLIER_ID] = useState('');
   const [PAYMENT_TERM, setPAYMENT_TERM] = useState('0');
+  const [SUPPLIER_EMAIL, setSUPPLIER_EMAIL] = useState(''); // one or more emails (comma / new line)
 
   const lastSearchRef = useRef(searchTerm);
   const fetchSeq = useRef(0);
@@ -105,6 +106,7 @@ export default function SuppliersPage() {
     setSUPPLIER_NAME(supplier ? supplier["SUPPLIER NAME"] : '');
     setSUPPLIER_ID(supplier ? supplier["SUPPLIER ID"] : '');
     setPAYMENT_TERM(supplier ? (supplier["PAYMENT TERM"]?.toString() || '0') : '0');
+    setSUPPLIER_EMAIL(supplier ? String(supplier["SUPPLIER EMAIL"] ?? '').split(/[,;\s]+/).filter(Boolean).join('\n') : '');
     setIsModalOpen(true);
   };
 
@@ -112,6 +114,15 @@ export default function SuppliersPage() {
     e.preventDefault();
     setIsSaving(true);
     try {
+      // emails: one or more, stored as "a@x.com, b@y.com"; the column is only written when it is used (so saving works before the SQL is run)
+      const emailList = Array.from(new Set(SUPPLIER_EMAIL.split(/[,;\s]+/).map((v) => v.trim().toLowerCase()).filter(Boolean)));
+      const badEmail = emailList.find((v) => !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v));
+      if (badEmail) {
+        triggerMessage('error', `"${badEmail}" is not a valid email`);
+        setIsSaving(false);
+        return;
+      }
+      const emailPatch: Record<string, string> = emailList.length || (editingSupplier && 'SUPPLIER EMAIL' in editingSupplier) ? { "SUPPLIER EMAIL": emailList.join(', ') } : {};
       // Validate Supplier ID is unique
       if (SUPPLIER_ID.trim()) {
         const { data: existing, error: checkError } = await bhs_supabas
@@ -137,7 +148,8 @@ export default function SuppliersPage() {
           .update({
             "SUPPLIER NAME": SUPPLIER_NAME,
             "SUPPLIER ID": SUPPLIER_ID,
-            "PAYMENT TERM": Number(PAYMENT_TERM) || 0
+            "PAYMENT TERM": Number(PAYMENT_TERM) || 0,
+            ...emailPatch
           })
           .eq('ID', editingSupplier.ID);
         if (error) throw error;
@@ -168,7 +180,8 @@ export default function SuppliersPage() {
             ID: nextId,
             "SUPPLIER NAME": SUPPLIER_NAME,
             "SUPPLIER ID": SUPPLIER_ID,
-            "PAYMENT TERM": Number(PAYMENT_TERM) || 0
+            "PAYMENT TERM": Number(PAYMENT_TERM) || 0,
+            ...emailPatch
           });
         if (error) throw error;
       }
@@ -250,6 +263,7 @@ export default function SuppliersPage() {
         "Supplier ID": s["SUPPLIER ID"] || '',
         "Supplier Name": s["SUPPLIER NAME"] || '',
         "Payment Term (Days)": s["PAYMENT TERM"] || 0,
+        "Emails": s["SUPPLIER EMAIL"] || '',
       }));
 
       if (exportData.length === 0) {
@@ -353,6 +367,7 @@ export default function SuppliersPage() {
 
         const recordsToUpsert: any[] = [];
         let nextRecordNum = maxRecordNum;
+        const hasEmailsColumn = data.some((r) => Object.prototype.hasOwnProperty.call(r, 'Emails'));
 
         for (let i = 0; i < data.length; i++) {
           const row = data[i];
@@ -374,6 +389,10 @@ export default function SuppliersPage() {
             'SUPPLIER NAME': String(row['Supplier Name'] ?? '').trim(),
             'PAYMENT TERM': Number(row['Payment Term (Days)'] || row['PAYMENT TERM'] || 0)
           };
+          // the Emails column (several emails: comma / new line) is only read when the file has it
+          if (hasEmailsColumn) {
+            record['SUPPLIER EMAIL'] = Array.from(new Set(String(row['Emails'] ?? '').split(/[,;\s]+/).map((v) => v.trim().toLowerCase()).filter(Boolean))).join(', ');
+          }
 
           recordsToUpsert.push(record);
         }
@@ -554,6 +573,14 @@ export default function SuppliersPage() {
                           TERM: {supplier["PAYMENT TERM"]} DAYS
                         </span>
                       )}
+                      {String(supplier["SUPPLIER EMAIL"] ?? '').trim() && (
+                        <span
+                          className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-black tracking-widest"
+                          title={String(supplier["SUPPLIER EMAIL"])}
+                        >
+                          {String(supplier["SUPPLIER EMAIL"]).split(/[,;\s]+/).filter(Boolean).length} EMAIL(S)
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -669,6 +696,18 @@ export default function SuppliersPage() {
                     placeholder="e.g. 30"
                     required
                     className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">EMAILS (ONE PER LINE)</label>
+                  <textarea
+                    value={SUPPLIER_EMAIL}
+                    onChange={(e) => setSUPPLIER_EMAIL(e.target.value)}
+                    placeholder={"accounts@supplier.com\nsales@supplier.com"}
+                    rows={3}
+                    dir="ltr"
+                    className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold resize-none"
                   />
                 </div>
               </div>

@@ -19,6 +19,7 @@ import {
   MAIL_SYSTEM_ID,
   bodyToHtml,
   buildRebateEmail,
+  buildSupplierRequestEmail,
   renderVariables,
   resolveDateMode,
   formatDate,
@@ -37,6 +38,7 @@ import {
   type MailTemplate,
   type RebateItem,
   type RebateSection,
+  type SupplierRequestItem,
   type TemplateAttachment,
 } from '../Utils/MailTypes';
 
@@ -588,6 +590,41 @@ export async function sendRebateRequest(input: { key: string }): Promise<ActionR
     checkEmails('CC', item.cc);
     const mail = buildRebateEmail(item);
     return sendOne(user, { to: item.emails, cc: item.cc, bcc: [], subject: mail.subject, body: mail.text, html: mail.html, party: item.name, attachments: [] });
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Supplier Statement requests (bhs_SUPPLIERS."SUPPLIER EMAIL": one or more emails per supplier)
+// ─────────────────────────────────────────────────────────────
+async function supplierRequestItems(): Promise<SupplierRequestItem[]> {
+  const rows = await fetchAllRows('bhs_SUPPLIERS', '*', 'SUPPLIER ID');
+  return rows
+    .map((r: any): SupplierRequestItem => {
+      const id = String(r['SUPPLIER ID'] ?? '').trim();
+      return { key: id, id, name: String(r['SUPPLIER NAME'] ?? '').trim(), emails: cleanList(splitStoredEmails(String(r['SUPPLIER EMAIL'] ?? ''))) };
+    })
+    .filter((s) => s.id && s.name)
+    .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+}
+
+export async function listSupplierRequestItems(): Promise<SupplierRequestItem[]> {
+  const { user } = await requireTab('supplier-requests');
+  if (!moduleAllowed(user, 'suppliers-analysis')) return [];
+  return supplierRequestItems();
+}
+
+/** one supplier: the email that asks him for his statement of account */
+export async function sendSupplierRequest(input: { id: string }): Promise<ActionResult<MailLogRow>> {
+  return asResult(async () => {
+    const { user } = await requireTab('supplier-requests');
+    if (!moduleAllowed(user, 'suppliers-analysis')) throw new UnauthorizedError("You don't have access to Suppliers Analysis.");
+    const id = String(input?.id || '').trim();
+    const item = (await supplierRequestItems()).find((s) => s.id === id);
+    if (!item) throw new Error('This supplier was not found — refresh the list');
+    if (!item.emails.length) throw new Error(`${item.name}: no email saved`);
+    checkEmails(item.name, item.emails);
+    const mail = buildSupplierRequestEmail(item.name, uaeToday());
+    return sendOne(user, { to: item.emails, cc: [], bcc: [], subject: mail.subject, body: mail.text, html: mail.html, party: item.name, attachments: [] });
   });
 }
 

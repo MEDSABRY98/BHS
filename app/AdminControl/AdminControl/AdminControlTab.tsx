@@ -337,6 +337,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'compose', label: 'Compose' },
         { id: 'statements', label: 'Customer Statement' },
         { id: 'rebates', label: 'Tax Rebate' },
+        { id: 'supplier-requests', label: 'Supplier Statement' },
         { id: 'templates', label: 'Templates' },
         { id: 'sent', label: 'Sent' },
     ],
