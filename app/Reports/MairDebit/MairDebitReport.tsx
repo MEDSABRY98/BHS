@@ -9,7 +9,7 @@ import { toast } from '@/app/Components/Notification';
 import type { ReportComponentProps } from '../Utils/ReportsRegistry';
 import { getDebitData } from '@/app/CustomersAnalysis/Service/debit_service';
 import { getSalesInvoiceKeys } from './MairDebitService';
-import { SPLIT, VARIANTS, buildMairReport, buildOpenLines, invoiceKey, type AgingBasis, type MairVariant } from './MairDebitData';
+import { CUSTOMER_NAME, SPLIT, VARIANTS, buildMairReport, inGroup, buildOpenLines, invoiceKey, type AgingBasis, type MairVariant } from './MairDebitData';
 
 const LABEL = 'text-[11px] font-black uppercase tracking-widest text-slate-400';
 const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -26,8 +26,12 @@ function MairDebitPopup({ variant, onClose }: { variant: MairVariant; onClose: (
     try {
       const [{ data }, keys] = await Promise.all([getDebitData(), getSalesInvoiceKeys(SPLIT)]);
       const salesKeys = new Set(keys.map(invoiceKey));
-      const report = buildMairReport(buildOpenLines(data || [], salesKeys), variant, basis, asOf);
-      if (!report.customers.length) return toast.error('No open balance for this report');
+      if (!salesKeys.size) return toast.error(`No invoices dated from ${SPLIT} were found in the Sales module, so the meat invoices can't be told apart — upload the sales first`);
+      const rows = data || [];
+      const lines = buildOpenLines(rows, salesKeys);
+      const report = buildMairReport(lines, variant, basis, asOf);
+      if (!report.customers.length) return toast.error(`No open balance for this report (${rows.length} ledger rows, ${lines.length} open lines)`);
+      if (!report.meatLines.length && !rows.some(inGroup)) toast.error(`No ledger rows found for customer "${CUSTOMER_NAME}" — meat invoices could not be detected`);
       const { generateMairDebitPdf } = await import('./MairDebitPdf');
       await generateMairDebitPdf(report);
       toast.success(`${report.customers.length} customer${report.customers.length === 1 ? '' : 's'}`);
@@ -42,7 +46,7 @@ function MairDebitPopup({ variant, onClose }: { variant: MairVariant; onClose: (
   return (
     <div className="space-y-5">
       <p className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-600 leading-relaxed">
-        <span className="font-black text-slate-800">Mair Group</span> · {v.scope}.
+        <span className="font-black text-slate-800">Al Marai</span> · {v.scope}.
       </p>
 
       <div className="flex flex-col gap-1.5">

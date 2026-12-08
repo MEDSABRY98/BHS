@@ -11,7 +11,7 @@ import { isReturnInvoiceNo, isSalesInvoiceNo } from '@/app/SalesAnalysis/Utils/I
 export type MairVariant = 'al-ain' | 'dxb';
 export type AgingBasis = 'invoice' | 'term';
 
-export const GROUP_NAME = 'Mair Group';
+export const CUSTOMER_NAME = 'MAIR GROUP - P.J.S.C'; // the customer whose lines hold the meat invoices
 export const CUTOFF = '2026-08-31'; // Al Ain: up to this day
 export const SPLIT = '2026-09-01'; // Dubai: from this day
 
@@ -40,6 +40,7 @@ export interface OpenLine {
   customerKey: string;
   customerName: string;
   city: string;
+  tag: string;
   term: number;
   date: string; // yyyy-mm-dd ('' = unknown)
   dueDate: string;
@@ -52,6 +53,7 @@ export interface CustomerRow {
   key: string;
   name: string;
   city: string;
+  tag: string;
   term: number;
   items: number;
   balance: number;
@@ -96,17 +98,16 @@ const dayNum = (iso: string) => {
 };
 const daysBetween = (fromIso: string, toIso: string) => (fromIso && toIso ? dayNum(toIso) - dayNum(fromIso) : 0);
 
-/** Is this ledger row a customer of the group? (customer tag, or the name itself) */
+/** Is this ledger row of the customer "Mair Group"? (by name, ignoring case/spaces/punctuation). Only its lines can be meat invoices. */
+const compact = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, '');
 export function inGroup(r: InvoiceRow): boolean {
-  const g = norm(GROUP_NAME);
-  return norm(r.customerTag) === g || norm(r.customerName) === g;
+  return compact(r.customerName) === compact(CUSTOMER_NAME);
 }
 
 /** Every open line of the group, with the meat flag. */
 export function buildOpenLines(rows: InvoiceRow[], salesKeys: Set<string>): OpenLine[] {
   const out: OpenLine[] = [];
   for (const r of rows) {
-    if (!inGroup(r)) continue;
     const net = (Number(r.debit) || 0) - (Number(r.credit) || 0);
     let open: number;
     if (r.matching) open = Math.abs(Number(r.residualAmount) || 0) > 0.01 ? Number(r.residualAmount) : 0;
@@ -116,11 +117,12 @@ export function buildOpenLines(rows: InvoiceRow[], salesKeys: Set<string>): Open
 
     const date = toDay(r.date);
     const doc = isSalesInvoiceNo(r.number) || isReturnInvoiceNo(r.number);
-    const meat = doc && !!date && date >= SPLIT && !salesKeys.has(invoiceKey(r.number));
+    const meat = inGroup(r) && doc && !!date && date >= SPLIT && !salesKeys.has(invoiceKey(r.number));
     out.push({
       customerKey: String(r.customerId || r.customerName || '').trim(),
       customerName: String(r.customerName || r.customerId || '').trim(),
       city: String(r.city || '').trim(),
+      tag: String(r.customerTag || '').trim(),
       term: Number(r.paymentTerm) || 0,
       date,
       dueDate: toDay(r.dueDate),
@@ -157,7 +159,7 @@ export function buildMairReport(lines: OpenLine[], variant: MairVariant, basis: 
 
   for (const l of selected) {
     const k = l.customerKey || l.customerName;
-    const c = map.get(k) || { key: k, name: l.customerName, city: l.city, term: l.term, items: 0, balance: 0, overdue: 0, buckets: labels.map(() => 0), meat: 0 };
+    const c = map.get(k) || { key: k, name: l.customerName, city: l.city, tag: l.tag, term: l.term, items: 0, balance: 0, overdue: 0, buckets: labels.map(() => 0), meat: 0 };
     c.items++;
     c.balance = round2(c.balance + l.open);
     const bi = bucketOf(basis, l, asOf);

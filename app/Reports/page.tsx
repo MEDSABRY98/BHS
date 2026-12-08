@@ -47,7 +47,10 @@ export default function ReportsPage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  const reports = useMemo(() => REPORTS.filter((r) => allowedIds?.includes(r.id)), [allowedIds]);
+  const reports = useMemo(
+    () => REPORTS.filter((r) => allowedIds?.includes(r.id)).sort((x, y) => x.title.localeCompare(y.title, 'en', { sensitivity: 'base' })),
+    [allowedIds],
+  );
   const opened = reports.find((r) => r.id === openId);
   useModuleTabAudit(activeTab === 'reports' && opened ? `Reports · ${opened.title}` : TAB_TITLES[activeTab]);
 

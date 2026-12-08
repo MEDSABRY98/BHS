@@ -1,12 +1,12 @@
 'use client';
 
-// Mair Group debit PDF (landscape): 1) customers with an open balance, 2) aging pages (invoice age or payment term), 3) analysis (+ the meat invoices).
+// Al Marai debit PDF (landscape): 1) customers with an open balance, 2) aging pages (invoice age or payment term), 3) analysis (+ the meat invoices).
 // Same visual identity as Suppliers Payables (gold / black, Amiri for Arabic names).
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
-import { BASIS_LABEL, GROUP_NAME, VARIANTS, type MairReport } from './MairDebitData';
+import { BASIS_LABEL, VARIANTS, type MairReport } from './MairDebitData';
 
 type RGB = [number, number, number];
 const C = {
@@ -86,11 +86,11 @@ export async function generateMairDebitPdf(r: MairReport) {
     return y + 22;
   };
 
-  const sub = `${GROUP_NAME} · ${v.scope} · Aging as of ${shortDate(r.asOf)} by ${BASIS_LABEL[r.basis].toLowerCase()}`;
+  const sub = `Al Marai · ${v.scope} · Aging as of ${shortDate(r.asOf)} by ${BASIS_LABEL[r.basis].toLowerCase()}`;
   const overduePct = pct(r.overdue, r.total);
 
   // ── 1. customers with an open balance ───────────────────────
-  let y = header(`${GROUP_NAME.toUpperCase()} · DEBIT STATEMENT · ${v.short}`, sub);
+  let y = header(`AL MARAI ${v.short} · OPEN DEBT`, sub);
   y = kpis(y, [
     ['CUSTOMERS WITH OPEN BALANCE', String(r.customers.length)],
     ['OPEN ITEMS', String(r.items)],
@@ -98,56 +98,130 @@ export async function generateMairDebitPdf(r: MairReport) {
     ['OVERDUE (AED)', `${fmt(r.overdue)}  (${overduePct})`],
     [r.variant === 'al-ain' ? 'MEAT INVOICES INCLUDED (AED)' : 'MEAT INVOICES EXCLUDED (AED)', fmt(r.meatTotal)],
   ]);
-  const body = r.customers.map((c, i) => [String(i + 1), c.name, c.city || '—', c.term > 0 ? `${c.term} days` : '—', String(c.items), fmt(c.balance), fmt(c.overdue), pct(c.balance, r.total)]);
-  table(doc, {
-    startY: y,
-    margin: { left: margin, right: margin, top: 14, bottom: 16 },
-    head: [['#', 'CUSTOMER', 'CITY', 'PAYMENT TERM', 'OPEN ITEMS', 'OPEN BALANCE (AED)', 'OVERDUE (AED)', '% OF TOTAL']],
-    body: body.length ? body : [['', 'No open balance', '', '', '', '', '', '']],
-    foot: [['', 'TOTAL', '', '', String(r.items), fmt(r.total), fmt(r.overdue), '100%']],
-    showFoot: 'lastPage',
-    theme: 'plain',
-    styles: base,
-    headStyles: { fillColor: C.black, textColor: C.white, fontStyle: 'bold', lineWidth: 0 },
-    footStyles: { fillColor: C.black, textColor: C.gold, fontStyle: 'bold', fontSize: 9.5, lineWidth: 0 },
-    columnStyles: { 0: { cellWidth: 10 }, 1: { font: 'Amiri', halign: 'left' }, 5: { fontStyle: 'bold' } },
-    didParseCell: (d: any) => {
-      zebra(d);
-      if (d.section === 'body' && d.column.index === 6 && Number(String(d.cell.raw).replace(/,/g, '')) > 0.01) d.cell.styles.textColor = C.red;
-    },
-  });
+  // customers without a tag (by city, then balance) · customers with a tag grouped by tag (tag name, then balance)
+  type Cust = (typeof r.customers)[number];
+  const untagged = r.customers
+    .filter((c) => !c.tag)
+    .sort((a, b) => (a.city || '~').localeCompare(b.city || '~', undefined, { sensitivity: 'base' }) || b.balance - a.balance);
+  const tagGroups = (() => {
+    const m = new Map<string, { tag: string; members: Cust[] }>();
+    for (const c of r.customers.filter((x) => !!x.tag)) {
+      const k = c.tag.toLowerCase();
+      const g = m.get(k) || { tag: c.tag, members: [] };
+      g.members.push(c);
+      m.set(k, g);
+    }
+    return Array.from(m.values())
+      .map((g) => ({ ...g, members: g.members.sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name)) }))
+      .sort((a, b) => a.tag.localeCompare(b.tag, undefined, { sensitivity: 'base' }));
+  })();
+  const taggedCount = tagGroups.reduce((s, g) => s + g.members.length, 0);
+  const sum = (list: Cust[], f: (c: Cust) => number) => list.reduce((s, c) => s + f(c), 0);
+  const section = (text: string) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...C.black);
+    doc.text(text, margin, y);
+    y += 3;
+  };
+  const tagStyle = (rows: Set<number>) => (d: any) => {
+    if (d.section === 'body' && rows.has(d.row.index)) {
+      d.cell.styles.fillColor = C.goldLight;
+      d.cell.styles.fontStyle = 'bold';
+      d.cell.styles.textColor = C.black;
+    } else zebra(d);
+  };
+
+  // open debt table: plain customers, or tag rows each followed by its customers
+  const openTable = (groups: { tag?: string; members: Cust[] }[]) => {
+    const all = groups.flatMap((g) => g.members);
+    const tagRows = new Set<number>();
+    const rows: string[][] = [];
+    for (const g of groups) {
+      if (g.tag !== undefined) {
+        tagRows.add(rows.length);
+        rows.push(['', g.tag, '', '', String(sum(g.members, (c) => c.items)), fmt(sum(g.members, (c) => c.balance)), pct(sum(g.members, (c) => c.balance), r.total)]);
+      }
+      g.members.forEach((c, i) => rows.push([String(i + 1), c.name, c.city || '—', c.term > 0 ? `${c.term} days` : '—', String(c.items), fmt(c.balance), pct(c.balance, r.total)]));
+    }
+    table(doc, {
+      startY: y,
+      margin: { left: margin, right: margin, top: 14, bottom: 16 },
+      head: [['#', 'CUSTOMER', 'CITY', 'PAYMENT TERM', 'OPEN ITEMS', 'OPEN BALANCE (AED)', '% OF TOTAL']],
+      body: rows.length ? rows : [['', 'None', '', '', '', '', '']],
+      foot: [['', 'TOTAL', '', '', String(sum(all, (c) => c.items)), fmt(sum(all, (c) => c.balance)), pct(sum(all, (c) => c.balance), r.total)]],
+      showFoot: 'lastPage',
+      theme: 'plain',
+      styles: base,
+      headStyles: { fillColor: C.black, textColor: C.white, fontStyle: 'bold', lineWidth: 0 },
+      footStyles: { fillColor: C.black, textColor: C.gold, fontStyle: 'bold', fontSize: 9.5, lineWidth: 0 },
+      columnStyles: { 0: { cellWidth: 10 }, 1: { font: 'Amiri' }, 5: { fontStyle: 'bold' } },
+      didParseCell: tagStyle(tagRows),
+    });
+  };
+
+  section(`Customers without a tag (${untagged.length}) — by city, then amount`);
+  openTable([{ members: untagged }]);
+
+  doc.addPage();
+  y = header(`AL MARAI ${v.short} · OPEN DEBT`, sub);
+  section(`Customers with a tag (${taggedCount} customers in ${tagGroups.length} tags) — by tag, then amount`);
+  openTable(tagGroups);
 
   // ── 2. aging ────────────────────────────────────────────────
-  doc.addPage();
-  y = header(`DEBT AGING · ${v.short}`, sub);
   const bl = r.bucketLabels;
   const unit = r.basis === 'invoice' ? 'days' : 'days past due';
-  const agingBody = r.customers.map((c, i) => [String(i + 1), c.name, ...c.buckets.map((b) => (Math.abs(b) > 0.01 ? fmt(b) : '—')), fmt(c.balance)]);
   const nb = bl.length;
-  table(doc, {
-    startY: y,
-    margin: { left: margin, right: margin, top: 14, bottom: 16 },
-    head: [['#', 'CUSTOMER', ...bl.map((b) => (b === 'Not due' ? 'NOT DUE' : `${b.toUpperCase()} ${/\d/.test(b) ? 'D' : ''}`.trim())), 'TOTAL (AED)']],
-    body: agingBody.length ? agingBody : [['', 'No open balance', ...bl.map(() => ''), '']],
-    foot: [['', 'TOTAL', ...r.bucketTotals.map(fmt), fmt(r.total)]],
-    showFoot: 'lastPage',
-    theme: 'plain',
-    styles: { ...base, fontSize: 8 },
-    headStyles: { fillColor: C.black, textColor: C.white, fontStyle: 'bold', lineWidth: 0 },
-    footStyles: { fillColor: C.black, textColor: C.gold, fontStyle: 'bold', fontSize: 9, lineWidth: 0 },
-    columnStyles: { 0: { cellWidth: 10 }, 1: { font: 'Amiri', halign: 'left' }, [nb + 2]: { fontStyle: 'bold' } },
-    didParseCell: (d: any) => {
-      zebra(d);
-      // the oldest buckets in red
-      if (d.section === 'body' && d.column.index >= nb + 2 - 2 && d.column.index < nb + 2 && d.cell.raw !== '—') d.cell.styles.textColor = C.red;
-    },
-  });
+  const agingTable = (groups: { tag?: string; members: Cust[] }[]) => {
+    const all = groups.flatMap((g) => g.members);
+    const tagRows = new Set<number>();
+    const rows: string[][] = [];
+    const cells = (list: Cust[]) => bl.map((_, i) => {
+      const t = sum(list, (c) => c.buckets[i]);
+      return Math.abs(t) > 0.01 ? fmt(t) : '—';
+    });
+    for (const g of groups) {
+      if (g.tag !== undefined) {
+        tagRows.add(rows.length);
+        rows.push(['', g.tag, ...cells(g.members), fmt(sum(g.members, (c) => c.balance))]);
+      }
+      g.members.forEach((c, i) => rows.push([String(i + 1), c.name, ...cells([c]), fmt(c.balance)]));
+    }
+    table(doc, {
+      startY: y,
+      margin: { left: margin, right: margin, top: 14, bottom: 16 },
+      head: [['#', 'CUSTOMER', ...bl.map((b) => (b === 'Not due' ? 'NOT DUE' : `${b.toUpperCase()} ${/\d/.test(b) ? 'D' : ''}`.trim())), 'TOTAL (AED)']],
+      body: rows.length ? rows : [['', 'None', ...bl.map(() => ''), '']],
+      foot: [['', 'TOTAL', ...bl.map((_, i) => fmt(sum(all, (c) => c.buckets[i]))), fmt(sum(all, (c) => c.balance))]],
+      showFoot: 'lastPage',
+      theme: 'plain',
+      styles: { ...base, fontSize: 8 },
+      headStyles: { fillColor: C.black, textColor: C.white, fontStyle: 'bold', lineWidth: 0 },
+      footStyles: { fillColor: C.black, textColor: C.gold, fontStyle: 'bold', fontSize: 9, lineWidth: 0 },
+      columnStyles: { 0: { cellWidth: 10 }, 1: { font: 'Amiri' }, [nb + 2]: { fontStyle: 'bold' } },
+      didParseCell: (d: any) => {
+        tagStyle(tagRows)(d);
+        // the oldest buckets in red
+        if (d.section === 'body' && d.column.index >= nb + 2 - 2 && d.column.index < nb + 2 && d.cell.raw !== '—' && d.cell.raw !== '') d.cell.styles.textColor = C.red;
+      },
+    });
+  };
+
+  doc.addPage();
+  y = header(`AL MARAI ${v.short} · AGING`, sub);
+  section(`Customers without a tag (${untagged.length}) — by city, then amount`);
+  agingTable([{ members: untagged }]);
+
+  doc.addPage();
+  y = header(`AL MARAI ${v.short} · AGING`, sub);
+  section(`Customers with a tag (${taggedCount} customers in ${tagGroups.length} tags) — by tag, then amount`);
+  agingTable(tagGroups);
 
   // distribution bars
   let by = lastY() + 10;
   if (by > H - 60) {
     doc.addPage();
-    by = header(`DEBT AGING · ${v.short}`, sub);
+    by = header(`AL MARAI ${v.short} · AGING`, sub);
   }
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
@@ -169,39 +243,9 @@ export async function generateMairDebitPdf(r: MairReport) {
     doc.text(`${fmt(t)}  (${pct(t, r.total)})`, margin + 24 + w, yy + 4.6);
   });
 
-  // ── 3. analysis ─────────────────────────────────────────────
+  // ── 3. meat invoices (own page) ─────────────────────────────
   doc.addPage();
-  y = header(`ANALYSIS · ${v.short}`, sub);
-  const top = r.customers.slice(0, 10);
-  const top5 = r.customers.slice(0, 5).reduce((s, c) => s + c.balance, 0);
-  const oldest = r.bucketTotals[nb - 1];
-  y = kpis(y, [
-    ['AVERAGE AGE OF INVOICES', `${r.avgAgeDays} days`],
-    ['OVERDUE SHARE', overduePct],
-    ['TOP 5 CUSTOMERS SHARE', pct(top5, r.total)],
-    [`OVER 120 ${r.basis === 'term' ? 'DAYS PAST DUE' : 'DAYS'} (AED)`, `${fmt(oldest)}  (${pct(oldest, r.total)})`],
-    ['AVERAGE BALANCE PER CUSTOMER', fmt(r.customers.length ? r.total / r.customers.length : 0)],
-  ]);
-  let cum = 0;
-  table(doc, {
-    startY: y,
-    margin: { left: margin, right: margin, top: 14, bottom: 16 },
-    head: [['#', 'TOP CUSTOMERS', 'OPEN BALANCE (AED)', '% OF TOTAL', 'CUMULATIVE %', 'OVERDUE (AED)', 'MEAT (AED)']],
-    body: top.length
-      ? top.map((c, i) => {
-          cum += c.balance;
-          return [String(i + 1), c.name, fmt(c.balance), pct(c.balance, r.total), pct(cum, r.total), fmt(c.overdue), Math.abs(c.meat) > 0.01 ? fmt(c.meat) : '—'];
-        })
-      : [['', 'No open balance', '', '', '', '', '']],
-    theme: 'plain',
-    styles: base,
-    headStyles: { fillColor: C.black, textColor: C.white, fontStyle: 'bold', lineWidth: 0 },
-    columnStyles: { 0: { cellWidth: 10 }, 1: { font: 'Amiri', halign: 'left' }, 2: { fontStyle: 'bold' } },
-    didParseCell: zebra,
-  });
-
-  // meat invoices
-  y = lastY() + 8;
+  y = header(`AL MARAI ${v.short} · MEAT INVOICES`, sub);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(...C.black);
@@ -221,7 +265,7 @@ export async function generateMairDebitPdf(r: MairReport) {
     styles: base,
     headStyles: { fillColor: C.black, textColor: C.white, fontStyle: 'bold', lineWidth: 0 },
     footStyles: { fillColor: C.black, textColor: C.gold, fontStyle: 'bold', lineWidth: 0 },
-    columnStyles: { 2: { font: 'Amiri', halign: 'left' }, 3: { fontStyle: 'bold' } },
+    columnStyles: { 2: { font: 'Amiri' }, 3: { fontStyle: 'bold' } },
     didParseCell: zebra,
   });
 
@@ -236,5 +280,5 @@ export async function generateMairDebitPdf(r: MairReport) {
     doc.text(`${v.title} · printed ${shortDate(new Date().toISOString().slice(0, 10))}`, margin, H - 8);
   }
 
-  saveTrackedPdf(doc, `Mair_Group_Debit_${v.short.replace(' ', '_')}_${r.asOf}.pdf`);
+  saveTrackedPdf(doc, `Al_Marai_Debit_${v.short.replace(' ', '_')}_${r.asOf}.pdf`);
 }

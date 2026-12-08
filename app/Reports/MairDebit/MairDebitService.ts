@@ -3,7 +3,7 @@
 // Mair Group debit reports — Sales DB invoice numbers (to spot the meat invoices that are not in Sales).
 
 import { requireSession } from '@/lib/session';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { bhs_supabas } from '@/lib/supabase'; // the same client the Sales module reads web_Sales_DB with
 
 const key = (n: unknown) => String(n ?? '').trim().split(/\s+/)[0].toUpperCase();
 
@@ -14,7 +14,7 @@ const key = (n: unknown) => String(n ?? '').trim().split(/\s+/)[0].toUpperCase()
 export async function getSalesInvoiceKeys(fromDate: string): Promise<string[]> {
   await requireSession();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) throw new Error('Invalid date');
-  const db = getSupabaseAdmin();
+  const db = bhs_supabas;
   const size = 1000;
 
   const { count, error: cErr } = await db.from('web_Sales_DB').select('ID', { count: 'exact', head: true }).gte('INVOICE DATE', fromDate);
