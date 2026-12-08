@@ -76,6 +76,13 @@ export const FORMS: FormDefinition[] = [
     path: '/Forms/MonthlyAccrual',
     prefix: 'MA',
   },
+  {
+    id: 'expense-claim',
+    title: 'Expense Claim',
+    description: 'Expenses paid by a sales rep or driver: invoice date, amount, beneficiary and account; the PDF is grouped by account.',
+    path: '/Forms/ExpenseClaim',
+    prefix: 'EC',
+  },
 ];
 
 export const formById = (id: string) => FORMS.find((f) => f.id === id);

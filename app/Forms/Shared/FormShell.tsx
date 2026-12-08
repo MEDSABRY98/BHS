@@ -38,11 +38,15 @@ interface FormShellProps<T> {
   hideSave?: boolean;
   /** forms without an archive: no Archive tab, nothing is saved */
   noArchive?: boolean;
+  /** archive: group the rows (e.g. by month) */
+  archiveGroupBy?: (r: FormRecord<T>) => { key: string; label: string } | null;
+  /** archive: extra buttons in each row's Actions */
+  archiveRowActions?: (r: FormRecord<T>) => React.ReactNode;
 }
 
 const NO_ACCESS: FormAccess = { use: false, archive: false, admin: false };
 
-export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false }: FormShellProps<T>) {
+export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false, archiveGroupBy, archiveRowActions }: FormShellProps<T>) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const [, setCurrentUser] = useState<any>(null);
@@ -293,6 +297,8 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
                     downloadLabel={downloadLabel}
                     onDownloadExcel={onDownloadExcel as ((r: FormRecord) => Promise<void>) | undefined}
                     showTitle={archiveShowTitle}
+                    groupBy={archiveGroupBy as ((r: FormRecord) => { key: string; label: string } | null) | undefined}
+                    renderRowActions={archiveRowActions as ((r: FormRecord) => React.ReactNode) | undefined}
                   />
                 ))}
             </>

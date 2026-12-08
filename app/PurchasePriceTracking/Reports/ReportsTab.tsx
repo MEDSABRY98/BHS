@@ -9,14 +9,12 @@ import {
   ListOrdered,
   Filter,
   Grid3x3,
-  CalendarRange,
 } from 'lucide-react';
 import { PurchaseRecord, Product, Supplier } from '../page';
 import { generateSupplierPriceHistoryReport } from './SupplierPriceHistoryReport';
 import { generateProductSupplierComparisonReport } from './ProductSupplierComparisonReport';
 import { generateSupplierPriceMatrixReport } from './SupplierPriceMatrixReport';
 import { usePurchaseModuleFilters, PurchaseFilterButton } from '../Model/PurchaseFilters';
-import PriceChangePeriodModal from './PriceChangePeriodModal';
 
 const formatProductCategory = (c: string) => c;
 
@@ -44,7 +42,6 @@ export default function ReportsTab({ purchases, products, suppliers }: Props) {
   const [isGenerating4, setIsGenerating4] = useState(false);
   const [isGenerating5, setIsGenerating5] = useState(false);
   const [isGenerating6, setIsGenerating6] = useState(false);
-  const [priceChangeModalOpen, setPriceChangeModalOpen] = useState(false);
 
   const filterSummary = useMemo(() => {
     const parts: string[] = [];
@@ -118,19 +115,7 @@ export default function ReportsTab({ purchases, products, suppliers }: Props) {
     onClick: () => void;
     disabled: boolean;
     loading: boolean;
-    openOnTitleClick?: boolean;
   }> = [
-    {
-      title: 'Price Change Period',
-      icon: CalendarRange,
-      accent: 'border-t-indigo-500',
-      iconClass: 'text-indigo-600 bg-indigo-50',
-      onClick: () => setPriceChangeModalOpen(true),
-      disabled: false,
-      loading: false,
-      openOnTitleClick: true,
-    },
-
     {
       title: 'Product Comparison',
       icon: Package,
@@ -201,36 +186,19 @@ export default function ReportsTab({ purchases, products, suppliers }: Props) {
               key={report.title}
               className={`bg-white px-4 py-4 rounded-xl border border-slate-100 shadow-sm border-t-[3px] ${report.accent} flex items-center justify-between gap-3 hover:shadow-md transition-shadow min-h-[68px]`}
             >
-              {report.openOnTitleClick ? (
-                <button
-                  type="button"
-                  onClick={report.onClick}
-                  disabled={report.disabled}
-                  className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer hover:opacity-80 disabled:opacity-40"
-                  title={`Open ${report.title}`}
-                >
-                  <div className={`p-2 rounded-lg shrink-0 ${report.iconClass}`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-[15px] font-bold text-slate-800 leading-tight">
-                    {report.title}
-                  </h3>
-                </button>
-              ) : (
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div className={`p-2 rounded-lg shrink-0 ${report.iconClass}`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-[15px] font-bold text-slate-800 leading-tight">
-                    {report.title}
-                  </h3>
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <div className={`p-2 rounded-lg shrink-0 ${report.iconClass}`}>
+                  <Icon className="w-5 h-5" />
                 </div>
-              )}
+                <h3 className="text-[15px] font-bold text-slate-800 leading-tight">
+                  {report.title}
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={report.onClick}
                 disabled={report.disabled}
-                title={report.openOnTitleClick ? `Open ${report.title}` : `Download ${report.title}`}
+                title={`Download ${report.title}`}
                 className="shrink-0 w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center hover:bg-[#D4AF37] hover:text-black transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {report.loading ? (
@@ -243,13 +211,6 @@ export default function ReportsTab({ purchases, products, suppliers }: Props) {
           );
         })}
       </div>
-
-      <PriceChangePeriodModal
-        open={priceChangeModalOpen}
-        onClose={() => setPriceChangeModalOpen(false)}
-        purchases={purchases}
-        products={products}
-      />
     </div>
   );
 }

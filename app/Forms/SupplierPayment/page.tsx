@@ -4,15 +4,17 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Banknote, CalendarDays, Landmark, RotateCcw } from 'lucide-react';
+import { Banknote, CalendarDays, FilePlus2, Landmark, Loader2, RotateCcw } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import FormShell from '../Shared/FormShell';
 import { formatAmount, round2, uaeToday } from '../Shared/FormsUtils';
 import { CURRENCIES, amountWordsIn } from '../Shared/FormsCurrency';
-import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
+import type { FormEditorContext, FormRecord } from '../Shared/FormsArchiveTypes';
 import { PAYMENT_METHODS, SUPPLIER_PAYMENT_FORM_ID, type PaymentMethod, type SupplierPayment } from './SupplierPaymentTypes';
 import { checkPaymentDuplicate, getSupplierOpenValue, listPaymentSuppliers, type PaymentSupplier } from './Service/SupplierPaymentService';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
+import { DEFAULT_BODY } from '@/app/CreditNotes/Utils/CreditNoteTypes';
+import { listCreditNotes, saveCreditNote } from '@/app/CreditNotes/Service/CreditNoteService';
 
 export default function SupplierPaymentPage() {
   return (
@@ -23,6 +25,11 @@ export default function SupplierPaymentPage() {
       maxWidth="max-w-[1280px]"
       saveLabel="Save & PDF"
       renderNew={(ctx) => <SupplierPaymentForm ctx={ctx} />}
+      archiveGroupBy={(r) => {
+        const p = String(r.DATA?.PERIOD_FROM || '');
+        return /^\d{4}-\d{2}/.test(p) ? { key: p.slice(0, 7), label: `${MONTHS[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4)}` } : null;
+      }}
+      archiveRowActions={(r) => <CreditNoteButton record={r} />}
       onDownload={async (r) => {
         const { generateSupplierPaymentPdf } = await import('./SupplierPaymentPdf');
         await generateSupplierPaymentPdf(r.DATA);
@@ -32,6 +39,54 @@ export default function SupplierPaymentPage() {
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** English description of the credit note: "Supplier Payment # <supplier> - <Month> <Year>" */
+const creditNoteDescription = (d: SupplierPayment) => {
+  const p = String(d.PERIOD_FROM || '');
+  return `Supplier Payment # ${d.SUPPLIER_NAME} - ${MONTHS[Number(p.slice(5, 7)) - 1] || ''} ${p.slice(0, 4)}`.replace(/\s+/g, ' ').trim();
+};
+
+/** Archive row button: creates the Credit Note for this payment, saves it in Credit Notes and downloads its PDF */
+function CreditNoteButton({ record }: { record: FormRecord<SupplierPayment> }) {
+  const [busy, setBusy] = useState(false);
+  const d = record.DATA;
+  const run = async () => {
+    const description = creditNoteDescription(d);
+    if (!(Number(d.AMOUNT) > 0)) return toast.error('This payment has no amount');
+    setBusy(true);
+    try {
+      // best effort: warn if a credit note with this description already exists
+      try {
+        const existing = await listCreditNotes();
+        const dup = existing.find((n) => n.LINES.some((l) => l.description === description));
+        if (dup && !window.confirm(`${dup.ID} already exists for "${description}". Create another credit note?`)) return;
+      } catch {
+        // no access to the list: continue
+      }
+      const saved = await saveCreditNote({
+        NOTE_DATE: uaeToday(),
+        BODY_TEXT: DEFAULT_BODY,
+        LINES: [{ description, amount: Number(d.AMOUNT) }],
+        CURRENCY: d.CURRENCY || 'AED',
+      });
+      toast.success(`Credit note ${saved.ID} created`);
+      const { generateCreditNotePdf } = await import('@/app/CreditNotes/Utils/CreditNotePdf');
+      await generateCreditNotePdf(saved);
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not create the credit note');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" onClick={() => void run()} disabled={busy} className="w-9 h-9 flex items-center justify-center rounded-lg text-[#C4A052] hover:bg-amber-50 disabled:opacity-50" title="Create Credit Note (saves it and downloads the PDF)">
+      {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FilePlus2 className="w-4 h-4" />}
+    </button>
+  );
+}
+
+/** the proposed cheque due date falls on this day of the month that follows the end of the payment term */
+const DUE_DAY_OF_MONTH = 10;
 
 const parseAmount = (v: string) => round2(Number(String(v).replace(/,/g, '')) || 0);
 
@@ -67,6 +122,7 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
   const [openValue, setOpenValue] = useState<number | null>(null); // from Suppliers Analysis (open value)
   const [openLoading, setOpenLoading] = useState(false);
   const [dupMsg, setDupMsg] = useState('');
+  const [dueTouched, setDueTouched] = useState(!!init?.DUE_DATE); // true once the user picks the date himself (or a saved one is opened)
 
   // suppliers dropdown (Data Base → Suppliers)
   useEffect(() => {
@@ -88,6 +144,17 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
 
   const supplierId = suppliers?.find((x) => x.name === supplier)?.id || init?.SUPPLIER_ID || '';
   const periodFrom = month && /^(19|20)\d{2}$/.test(year) ? `${year}-${month}-01` : '';
+
+  // cheque due date = the 10th of the month after (end of the payment month + payment term days) (until the user picks his own date)
+  useEffect(() => {
+    if (dueTouched || !periodFrom) return;
+    const days = parseInt(String(paymentTerm).replace(/[^\d]/g, ''), 10);
+    if (!Number.isFinite(days)) return;
+    const d = new Date(Date.UTC(Number(year), Number(month), 0)); // last day of the month
+    d.setUTCDate(d.getUTCDate() + days); // end of the payment term
+    setDueDate(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, DUE_DAY_OF_MONTH)).toISOString().slice(0, 10)); // the 10th of the following month
+    clearErr('dueDate');
+  }, [periodFrom, paymentTerm, dueTouched]);
 
   // amount due = the supplier's open value in Suppliers Analysis for the chosen month (still editable)
   useEffect(() => {
@@ -139,6 +206,7 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
     setPaymentTerm('');
     setMethod('cheque');
     setDueDate('');
+    setDueTouched(false);
     setNotes('');
     setErrors({});
     setOpenValue(null);
@@ -358,6 +426,7 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
                   type="date"
                   value={dueDate}
                   onChange={(e) => {
+                    setDueTouched(true);
                     setDueDate(e.target.value);
                     clearErr('dueDate');
                   }}

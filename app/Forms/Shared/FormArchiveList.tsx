@@ -2,7 +2,7 @@
 
 // The saved forms of one form: search, date range, download, edit (admin), delete (admin).
 
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { FileDown, FileSpreadsheet, Loader2, Pencil, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -23,6 +23,10 @@ interface FormArchiveListProps {
   onDownloadExcel?: (r: FormRecord) => Promise<void>;
   /** show the Title column (default true) */
   showTitle?: boolean;
+  /** group the rows (newest group first): returns the group's sort key and heading */
+  groupBy?: (r: FormRecord) => { key: string; label: string } | null;
+  /** extra buttons in the Actions column of each row */
+  renderRowActions?: (r: FormRecord) => React.ReactNode;
 }
 
 const savedAt = (iso: string) => {
@@ -32,7 +36,7 @@ const savedAt = (iso: string) => {
     : new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
 };
 
-export default function FormArchiveList({ formId, records, admin, canEdit, onEdit, onDeleted, onDownload, downloadLabel = 'Download PDF', onDownloadExcel, showTitle = true }: FormArchiveListProps) {
+export default function FormArchiveList({ formId, records, admin, canEdit, onEdit, onDeleted, onDownload, downloadLabel = 'Download PDF', onDownloadExcel, showTitle = true, groupBy, renderRowActions }: FormArchiveListProps) {
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -49,6 +53,22 @@ export default function FormArchiveList({ formId, records, admin, canEdit, onEdi
       return r.REF_NO.toLowerCase().includes(q) || r.TITLE.toLowerCase().includes(q) || (r.CREATED_BY_NAME || '').toLowerCase().includes(q) || (r.AMOUNT !== null && formatAmount(r.AMOUNT).includes(q));
     });
   }, [records, search, dateFrom, dateTo]);
+  // rows in display order, with a heading row before each group
+  const display = useMemo(() => {
+    if (!groupBy) return rows.map((r) => ({ r, head: null as string | null, sum: 0, n: 0 }));
+    const groups = new Map<string, { label: string; rows: FormRecord[] }>();
+    for (const r of rows) {
+      const g = groupBy(r) || { key: '', label: 'No period' };
+      if (!groups.has(g.key)) groups.set(g.key, { label: g.label, rows: [] });
+      groups.get(g.key)!.rows.push(r);
+    }
+    const out: { r: FormRecord; head: string | null; sum: number; n: number }[] = [];
+    for (const key of Array.from(groups.keys()).sort().reverse()) {
+      const g = groups.get(key)!;
+      g.rows.forEach((r, i) => out.push({ r, head: i === 0 ? g.label : null, sum: g.rows.reduce((t, x) => t + (Number(x.AMOUNT) || 0), 0), n: g.rows.length }));
+    }
+    return out;
+  }, [rows, groupBy]);
   const hasAmount = records.some((r) => r.AMOUNT !== null);
   const cols = 4 + (showTitle ? 1 : 0) + (hasAmount ? 1 : 0) + (admin ? 1 : 0);
 
@@ -125,8 +145,16 @@ export default function FormArchiveList({ formId, records, admin, canEdit, onEdi
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {rows.map((r, i) => (
-                <tr key={r.ID} className="text-center align-middle hover:bg-slate-50/60">
+              {display.map(({ r, head, sum, n }, i) => (
+                <Fragment key={r.ID}>
+                {head !== null && (
+                  <tr className="bg-[#F5F7FB]">
+                    <td colSpan={cols} className="py-2.5 px-4 text-left text-xs font-black uppercase tracking-[0.15em] text-[#182E56] border-y border-slate-200">
+                      {head} <span className="ml-2 font-bold normal-case tracking-normal text-slate-400">{n} payment{n === 1 ? '' : 's'}{hasAmount ? ` · ${formatAmount(sum)}` : ''}</span>
+                    </td>
+                  </tr>
+                )}
+                <tr className="text-center align-middle hover:bg-slate-50/60">
                   <td className="py-3 px-3 text-xs font-bold text-slate-400 tabular-nums">{i + 1}</td>
                   <td className="py-3 px-3 font-black text-slate-900 whitespace-nowrap">{r.REF_NO}</td>
                   <td className="py-3 px-3 tabular-nums whitespace-nowrap">{r.DOC_DATE ? formatDate(r.DOC_DATE) : '-'}</td>
@@ -140,6 +168,7 @@ export default function FormArchiveList({ formId, records, admin, canEdit, onEdi
                   )}
                   <td className="py-3 px-3">
                     <div className="flex items-center justify-center gap-1">
+                      {renderRowActions?.(r)}
                       {onDownload && (
                         <button onClick={() => void download(r)} disabled={!!busy} className="w-9 h-9 flex items-center justify-center rounded-lg text-red-500 hover:bg-red-50 disabled:opacity-50" title={downloadLabel}>
                           {busy === `dl-${r.ID}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
@@ -163,6 +192,7 @@ export default function FormArchiveList({ formId, records, admin, canEdit, onEdi
                     </div>
                   </td>
                 </tr>
+                </Fragment>
               ))}
               {!rows.length && <NoData isTable colSpan={cols} title={records.length ? 'NO MATCHING FORMS' : 'NO SAVED FORMS YET'} />}
             </tbody>
