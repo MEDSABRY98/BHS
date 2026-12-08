@@ -24,7 +24,7 @@ import SettingsTab from './Components/SettingsTab';
 import { getMailPermissions, getMailStatus, listMailCustomers, listMailLog, listRebateItems, listSupplierRequestItems, listMailSuppliers, listMailTemplates } from './Service/MailService';
 import type { MailCustomer, MailLogRow, MailPermissions, RebateItem, SupplierRequestItem, MailStatus, MailSupplier, MailTabId, MailTemplate } from './Utils/MailTypes';
 
-const TITLES: Record<MailTabId, string> = { compose: 'Compose', statements: 'Customer Statement', rebates: 'Tax Rebate Requests', 'supplier-requests': 'Supplier Statement Requests', bulk: 'Bulk Send', templates: 'Templates', sent: 'Sent', settings: 'Settings' };
+const TITLES: Record<MailTabId, string> = { compose: 'Compose', statements: 'Customer Statement', rebates: 'Tax Rebate Requests', 'supplier-requests': 'Supplier Statement', bulk: 'Bulk Send', templates: 'Templates', sent: 'Sent', settings: 'Settings' };
 const NO_ACCESS: MailPermissions = { tabs: [], admin: false };
 
 export default function MailCenterPage() {
@@ -99,7 +99,7 @@ export default function MailCenterPage() {
 
   const loadBase = useCallback(async () => {
     const jobs: Promise<unknown>[] = [getMailStatus().then(setStatus)];
-    if (canPick || tabs.includes('templates') || tabs.includes('statements')) jobs.push(listMailTemplates().then(setTemplates));
+    if (canPick || tabs.includes('templates') || tabs.includes('statements') || tabs.includes('supplier-requests')) jobs.push(listMailTemplates().then(setTemplates));
     await Promise.all(jobs.map((j) => j.catch((e: any) => toast.error(e?.message || 'Could not load the data'))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canPick, tabs.join(',')]);
@@ -256,7 +256,7 @@ export default function MailCenterPage() {
               )}
               {tabs.includes('supplier-requests') && (
                 <div className={show('supplier-requests')}>
-                  <SupplierRequestsTab status={status} items={supplierItems} onSent={(r) => onSent([r])} headerEl={headerEl} active={activeTab === 'supplier-requests'} />
+                  <SupplierRequestsTab status={status} items={supplierItems} templates={templates} onSent={(r) => onSent([r])} headerEl={headerEl} active={activeTab === 'supplier-requests'} />
                 </div>
               )}
               {tabs.includes('templates') && (

@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Eye, Search, X, XCircle } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import Modal from './Modal';
 import { describeAttachment, type MailLogRow } from '../Utils/MailTypes';
 
@@ -53,11 +54,17 @@ export default function SentTab({ rows, admin }: SentTabProps) {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search email, customer, subject…" dir="auto" className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]" />
         </div>
-        <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)} className="h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold">
-          <option value="">All</option>
-          <option value="sent">Sent</option>
-          <option value="failed">Failed</option>
-        </select>
+        <div className="lg:w-44">
+          <NiceSelect
+            value={status}
+            onChange={(v) => setStatus(v as typeof status)}
+            options={[
+              { value: '', label: 'All' },
+              { value: 'sent', label: 'Sent' },
+              { value: 'failed', label: 'Failed' },
+            ]}
+          />
+        </div>
         <div className="flex items-center gap-2">
           <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-11 px-3 rounded-xl border border-slate-200 text-sm" title="From date" />
           <span className="text-slate-300">—</span>

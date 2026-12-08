@@ -9,9 +9,10 @@ import { createPortal } from 'react-dom';
 import { AlertTriangle, Loader2, Mail, Search, Send } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import Modal from './Modal';
 import { sendSupplierRequest } from '../Service/MailService';
-import { unwrap, type MailLogRow, type MailStatus, type SupplierRequestItem } from '../Utils/MailTypes';
+import { unwrap, type MailLogRow, type MailStatus, type MailTemplate, type SupplierRequestItem } from '../Utils/MailTypes';
 
 /** Zoho refuses a mailbox that sends too fast ("550 5.4.6 Unusual sending activity"): wait between emails, and stop the run when it says so */
 const SEND_GAP_MS = 4000;
@@ -21,6 +22,7 @@ const isSendingLimit = (msg: string) => /unusual sending activity|5\.4\.6|sendin
 interface SupplierRequestsTabProps {
   status: MailStatus | null;
   items: SupplierRequestItem[] | null;
+  templates: MailTemplate[];
   onSent: (row: MailLogRow) => void;
   /** the page title row: Send goes there (createPortal) */
   headerEl: HTMLDivElement | null;
@@ -29,11 +31,12 @@ interface SupplierRequestsTabProps {
 
 const label = 'block text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 mb-2';
 
-export default function SupplierRequestsTab({ status, items, onSent, headerEl, active }: SupplierRequestsTabProps) {
+export default function SupplierRequestsTab({ status, items, templates, onSent, headerEl, active }: SupplierRequestsTabProps) {
   const [search, setSearch] = useState('');
   const [onlyWithEmail, setOnlyWithEmail] = useState(true);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [emailsOf, setEmailsOf] = useState<SupplierRequestItem | null>(null);
+  const [templateId, setTemplateId] = useState(''); // the template to send (must be chosen)
   const [confirm, setConfirm] = useState(false);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(0);
@@ -71,7 +74,7 @@ export default function SupplierRequestsTab({ status, items, onSent, headerEl, a
     for (let i = 0; i < chosen.length; i++) {
       const s = chosen[i];
       try {
-        onSent(unwrap(await sendSupplierRequest({ id: s.id })));
+        onSent(unwrap(await sendSupplierRequest({ id: s.id, templateId })));
         ok++;
         setSent((p) => ({ ...p, [s.key]: 'ok' }));
         setPicked((p) => {
@@ -99,7 +102,11 @@ export default function SupplierRequestsTab({ status, items, onSent, headerEl, a
     active && headerEl && items
       ? createPortal(
           <button
-            onClick={() => (chosen.length ? setConfirm(true) : toast.error('Tick the suppliers first'))}
+            onClick={() => {
+              if (!chosen.length) return toast.error('Tick the suppliers first');
+              if (!templateId) return toast.error('Choose a template first');
+              setConfirm(true);
+            }}
             disabled={running}
             className="h-11 px-5 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center gap-2 disabled:opacity-50"
           >
@@ -141,6 +148,16 @@ export default function SupplierRequestsTab({ status, items, onSent, headerEl, a
               {l} <span className="opacity-60">({n})</span>
             </button>
           ))}
+        </div>
+        <div className="md:w-72 shrink-0">
+          <NiceSelect
+            value={templateId}
+            onChange={setTemplateId}
+            disabled={running}
+            searchPlaceholder="Search template..."
+            options={templates.map((t) => ({ value: t.ID, label: t.NAME }))}
+            className={templateId ? '' : '!text-slate-400'}
+          />
         </div>
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -241,7 +258,7 @@ export default function SupplierRequestsTab({ status, items, onSent, headerEl, a
       <Modal
         open={confirm}
         title={`Send ${chosen.length} request${chosen.length === 1 ? '' : 's'}?`}
-        subtitle="Each supplier is asked for his statement of account"
+        subtitle={`Template: ${templates.find((t) => t.ID === templateId)?.NAME || '—'}`}
         width="max-w-lg"
         onClose={() => setConfirm(false)}
         footer={

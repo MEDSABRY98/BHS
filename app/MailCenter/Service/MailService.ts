@@ -13,13 +13,11 @@ import { resolveCustomerEmailTargets, splitEmails as splitStoredEmails, getAllCu
 import { buildAttachment, customerHasStatement, ledgerFor, type MailFile } from '../Server/Attachments';
 import { connectMailbox, disconnectMailbox, getMailConnection, mailClientReady, mailProblem, mailScopes, sendFromMailbox } from '../Server/MailZoho';
 import {
-  DEFAULT_BODY,
   EMAIL_RE,
   MAIL_PERMISSION_TABS,
   MAIL_SYSTEM_ID,
   bodyToHtml,
   buildRebateEmail,
-  buildSupplierRequestEmail,
   renderVariables,
   resolveDateMode,
   formatDate,
@@ -358,16 +356,13 @@ export async function sendCustomerStatement(input: {
     const format: AttachmentFormat = ['pdf', 'excel', 'both'].includes(input?.format) ? input.format : 'pdf';
     const scope: StatementScope = input?.scope === 'all' ? 'all' : 'open';
     const dateTo = /^\d{4}-\d{2}-\d{2}$/.test(String(input?.dateTo || '')) ? String(input.dateTo) : null;
-    let subject = 'Statement of Account – {Name}';
-    let body = DEFAULT_BODY;
     const templateId = String(input?.templateId || '').trim();
-    if (templateId) {
-      const { data, error } = await getSupabaseAdmin().from(TEMPLATES).select('SUBJECT, BODY').eq('ID', templateId).maybeSingle();
-      if (error) throw new Error(error.message);
-      if (!data) throw new Error('The template was not found — it may have been deleted');
-      subject = String(data.SUBJECT || subject);
-      body = String(data.BODY ?? '');
-    }
+    if (!templateId) throw new Error('Choose a template first');
+    const { data, error } = await getSupabaseAdmin().from(TEMPLATES).select('SUBJECT, BODY').eq('ID', templateId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('The template was not found — it may have been deleted');
+    const subject = String(data.SUBJECT || 'Statement of Account – {Name}');
+    const body = String(data.BODY ?? '');
     return bulkOne(user, {
       batchId: null,
       customerName: String(input?.customerName || ''),
@@ -614,7 +609,7 @@ export async function listSupplierRequestItems(): Promise<SupplierRequestItem[]>
 }
 
 /** one supplier: the email that asks him for his statement of account */
-export async function sendSupplierRequest(input: { id: string }): Promise<ActionResult<MailLogRow>> {
+export async function sendSupplierRequest(input: { id: string; templateId?: string | null }): Promise<ActionResult<MailLogRow>> {
   return asResult(async () => {
     const { user } = await requireTab('supplier-requests');
     if (!moduleAllowed(user, 'suppliers-analysis')) throw new UnauthorizedError("You don't have access to Suppliers Analysis.");
@@ -623,8 +618,20 @@ export async function sendSupplierRequest(input: { id: string }): Promise<Action
     if (!item) throw new Error('This supplier was not found — refresh the list');
     if (!item.emails.length) throw new Error(`${item.name}: no email saved`);
     checkEmails(item.name, item.emails);
-    const mail = buildSupplierRequestEmail(item.name, uaeToday());
-    return sendOne(user, { to: item.emails, cc: [], bcc: [], subject: mail.subject, body: mail.text, html: mail.html, party: item.name, attachments: [] });
+    // the template chosen in the Templates tab: subject, body, and its supplier statement attachment if it has one
+    const templateId = String(input?.templateId || '').trim();
+    if (!templateId) throw new Error('Choose a template first');
+    const { data, error } = await getSupabaseAdmin().from(TEMPLATES).select('SUBJECT, BODY, ATTACHMENT').eq('ID', templateId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('The template was not found — it may have been deleted');
+    const att = data.ATTACHMENT && data.ATTACHMENT.kind === 'supplier-statement' ? (data.ATTACHMENT as TemplateAttachment) : null;
+    if (att) {
+      const spec: AttachmentSpec = { kind: 'supplier-statement', supplierId: item.id, supplierName: item.name, format: att.format, scope: att.scope, dateTo: resolveDateMode(att.dateMode) };
+      // the attachment fills {Name} / {Balance} / {AsOfDate}
+      return sendOne(user, { to: item.emails, cc: [], bcc: [], subject: String(data.SUBJECT || ''), body: String(data.BODY ?? ''), attachments: [spec] });
+    }
+    const vars = { Name: item.name };
+    return sendOne(user, { to: item.emails, cc: [], bcc: [], subject: renderVariables(String(data.SUBJECT || ''), vars), body: renderVariables(String(data.BODY ?? ''), vars), party: item.name, attachments: [] });
   });
 }
 
@@ -662,7 +669,7 @@ const toTemplate = (r: any, names: Map<string, string>): MailTemplate => ({
 });
 
 export async function listMailTemplates(): Promise<MailTemplate[]> {
-  await requireTab('compose', 'bulk', 'templates', 'statements');
+  await requireTab('compose', 'bulk', 'templates', 'statements', 'supplier-requests');
   const { data, error } = await getSupabaseAdmin().from(TEMPLATES).select('*').order('NAME', { ascending: true });
   if (error) throw new Error(error.message);
   const names = await userNames((data || []).map((r: any) => String(r.CREATED_BY)));

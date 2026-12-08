@@ -10,6 +10,7 @@ import { AlertTriangle, Loader2, Mail, Paperclip, Search, Send, SlidersHorizonta
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import Choice from './Choice';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import Modal from './Modal';
 import { sendCustomerStatement } from '../Service/MailService';
 import {
@@ -34,7 +35,7 @@ const SEND_GAP_MS = 4000;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const isSendingLimit = (msg: string) => /unusual sending activity|5\.4\.6|sending limit|too many (messages|emails)|rate limit/i.test(msg);
 
-type Setup = { format: AttachmentFormat; scope: StatementScope; dateTo: string; templateId: string; perCustomer: boolean }; // templateId '' = the default email
+type Setup = { format: AttachmentFormat; scope: StatementScope; dateTo: string; templateId: string; perCustomer: boolean }; // templateId '' = no template chosen yet (one must be chosen to send)
 type Group = 'normal' | 'tags' | 'lulu';
 
 /** one row: a customer (normal / Lulu) or a tag (one group statement to all its customers) */
@@ -64,7 +65,7 @@ interface StatementsTabProps {
 
 const label = 'block text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 mb-2';
 const FORMAT_SHORT: Record<AttachmentFormat, string> = { pdf: 'PDF', excel: 'Excel', both: 'PDF + Excel' };
-const describe = (s: Setup, templates: MailTemplate[]) => `${s.templateId ? `${templates.find((t) => t.ID === s.templateId)?.NAME || 'Template'} · ` : ''}${FORMAT_SHORT[s.format]} · ${s.scope === 'open' ? 'Open' : 'All'} · ${s.dateTo ? formatDate(s.dateTo) : 'Every date'}`;
+const describe = (s: Setup, templates: MailTemplate[]) => `${s.templateId ? templates.find((t) => t.ID === s.templateId)?.NAME || 'Template' : 'No template'} · ${FORMAT_SHORT[s.format]} · ${s.scope === 'open' ? 'Open' : 'All'} · ${s.dateTo ? formatDate(s.dateTo) : 'Every date'}`;
 
 function SetupFields({ value, onChange, templates }: { value: Setup; onChange: (s: Setup) => void; templates: MailTemplate[] }) {
   // choosing a template also fills the file / transactions / date it was saved with
@@ -80,19 +81,10 @@ function SetupFields({ value, onChange, templates }: { value: Setup; onChange: (
     <div className="space-y-5">
       <div>
         <span className={label}>Template</span>
-        <select
-          value={value.templateId}
-          onChange={(e) => pickTemplate(e.target.value)}
-          className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]"
-        >
-          <option value="">Default statement email</option>
-          {templates.map((t) => (
-            <option key={t.ID} value={t.ID}>
-              {t.NAME}
-            </option>
-          ))}
-        </select>
-        {value.templateId && <p className="mt-1 text-[11px] font-semibold text-slate-400">The email subject and text come from this template.</p>}
+        <NiceSelect value={value.templateId} onChange={pickTemplate} searchPlaceholder="Search template..." options={templates.map((t) => ({ value: t.ID, label: t.NAME }))} />
+        <p className="mt-1 text-[11px] font-semibold text-slate-400">
+          {templates.length ? (value.templateId ? 'The email subject and text come from this template.' : 'Choose the template to send.') : 'No templates yet — create one in the Templates tab.'}
+        </p>
       </div>
       <div>
         <span className={label}>File</span>
@@ -228,7 +220,12 @@ export default function StatementsTab({ status, customers, templates, onSent, he
       ? createPortal(
           <div className="flex items-center gap-2">
             <button
-              onClick={() => (chosen.length ? setConfirm(true) : toast.error('Tick the customers first'))}
+              onClick={() => {
+                if (!chosen.length) return toast.error('Tick the customers first');
+                const missing = chosen.filter((c) => !setupOf(c.key).templateId);
+                if (missing.length) return toast.error(`Choose a template first${missing.length === chosen.length ? '' : ` (${missing.length} customer${missing.length === 1 ? '' : 's'} without one)`}`);
+                setConfirm(true);
+              }}
               disabled={running}
               className="h-11 px-5 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center gap-2 disabled:opacity-50"
             >

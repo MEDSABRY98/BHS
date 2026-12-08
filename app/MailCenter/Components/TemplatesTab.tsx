@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { Loader2, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import Modal from './Modal';
 import Choice from './Choice';
 import { deleteMailTemplate, saveMailTemplate } from '../Service/MailService';
@@ -166,13 +167,7 @@ export default function TemplatesTab({ templates, onChange, headerEl, active }: 
                   </div>
                   <div>
                     <span className={label}>Up To</span>
-                    <select value={a.dateMode} onChange={(e) => setA({ dateMode: e.target.value as TemplateAttachment['dateMode'] })} className={`${field} h-10 px-3`}>
-                      {DATE_MODES.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.label}
-                        </option>
-                      ))}
-                    </select>
+                    <NiceSelect value={a.dateMode} onChange={(v) => setA({ dateMode: v as TemplateAttachment['dateMode'] })} options={DATE_MODES.map((d) => ({ value: d.id, label: d.label }))} />
                   </div>
                 </div>
               )}
