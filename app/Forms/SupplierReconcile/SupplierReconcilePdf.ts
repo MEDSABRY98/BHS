@@ -5,6 +5,7 @@
 
 import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount } from '../Shared/FormsUtils';
 import { ONE_HEAD, PAIR_HEAD, oneRow, pairRow } from './SupplierReconcileExcel';
@@ -28,6 +29,7 @@ const fmt = (v: unknown) => (typeof v === 'number' ? formatAmount(v) : String(v 
 
 export async function generateReconcilePdf(r: ReconcileResult, supplier: string, files: { supplier: string; mine: string }) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc);
   if (hasArabic(supplier)) {
     try {
       await addArabicFont(doc);
@@ -86,7 +88,7 @@ export async function generateReconcilePdf(r: ReconcileResult, supplier: string,
     doc.setFontSize(6.6);
     doc.setTextColor(...C.grey);
     doc.text(label, x, y + 6, { charSpace: 0.55 });
-    doc.setFont(arabic ? 'Amiri' : 'helvetica', 'bold');
+    doc.setFont(arabic ? 'Amiri' : 'helvetica', arabic ? 'normal' : 'bold');
     doc.setFontSize(10.5);
     doc.setTextColor(...C.ink);
     doc.text(value, x, y + 12);

@@ -4,6 +4,7 @@
 
 import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount, formatDate, formatLongDate } from '../Shared/FormsUtils';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
@@ -30,6 +31,7 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim) {
   if (!signers) return null;
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc); // Arabic + English + brackets in the right order
   if (hasArabic(form.EMPLOYEE_NAME) || form.LINES.some((l) => hasArabic(l.BENEFICIARY) || hasArabic(l.ACCOUNT))) {
     try {
       await addArabicFont(doc);
@@ -81,7 +83,7 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim) {
     doc.setFontSize(6.6);
     doc.setTextColor(...C.grey);
     doc.text(label, x, y + 6, { charSpace: 0.55 });
-    doc.setFont(arabic ? 'Amiri' : 'helvetica', 'bold');
+    doc.setFont(arabic ? 'Amiri' : 'helvetica', arabic ? 'normal' : 'bold');
     doc.setFontSize(11);
     doc.setTextColor(...C.ink);
     doc.text(value, x, y + 12);
@@ -112,7 +114,10 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim) {
     footStyles: { fillColor: C.navy, textColor: C.white, fontStyle: 'bold', fontSize: 10, lineWidth: 0 },
     columnStyles: { 0: { cellWidth: 12, textColor: C.grey }, 1: { cellWidth: 32 }, 3: { cellWidth: 46, fontStyle: 'bold' } },
     didParseCell: (data: any) => {
-      if (data.section === 'body' && hasArabic(String(data.cell.text?.join(' ') || data.cell.raw || ''))) data.cell.styles.font = 'Amiri';
+      if ((data.section === 'body' || data.section === 'foot') && hasArabic(String(data.cell.text?.join(' ') || ''))) {
+        data.cell.styles.font = 'Amiri';
+        data.cell.styles.fontStyle = 'normal';
+      }
     },
   };
   if (typeof (doc as any).autoTable === 'function') (doc as any).autoTable(options);
