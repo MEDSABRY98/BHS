@@ -1,6 +1,6 @@
 'use client';
 
-// Vehicle Expenses: download the Excel template (vehicle, driver, fuel, maintenance), upload the filled file,
+// Vehicle Expenses: download the Excel template (vehicle, driver, fuel, maintenance, car wash), upload the filled file,
 // download the analysis PDF and save it to the archive (DATA = { FILE_NAME, LINES }).
 
 import { useEffect, useRef, useState } from 'react';
@@ -172,11 +172,12 @@ function VehicleExpensesTool({ ctx }: { ctx: FormEditorContext<VehicleExpensesDa
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             {[
               { label: 'Vehicles', value: String(vehicleCount) },
               { label: 'Fuel', value: formatAmount(totals.fuel), cls: 'text-amber-700' },
               { label: 'Maintenance', value: formatAmount(totals.maintenance), cls: 'text-[#182E56]' },
+              { label: 'Car Wash', value: formatAmount(totals.wash), cls: 'text-teal-700' },
               { label: 'Total', value: formatAmount(totals.total) },
             ].map((c) => (
               <div key={c.label} className="p-3 rounded-2xl bg-slate-50 text-center">

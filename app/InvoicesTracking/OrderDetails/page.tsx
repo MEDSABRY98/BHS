@@ -66,15 +66,21 @@ function OrderDetailsPageContent() {
     try {
       const { data: orderData, error: orderError } = await bhs_supabas
         .from(TRACKING_TABLE)
-        .select(`
-          *,
-          bhs_CUSTOMERS ( *, "CUSTOMER NAME":"CUSTOMER SUB NAME" )
-        `)
+        .select('*')
         .or(`ID.eq.${id},ORDER_ID.eq.${id}`)
         .maybeSingle();
 
       if (orderError) throw orderError;
       if (!orderData) throw new Error('Order not found');
+      // no foreign key to bhs_CUSTOMERS: the customer is read separately and attached
+      if (orderData.CUSTOMER_ID) {
+        const { data: customer } = await bhs_supabas
+          .from('bhs_CUSTOMERS')
+          .select('*, "CUSTOMER NAME":"CUSTOMER SUB NAME"')
+          .eq('CUSTOMER ID', orderData.CUSTOMER_ID)
+          .maybeSingle();
+        orderData.bhs_CUSTOMERS = customer || null;
+      }
       const initialItems: any[] = [];
       const noItems = true;
       setIsNoItemsOrder(noItems);

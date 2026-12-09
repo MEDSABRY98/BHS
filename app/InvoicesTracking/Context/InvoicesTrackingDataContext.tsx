@@ -76,10 +76,24 @@ function buildAssignedDrivers(drivers: any[], users: any[]) {
     .sort((a, b) => String(a.NAME || '').localeCompare(String(b.NAME || '')));
 }
 
-const ORDERS_SELECT = `
-  *,
-  bhs_CUSTOMERS ( "CUSTOMER NAME":"CUSTOMER SUB NAME", "CUSTOMER CITY" )
-`;
+// The orders table has no foreign key to bhs_CUSTOMERS, so the customer (name / city) is attached here from the customers list.
+const ORDERS_SELECT = '*';
+
+/** Runs one of the loads; when it fails the error says which one and shows everything the thrown value carries. */
+async function step<T>(label: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (err: any) {
+    let detail = '';
+    try {
+      detail = typeof err === 'string' ? err : JSON.stringify(err, Object.getOwnPropertyNames(err ?? {}));
+    } catch {
+      detail = String(err);
+    }
+    const msg = [err?.message, err?.details, err?.hint].filter(Boolean).join(' — ');
+    throw new Error(`${label}: ${msg || detail || 'unknown error'}`);
+  }
+}
 
 export function InvoicesTrackingDataProvider({ children }: { children: React.ReactNode }) {
   const [users, setUsers] = useState<any[]>([]);
@@ -97,27 +111,31 @@ export function InvoicesTrackingDataProvider({ children }: { children: React.Rea
     setError(null);
     try {
       const [usersData, customersData, ordersData] = await Promise.all([
-        listInvoicesTrackingUsers(),
-        fetchAllData(() =>
+        step('users', () => listInvoicesTrackingUsers()),
+        step('customers', () => fetchAllData(() =>
           bhs_supabas
             .from('bhs_CUSTOMERS')
             .select('*, "CUSTOMER NAME":"CUSTOMER SUB NAME"')
             .order('CUSTOMER SUB NAME')
             .order('CUSTOMER ID'),
-        ),
-        fetchAllData(() =>
+        )),
+        step('orders', () => fetchAllData(() =>
           bhs_supabas
             .from(TRACKING_TABLE)
             .select(ORDERS_SELECT)
             .order('CREATED_AT', { ascending: false })
             .order('ID', { ascending: false }),
-        ),
+        )),
       ]);
 
       setUsers(usersData || []);
       setCustomers(customersData || []);
       // one row = order + its delivery; `drivers` = the deliveries (newest first, like before)
-      const rows = (ordersData || []).map(withDeliveries);
+      const customerById = new Map<string, any>((customersData || []).map((c: any) => [String(c['CUSTOMER ID'] ?? '').trim(), c]));
+      const rows = (ordersData || []).map((o: any) => ({
+        ...withDeliveries(o),
+        bhs_CUSTOMERS: customerById.get(String(o.CUSTOMER_ID ?? '').trim()) || null,
+      }));
       setOrders(rows);
       setDrivers(
         rows
@@ -127,7 +145,10 @@ export function InvoicesTrackingDataProvider({ children }: { children: React.Rea
       );
     } catch (err) {
       console.error('Failed to preload Invoices Tracking data:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load Invoices Tracking data');
+      // the database layer throws plain objects ({ message, code, details, hint }), not Error instances
+      const e: any = err;
+      const reason = err instanceof Error ? err.message : [e?.message, e?.details, e?.hint].filter(Boolean).join(' — ') || (typeof err === 'string' ? err : '');
+      setError(reason ? `Failed to load Invoices Tracking data: ${reason}` : 'Failed to load Invoices Tracking data');
     } finally {
       if (isInitial) setLoading(false);
     }

@@ -1,7 +1,7 @@
 'use client';
 
 // Vehicle Expenses form — the analysis PDF (A4 portrait, same look as the other BHS form PDFs):
-// totals, fuel vs maintenance split, expenses by vehicle (with share bars), highlights,
+// totals, fuel / maintenance / car wash split, expenses by vehicle (with share bars), highlights,
 // Page X of Y.
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
@@ -95,6 +95,8 @@ function drawHeader(doc: any, margin: number, pageWidth: number, title = ''): nu
   return y + 7;
 }
 
+const WASH_COLOR: RGB = [47, 125, 140]; // car wash (teal)
+
 function drawKpis(doc: any, lines: VehicleExpenseLine[], vehicles: number, y: number, margin: number, pageWidth: number): number {
   const contentWidth = pageWidth - margin * 2;
   const t = Totals(lines);
@@ -102,6 +104,7 @@ function drawKpis(doc: any, lines: VehicleExpenseLine[], vehicles: number, y: nu
     ['TOTAL EXPENSES', formatAmount(t.total), 'AED', COLORS.black],
     ['FUEL', formatAmount(t.fuel), `${pct(t.fuel, t.total).toFixed(1)}% of total`, COLORS.gold],
     ['MAINTENANCE', formatAmount(t.maintenance), `${pct(t.maintenance, t.total).toFixed(1)}% of total`, COLORS.navy],
+    ['CAR WASH', formatAmount(t.wash), `${pct(t.wash, t.total).toFixed(1)}% of total`, WASH_COLOR],
     ['VEHICLES', String(vehicles), `Avg ${formatAmount(vehicles ? round2(t.total / vehicles) : 0)} per vehicle`, COLORS.black],
   ];
   const gap = 3;
@@ -125,17 +128,22 @@ function drawKpis(doc: any, lines: VehicleExpenseLine[], vehicles: number, y: nu
   });
   y += 19 + 7;
 
-  // fuel vs maintenance split bar
+  // fuel / maintenance / car wash split bar
   const fuelW = contentWidth * (t.total ? t.fuel / t.total : 0);
+  const maintW = contentWidth * (t.total ? t.maintenance / t.total : 0);
+  const washW = Math.max(0, contentWidth - fuelW - maintW);
   doc.setFillColor(...COLORS.goldSoft);
   doc.rect(margin, y, fuelW, 6, 'F');
   doc.setFillColor(...COLORS.navy);
-  doc.rect(margin + fuelW, y, contentWidth - fuelW, 6, 'F');
+  doc.rect(margin + fuelW, y, maintW, 6, 'F');
+  doc.setFillColor(...WASH_COLOR);
+  doc.rect(margin + fuelW + maintW, y, washW, 6, 'F');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(...COLORS.white);
   if (fuelW > 28) doc.text(`Fuel ${pct(t.fuel, t.total).toFixed(1)}%`, margin + 2.5, y + 4.2);
-  if (contentWidth - fuelW > 34) doc.text(`Maintenance ${pct(t.maintenance, t.total).toFixed(1)}%`, margin + contentWidth - 2.5, y + 4.2, { align: 'right' });
+  if (maintW > 34) doc.text(`Maintenance ${pct(t.maintenance, t.total).toFixed(1)}%`, margin + fuelW + 2.5, y + 4.2);
+  if (washW > 30) doc.text(`Car Wash ${pct(t.wash, t.total).toFixed(1)}%`, margin + contentWidth - 2.5, y + 4.2, { align: 'right' });
   return y + 6 + 9;
 }
 
@@ -220,6 +228,7 @@ export async function exportVehicleExpensesPdf(lines: VehicleExpenseLine[], titl
       { header: 'DRIVER', dataKey: 'driver' },
       { header: 'FUEL', dataKey: 'fuel' },
       { header: 'MAINTENANCE', dataKey: 'maintenance' },
+      { header: 'CAR WASH', dataKey: 'wash' },
       { header: 'TOTAL', dataKey: 'total' },
       { header: 'SHARE', dataKey: 'share' },
     ],
@@ -229,10 +238,11 @@ export async function exportVehicleExpensesPdf(lines: VehicleExpenseLine[], titl
       driver: v.drivers.join(' / ') || '-',
       fuel: v.fuel ? formatAmount(v.fuel) : '-',
       maintenance: v.maintenance ? formatAmount(v.maintenance) : '-',
+      wash: v.wash ? formatAmount(v.wash) : '-',
       total: formatAmount(v.total),
       share: { content: '', share: v.share },
     })),
-    foot: [{ no: '', vehicle: 'TOTAL', driver: '', fuel: formatAmount(t.fuel), maintenance: formatAmount(t.maintenance), total: formatAmount(t.total), share: '100%' }],
+    foot: [{ no: '', vehicle: 'TOTAL', driver: '', fuel: formatAmount(t.fuel), maintenance: formatAmount(t.maintenance), wash: formatAmount(t.wash), total: formatAmount(t.total), share: '100%' }],
     showFoot: 'lastPage',
     theme: 'plain',
     styles: baseStyles,
@@ -242,10 +252,11 @@ export async function exportVehicleExpensesPdf(lines: VehicleExpenseLine[], titl
       no: { cellWidth: 9, textColor: COLORS.gray },
       vehicle: { cellWidth: 28, font: 'Amiri', fontStyle: 'normal' },
       driver: { font: 'Amiri', fontStyle: 'normal' },
-      fuel: { cellWidth: 26, textColor: COLORS.gold, fontStyle: 'bold' },
-      maintenance: { cellWidth: 26, textColor: COLORS.navy, fontStyle: 'bold' },
-      total: { cellWidth: 27, fontStyle: 'bold' },
-      share: { cellWidth: 38 },
+      fuel: { cellWidth: 22, textColor: COLORS.gold, fontStyle: 'bold' },
+      maintenance: { cellWidth: 24, textColor: COLORS.navy, fontStyle: 'bold' },
+      wash: { cellWidth: 22, textColor: WASH_COLOR, fontStyle: 'bold' },
+      total: { cellWidth: 24, fontStyle: 'bold' },
+      share: { cellWidth: 30 },
     },
     didParseCell: (data: any) => {
       if (data.section !== 'body') return;
@@ -259,12 +270,14 @@ export async function exportVehicleExpensesPdf(lines: VehicleExpenseLine[], titl
   const avg = vehicles.length ? t.total / vehicles.length : 0;
   const byFuel = [...vehicles].sort((a, b) => b.fuel - a.fuel)[0];
   const byMaint = [...vehicles].sort((a, b) => b.maintenance - a.maintenance)[0];
+  const byWash = [...vehicles].sort((a, b) => b.wash - a.wash)[0];
   const above = vehicles.filter((v) => avg && v.total > avg * 1.5);
   const maintHeavy = vehicles.filter((v) => v.maintenance > v.fuel);
   const notes: string[] = [];
   if (vehicles[0]) notes.push(`Highest total: ${vehicles[0].vehicle} — ${formatAmount(vehicles[0].total)} (${vehicles[0].share.toFixed(1)}% of all expenses).`);
   if (byFuel && byFuel.fuel > 0) notes.push(`Highest fuel: ${byFuel.vehicle} — ${formatAmount(byFuel.fuel)}.`);
   if (byMaint && byMaint.maintenance > 0) notes.push(`Highest maintenance: ${byMaint.vehicle} — ${formatAmount(byMaint.maintenance)}.`);
+  if (byWash && byWash.wash > 0) notes.push(`Highest car wash: ${byWash.vehicle} — ${formatAmount(byWash.wash)}.`);
   notes.push(`Average per vehicle: ${formatAmount(round2(avg))}.`);
   if (above.length) notes.push(`More than 50% above the average: ${above.map((v) => v.vehicle).join(', ')}.`);
   if (maintHeavy.length) notes.push(`Maintenance higher than fuel (check the vehicle condition): ${maintHeavy.map((v) => v.vehicle).join(', ')}.`);

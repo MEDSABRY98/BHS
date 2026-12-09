@@ -19,6 +19,7 @@ const HEADER_ALIASES: Record<ReadField, string[]> = {
   DRIVER: ['drivername', 'driver', 'اسمالسائق', 'السائق'],
   FUEL: ['fuel', 'petrol', 'fuelamount', 'بترول', 'البترول', 'بنزين', 'البنزين', 'قيمةالبترول'],
   MAINTENANCE: ['maintenance', 'maintenanceamount', 'repair', 'repairs', 'صيانة', 'الصيانة', 'قيمةالصيانة'],
+  WASH: ['carwash', 'carwashing', 'wash', 'washing', 'غسيل', 'الغسيل', 'غسيلالسيارات', 'غسيلالسيارة', 'قيمةالغسيل'],
 };
 
 // Arabic letters are kept so Arabic headers also match
@@ -36,6 +37,7 @@ export async function downloadVehicleExpensesTemplate() {
     { header: 'Driver Name', key: 'driver', width: 32 },
     { header: 'Fuel', key: 'fuel', width: 16 },
     { header: 'Maintenance', key: 'maintenance', width: 16 },
+    { header: 'Car Wash', key: 'wash', width: 16 },
   ];
   const header = ws.getRow(1);
   header.height = 25;
@@ -47,11 +49,12 @@ export async function downloadVehicleExpensesTemplate() {
   });
   for (let r = 2; r <= 200; r++) {
     const row = ws.getRow(r);
-    for (let c = 1; c <= 4; c++) row.getCell(c).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    for (let c = 1; c <= 5; c++) row.getCell(c).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
     row.getCell(3).numFmt = NUM_FMT;
     row.getCell(4).numFmt = NUM_FMT;
+    row.getCell(5).numFmt = NUM_FMT;
   }
-  ws.autoFilter = { from: 'A1', to: 'D1' };
+  ws.autoFilter = { from: 'A1', to: 'E1' };
   const buffer = await wb.xlsx.writeBuffer();
   saveTrackedAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Vehicle_Expenses_Template.xlsx');
 }
@@ -108,7 +111,7 @@ export async function readVehicleExpensesFile(file: File): Promise<ParsedExcel> 
           if (found[field] === undefined && HEADER_ALIASES[field].includes(key)) found[field] = col;
         });
       });
-      if (found.VEHICLE && (found.FUEL || found.MAINTENANCE)) {
+      if (found.VEHICLE && (found.FUEL || found.MAINTENANCE || found.WASH)) {
         headerRow = r;
         cols = found;
       }
@@ -125,17 +128,18 @@ export async function readVehicleExpensesFile(file: File): Promise<ParsedExcel> 
       const driver = toText(get(row, 'DRIVER'));
       const fuel = toAmount(get(row, 'FUEL'));
       const maintenance = toAmount(get(row, 'MAINTENANCE'));
+      const wash = toAmount(get(row, 'WASH'));
 
       // empty rows are skipped; a "Total" row is skipped too
-      if (!vehicle && !driver && !fuel && !maintenance) continue;
+      if (!vehicle && !driver && !fuel && !maintenance && !wash) continue;
       if (/^(total|الاجمالي|الإجمالي|المجموع)$/i.test(vehicle || driver)) continue;
 
       if (!vehicle) { errors.push({ row: r, message: 'Missing vehicle number' }); continue; }
-      if (fuel === null || maintenance === null) { errors.push({ row: r, message: 'Fuel / Maintenance is not a number' }); continue; }
-      if (fuel < 0 || maintenance < 0) { errors.push({ row: r, message: 'Negative amount' }); continue; }
-      if (fuel === 0 && maintenance === 0) { errors.push({ row: r, message: 'Fuel and maintenance are both zero' }); continue; }
+      if (fuel === null || maintenance === null || wash === null) { errors.push({ row: r, message: 'Fuel / Maintenance / Car Wash is not a number' }); continue; }
+      if (fuel < 0 || maintenance < 0 || wash < 0) { errors.push({ row: r, message: 'Negative amount' }); continue; }
+      if (fuel === 0 && maintenance === 0 && wash === 0) { errors.push({ row: r, message: 'Fuel, maintenance and car wash are all zero' }); continue; }
 
-      lines.push({ ROW: r, VEHICLE: vehicle, DRIVER: driver, FUEL: fuel, MAINTENANCE: maintenance });
+      lines.push({ ROW: r, VEHICLE: vehicle, DRIVER: driver, FUEL: fuel, MAINTENANCE: maintenance, WASH: wash });
     }
     return { lines, errors, sheetName: ws.name };
   }
