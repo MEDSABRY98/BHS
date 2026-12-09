@@ -24,7 +24,7 @@ interface FormArchiveListProps {
   /** show the Title column (default true) */
   showTitle?: boolean;
   /** group the rows (newest group first): returns the group's sort key and heading */
-  groupBy?: (r: FormRecord) => { key: string; label: string } | null;
+  groupBy?: (r: FormRecord) => { key: string; label: string; noun?: string; hideSum?: boolean } | null;
   /** extra buttons in the Actions column of each row */
   renderRowActions?: (r: FormRecord) => React.ReactNode;
 }
@@ -55,17 +55,17 @@ export default function FormArchiveList({ formId, records, admin, canEdit, onEdi
   }, [records, search, dateFrom, dateTo]);
   // rows in display order, with a heading row before each group
   const display = useMemo(() => {
-    if (!groupBy) return rows.map((r) => ({ r, head: null as string | null, sum: 0, n: 0 }));
-    const groups = new Map<string, { label: string; rows: FormRecord[] }>();
+    if (!groupBy) return rows.map((r) => ({ r, head: null as string | null, sum: 0, n: 0, noun: 'payment', hideSum: false }));
+    const groups = new Map<string, { label: string; noun: string; hideSum: boolean; rows: FormRecord[] }>();
     for (const r of rows) {
       const g = groupBy(r) || { key: '', label: 'No period' };
-      if (!groups.has(g.key)) groups.set(g.key, { label: g.label, rows: [] });
+      if (!groups.has(g.key)) groups.set(g.key, { label: g.label, noun: g.noun || 'payment', hideSum: !!g.hideSum, rows: [] });
       groups.get(g.key)!.rows.push(r);
     }
-    const out: { r: FormRecord; head: string | null; sum: number; n: number }[] = [];
+    const out: { r: FormRecord; head: string | null; sum: number; n: number; noun: string; hideSum: boolean }[] = [];
     for (const key of Array.from(groups.keys()).sort().reverse()) {
       const g = groups.get(key)!;
-      g.rows.forEach((r, i) => out.push({ r, head: i === 0 ? g.label : null, sum: g.rows.reduce((t, x) => t + (Number(x.AMOUNT) || 0), 0), n: g.rows.length }));
+      g.rows.forEach((r, i) => out.push({ r, head: i === 0 ? g.label : null, sum: g.rows.reduce((t, x) => t + (Number(x.AMOUNT) || 0), 0), n: g.rows.length, noun: g.noun, hideSum: g.hideSum }));
     }
     return out;
   }, [rows, groupBy]);
@@ -145,12 +145,12 @@ export default function FormArchiveList({ formId, records, admin, canEdit, onEdi
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {display.map(({ r, head, sum, n }, i) => (
+              {display.map(({ r, head, sum, n, noun, hideSum }, i) => (
                 <Fragment key={r.ID}>
                 {head !== null && (
                   <tr className="bg-[#F5F7FB]">
                     <td colSpan={cols} className="py-2.5 px-4 text-left text-xs font-black uppercase tracking-[0.15em] text-[#182E56] border-y border-slate-200">
-                      {head} <span className="ml-2 font-bold normal-case tracking-normal text-slate-400">{n} payment{n === 1 ? '' : 's'}{hasAmount ? ` · ${formatAmount(sum)}` : ''}</span>
+                      {head} <span className="ml-2 font-bold normal-case tracking-normal text-slate-400">{n} {noun}{n === 1 ? '' : 's'}{hasAmount && !hideSum ? ` · ${formatAmount(sum)}` : ''}</span>
                     </td>
                   </tr>
                 )}

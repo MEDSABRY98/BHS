@@ -20,6 +20,11 @@ export default function AccountOpeningPage() {
       maxWidth="max-w-[1100px]"
       saveLabel="Save & PDF"
       renderNew={(ctx) => <AccountOpeningForm ctx={ctx} />}
+      archiveGroupBy={(r) =>
+        r.DATA?.KIND === 'supplier'
+          ? { key: '1-supplier', label: 'Suppliers', noun: 'account', hideSum: true }
+          : { key: '2-customer', label: 'Customers', noun: 'account', hideSum: true }
+      }
       onDownload={async (r) => {
         const { generateAccountOpeningPdf } = await import('./AccountOpeningPdf');
         await generateAccountOpeningPdf(r.DATA);

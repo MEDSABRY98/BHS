@@ -39,7 +39,7 @@ interface FormShellProps<T> {
   /** forms without an archive: no Archive tab, nothing is saved */
   noArchive?: boolean;
   /** archive: group the rows (e.g. by month) */
-  archiveGroupBy?: (r: FormRecord<T>) => { key: string; label: string } | null;
+  archiveGroupBy?: (r: FormRecord<T>) => { key: string; label: string; noun?: string; hideSum?: boolean } | null;
   /** archive: extra buttons in each row's Actions */
   archiveRowActions?: (r: FormRecord<T>) => React.ReactNode;
 }
@@ -297,7 +297,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
                     downloadLabel={downloadLabel}
                     onDownloadExcel={onDownloadExcel as ((r: FormRecord) => Promise<void>) | undefined}
                     showTitle={archiveShowTitle}
-                    groupBy={archiveGroupBy as ((r: FormRecord) => { key: string; label: string } | null) | undefined}
+                    groupBy={archiveGroupBy as ((r: FormRecord) => { key: string; label: string; noun?: string; hideSum?: boolean } | null) | undefined}
                     renderRowActions={archiveRowActions as ((r: FormRecord) => React.ReactNode) | undefined}
                   />
                 ))}
