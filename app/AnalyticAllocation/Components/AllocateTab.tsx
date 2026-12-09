@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, FileSpreadsheet, FileText, Layers, Loader2, Pencil, Plus, RotateCcw, Save, Search, Trash2, X } from 'lucide-react';
+import { ChevronDown, FileSpreadsheet, FileText, Layers, Loader2, Pencil, Plus, RotateCcw, Save, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import Modal from './Modal';
@@ -68,7 +68,6 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
   const personOf = (c: AllocationPerson) => (c.PERSON_ID ? byId.get(c.PERSON_ID) : byName.get(c.NAME));
   const isChosen = (p: AnalyticPerson) => chosen.some((c) => (c.PERSON_ID ? c.PERSON_ID === p.ID : c.NAME === p.NAME));
 
-  const [pending, setPending] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -87,15 +86,12 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
   }, [people, search, chosen]);
 
   const sortChosen = (list: AllocationPerson[]) => [...list].sort((a, b) => a.NAME.localeCompare(b.NAME, 'en', { sensitivity: 'base' }));
-  /** Adds the ticked people (or the only match when nothing is ticked). */
-  const addPending = () => {
-    const names = pending.length ? pending : pickable.length === 1 ? [pickable[0].NAME] : [];
+  /** Adds the people right away (a click on a name; Enter adds the only match). */
+  const addNames = (names: string[]) => {
     const add = people.filter((p) => names.includes(p.NAME) && !isChosen(p)).map((p) => ({ PERSON_ID: p.ID, NAME: p.NAME, PCT: null, AMOUNT: null, SPLIT: p.ACCOUNTS }));
     if (!add.length) return;
     setChosen((prev) => sortChosen([...prev, ...add]));
-    setPending([]);
     setSearch('');
-    setPickerOpen(false);
   };
   const setAmount = (name: string, raw: string) => {
     const text = typing(raw);
@@ -206,7 +202,7 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
             onFocus={() => setPickerOpen(true)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') setPickerOpen(false);
-              if (e.key === 'Enter') addPending();
+              if (e.key === 'Enter' && pickable.length === 1) addNames([pickable[0].NAME]);
             }}
             placeholder="Search people to add…"
             dir="auto"
@@ -215,32 +211,27 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
           {pickerOpen && (
             <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 bg-white rounded-2xl border border-slate-200 shadow-xl p-2">
               <div className="max-h-[320px] overflow-y-auto space-y-0.5">
-                {pickable.map((p) => {
-                  const on = pending.includes(p.NAME);
-                  return (
-                    <button key={p.ID} type="button" onClick={() => setPending((prev) => (on ? prev.filter((n) => n !== p.NAME) : [...prev, p.NAME]))} className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left ${on ? 'bg-[#C4A052]/10' : 'hover:bg-slate-50'}`}>
-                      <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${on ? 'bg-black border-black' : 'bg-white border-slate-300'}`}>{on && <Check className="w-3.5 h-3.5 text-[#C4A052]" />}</span>
-                      <span className="min-w-0">
-                        <span className="block text-[13px] font-bold text-slate-800 truncate" dir="auto">{p.NAME}</span>
-                        <span className="block text-[11px] font-semibold text-slate-400 truncate">{p.ACCOUNTS.length ? p.ACCOUNTS.map((a) => a.ACCOUNT).join(' · ') : 'No accounts'}</span>
-                      </span>
-                    </button>
-                  );
-                })}
+                {pickable.map((p) => (
+                  <button key={p.ID} type="button" onClick={() => addNames([p.NAME])} className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left hover:bg-slate-50">
+                    <span className="w-7 h-7 rounded-lg bg-black text-[#C4A052] flex items-center justify-center shrink-0">
+                      <Plus className="w-3.5 h-3.5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-bold text-slate-800 truncate" dir="auto">{p.NAME}</span>
+                      <span className="block text-[11px] font-semibold text-slate-400 truncate">{p.ACCOUNTS.length ? p.ACCOUNTS.map((a) => a.ACCOUNT).join(' · ') : 'No accounts'}</span>
+                    </span>
+                  </button>
+                ))}
                 {!pickable.length && <NoData title={people.length ? (chosen.length && !search ? 'EVERYONE IS ADDED' : 'NO MATCHING PEOPLE') : 'NO PEOPLE YET'} message={people.length ? undefined : 'Add people in the People tab first'} />}
               </div>
               {pickable.length > 1 && (
-                <div className="flex justify-between gap-2 pt-2 mt-1 border-t border-slate-100 text-xs font-bold">
-                  <button type="button" onClick={() => setPending(pickable.map((p) => p.NAME))} className="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-50">Select all ({pickable.length})</button>
-                  {pending.length > 0 && <button type="button" onClick={() => setPending([])} className="px-3 py-1.5 rounded-lg text-slate-400 hover:bg-slate-50">Clear selection</button>}
+                <div className="flex justify-end pt-2 mt-1 border-t border-slate-100 text-xs font-bold">
+                  <button type="button" onClick={() => addNames(pickable.map((p) => p.NAME))} className="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-50">Add all ({pickable.length})</button>
                 </div>
               )}
             </div>
           )}
         </div>
-        <button onClick={addPending} disabled={!pending.length && pickable.length !== 1} className="h-11 px-5 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-40">
-          <Plus className="w-4 h-4" /> Add{pending.length ? ` (${pending.length})` : ''}
-        </button>
       </div>
 
       {/* Chosen people */}
@@ -343,7 +334,7 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
                   </Fragment>
                 );
               })}
-              {!chosen.length && <NoData isTable colSpan={6} title="NO PEOPLE ADDED" message="Search above and press Add" />}
+              {!chosen.length && <NoData isTable colSpan={6} title="NO PEOPLE ADDED" message="Search above and click a name" />}
             </tbody>
             {chosen.length > 0 && (
               <tfoot>

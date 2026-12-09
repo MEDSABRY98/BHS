@@ -16,4 +16,5 @@ export const REPORT_META: ReportMeta[] = [
   { id: 'suppliers-payables', title: 'Suppliers Payables' },
   { id: 'mair-al-ain-debit', title: 'Al Marai Al Ain · Debit up to 31/08/2026' },
   { id: 'mair-dxb-debit', title: 'Al Marai Dubai · Debit from 01/09/2026' },
+  { id: 'adcoop-debit', title: 'Adcoop · Open Debit' },
 ];

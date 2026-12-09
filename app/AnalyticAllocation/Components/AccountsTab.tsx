@@ -1,11 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Check, GitMerge, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import ConfirmDialog from './ConfirmDialog';
-import { deleteAnalyticAccount, saveAnalyticAccount } from '../Service/AnalyticService';
+import MergeDialog from './MergeDialog';
+import { deleteAnalyticAccount, mergeAnalyticAccounts, saveAnalyticAccount } from '../Service/AnalyticService';
 import { byName, type AnalyticAccount, type AnalyticPerson } from '../Utils/AnalyticTypes';
 
 interface AccountsTabProps {
@@ -13,15 +14,17 @@ interface AccountsTabProps {
   people: AnalyticPerson[];
   onChange: (next: AnalyticAccount[]) => void;
   onRenamed: () => void; // people splits changed on the server
+  onMerged?: () => void; // two names became one: reload everything (people, expenses...)
 }
 
-export default function AccountsTab({ accounts, people, onChange, onRenamed }: AccountsTabProps) {
+export default function AccountsTab({ accounts, people, onChange, onRenamed, onMerged }: AccountsTabProps) {
   const [search, setSearch] = useState('');
   const [newName, setNewName] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [busyId, setBusyId] = useState<string | 'new' | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AnalyticAccount | null>(null);
+  const [mergeTarget, setMergeTarget] = useState<AnalyticAccount | null>(null);
 
   const usage = useMemo(() => {
     const m = new Map<string, number>();
@@ -74,6 +77,23 @@ export default function AccountsTab({ accounts, people, onChange, onRenamed }: A
       setDeleteTarget(null);
     } catch (e: any) {
       toast.error(e?.message || 'Could not delete');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const merge = async (targetId: string) => {
+    if (!mergeTarget) return;
+    setBusyId(mergeTarget.ID);
+    try {
+      await mergeAnalyticAccounts(mergeTarget.ID, targetId);
+      onChange(accounts.filter((x) => x.ID !== mergeTarget.ID));
+      onRenamed();
+      onMerged?.();
+      toast.success(`${mergeTarget.NAME} merged`);
+      setMergeTarget(null);
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not merge');
     } finally {
       setBusyId(null);
     }
@@ -172,6 +192,9 @@ export default function AccountsTab({ accounts, people, onChange, onRenamed }: A
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
+                          <button onClick={() => setMergeTarget(a)} disabled={accounts.length < 2} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-[#C4A052] hover:bg-slate-100 disabled:opacity-30" title="Merge into another">
+                            <GitMerge className="w-4 h-4" />
+                          </button>
                           <button onClick={() => setDeleteTarget(a)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -186,6 +209,16 @@ export default function AccountsTab({ accounts, people, onChange, onRenamed }: A
           </table>
         </div>
       </div>
+
+      <MergeDialog
+        open={!!mergeTarget}
+        kind="account"
+        sourceName={mergeTarget?.NAME || ''}
+        options={accounts.filter((x) => x.ID !== mergeTarget?.ID).map((x) => ({ id: x.ID, name: x.NAME }))}
+        busy={!!mergeTarget && busyId === mergeTarget.ID}
+        onConfirm={(id) => void merge(id)}
+        onCancel={() => setMergeTarget(null)}
+      />
 
       <ConfirmDialog
         open={!!deleteTarget}

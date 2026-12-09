@@ -132,6 +132,51 @@ export async function deleteAnalyticAccount(id: string): Promise<{ success: true
   return { success: true };
 }
 
+/** Same account + project line twice after a merge: the fixed percentages are added (an equal-share line stays equal-share). */
+function joinSplit(lines: any[]) {
+  const by = new Map<string, any>();
+  for (const l of lines) {
+    const key = `${String(l?.ACCOUNT ?? '').trim()}|${String(l?.PROJECT ?? '').trim()}`.toLowerCase();
+    const prev = by.get(key);
+    if (!prev) by.set(key, { ...l });
+    else prev.PCT = prev.PCT === null || prev.PCT === undefined || l.PCT === null || l.PCT === undefined ? null : Math.min(100, round2(Number(prev.PCT) + Number(l.PCT)));
+  }
+  return cleanSplit(Array.from(by.values()));
+}
+
+/** Moves the saved expenses of one name to another (amounts of the same month are added). Silent when the expenses table does not exist yet. */
+async function moveExpenses(db: ReturnType<typeof getSupabaseAdmin>, from: string, to: string, kind: 'account' | 'project') {
+  const { data: rows, error } = await db.from(EXPENSES).select('ID, MONTH, AMOUNT').eq('NAME', from);
+  if (error || !rows?.length) return;
+  const { data: mine } = await db.from(EXPENSES).select('MONTH, AMOUNT').eq('NAME', to);
+  const have = new Map((mine || []).map((r: any) => [String(r.MONTH), Number(r.AMOUNT) || 0]));
+  const now = new Date().toISOString();
+  const up = rows.map((r: any) => ({ NAME: to, KIND: kind, MONTH: String(r.MONTH), AMOUNT: round2((have.get(String(r.MONTH)) || 0) + (Number(r.AMOUNT) || 0)), UPDATED_AT: now }));
+  const { error: upErr } = await db.from(EXPENSES).upsert(up, { onConflict: 'NAME,MONTH' });
+  if (upErr) throw new Error(upErr.message);
+  await db.from(EXPENSES).delete().eq('NAME', from);
+}
+
+/** Merges account `sourceId` into account `targetId`: the people's splits and the saved expenses move to the target, the source is deleted.
+ *  Saved allocations keep their own copy (like a rename). */
+export async function mergeAnalyticAccounts(sourceId: string, targetId: string): Promise<{ success: true }> {
+  await requireTab('accounts');
+  if (!sourceId || !targetId || sourceId === targetId) throw new Error('Choose two different accounts');
+  const db = getSupabaseAdmin();
+  const [{ data: src }, { data: dst }] = await Promise.all([db.from(ACCOUNTS).select('NAME').eq('ID', sourceId).single(), db.from(ACCOUNTS).select('NAME').eq('ID', targetId).single()]);
+  if (!src || !dst) throw new Error('Account not found');
+  const { data: people } = await db.from(PEOPLE).select('ID, ACCOUNTS');
+  for (const p of people || []) {
+    const split = cleanSplit(p.ACCOUNTS);
+    if (!split.some((x) => x.ACCOUNT === src.NAME)) continue;
+    await db.from(PEOPLE).update({ ACCOUNTS: joinSplit(split.map((x) => (x.ACCOUNT === src.NAME ? { ...x, ACCOUNT: dst.NAME } : x))), UPDATED_AT: new Date().toISOString() }).eq('ID', p.ID);
+  }
+  await moveExpenses(db, src.NAME, dst.NAME, 'account');
+  const { error } = await db.from(ACCOUNTS).delete().eq('ID', sourceId);
+  if (error) throw new Error(error.message);
+  return { success: true };
+}
+
 // ─────────────────────────────────────────────────────────────
 //  Projects (managed in the Accounts tab; a split line can be an account + a project)
 // ─────────────────────────────────────────────────────────────
@@ -188,6 +233,25 @@ export async function deleteAnalyticProject(id: string): Promise<{ success: true
   }
   const { error } = await db.from(PROJECTS).delete().eq('ID', id);
   if (error) throw new Error(error.message);
+  return { success: true };
+}
+
+/** Merges project `sourceId` into project `targetId` (same as accounts: splits and expenses move, the source is deleted). */
+export async function mergeAnalyticProjects(sourceId: string, targetId: string): Promise<{ success: true }> {
+  await requireTab('projects');
+  if (!sourceId || !targetId || sourceId === targetId) throw new Error('Choose two different projects');
+  const db = getSupabaseAdmin();
+  const [{ data: src }, { data: dst }] = await Promise.all([db.from(PROJECTS).select('NAME').eq('ID', sourceId).single(), db.from(PROJECTS).select('NAME').eq('ID', targetId).single()]);
+  if (!src || !dst) throw new Error('Project not found');
+  const { data: people } = await db.from(PEOPLE).select('ID, ACCOUNTS');
+  for (const p of people || []) {
+    const split = cleanSplit(p.ACCOUNTS);
+    if (!split.some((x) => x.PROJECT === src.NAME)) continue;
+    await db.from(PEOPLE).update({ ACCOUNTS: joinSplit(split.map((x) => (x.PROJECT === src.NAME ? { ...x, PROJECT: dst.NAME } : x))), UPDATED_AT: new Date().toISOString() }).eq('ID', p.ID);
+  }
+  await moveExpenses(db, src.NAME, dst.NAME, 'project');
+  const { error } = await db.from(PROJECTS).delete().eq('ID', sourceId);
+  if (error) throw projectError(error, src.NAME);
   return { success: true };
 }
 
