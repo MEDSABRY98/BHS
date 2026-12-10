@@ -25,7 +25,7 @@ export async function generateAdcoopPdf(r: AdcoopReport, company = 'AL MARAI AL 
   const autoTable = autoTableModule.default || autoTableModule;
   const W = 210;
   const M = 14;
-  doc.setProperties({ title: `Adcoop Open Debit — ${r.upTo}`, author: company });
+  doc.setProperties({ title: `Adcoop Open Debit — ${r.from} to ${r.to}`, author: company });
 
   const hairline = () => {
     doc.setFillColor(...C.navy);
@@ -54,7 +54,7 @@ export async function generateAdcoopPdf(r: AdcoopReport, company = 'AL MARAI AL 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(...C.grey);
-  doc.text(`Open invoices up to ${shortDate(r.upTo)}`, W - M, 24.5, { align: 'right' });
+  doc.text(`Invoices from ${shortDate(r.from)} to ${shortDate(r.to)}`, W - M, 24.5, { align: 'right' });
 
   const body: any[] = r.lines.map((l) => [l.customer, shortDate(l.date), l.number || '-', money(l.open)]);
 
@@ -88,5 +88,5 @@ export async function generateAdcoopPdf(r: AdcoopReport, company = 'AL MARAI AL 
     doc.setTextColor(...C.grey);
     doc.text(`Page ${i} of ${pages}`, W - M, 290, { align: 'right' });
   }
-  saveTrackedPdf(doc, `Adcoop_Open_Debit_${r.upTo}.pdf`);
+  saveTrackedPdf(doc, `Adcoop_Open_Debit_${r.from}_to_${r.to}.pdf`);
 }
