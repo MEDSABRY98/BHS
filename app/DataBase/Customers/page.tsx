@@ -698,7 +698,7 @@ export default function CustomersPage() {
               <div
                 key={customer.ID}
                 onClick={() => canEdit && handleOpenModal(customer)}
-                className={`group bg-white border rounded-[2.5rem] p-6 transition-all duration-300 flex flex-col justify-between min-h-[220px] ${
+                className={`group bg-white border rounded-[2.5rem] p-6 transition-all duration-300 flex flex-col justify-between min-h-[150px] ${
                   isSelected ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/20' : 'border-gray-100'
                 } ${canEdit ? 'hover:shadow-xl hover:border-black/5 cursor-pointer' : ''}`}
               >
@@ -730,56 +730,6 @@ export default function CustomersPage() {
                     </h3>
                     <div className="text-xs font-bold text-gray-400 mt-1 line-clamp-1" title={customer["CUSTOMER SUB NAME"]}>
                       {customer["CUSTOMER SUB NAME"]}
-                    </div>
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 text-gray-500 rounded-xl text-[9px] font-black uppercase tracking-widest font-mono">
-                        ID: {customer["CUSTOMER ID"]}
-                      </span>
-                      {customer["CUSTOMER CITY"] && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-600 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                          <MapPin className="w-2.5 h-2.5" /> {customer["CUSTOMER CITY"]}
-                        </span>
-                      )}
-                      {customer["CUSTOMER TAG"] && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                          <Tag className="w-2.5 h-2.5" /> {customer["CUSTOMER TAG"]}
-                        </span>
-                      )}
-                      {customer["CUSTOMER CLASS"] && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                          <Award className="w-2.5 h-2.5" /> {customer["CUSTOMER CLASS"]}
-                        </span>
-                      )}
-                      {customer["CREDIT LIMIT"] !== undefined && customer["CREDIT LIMIT"] !== null && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-50 text-purple-600 rounded-xl text-[9px] font-black uppercase tracking-widest font-mono">
-                          Limit: {Number(customer["CREDIT LIMIT"]).toLocaleString()} AED
-                        </span>
-                      )}
-                      {customer["PAYMENT TERM"] !== undefined && customer["PAYMENT TERM"] !== null && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-xl text-[9px] font-black uppercase tracking-widest font-mono">
-                          Term: {Number(customer["PAYMENT TERM"])} days
-                        </span>
-                      )}
-                      {customer["SALES_REP"] && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-red-50 text-red-700 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                          <UserCircle className="w-2.5 h-2.5" /> Rep: {usersList.find(u => u.ID?.trim().toLowerCase() === customer["SALES_REP"]?.trim().toLowerCase())?.NAME || customer["SALES_REP"]}
-                        </span>
-                      )}
-                      {customer["MERCHANDISER"] && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-pink-50 text-pink-700 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                          <UserCircle className="w-2.5 h-2.5" /> Merch: {usersList.find(u => u.ID?.trim().toLowerCase() === customer["MERCHANDISER"]?.trim().toLowerCase())?.NAME || customer["MERCHANDISER"]}
-                        </span>
-                      )}
-                      {customer["MARKET"] && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-orange-50 text-orange-700 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                          <MapPin className="w-2.5 h-2.5" /> {customer["MARKET"]}
-                        </span>
-                      )}
-                      {customer["IS CUSTOMER VENDOR"] && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                          <Award className="w-2.5 h-2.5" /> Customer & Vendor
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>

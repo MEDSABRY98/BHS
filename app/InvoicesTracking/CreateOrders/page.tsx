@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { bhs_supabas, fetchAllData } from '@/lib/secureDb';
 import { useInvoicesTrackingData } from '../Context/InvoicesTrackingDataContext';
 import { TRACKING_TABLE } from '../Utils/TrackingTable';
@@ -19,14 +19,18 @@ import {
   Upload,
   Loader2,
   X,
-  Calendar
+  Calendar,
+  CloudDownload
 } from 'lucide-react';
 import SearchSelect from '../Components/DropDownList';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { exportInvoicesTrackingExcel } from '../Export/ExcelExport';
 import { toast } from '@/app/Components/Notification';
 import TabLoader from '@/app/Components/Loading/TabLoader';
+import { isAdminRole } from '@/lib/AdminRole';
+import { pullSalesInvoicesForDay } from '../Service/sales_pull_service';
 import { triggerTrackedDownload } from '@/app/AdminControl/Code/Audit/TrackedDownload';
 
 function downloadUploadErrorsReport(errors: string[], action: 'import' | 'update') {
@@ -55,6 +59,19 @@ export default function CreateOrderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  // Pull from Sales (admin only)
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isPullOpen, setIsPullOpen] = useState(false);
+  const [isPulling, setIsPulling] = useState(false);
+  const [pullDate, setPullDate] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  useEffect(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
+      setIsAdmin(!!u && (isAdminRole(u) || isAdminRole(u, 'lpo-management')));
+    } catch {
+      setIsAdmin(false);
+    }
+  }, []);
   const [excelActionType, setExcelActionType] = useState<'import' | 'update'>('import');
 
   // Form State
@@ -135,6 +152,88 @@ export default function CreateOrderPage() {
       DRIVER_ID: '',
       ORDER_DATE: ''
     }));
+  };
+
+  const updatePending = (tempId: string, patch: Record<string, any>) => {
+    setPendingOrders(prev => prev.map(o => (o.tempId === tempId ? { ...o, ...patch } : o)));
+  };
+
+  const handlePullFromSales = async () => {
+    if (!pullDate) {
+      toast.error('Choose a day first');
+      return;
+    }
+    setIsPulling(true);
+    try {
+      const { invoices, cashSkipped, returnsSkipped } = await pullSalesInvoicesForDay(pullDate);
+      if (invoices.length === 0) {
+        toast.warning(cashSkipped > 0 ? `Nothing to pull: all ${cashSkipped} invoice(s) of that day belong to Cash Rep` : 'No sales invoices found on that day');
+        return;
+      }
+
+      // invoices already in Invoices Tracking are skipped
+      const existing = new Set<string>();
+      const nums = invoices.map(i => i.invoiceNumber);
+      for (let i = 0; i < nums.length; i += 200) {
+        const rows = await fetchAllData(() =>
+          bhs_supabas.from(TRACKING_TABLE).select('INVOICE_ID').in('INVOICE_ID', nums.slice(i, i + 200))
+        );
+        (rows || []).forEach((r: any) => r.INVOICE_ID && existing.add(String(r.INVOICE_ID).trim().toLowerCase()));
+      }
+      const inPending = new Set(pendingOrders.map(o => String(o.INVOICE_ID || '').trim().toLowerCase()).filter(Boolean));
+
+      const customerById = new Map(customers.map(c => [String(c['CUSTOMER ID'] ?? '').trim().toUpperCase(), c]));
+      const added: any[] = [];
+      let already = 0;
+      let noCustomer = 0;
+      for (const inv of invoices) {
+        const k = inv.invoiceNumber.toLowerCase();
+        if (existing.has(k) || inPending.has(k)) { already++; continue; }
+        const customer = customerById.get(inv.customerId.toUpperCase());
+        if (!customer) { noCustomer++; continue; }
+        added.push({
+          CUSTOMER_ID: customer['CUSTOMER ID'],
+          LPO_ID: '',
+          INVOICE_ID: inv.invoiceNumber,
+          AMOUNT: inv.amount,
+          DRIVER_ID: '',
+          ORDER_DATE: inv.date,
+          tempId: Math.random().toString(36).substr(2, 9),
+          customerName: customer['CUSTOMER NAME'],
+          driverId: null,
+          driverName: '',
+        });
+      }
+
+      if (added.length > 0) setPendingOrders(prev => [...prev, ...added]);
+      const notes = [
+        already ? `${already} already in Invoices Tracking` : '',
+        cashSkipped ? `${cashSkipped} Cash Rep` : '',
+        noCustomer ? `${noCustomer} customer not found` : '',
+        returnsSkipped ? `${returnsSkipped} return(s) ignored` : '',
+      ].filter(Boolean).join(' · ');
+      if (added.length > 0) toast.success(`Pulled ${added.length} invoice(s) — review them below, then save.${notes ? ` Skipped: ${notes}` : ''}`);
+      else toast.warning(`Nothing new to add.${notes ? ` Skipped: ${notes}` : ''}`);
+      setIsPullOpen(false);
+    } catch (err: any) {
+      console.error('Pull from Sales Error:', err);
+      toast.error(err?.message || 'Failed to pull invoices from Sales');
+    } finally {
+      setIsPulling(false);
+    }
+  };
+
+  // Clear: first click asks, second click (within 4s) empties the list
+  const [confirmClear, setConfirmClear] = useState(false);
+  useEffect(() => {
+    if (!confirmClear) return;
+    const t = setTimeout(() => setConfirmClear(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmClear]);
+  const clearPending = () => {
+    if (!confirmClear) { setConfirmClear(true); return; }
+    setPendingOrders([]);
+    setConfirmClear(false);
   };
 
   const removeOrderFromList = (tempId: string) => {
@@ -624,6 +723,28 @@ export default function CreateOrderPage() {
             Create New Orders
           </h1>
         </div>
+        <div className="flex items-center gap-3">
+        {pendingOrders.length > 0 && (
+          <button
+            type="button"
+            onClick={clearPending}
+            disabled={isSubmitting}
+            className={`h-12 rounded-2xl flex items-center justify-center gap-2 border transition-all shadow-sm ${confirmClear ? 'px-5 bg-red-500 border-red-500 text-white' : 'w-12 bg-white border-gray-100 text-gray-400 hover:text-red-500 hover:border-red-200 hover:bg-red-50'}`}
+            title="Clear the pending list"
+          >
+            <XCircle className="w-6 h-6" />
+            {confirmClear && <span className="text-[10px] font-black uppercase tracking-[0.15em]">Click again</span>}
+          </button>
+        )}
+        {isAdmin && (
+          <button
+            onClick={() => setIsPullOpen(true)}
+            className="w-12 h-12 bg-white border border-gray-100 rounded-2xl flex items-center justify-center text-gray-400 hover:text-black hover:border-black hover:bg-gray-50 transition-all shadow-sm group"
+            title="Pull invoices from Sales"
+          >
+            <CloudDownload className="w-6 h-6 group-hover:scale-110 transition-transform" />
+          </button>
+        )}
         <button
           onClick={() => setIsExcelModalOpen(true)}
           className="w-12 h-12 bg-white border border-gray-100 rounded-2xl flex items-center justify-center text-gray-400 hover:text-black hover:border-black hover:bg-gray-50 transition-all shadow-sm group"
@@ -631,6 +752,7 @@ export default function CreateOrderPage() {
         >
           <FileSpreadsheet className="w-6 h-6 group-hover:scale-110 transition-transform" />
         </button>
+        </div>
       </div>
 
       {/* Input Form Container */}
@@ -745,6 +867,7 @@ export default function CreateOrderPage() {
               <Activity className="w-6 h-6 text-[#D4AF37]" />
               Pending Submission ({pendingOrders.length})
             </h3>
+            <div className="flex items-center gap-3">
             <button
               disabled={isSubmitting}
               onClick={handleSaveAll}
@@ -752,6 +875,7 @@ export default function CreateOrderPage() {
             >
               {isSubmitting ? 'SAVING...' : 'SAVE ALL ORDERS'} <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
             </button>
+            </div>
           </div>
 
           <div className="overflow-hidden rounded-[2.5rem] border border-gray-50">
@@ -771,22 +895,33 @@ export default function CreateOrderPage() {
                 {pendingOrders.map((order) => (
                   <tr key={order.tempId} className="hover:bg-gray-50/50 transition-all">
                     <td className="px-8 py-6">
-                      <span className="font-bold text-gray-600 text-sm">{order.ORDER_DATE ? new Date(order.ORDER_DATE).toLocaleDateString('en-GB') : 'Today'}</span>
+                      <input type="date" value={order.ORDER_DATE ? String(order.ORDER_DATE).slice(0, 10) : ''} onChange={(e) => updatePending(order.tempId, { ORDER_DATE: e.target.value })} className="w-full min-w-[90px] px-3 py-2 bg-gray-50 border border-gray-100 rounded-xl text-center text-sm font-bold text-black focus:outline-none focus:border-black focus:bg-white" />
                     </td>
                     <td className="px-8 py-6">
                       <span className="font-black text-black text-sm">{order.customerName}</span>
                     </td>
                     <td className="px-8 py-6">
-                      <span className="font-bold text-gray-600 text-sm">{order.LPO_ID || '-'}</span>
+                      <input type="text" value={order.LPO_ID || ''} placeholder="-" onChange={(e) => updatePending(order.tempId, { LPO_ID: e.target.value })} className="w-full min-w-[90px] px-3 py-2 bg-gray-50 border border-gray-100 rounded-xl text-center text-sm font-bold text-black focus:outline-none focus:border-black focus:bg-white" />
                     </td>
                     <td className="px-8 py-6">
                       <span className="font-bold text-gray-600 text-sm">{order.INVOICE_ID || '-'}</span>
                     </td>
                     <td className="px-8 py-6">
-                      <span className="font-black text-black text-sm">{parseFloat(order.AMOUNT).toLocaleString()} AED</span>
+                      <input type="number" step="0.01" value={order.AMOUNT} onChange={(e) => updatePending(order.tempId, { AMOUNT: e.target.value })} className="w-full min-w-[90px] px-3 py-2 bg-gray-50 border border-gray-100 rounded-xl text-center text-sm font-bold text-black focus:outline-none focus:border-black focus:bg-white font-black" />
                     </td>
                     <td className="px-8 py-6">
-                      <span className="font-bold text-gray-600 text-sm">{order.driverName || '-'}</span>
+                      <div className="min-w-[170px]">
+                        <NiceSelect
+                          size="sm"
+                          value={order.driverId || ''}
+                          searchPlaceholder="Search driver..."
+                          onChange={(val) => {
+                            const u = users.find(x => x.ID === val);
+                            updatePending(order.tempId, { driverId: u?.ID || null, DRIVER_ID: u?.ID || '', driverName: u?.NAME || '' });
+                          }}
+                          options={[{ value: '', label: '-' }, ...users.filter(u => u.USER_TYPE === 'Driver').map(u => ({ value: u.ID, label: u.NAME }))]}
+                        />
+                      </div>
                     </td>
                     <td className="px-8 py-6">
                       <div className="flex justify-center">
@@ -803,6 +938,46 @@ export default function CreateOrderPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Pull from Sales Modal */}
+      {isPullOpen && (
+        <div className="fixed inset-0 z-[500] flex items-center justify-center p-6 animate-in fade-in duration-300">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-md" onClick={() => !isPulling && setIsPullOpen(false)} />
+          <div className="bg-white rounded-[3rem] p-10 shadow-2xl relative w-full max-w-md border border-white/20">
+            <button
+              onClick={() => !isPulling && setIsPullOpen(false)}
+              className="absolute top-8 right-8 w-10 h-10 flex items-center justify-center text-gray-300 hover:text-black hover:bg-gray-50 rounded-xl transition-all"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="mb-8">
+              <div className="w-14 h-14 bg-amber-50 rounded-[1.25rem] flex items-center justify-center mb-6">
+                <CloudDownload className="w-7 h-7 text-[#D4AF37]" />
+              </div>
+              <h3 className="text-2xl font-black text-black">Pull from Sales</h3>
+            </div>
+            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1 flex items-center gap-2 mb-2">
+              <Calendar className="w-3 h-3 text-[#D4AF37]" />
+              Invoice day
+            </label>
+            <input
+              type="date"
+              value={pullDate}
+              onChange={(e) => setPullDate(e.target.value)}
+              className="w-full px-6 h-[68px] bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-black/5 focus:bg-white focus:border-black transition-all text-sm font-bold text-black mb-6"
+            />
+            <button
+              type="button"
+              disabled={isPulling}
+              onClick={handlePullFromSales}
+              className={`w-full py-4 bg-black text-white rounded-[2rem] font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-black/20 hover:bg-gray-900 transition-all flex items-center justify-center gap-3 ${isPulling ? 'opacity-50' : ''}`}
+            >
+              {isPulling ? <Loader2 className="w-4 h-4 animate-spin" /> : <CloudDownload className="w-4 h-4 text-[#D4AF37]" />}
+              {isPulling ? 'PULLING...' : 'PULL INVOICES'}
+            </button>
           </div>
         </div>
       )}

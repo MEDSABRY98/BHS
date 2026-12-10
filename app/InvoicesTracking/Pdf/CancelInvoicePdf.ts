@@ -41,6 +41,19 @@ function hasArabic(text: string): boolean {
   return ARABIC_REGEX.test(text);
 }
 
+type RGB = [number, number, number];
+const C = {
+  navy: [15, 23, 42] as RGB,
+  gold: [212, 175, 55] as RGB,
+  red: [190, 30, 45] as RGB,
+  redSoft: [254, 242, 242] as RGB,
+  grey: [100, 116, 139] as RGB,
+  line: [226, 232, 240] as RGB,
+  soft: [248, 250, 252] as RGB,
+  ink: [30, 41, 59] as RGB,
+};
+
+/** A text section with a coloured bar on its left (reason / notes). Returns the y under it. */
 function drawNotesBox(
   doc: jsPDF,
   startY: number,
@@ -49,60 +62,62 @@ function drawNotesBox(
   notes: string,
   title = 'Notes',
   titleAr = ' / ملاحظات',
+  accent: RGB = C.grey,
 ): number {
   const padding = 5;
-  const innerWidth = contentWidth - padding * 2;
+  const innerWidth = contentWidth - padding * 2 - 2;
   const trimmed = notes.trim();
   const notesAreArabic = hasArabic(trimmed);
 
   doc.setFont('Amiri', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(9.5);
   const noteLines = doc.splitTextToSize(trimmed, innerWidth) as string[];
-  const lineHeight = notesAreArabic ? 4.8 : 4.2;
-  const boxHeight = padding + 5 + noteLines.length * lineHeight + padding;
+  const lineHeight = notesAreArabic ? 5 : 4.6;
+  const boxHeight = padding + 6 + noteLines.length * lineHeight + padding - 1;
 
-  doc.setDrawColor(220, 220, 220);
+  doc.setDrawColor(...C.line);
   doc.setLineWidth(0.3);
-  doc.setFillColor(252, 252, 252);
+  doc.setFillColor(...C.soft);
   doc.roundedRect(margin, startY, contentWidth, boxHeight, 2, 2, 'FD');
+  doc.setFillColor(...accent);
+  doc.roundedRect(margin, startY, 1.8, boxHeight, 0.9, 0.9, 'F');
 
-  let textY = startY + padding + 4;
+  let textY = startY + padding + 3;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(40, 40, 40);
-  const notesTitleWidth = doc.getTextWidth(title);
-  doc.text(title, margin + padding, textY);
+  doc.setFontSize(8);
+  doc.setTextColor(...accent);
+  doc.text(title.toUpperCase(), margin + padding + 2, textY);
+  // the Arabic title sits at the opposite edge, so the two never touch
   doc.setFont('Amiri', 'normal');
-  doc.text(titleAr, margin + padding + notesTitleWidth, textY);
+  doc.setFontSize(10);
+  if (titleAr.trim()) doc.text(titleAr.replace(/^\s*\/\s*/, ''), margin + contentWidth - padding, textY, { align: 'right' });
 
   textY += 6;
   doc.setFont('Amiri', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(55, 55, 55);
+  doc.setFontSize(9.5);
+  doc.setTextColor(...C.ink);
 
   if (notesAreArabic) {
     doc.text(noteLines, margin + contentWidth - padding, textY, { align: 'right', maxWidth: innerWidth });
   } else {
-    doc.text(noteLines, margin + padding, textY);
+    doc.text(noteLines, margin + padding + 2, textY);
   }
 
   return startY + boxHeight;
 }
 
-/** Prepared by (who made the form) + Supply Chain Manager + Sales Operation Manager + CEO (names from Data Base → Signatories DB). */
+/** Prepared by (who made the form) + the Sales Manager (name from Data Base → Signatories DB). */
 async function buildSigners(preparedBy: string): Promise<Signer[]> {
   let list: { TITLE: string; NAME: string; IS_ACTIVE: boolean }[] = [];
   try {
     list = await listSignatories();
   } catch {
-    // the names stay blank to write by hand
+    // the name stays blank to write by hand
   }
-  const find = (re: RegExp) => list.find((p) => p.IS_ACTIVE && re.test(p.TITLE))?.NAME || '';
+  const manager = list.find((p) => p.IS_ACTIVE && /sales\s*(operations?\s*)?manager/i.test(p.TITLE));
   return [
     { title: 'Prepared By', name: preparedBy },
-    { title: 'Supply Chain Manager', name: find(/supply\s*chain\s*manager/i) },
-    { title: 'Sales Operation Manager', name: find(/sales\s*operations?\s*manager/i) },
-    { title: 'CEO', name: find(/\bceo\b|chief\s+executive/i) },
+    { title: manager?.TITLE?.trim() || 'Sales Manager', name: manager?.NAME || '' },
   ];
 }
 
@@ -138,84 +153,102 @@ export async function generateCancelInvoicePDF({
     formatAmount(inv.amount || 0),
   ]);
 
-  // Header — soft red to indicate cancellation
-  const headerRed: [number, number, number] = [232, 84, 84];
-  doc.setFillColor(...headerRed);
-  doc.rect(0, 0, pageWidth, 20, 'F');
+  // Header band: dark with a red edge (cancellation)
+  const bandH = 26;
+  doc.setFillColor(...C.navy);
+  doc.rect(0, 0, pageWidth, bandH, 'F');
+  doc.setFillColor(...C.red);
+  doc.rect(0, bandH, pageWidth, 1.6, 'F');
 
-  doc.setFontSize(13);
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  const headerTitle = 'INVOICE CANCELLATION FORM';
-  doc.text(headerTitle, pageWidth / 2, 13, { align: 'center' });
-  if (formId) {
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`No. ${formId}`, pageWidth - margin, 13, { align: 'right' });
-  }
-
-  let y = 26;
-
-  // Info bar
-  doc.setFillColor(250, 250, 250);
-  doc.setDrawColor(230, 230, 230);
-  doc.roundedRect(margin, y, pageWidth - 2 * margin, 16, 3, 3, 'FD');
-
-  doc.setFontSize(9);
-  doc.setTextColor(100, 100, 100);
+  doc.setFontSize(15);
+  doc.text('INVOICE CANCELLATION', margin, 12.5);
   doc.setFont('helvetica', 'normal');
-  doc.text('Cancellation Date:', margin + 8, y + 7);
-  doc.text('Total Invoices:', pageWidth - margin - 58, y + 7);
-  doc.text('Total Value:', pageWidth - margin - 58, y + 13);
+  doc.setFontSize(8);
+  doc.setTextColor(...C.gold);
+  doc.text('OFFICIAL FORM', margin, 19, { charSpace: 1.2 });
 
-  doc.setFontSize(10);
-  doc.setTextColor(0, 0, 0);
+  // "CANCELLED" tag on the right
+  const tagW = 34;
+  const tagX = pageWidth - margin - tagW;
+  doc.setFillColor(...C.red);
+  doc.roundedRect(tagX, 8, tagW, 10, 5, 5, 'F');
+  doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.text(formatDate(cancelDate), margin + 38, y + 7);
-  doc.text(String(invoices.length), pageWidth - margin - 30, y + 7);
-  doc.setTextColor(185, 28, 28);
-  doc.text(formatAmount(totalAmount), pageWidth - margin - 30, y + 13);
+  doc.setFontSize(9);
+  doc.text('CANCELLED', tagX + tagW / 2, 14.4, { align: 'center' });
 
-  y += 22;
+  let y = bandH + 9;
+
+  // Info cards: Form No. · Date · Invoices · Total value
+  const cards: { label: string; value: string; color?: RGB }[] = [
+    ...(formId ? [{ label: 'FORM NO.', value: formId }] : []),
+    { label: 'CANCELLATION DATE', value: formatDate(cancelDate) },
+    { label: 'INVOICES', value: String(invoices.length) },
+    { label: 'TOTAL VALUE', value: formatAmount(totalAmount), color: C.red },
+  ];
+  const gap = 3;
+  const cardW = (pageWidth - 2 * margin - gap * (cards.length - 1)) / cards.length;
+  cards.forEach((c, i) => {
+    const x = margin + i * (cardW + gap);
+    doc.setFillColor(...(c.color ? C.redSoft : C.soft));
+    doc.setDrawColor(...(c.color ? ([252, 205, 205] as RGB) : C.line));
+    doc.setLineWidth(0.3);
+    doc.roundedRect(x, y, cardW, 15, 2.5, 2.5, 'FD');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(...C.grey);
+    doc.text(c.label, x + 4, y + 5.2, { charSpace: 0.5 });
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(...(c.color || C.navy));
+    doc.text(c.value, x + 4, y + 11.4);
+  });
+
+  y += 15 + 8;
 
   const tableOptions: any = {
     startY: y,
-    head: [['#', 'Invoice No.', 'Customer Name', 'Amount']],
+    head: [['#', 'INVOICE NO.', 'CUSTOMER NAME', 'AMOUNT']],
     body: tableData,
-    foot: [['', '', 'Total', formatAmount(totalAmount)]],
-    theme: 'grid',
+    foot: [['', '', 'TOTAL', formatAmount(totalAmount)]],
+    showFoot: 'lastPage',
+    theme: 'plain',
+    styles: {
+      font: 'helvetica',
+      fontSize: 9,
+      halign: 'center',
+      valign: 'middle',
+      cellPadding: 3.6,
+      textColor: C.ink,
+      lineColor: C.line,
+      lineWidth: { top: 0, bottom: 0.2, left: 0, right: 0 },
+    },
     headStyles: {
-      fillColor: headerRed,
-      textColor: [255, 255, 255],
+      fillColor: C.navy,
+      textColor: C.gold,
       fontStyle: 'bold',
-      halign: 'center',
-      valign: 'middle',
-      fontSize: 9,
+      fontSize: 8,
       cellPadding: 4,
-      font: 'helvetica',
+      lineWidth: 0,
     },
-    bodyStyles: {
-      halign: 'center',
-      valign: 'middle',
-      fontSize: 9,
-      cellPadding: 4.5,
-      font: 'helvetica',
-    },
+    alternateRowStyles: { fillColor: C.soft },
     footStyles: {
-      fillColor: [245, 245, 245],
-      textColor: 0,
+      fillColor: C.redSoft,
+      textColor: C.red,
       fontStyle: 'bold',
-      fontSize: 9,
-      halign: 'center',
-      font: 'helvetica',
+      fontSize: 10,
+      cellPadding: 4,
+      lineWidth: 0,
     },
     columnStyles: {
-      0: { cellWidth: 12, halign: 'center' },
-      1: { cellWidth: 38, halign: 'center', fontStyle: 'bold' },
-      2: { cellWidth: 'auto', halign: 'center' },
-      3: { cellWidth: 38, halign: 'center', fontStyle: 'bold' },
+      0: { cellWidth: 12, textColor: C.grey },
+      1: { cellWidth: 40, fontStyle: 'bold' },
+      2: { cellWidth: 'auto' },
+      3: { cellWidth: 42, fontStyle: 'bold' },
     },
-    margin: { left: margin, right: margin },
+    margin: { left: margin, right: margin, bottom: 18 },
   };
 
   if (typeof (doc as any).autoTable === 'function') (doc as any).autoTable(tableOptions);
@@ -223,19 +256,32 @@ export async function generateCancelInvoicePDF({
 
   const finalY = (doc as any).lastAutoTable?.finalY || y + 40;
   const contentWidth = pageWidth - margin * 2;
-  let sectionY = finalY + 8;
+  let sectionY = finalY + 9;
 
   if (reason?.trim()) {
-    sectionY = drawNotesBox(doc, sectionY, margin, contentWidth, reason, 'Reason for Cancellation', ' / سبب الإلغاء') + 8;
+    sectionY = drawNotesBox(doc, sectionY, margin, contentWidth, reason, 'Reason for Cancellation', '', C.red) + 6;
   }
 
   if (notes?.trim()) {
-    sectionY = drawNotesBox(doc, sectionY, margin, contentWidth, notes) + 8;
+    sectionY = drawNotesBox(doc, sectionY, margin, contentWidth, notes) + 6;
   }
 
   const signers = await buildSigners(printedBy?.trim() || '');
   // signatures sit at the bottom of the page (a new page when the content leaves no room)
   drawSignatures(doc, signers, { y: sectionY, margin, bottom: true, footer: 18 });
+
+  // footer on every page
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setDrawColor(...C.line);
+    doc.setLineWidth(0.3);
+    doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...C.grey);
+    doc.text(`Page ${i} of ${pages}`, pageWidth - margin, pageHeight - 7.5, { align: 'right' });
+  }
 
   const filenameBase = invoices.length === 1
     ? `Cancel_Invoice_${(invoices[0].invoiceId || 'Invoice').replace(/\s+/g, '_')}`

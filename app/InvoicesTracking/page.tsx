@@ -35,7 +35,30 @@ interface DriverPerformance {
 }
 
 export default function DashboardPage() {
-  const { drivers, users, loading } = useInvoicesTrackingData();
+  const { scopedOrders, users, loading, filters } = useInvoicesTrackingData();
+
+  // the sidebar Filters (dates, created by, driver, status) apply here like on the other tabs
+  const drivers = useMemo(() => {
+    const { dateFrom, dateTo, driver, status } = filters;
+    return scopedOrders
+      .filter((order: any) => {
+        const d = order.deliveries?.[0];
+        if (!d) return false;
+        const date = String(order.ORDER_DATE || order.CREATED_AT || '').split('T')[0];
+        if (dateFrom && date < dateFrom) return false;
+        if (dateTo && date > dateTo) return false;
+        if (driver && driver !== 'ALL' && String(d.DRIVERS_NAME ?? '') !== driver) return false;
+        if (status && status !== 'ALL') {
+          const isCancelled = d.TRACKING_NOTES === 'SYSTEM_CANCELLED';
+          const isDelivered = d.STATUS === 'Delivered' && !isCancelled;
+          if (status === 'Canceled' && !isCancelled) return false;
+          if (status === 'Delivered' && !isDelivered) return false;
+          if (status === 'Pending' && (isCancelled || (isDelivered && d.OFFICE_HANDOVER_STATUS === 'Confirmed'))) return false;
+        }
+        return true;
+      })
+      .map((order: any) => order.deliveries[0]);
+  }, [scopedOrders, filters]);
 
   const { stats, driverPerformance } = useMemo(() => {
     let total = 0;

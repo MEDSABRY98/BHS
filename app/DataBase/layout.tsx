@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Login from '@/app/Components/Auth/Login';
@@ -91,6 +91,24 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
     }
   }, [user, pathname, router]);
 
+  // The LAST sidebar click wins: when a slow tab finishes loading after the user already clicked another one,
+  // Next can land on the slow one. Remember the last click and go back to it if the path ends up somewhere else.
+  const intendedRef = useRef<{ href: string; at: number } | null>(null);
+  const markIntent = (href: string) => {
+    intendedRef.current = { href, at: Date.now() };
+  };
+  useEffect(() => {
+    const intent = intendedRef.current;
+    if (!intent) return;
+    const reached = pathname === intent.href || pathname.startsWith(`${intent.href}/`);
+    if (reached || Date.now() - intent.at > 30000) {
+      intendedRef.current = null;
+      return;
+    }
+    // landed on a different tab than the one clicked last -> go to the clicked one
+    router.replace(intent.href);
+  }, [pathname, router]);
+
   const toggleSidebar = () => {
     const nextState = !isCollapsed;
     setIsCollapsed(nextState);
@@ -161,6 +179,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
             {!isHub && (
               <Link
                 href="/DataBase"
+                onClick={() => markIntent('/DataBase')}
                 className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'px-4'} py-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-all group`}
                 title="Back to Hub"
               >
@@ -177,6 +196,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
               {...item}
               isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
               isCollapsed={isCollapsed}
+              onClick={() => markIntent(item.href)}
             />
           ))}
         </nav>
@@ -241,7 +261,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
                   {!isHub && (
                     <Link
                       href="/DataBase"
-                      onClick={() => setIsSidebarOpen(false)}
+                      onClick={() => { markIntent('/DataBase'); setIsSidebarOpen(false); }}
                       className="w-full flex items-center px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-all group"
                     >
                       <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-slate-800 transition-colors mr-3" />
@@ -255,7 +275,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
                     key={item.href}
                     {...item}
                     isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
-                    onClick={() => setIsSidebarOpen(false)}
+                    onClick={() => { markIntent(item.href); setIsSidebarOpen(false); }}
                   />
                 ))}
               </nav>

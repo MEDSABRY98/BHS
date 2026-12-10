@@ -536,7 +536,7 @@ export default function SuppliersPage() {
               <div
                 key={supplier.ID}
                 onClick={() => canEdit && handleOpenModal(supplier)}
-                className={`group bg-white border rounded-[2.5rem] p-6 transition-all duration-300 flex flex-col justify-between min-h-[220px] ${
+                className={`group bg-white border rounded-[2.5rem] p-6 transition-all duration-300 flex flex-col justify-between min-h-[150px] ${
                   isSelected ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/20' : 'border-gray-100'
                 } ${canEdit ? 'hover:shadow-xl hover:border-black/5 cursor-pointer' : ''}`}
               >
@@ -564,24 +564,6 @@ export default function SuppliersPage() {
                     <h3 className="font-black text-black text-lg leading-tight group-hover:text-[#D4AF37] transition-colors line-clamp-2" title={supplier["SUPPLIER NAME"]}>
                       {supplier["SUPPLIER NAME"] || '-'}
                     </h3>
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 text-gray-500 rounded-xl text-xs font-black uppercase tracking-widest font-mono">
-                        ID: {supplier["SUPPLIER ID"]}
-                      </span>
-                      {supplier["PAYMENT TERM"] !== undefined && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-600 rounded-xl text-xs font-black uppercase tracking-widest font-mono">
-                          TERM: {supplier["PAYMENT TERM"]} DAYS
-                        </span>
-                      )}
-                      {String(supplier["SUPPLIER EMAIL"] ?? '').trim() && (
-                        <span
-                          className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-black tracking-widest"
-                          title={String(supplier["SUPPLIER EMAIL"])}
-                        >
-                          {String(supplier["SUPPLIER EMAIL"]).split(/[,;\s]+/).filter(Boolean).length} EMAIL(S)
-                        </span>
-                      )}
-                    </div>
                   </div>
                 </div>
 

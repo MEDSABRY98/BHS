@@ -350,7 +350,7 @@ export default function UsersPage() {
               <div
                 key={user.ID}
                 onClick={() => handleOpenModal(user)}
-                className="group bg-white border border-gray-100 rounded-[2.5rem] p-6 hover:shadow-xl hover:border-black/5 transition-all duration-300 flex flex-col justify-between min-h-[220px] cursor-pointer"
+                className="group bg-white border border-gray-100 rounded-[2.5rem] p-6 hover:shadow-xl hover:border-black/5 transition-all duration-300 flex flex-col justify-between min-h-[150px] cursor-pointer"
               >
                 <div>
                   {/* Top Row with Initials/Avatar and ID */}
@@ -364,67 +364,6 @@ export default function UsersPage() {
                   {/* Name and Role */}
                   <div className="mt-4">
                     <h3 className="font-black text-black text-base leading-tight group-hover:text-[#D4AF37] transition-colors">{user.NAME}</h3>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {/* Permission Role Badge */}
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[9px] font-black uppercase tracking-widest ${user.ROLE === 'admin' ? 'bg-black text-[#D4AF37]' : 'bg-gray-50 text-gray-400'}`}>
-                        {user.ROLE === 'admin' ? <Shield className="w-2.5 h-2.5" /> : <Users className="w-2.5 h-2.5" />}
-                        {user.ROLE}
-                      </span>
-                      {/* User Type Badge */}
-                      <span className="inline-flex items-center px-3 py-1 bg-gray-50 text-gray-500 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                        {user.USER_TYPE || 'Creator'}
-                      </span>
-                      {/* Team Badge */}
-                      {user.TEAM ? (
-                        <span className="inline-flex items-center px-3 py-1 bg-amber-50 text-[#B8860B] rounded-xl text-[9px] font-black uppercase tracking-widest">
-                          {user.TEAM}
-                        </span>
-                      ) : null}
-                      {/* Mobile Apps Badges */}
-                      {(() => {
-                        const apps = readMobileApps(user.MOBILE_APPS);
-                        if (ALL_MOBILE_APP_IDS.every((id) => apps.includes(id))) return null;
-                        if (apps.length === 0) {
-                          return (
-                            <span className="inline-flex items-center gap-1 px-3 py-1 bg-red-50 text-red-500 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                              <Smartphone className="w-2.5 h-2.5" /> No apps
-                            </span>
-                          );
-                        }
-                        return MOBILE_APPS.filter((a) => apps.includes(a.id)).map((a) => (
-                          <span
-                            key={a.id}
-                            className="inline-flex items-center gap-1 px-3 py-1 bg-black text-white rounded-xl text-[9px] font-black uppercase tracking-widest"
-                          >
-                            <Smartphone className="w-2.5 h-2.5 text-[#D4AF37]" /> {a.label}
-                          </span>
-                        ));
-                      })()}
-                    </div>
-                  </div>
-
-                  {/* Extra Capabilities Tags */}
-                  <div className="flex flex-wrap gap-2 mt-3">
-                    {user.IS_IN_OFFICE && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                        <Check className="w-2.5 h-2.5" /> Office
-                      </span>
-                    )}
-                    {isCancelAuth && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-red-50 text-red-600 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                        <Shield className="w-2.5 h-2.5" /> Cancel Auth
-                      </span>
-                    )}
-                    {user.CITY && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-600 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                        <MapPin className="w-2.5 h-2.5" /> {user.CITY}
-                      </span>
-                    )}
-                    {hasSalesAccess && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-600 rounded-xl text-[9px] font-black uppercase tracking-widest border border-amber-100">
-                        <Shield className="w-2.5 h-2.5" /> Full Data Access
-                      </span>
-                    )}
                   </div>
                 </div>
 

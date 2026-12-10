@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import InvoicesTrackingFilterModal from './Components/InvoicesTrackingFilterModal';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
+import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 
 /** Shows the shared fetch-error state when the Invoices Tracking data could not be loaded. */
@@ -41,22 +42,7 @@ function InvoicesTrackingDataGate({ children }: { children: React.ReactNode }) {
 
 function InvoicesTrackingRefreshButton() {
   const { refresh, refreshing } = useInvoicesTrackingData();
-
-  return (
-    <button
-      type="button"
-      onClick={() => void refresh()}
-      disabled={refreshing}
-      className={`relative flex items-center justify-center w-10 h-10 rounded-xl transition-all duration-200 shrink-0 ${
-        refreshing
-          ? 'bg-amber-600 text-white shadow-lg shadow-amber-950/40'
-          : 'bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 border border-white/10'
-      } disabled:opacity-50 cursor-pointer`}
-      title="Refresh data"
-    >
-      <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
-    </button>
-  );
+  return <SidebarRefreshButton onClick={() => refresh()} refreshing={refreshing} />;
 }
 
 function InvoicesTrackingFilterButton() {
@@ -64,25 +50,13 @@ function InvoicesTrackingFilterButton() {
   const [open, setOpen] = useState(false);
   const active =
     Boolean(filters.dateFrom || filters.dateTo) ||
-    (filters.createdBy && filters.createdBy !== 'ALL') ||
-    (filters.driver && filters.driver !== 'ALL') ||
-    (filters.status && filters.status !== 'ALL');
+    Boolean(filters.createdBy && filters.createdBy !== 'ALL') ||
+    Boolean(filters.driver && filters.driver !== 'ALL') ||
+    Boolean(filters.status && filters.status !== 'ALL');
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={`relative flex items-center justify-center w-10 h-10 rounded-xl transition-all duration-200 cursor-pointer shrink-0 ${
-          active
-            ? 'bg-amber-600 text-white shadow-lg shadow-amber-950/40'
-            : 'bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 border border-white/10'
-        }`}
-        title="Filters"
-      >
-        <Filter className="w-5 h-5" />
-        {active && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-white" />}
-      </button>
+      <SidebarFilterButton onClick={() => setOpen(true)} active={active} />
       <InvoicesTrackingFilterModal open={open} onClose={() => setOpen(false)} />
     </>
   );
@@ -105,17 +79,17 @@ function NavItem({ href, icon: Icon, label, isActive, onClick, isCollapsed }: Na
       onClick={onClick}
       className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'px-4'} py-3.5 rounded-xl transition-all duration-200 group relative ${
         isActive
-          ? 'bg-gradient-to-r from-amber-600 to-[#D4AF37] text-white shadow-lg shadow-amber-950/40 border-l-4 border-[#D4AF37] font-bold'
-          : 'text-slate-400 hover:text-white hover:bg-white/5'
+          ? 'bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-white shadow-lg shadow-[#D4AF37]/30 border-l-4 border-[#D4AF37] font-bold'
+          : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
       }`}
       title={isCollapsed ? label : undefined}
     >
-      <Icon className={`w-5 h-5 transition-colors shrink-0 ${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-white' : 'group-hover:text-white'}`} />
+      <Icon className={`w-5 h-5 transition-colors shrink-0 ${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-white' : 'group-hover:text-slate-800'}`} />
       {!isCollapsed && (
         <span className="text-sm tracking-wide whitespace-nowrap overflow-hidden text-left animate-in fade-in duration-200">{label}</span>
       )}
       {!isCollapsed && isActive && (
-        <ChevronRight className="w-4 h-4 ml-auto text-amber-200 animate-in fade-in duration-200" />
+        <ChevronRight className="w-4 h-4 ml-auto text-white animate-in fade-in duration-200" />
       )}
     </Link>
   );
@@ -255,11 +229,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <InvoicesTrackingDataProvider>
     <div className="flex min-h-screen bg-[#F8F9FA] text-black">
       {/* Sidebar - Desktop */}
-      <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-20' : 'w-72'} bg-[#0a0f1d] text-white border-r border-amber-950/20 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
+      <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 border-r border-slate-200 shadow-xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
         <div className={`px-4 ${isCollapsed ? 'px-2' : 'px-6'} pt-6 pb-2 shrink-0 transition-all duration-300`}>
           <button
             onClick={handleLogout}
-            className={`flex items-center justify-center ${isCollapsed ? 'gap-0' : 'gap-3'} py-2.5 text-[#D4AF37] hover:text-amber-300 transition-all duration-200 group w-full cursor-pointer bg-white/5 rounded-xl border border-white/10`}
+            className={`flex items-center justify-center ${isCollapsed ? 'gap-0' : 'gap-3'} py-2.5 text-[#B8860B] hover:text-[#D4AF37] transition-all duration-200 group w-full cursor-pointer bg-slate-50 rounded-xl border border-slate-100 hover:bg-slate-100`}
             title={isCollapsed ? 'Back to Home' : undefined}
           >
             <ArrowLeft className="w-5 h-5 shrink-0 group-hover:-translate-x-1 transition-transform" />
@@ -270,14 +244,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             )}
           </button>
         </div>
-        <div className={`px-4 ${isCollapsed ? 'py-4' : 'pt-2 pb-6'} shrink-0 flex flex-col items-center justify-center transition-all duration-300 border-b border-white/5`}>
+        <div className={`px-4 ${isCollapsed ? 'py-4' : 'pt-2 pb-6'} shrink-0 flex flex-col items-center justify-center transition-all duration-300 border-b border-slate-100`}>
           <div className="flex flex-col items-center text-center">
-            <div className="w-12 h-12 bg-gradient-to-br from-amber-500 to-[#D4AF37] rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-amber-950/50 transition-all duration-300">
+            <div className="w-12 h-12 bg-gradient-to-br from-[#D4AF37] to-[#B8860B] rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-[#D4AF37]/30 transition-all duration-300">
               <ReceiptText className="w-6 h-6 text-white" />
             </div>
             {!isCollapsed && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-lg font-bold tracking-tight text-white">Invoices Tracking</h2>
+                <h2 className="text-lg font-bold tracking-tight text-slate-900">Invoices Tracking</h2>
               </div>
             )}
           </div>
@@ -294,17 +268,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           ))}
         </nav>
 
-        <div className={`p-4 border-t border-white/5 mt-auto flex ${isCollapsed ? 'flex-col items-center' : 'flex-row justify-center items-center'} gap-2 shrink-0`}>
-                          <button
-                              onClick={toggleSidebar}
-                              className="flex items-center justify-center w-10 h-10 hover:bg-white/10 rounded-xl transition-all duration-200 text-slate-400"
-                              title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-                            >
-                              {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-                            </button>
-                          <InvoicesTrackingFilterButton />
-                          <InvoicesTrackingRefreshButton />
-                        </div>
+        <SidebarFooter isCollapsed={isCollapsed}>
+          <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={toggleSidebar} />
+          <InvoicesTrackingFilterButton />
+          <InvoicesTrackingRefreshButton />
+        </SidebarFooter>
       </aside>
 
       {/* Main Content Area - Shifted by Sidebar Width on Desktop */}
@@ -334,10 +302,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         )}
 
         {/* Mobile Sidebar */}
-        <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-[#0a0f1d] text-white border-r border-amber-950/20 transition-transform duration-300 transform lg:hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
+        <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-white text-slate-800 border-r border-slate-200 transition-transform duration-300 transform lg:hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
           <button
             onClick={() => setIsSidebarOpen(false)}
-            className="absolute right-4 top-4 p-2 text-slate-400 hover:text-white"
+            className="absolute right-4 top-4 p-2 text-slate-400 hover:text-slate-800"
             title="Close Sidebar"
           >
             <X className="w-6 h-6" />
@@ -346,18 +314,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="px-6 pt-6 pb-2 shrink-0">
             <button
               onClick={handleLogout}
-              className="flex items-center justify-center gap-3 py-2.5 text-[#D4AF37] hover:text-amber-300 transition-all duration-200 group w-full cursor-pointer bg-white/5 rounded-xl border border-white/10"
+              className="flex items-center justify-center gap-3 py-2.5 text-[#B8860B] hover:text-[#D4AF37] transition-all duration-200 group w-full cursor-pointer bg-slate-50 rounded-xl border border-slate-100 hover:bg-slate-100"
             >
               <ArrowLeft className="w-5 h-5 shrink-0 group-hover:-translate-x-1 transition-transform" />
               <span className="text-xs font-black uppercase tracking-[0.2em]">Back Home</span>
             </button>
           </div>
 
-          <div className="px-4 pt-2 pb-6 shrink-0 flex flex-col items-center justify-center border-b border-white/5">
-            <div className="w-12 h-12 bg-gradient-to-br from-amber-500 to-[#D4AF37] rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-amber-950/50">
+          <div className="px-4 pt-2 pb-6 shrink-0 flex flex-col items-center justify-center border-b border-slate-100">
+            <div className="w-12 h-12 bg-gradient-to-br from-[#D4AF37] to-[#B8860B] rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-[#D4AF37]/30">
               <ReceiptText className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-lg font-bold tracking-tight text-white">Invoices Tracking</h2>
+            <h2 className="text-lg font-bold tracking-tight text-slate-900">Invoices Tracking</h2>
           </div>
 
           <nav className="flex-1 mt-4 overflow-y-auto no-scrollbar px-3 space-y-1">
@@ -371,14 +339,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             ))}
           </nav>
 
-          <div className="p-4 border-t border-white/5 mt-auto flex justify-center gap-3 shrink-0">
+          <SidebarFooter isCollapsed={false}>
             <InvoicesTrackingFilterButton />
             <InvoicesTrackingRefreshButton />
-          </div>
+          </SidebarFooter>
         </aside>
 
         <main className="flex-1 p-4 md:p-8 lg:p-8">
-          <div className={`${(pathname === '/InvoicesTracking' || pathname === '/InvoicesTracking/Orders' || pathname === '/InvoicesTracking/CreateOrders' || pathname === '/InvoicesTracking/InvoiceCancel' || pathname.startsWith('/DataBase')) ? 'max-w-[1700px]' : 'max-w-7xl'} mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500`}>
+          <div className={`${(pathname === '/InvoicesTracking' || pathname === '/InvoicesTracking/Orders' || pathname === '/InvoicesTracking/CreateOrders' || pathname.startsWith('/DataBase')) ? 'max-w-[1700px]' : 'max-w-7xl'} mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500`}>
             <InvoicesTrackingDataGate>{children}</InvoicesTrackingDataGate>
           </div>
         </main>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { CircleAlert, Mail, Copy, Check } from 'lucide-react';
 import { copyToClipboard } from '../../CustomersTab/CstomersUtils';
 
@@ -32,7 +33,7 @@ export default function CustomerEmailsModal({
     [emails],
   );
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const handleCopyAll = async () => {
     if (emailList.length === 0) return;
@@ -45,9 +46,10 @@ export default function CustomerEmailsModal({
     }
   };
 
-  return (
+  // portal to <body>: a parent with transform / overflow / lower z-index can no longer cut the blur or leave the sidebar uncovered
+  return createPortal(
     <div
-      className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[60] px-4 py-8"
+      className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[500] px-4 py-8"
       onClick={onClose}
     >
       <div
@@ -102,6 +104,7 @@ export default function CustomerEmailsModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
