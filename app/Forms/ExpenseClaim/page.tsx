@@ -55,6 +55,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
   const init = ctx.editing?.DATA;
   const [date, setDate] = useState(init?.DATE || uaeToday());
   const [employee, setEmployee] = useState(init?.EMPLOYEE_NAME || '');
+  const [note, setNote] = useState(init?.NOTE || '');
   const [rows, setRows] = useState<RowState[]>(() =>
     init?.LINES?.length
       ? init.LINES.map((l) => ({ key: ++rowKey, date: l.INVOICE_DATE, amount: l.AMOUNT ? formatAmount(l.AMOUNT) : '', beneficiary: l.BENEFICIARY, account: l.ACCOUNT }))
@@ -80,6 +81,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
   const reset = () => {
     setDate(uaeToday());
     setEmployee('');
+    setNote('');
     setRows([newRow(), newRow(), newRow()]);
     setErrors({});
   };
@@ -104,6 +106,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
     return {
       DATE: date,
       EMPLOYEE_NAME: employee.trim(),
+      NOTE: note.trim(),
       LINES: used.map((r) => ({ INVOICE_DATE: r.date, AMOUNT: parseAmount(r.amount), BENEFICIARY: r.beneficiary.trim(), ACCOUNT: r.account.trim() })),
     };
   };
@@ -140,8 +143,8 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
         <div className="h-1.5 bg-[#182E56]" />
         <div className="h-[2px] bg-[#C4A052]" />
         <div className="p-5 sm:p-7 space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <label className={`rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3 block cursor-pointer focus-within:border-[#C4A052] focus-within:ring-4 focus-within:ring-[#C4A052]/15 transition-all ${err('date')}`}>
+          <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
+            <label className={`sm:col-span-2 rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3 block cursor-pointer focus-within:border-[#C4A052] focus-within:ring-4 focus-within:ring-[#C4A052]/15 transition-all ${err('date')}`}>
               <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 flex items-center gap-1.5">
                 <CalendarDays className="w-3 h-3" /> Claim Date
               </span>
@@ -150,6 +153,10 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
             <div className="sm:col-span-2">
               <label className={labelCls}>Employee Name *</label>
               <input value={employee} onChange={(e) => { setEmployee(e.target.value); clearErr('employee'); }} dir="auto" maxLength={120} placeholder="Employee name" className={`${field} h-[62px] px-4 text-base ${err('employee')}`} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Note</label>
+              <input value={note} onChange={(e) => setNote(e.target.value)} dir="auto" maxLength={160} placeholder="Optional note" className={`${field} h-[62px] px-4 text-base`} />
             </div>
           </div>
 

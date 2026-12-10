@@ -123,8 +123,38 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim) {
   if (typeof (doc as any).autoTable === 'function') (doc as any).autoTable(options);
   else autoTable(doc, options);
 
+  // ── Note section (after the table) ──
+  let afterY: number = (doc as any).lastAutoTable?.finalY ?? y + 40;
+  const noteText = (form.NOTE || '').trim();
+  if (noteText) {
+    const noteArabic = hasArabic(noteText);
+    const pageH = doc.internal.pageSize.getHeight();
+    doc.setFont(noteArabic ? 'Amiri' : 'helvetica', 'normal');
+    doc.setFontSize(10.5);
+    const lines = doc.splitTextToSize(noteText, CW - 12) as string[];
+    const boxH = 12 + lines.length * 5.2;
+    let top = afterY + 8;
+    if (top + boxH > pageH - 16) { doc.addPage(); top = M; }
+    doc.setFillColor(...C.soft);
+    doc.setDrawColor(...C.border);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(M, top, CW, boxH, 2.5, 2.5, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...C.grey);
+    doc.text('NOTE', M + 6, top + 6);
+    doc.setFont(noteArabic ? 'Amiri' : 'helvetica', 'normal');
+    doc.setFontSize(10.5);
+    doc.setTextColor(...C.navy);
+    lines.forEach((ln, i) => {
+      if (noteArabic) doc.text(ln, M + CW - 6, top + 12 + i * 5.2, { align: 'right' });
+      else doc.text(ln, M + 6, top + 12 + i * 5.2);
+    });
+    afterY = top + boxH;
+  }
+
   // ── Signatures: the people chosen when exporting (bottom of the last page) ──
-  drawSignatures(doc, signers, { y: (doc as any).lastAutoTable?.finalY ?? y + 40, margin: M, bottom: true, footer: 16 });
+  drawSignatures(doc, signers, { y: afterY, margin: M, bottom: true, footer: 16 });
 
   const pages = doc.getNumberOfPages();
   const h = doc.internal.pageSize.getHeight();

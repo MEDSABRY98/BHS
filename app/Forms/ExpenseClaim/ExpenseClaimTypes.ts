@@ -12,6 +12,7 @@ export interface ExpenseClaimLine {
 export interface ExpenseClaim {
   DATE: string; // yyyy-mm-dd — date of the claim
   EMPLOYEE_NAME: string;
+  NOTE?: string; // optional remark shown beside the employee name
   LINES: ExpenseClaimLine[];
 }
 
