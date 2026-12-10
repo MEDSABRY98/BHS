@@ -393,7 +393,11 @@ function openAmountsOf(rows: LedgerRow[]): Map<LedgerRow, number> {
   return out;
 }
 
-export function ComputeDebit(data: SalespersonData, mode: AgingMode) {
+/**
+ * `netCredits` = also count the customers whose balance is a credit (negative): their amounts are taken off the total,
+ * so the open debit is the NET of the whole ledger (used by the scheduled reports). Default: only customers with a debit.
+ */
+export function ComputeDebit(data: SalespersonData, mode: AgingMode, netCredits = false) {
   const byCustomer = new Map<string, LedgerRow[]>();
   for (const r of data.ledger) {
     const list = byCustomer.get(r.customerName) || [];
@@ -433,7 +437,7 @@ export function ComputeDebit(data: SalespersonData, mode: AgingMode) {
       netDebt += amount;
     });
     const res = { netDebt };
-    if (res.netDebt <= 0.01) return;
+    if (netCredits ? Math.abs(res.netDebt) <= 0.01 : res.netDebt <= 0.01) return;
     AGING_BUCKETS.forEach((b) => (totals[b.key] += aging[b.key] || 0));
     const overdue = res.netDebt - (aging.atDate || 0);
     const city = rows.find((r) => r.city)?.city || 'Unknown';
@@ -441,7 +445,7 @@ export function ComputeDebit(data: SalespersonData, mode: AgingMode) {
     customers.push({ name, city, paymentTerm: term === undefined ? null : Number(term), balance: res.netDebt, aging, overdue, lastPayment: data.lastPaymentByCustomer[name] || '' });
     const c = cityMap.get(city) || { city, balance: 0, customers: 0 };
     c.balance += res.netDebt;
-    c.customers += 1;
+    if (res.netDebt > 0.01) c.customers += 1;
     cityMap.set(city, c);
   });
 
@@ -456,7 +460,7 @@ export function ComputeDebit(data: SalespersonData, mode: AgingMode) {
     overduePct: openDebit ? (overdue / openDebit) * 100 : 0,
     over90,
     over90Pct: openDebit ? (over90 / openDebit) * 100 : 0,
-    customersCount: customers.length,
+    customersCount: customers.filter((c) => c.balance > 0.01).length,
     buckets: AGING_BUCKETS.map((b) => ({ key: b.key, label: b.label, amount: totals[b.key] })),
     cities: Array.from(cityMap.values()).sort((a, b) => b.balance - a.balance),
     customers,

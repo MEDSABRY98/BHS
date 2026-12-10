@@ -96,7 +96,7 @@ const over120Of = (debit: ReturnType<typeof ComputeDebit>) => debit.buckets.find
 
 /** The numbers of one section (also used for the email summary). */
 export function DebitCollectionsTotals(data: SalespersonData, agingMode: AgingMode = 'days') {
-  const debit = ComputeDebit(data, agingMode);
+  const debit = ComputeDebit(data, agingMode, true);
   const coll = ComputeCollections(data);
   return {
     openDebit: debit.openDebit,
@@ -409,14 +409,14 @@ export async function BuildDebitCollectionsReportPdf(
   // ════════════ one salesperson (or the company): Debit page + Collections page ════════════
   const drawSection = (data: SalespersonData) => {
     const who = data.salesperson.name;
-    const debit = ComputeDebit(data, agingMode);
+    const debit = ComputeDebit(data, agingMode, true);
     const coll = ComputeCollections(data);
 
     // ── DEBIT ──
     y = newPage(who, 'Debit');
     sectionTitle('Debit Overview', `Aging by ${agingMode === 'days' ? 'days past the due date' : 'invoice month + payment term'} — as of today`);
     cards([
-      { label: 'Open Debit', value: money(debit.openDebit), foot: data.salesperson.id === ALL_SALESPERSONS_ID ? 'All customers balances' : 'His share of the balances', accent: C.gold },
+      { label: 'Open Debit', value: money(debit.openDebit), foot: data.salesperson.id === ALL_SALESPERSONS_ID ? 'All customers balances, net of credit balances' : 'His share of the balances', accent: C.gold },
       { label: 'Overdue', value: money(debit.overdue), foot: `${debit.overduePct.toFixed(1)}% of open debit`, accent: C.red },
       { label: 'Over 120 Days', value: money(over120Of(debit)), foot: `${(debit.openDebit ? (over120Of(debit) / debit.openDebit) * 100 : 0).toFixed(1)}% of open debit`, accent: C.ink },
       { label: 'Customers with Debit', value: whole(debit.customersCount), accent: C.prev },
