@@ -10,6 +10,8 @@ export interface FormDefinition {
   description: string;
   path: string;         // route
   prefix: string;       // letters of the saved number, e.g. VE → VE-2026-0001
+  /** the form lives in another module (a tab there): its permissions are that module's sub-tabs, and it is not listed on the Forms home */
+  moduleId?: string;
 }
 
 export const FORMS: FormDefinition[] = [
@@ -38,14 +40,16 @@ export const FORMS: FormDefinition[] = [
     id: 'supplier-payment',
     title: 'Supplier Payment',
     description: 'Payment to a supplier by cheque or bank transfer: fill the form and download the PDF.',
-    path: '/Forms/SupplierPayment',
+    path: '/SuppliersAnalysis?tab=supplier-payment',
+    moduleId: 'suppliers-analysis',
     prefix: 'SP',
   },
   {
     id: 'supplier-clearance',
     title: 'Supplier Clearance',
     description: 'Checkpoints before a supplier is cleared (returns, product quality, deliveries): signed by the Warehouse and Supply Chain managers.',
-    path: '/Forms/SupplierClearance',
+    path: '/SuppliersAnalysis?tab=supplier-clearance',
+    moduleId: 'suppliers-analysis',
     prefix: 'SC',
   },
   {
@@ -86,8 +90,9 @@ export const FORMS: FormDefinition[] = [
   {
     id: 'supplier-reconcile',
     title: 'Supplier Reconciliation',
-    description: "Upload the supplier's statement and ours (PDF, Excel or CSV): matched items, differences and what is missing on each side, as Excel or PDF.",
-    path: '/Forms/SupplierReconcile',
+    description: "Upload the supplier's statement; ours comes from the Suppliers DB (open items): matched items, differences and what is missing on each side, as Excel or PDF.",
+    path: '/SuppliersAnalysis?tab=supplier-reconcile',
+    moduleId: 'suppliers-analysis',
     prefix: 'SR',
   },
   {
@@ -102,3 +107,6 @@ export const FORMS: FormDefinition[] = [
 export const formById = (id: string) => FORMS.find((f) => f.id === id);
 /** Admin Control sub-tab that opens the archive of a form */
 export const archiveTabId = (formId: string) => `${formId}-archive`;
+
+/** the Admin Control system that governs a form: its own module, or 'forms' */
+export const formSystemId = (formId: string) => formById(formId)?.moduleId || FORMS_SYSTEM_ID;

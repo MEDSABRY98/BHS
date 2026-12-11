@@ -5,7 +5,7 @@
 
 import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
-import { formsOf } from '../Shared/FormsPermissions';
+import { formsOf } from '@/app/Forms/Shared/FormsPermissions';
 
 const FORM_ID = 'supplier-reconcile';
 

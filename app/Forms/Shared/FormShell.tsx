@@ -45,18 +45,24 @@ interface FormShellProps<T> {
   archiveRowActions?: (r: FormRecord<T>) => React.ReactNode;
   /** an Analysis tab after the Archive (same saved forms as the archive: own ones, the admin sees all) */
   renderAnalysis?: (records: FormRecord<T>[]) => React.ReactNode;
+  /** inside another module's page (a tab there): no login / sidebar of its own, New · Archive · Analysis as a bar on top */
+  embedded?: boolean;
+  /** embedded: the tab to show, chosen by the host (its sidebar) */
+  embeddedTab?: FormTabId;
+  /** embedded: the form moved to another tab itself (e.g. Edit from the archive opens New) */
+  onEmbeddedTabChange?: (tab: FormTabId) => void;
 }
 
 const NO_ACCESS: FormAccess = { use: false, archive: false, admin: false };
 
-export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false, archiveGroupBy, archiveRowActions, renderAnalysis }: FormShellProps<T>) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isChecking, setIsChecking] = useState(true);
+export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false, archiveGroupBy, archiveRowActions, renderAnalysis, embedded = false, embeddedTab, onEmbeddedTabChange }: FormShellProps<T>) {
+  const [isAuthenticated, setIsAuthenticated] = useState(embedded);
+  const [isChecking, setIsChecking] = useState(!embedded);
   const [, setCurrentUser] = useState<any>(null);
   useSyncLiveUser(setCurrentUser);
 
   const [access, setAccess] = useState<FormAccess | null>(null);
-  const [activeTab, setActiveTab] = useState<FormTabId>('new');
+  const [activeTab, setActiveTab] = useState<FormTabId>(embeddedTab || 'new');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   useModuleTabAudit(`${title} · ${activeTab === 'new' ? 'New' : activeTab === 'analysis' ? 'Analysis' : 'Archive'}`);
@@ -100,6 +106,10 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
   }, [formId]);
 
   useEffect(() => {
+    if (embedded) {
+      void loadAccess(); // the host page has done the login
+      return;
+    }
     (async () => {
       try {
         const user = await restoreSessionUser();
@@ -112,7 +122,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
         setIsChecking(false);
       }
     })();
-  }, [loadAccess]);
+  }, [loadAccess, embedded]);
 
   const visibleTabs: FormTabId[] = access
     ? ([access.use && 'new', access.archive && !noArchive && 'archive', access.archive && !noArchive && renderAnalysis && 'analysis'].filter(Boolean) as FormTabId[])
@@ -149,6 +159,23 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
     if (visibleTabs.length && !visibleTabs.includes(activeTab)) setActiveTab(visibleTabs[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleTabs.join(','), activeTab]);
+
+  // embedded: the host's sidebar decides the tab; the form tells the host when it moves itself
+  useEffect(() => {
+    if (embedded && embeddedTab && embeddedTab !== activeTab) {
+      if (editing) {
+        setEditing(null);
+        setStartEmpty(false);
+        setFormKey((k) => k + 1);
+      }
+      setActiveTab(embeddedTab);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embeddedTab]);
+  useEffect(() => {
+    if (embedded && embeddedTab && embeddedTab !== activeTab) onEmbeddedTabChange?.(activeTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   const registerSave = useCallback((fn: (() => FormSavePayload<T> | null) | null) => {
     saveFn.current = fn;
@@ -216,28 +243,8 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
 
   const heading = activeTab === 'archive' ? `${title} · Archive` : activeTab === 'analysis' ? `${title} · Analysis` : editing ? `${title} · ${editing.REF_NO}` : title;
 
-  return (
-    <div className="flex min-h-screen bg-[#F8F9FA] text-black">
-      <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 shadow-[4px_0_24px_-8px_rgba(0,0,0,0.08)] fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
-        <FormSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebar} />
-      </aside>
-
-      {isMobileSidebarOpen && <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setIsMobileSidebarOpen(false)} />}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-white text-slate-800 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
-        <FormSidebar {...sidebarProps} isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
-      </aside>
-
-      <div className={`flex-1 flex flex-col min-w-0 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'} transition-all duration-300`}>
-        <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200 shadow-sm lg:hidden">
-          <div className="px-4 py-3 flex items-center">
-            <button onClick={() => setIsMobileSidebarOpen(true)} className="p-2.5 text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-all">
-              <Menu className="w-6 h-6" />
-            </button>
-            <span className="ml-3 text-lg font-extrabold text-slate-800 tracking-tight">{title}</span>
-          </div>
-        </header>
-
-        <div className={`${usesRecords ? 'max-w-[1500px]' : maxWidth} mx-auto px-4 sm:px-6 pt-6 pb-12 flex-1 w-full flex flex-col space-y-5`}>
+  const main = (
+        <div className={embedded ? `${usesRecords ? 'max-w-[1500px]' : maxWidth} mx-auto w-full flex flex-col space-y-5` : `${usesRecords ? 'max-w-[1500px]' : maxWidth} mx-auto px-4 sm:px-6 pt-6 pb-12 flex-1 w-full flex flex-col space-y-5`}>
           {!access ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
@@ -315,6 +322,39 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
             </>
           )}
         </div>
+  );
+
+  // inside another module: the tabs as a bar on top, no frame of its own
+  if (embedded) {
+    return (
+      <div className="flex flex-col gap-5">
+        {main}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen bg-[#F8F9FA] text-black">
+      <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 shadow-[4px_0_24px_-8px_rgba(0,0,0,0.08)] fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
+        <FormSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebar} />
+      </aside>
+
+      {isMobileSidebarOpen && <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setIsMobileSidebarOpen(false)} />}
+      <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-white text-slate-800 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
+        <FormSidebar {...sidebarProps} isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
+      </aside>
+
+      <div className={`flex-1 flex flex-col min-w-0 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'} transition-all duration-300`}>
+        <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200 shadow-sm lg:hidden">
+          <div className="px-4 py-3 flex items-center">
+            <button onClick={() => setIsMobileSidebarOpen(true)} className="p-2.5 text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-all">
+              <Menu className="w-6 h-6" />
+            </button>
+            <span className="ml-3 text-lg font-extrabold text-slate-800 tracking-tight">{title}</span>
+          </div>
+        </header>
+
+        {main}
       </div>
     </div>
   );

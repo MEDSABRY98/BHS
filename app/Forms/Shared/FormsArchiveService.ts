@@ -7,10 +7,10 @@
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { canSeeArchive, formsOf } from './FormsPermissions';
-import { FORMS_SYSTEM_ID, formById } from './FormsRegistry';
+import { formById, formSystemId } from './FormsRegistry';
 import type { FormAccess, FormRecord, FormSavePayload } from './FormsArchiveTypes';
-import { SUPPLIER_PAYMENT_FORM_ID } from '../SupplierPayment/SupplierPaymentTypes';
-import { duplicateMessage, findDuplicatePayment } from '../SupplierPayment/Service/SupplierPaymentRules';
+import { SUPPLIER_PAYMENT_FORM_ID } from '@/app/SuppliersAnalysis/SupplierPayment/SupplierPaymentTypes';
+import { duplicateMessage, findDuplicatePayment } from '@/app/SuppliersAnalysis/SupplierPayment/Service/SupplierPaymentRules';
 
 const TABLE = 'web_FORMS_ARCHIVE';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -26,7 +26,7 @@ function accessOf(user: SessionUserRecord, formId: string): FormAccess {
   return {
     use: formsOf(user).includes(formId),
     archive: canSeeArchive(user, formId),
-    admin: isAdminUser(user, FORMS_SYSTEM_ID),
+    admin: isAdminUser(user, formSystemId(formId)),
   };
 }
 
@@ -106,7 +106,7 @@ export async function saveFormRecord(formId: string, input: FormSavePayload, id?
   }
 
   if (id) {
-    if (!isAdminUser(user, FORMS_SYSTEM_ID, 'edit')) throw new UnauthorizedError('Only the admin can edit a saved form.');
+    if (!isAdminUser(user, formSystemId(formId), 'edit')) throw new UnauthorizedError('Only the admin can edit a saved form.');
     const { data, error } = await db
       .from(TABLE)
       .update({ ...rec, UPDATED_AT: new Date().toISOString() })
@@ -139,7 +139,7 @@ export async function saveFormRecord(formId: string, input: FormSavePayload, id?
 /** Deletes a saved form (admin only). */
 export async function deleteFormRecord(formId: string, id: string): Promise<{ success: true }> {
   const user = await requireUser();
-  if (!isAdminUser(user, FORMS_SYSTEM_ID, 'delete')) throw new UnauthorizedError('Only the admin can delete a saved form.');
+  if (!isAdminUser(user, formSystemId(formId), 'delete')) throw new UnauthorizedError('Only the admin can delete a saved form.');
   const { error } = await getSupabaseAdmin().from(TABLE).delete().eq('ID', id).eq('FORM_ID', formId);
   if (error) throw new Error(error.message);
   return { success: true };

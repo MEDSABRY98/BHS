@@ -10,7 +10,7 @@ import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { drawSignatures, signaturesHeight } from '@/app/Components/Signatures/DrawSignatures';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
-import { COMPANY_NAME, formatLongDate } from '../Shared/FormsUtils';
+import { COMPANY_NAME, formatLongDate } from '@/app/Forms/Shared/FormsUtils';
 import { answerLabel, decisionLabel, type ClearanceDecision, type SupplierClearance } from './SupplierClearanceTypes';
 
 type RGB = [number, number, number];

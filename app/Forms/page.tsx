@@ -71,7 +71,7 @@ export default function FormsPage() {
       </div>
     );
 
-  const forms = FORMS.filter((f) => allowed?.includes(f.id)).sort((a, b) => a.title.localeCompare(b.title));
+  const forms = FORMS.filter((f) => !f.moduleId && allowed?.includes(f.id)).sort((a, b) => a.title.localeCompare(b.title));
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-black">

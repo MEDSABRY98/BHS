@@ -8,9 +8,9 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, Database, FileSpreadsheet, GitCompareArrows, Loader2, Play, RefreshCw, RotateCcw, Upload } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
-import FormShell from '../Shared/FormShell';
-import { formatAmount, uaeToday } from '../Shared/FormsUtils';
-import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
+import FormShell from '@/app/Forms/Shared/FormShell';
+import { formatAmount, uaeToday } from '@/app/Forms/Shared/FormsUtils';
+import type { FormTabId, FormEditorContext } from '@/app/Forms/Shared/FormsArchiveTypes';
 import { getOurOpenItems, listReconcileSuppliers, type ReconcileSupplier } from './SupplierReconcileService';
 import { readPastedLines, readStatementFile, reconcile, txnFromDb, type ReconcileResult, type Txn } from './SupplierReconcileEngine';
 
@@ -21,9 +21,12 @@ interface SavedReconcile {
   RESULT: ReconcileResult;
 }
 
-export default function SupplierReconcilePage() {
+export default function SupplierReconcileTab({ tab, onTab }: { tab?: FormTabId; onTab?: (tab: FormTabId) => void }) {
   return (
     <FormShell<SavedReconcile>
+      embedded
+      embeddedTab={tab}
+      onEmbeddedTabChange={onTab}
       formId="supplier-reconcile"
       title="Supplier Reconciliation"
       icon={GitCompareArrows}

@@ -367,10 +367,6 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'file-labels-archive', label: 'File Labels · Archive' },
         { id: 'intercompany', label: 'Intercompany Reconciliation' },
         { id: 'intercompany-archive', label: 'Intercompany Reconciliation · Archive' },
-        { id: 'supplier-payment', label: 'Supplier Payment' },
-        { id: 'supplier-payment-archive', label: 'Supplier Payment · Archive' },
-        { id: 'supplier-clearance', label: 'Supplier Clearance' },
-        { id: 'supplier-clearance-archive', label: 'Supplier Clearance · Archive' },
         { id: 'vehicle-expenses', label: 'Vehicle Expenses' },
         { id: 'vehicle-expenses-archive', label: 'Vehicle Expenses · Archive' },
         { id: 'incentives-rewards', label: 'Incentives & Rewards' },
@@ -381,8 +377,6 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'monthly-accrual-archive', label: 'Monthly Accrual · Archive' },
         { id: 'expense-claim', label: 'Expense Claim' },
         { id: 'expense-claim-archive', label: 'Expense Claim · Archive' },
-        { id: 'supplier-reconcile', label: 'Supplier Reconciliation' },
-        { id: 'supplier-reconcile-archive', label: 'Supplier Reconciliation · Archive' },
         { id: 'grv-without-receiving', label: 'GRV Without Receiving' },
         { id: 'grv-without-receiving-archive', label: 'GRV Without Receiving · Archive' },
     ],
@@ -405,6 +399,13 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'suppliers', label: 'Suppliers List' },
         { id: 'months', label: 'Months' },
         { id: 'aging', label: 'Aging of Suppliers' },
+        // forms that live here (app/SuppliersAnalysis/Supplier*); '<id>-archive' = their saved forms
+        { id: 'supplier-clearance', label: 'Supplier Clearance' },
+        { id: 'supplier-clearance-archive', label: 'Supplier Clearance · Archive' },
+        { id: 'supplier-payment', label: 'Supplier Payment' },
+        { id: 'supplier-payment-archive', label: 'Supplier Payment · Archive' },
+        { id: 'supplier-reconcile', label: 'Supplier Reconciliation' },
+        { id: 'supplier-reconcile-archive', label: 'Supplier Reconciliation · Archive' },
     ],
     // same ids as app/CashFlow/Utils/CashFlowTabs.ts (permission id stays 'expected-cash')
     'expected-cash': [

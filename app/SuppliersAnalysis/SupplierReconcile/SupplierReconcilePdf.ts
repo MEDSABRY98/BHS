@@ -7,7 +7,7 @@ import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
-import { COMPANY_NAME, formatAmount } from '../Shared/FormsUtils';
+import { COMPANY_NAME, formatAmount } from '@/app/Forms/Shared/FormsUtils';
 import { ONE_HEAD, PAIR_HEAD, oneRow, pairRow } from './SupplierReconcileExcel';
 import type { ReconcileResult } from './SupplierReconcileEngine';
 

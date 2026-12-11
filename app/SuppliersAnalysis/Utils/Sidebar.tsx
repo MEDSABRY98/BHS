@@ -2,7 +2,7 @@
 import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 
 import { useState } from 'react';
-import { Users, CalendarDays, CalendarRange, LayoutDashboard, ArrowLeft, ChevronRight, X, Filter } from 'lucide-react';
+import { Users, CalendarDays, CalendarRange, LayoutDashboard, ArrowLeft, ChevronRight, X, ShieldCheck, Banknote, GitCompareArrows, Archive } from 'lucide-react';
 import { useSuppliersData } from '../Context/SuppliersDataContext';
 import GlobalFiltersModal from './GlobalFiltersModal';
 
@@ -22,6 +22,13 @@ const navItems = [
   { id: 'suppliers', label: 'Suppliers List', icon: Users },
   { id: 'months', label: 'Months', icon: CalendarRange },
   { id: 'aging', label: 'Aging of Suppliers', icon: CalendarDays },
+  // the forms of the module: each one is its entry then its archive
+  { id: 'supplier-clearance', label: 'Supplier Clearance', icon: ShieldCheck },
+  { id: 'supplier-clearance-archive', label: 'Clearance Archive', icon: Archive },
+  { id: 'supplier-payment', label: 'Supplier Payment', icon: Banknote },
+  { id: 'supplier-payment-archive', label: 'Payment Archive', icon: Archive },
+  { id: 'supplier-reconcile', label: 'Supplier Reconciliation', icon: GitCompareArrows },
+  { id: 'supplier-reconcile-archive', label: 'Reconciliation Archive', icon: Archive },
 ];
 
 export default function SuppliersSidebar({

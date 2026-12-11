@@ -9,9 +9,9 @@ import { createPortal } from 'react-dom';
 import { CalendarDays, RotateCcw, ShieldCheck } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
-import FormShell from '../Shared/FormShell';
-import { formatDate, uaeToday } from '../Shared/FormsUtils';
-import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
+import FormShell from '@/app/Forms/Shared/FormShell';
+import { formatDate, uaeToday } from '@/app/Forms/Shared/FormsUtils';
+import type { FormTabId, FormEditorContext } from '@/app/Forms/Shared/FormsArchiveTypes';
 import {
   ANSWERS,
   CHECKPOINTS,
@@ -23,9 +23,12 @@ import {
 } from './SupplierClearanceTypes';
 import { listClearanceSuppliers, type ClearanceSupplier } from './Service/SupplierClearanceService';
 
-export default function SupplierClearancePage() {
+export default function SupplierClearanceTab({ tab, onTab }: { tab?: FormTabId; onTab?: (tab: FormTabId) => void }) {
   return (
     <FormShell<SupplierClearance>
+      embedded
+      embeddedTab={tab}
+      onEmbeddedTabChange={onTab}
       formId={SUPPLIER_CLEARANCE_FORM_ID}
       title="Supplier Clearance"
       icon={ShieldCheck}

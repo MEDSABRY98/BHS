@@ -7,8 +7,8 @@
 import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
-import { COMPANY_NAME, formatAmount, formatDate, formatLongDate } from '../Shared/FormsUtils';
-import { amountWordsIn, currencyOf } from '../Shared/FormsCurrency';
+import { COMPANY_NAME, formatAmount, formatDate, formatLongDate } from '@/app/Forms/Shared/FormsUtils';
+import { amountWordsIn, currencyOf } from '@/app/Forms/Shared/FormsCurrency';
 import { methodLabel, type SupplierPayment } from './SupplierPaymentTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';

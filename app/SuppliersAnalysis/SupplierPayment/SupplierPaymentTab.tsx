@@ -6,19 +6,22 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Banknote, CalendarDays, FilePlus2, Landmark, Loader2, RotateCcw } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import FormShell from '../Shared/FormShell';
-import { formatAmount, round2, uaeToday } from '../Shared/FormsUtils';
-import { CURRENCIES, amountWordsIn } from '../Shared/FormsCurrency';
-import type { FormEditorContext, FormRecord } from '../Shared/FormsArchiveTypes';
+import FormShell from '@/app/Forms/Shared/FormShell';
+import { formatAmount, round2, uaeToday } from '@/app/Forms/Shared/FormsUtils';
+import { CURRENCIES, amountWordsIn } from '@/app/Forms/Shared/FormsCurrency';
+import type { FormTabId, FormEditorContext, FormRecord } from '@/app/Forms/Shared/FormsArchiveTypes';
 import { PAYMENT_METHODS, SUPPLIER_PAYMENT_FORM_ID, type PaymentMethod, type SupplierPayment } from './SupplierPaymentTypes';
 import { checkPaymentDuplicate, getSupplierOpenValue, listPaymentSuppliers, type PaymentSupplier } from './Service/SupplierPaymentService';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { DEFAULT_BODY } from '@/app/CreditNotes/Utils/CreditNoteTypes';
 import { listCreditNotes, saveCreditNote } from '@/app/CreditNotes/Service/CreditNoteService';
 
-export default function SupplierPaymentPage() {
+export default function SupplierPaymentTab({ tab, onTab }: { tab?: FormTabId; onTab?: (tab: FormTabId) => void }) {
   return (
     <FormShell<SupplierPayment>
+      embedded
+      embeddedTab={tab}
+      onEmbeddedTabChange={onTab}
       formId={SUPPLIER_PAYMENT_FORM_ID}
       title="Supplier Payment"
       icon={Banknote}

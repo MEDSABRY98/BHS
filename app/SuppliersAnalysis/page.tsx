@@ -5,6 +5,9 @@ import { Menu } from 'lucide-react';
 import SuppliersSidebar from './Utils/Sidebar';
 import SuppliersTab from './SuppliersTab/SuppliersTab';
 import AgingTab from './AgingTab/AgingTab';
+import SupplierClearanceTab from './SupplierClearance/SupplierClearanceTab';
+import SupplierPaymentTab from './SupplierPayment/SupplierPaymentTab';
+import SupplierReconcileTab from './SupplierReconcile/SupplierReconcileTab';
 import MonthsTab from './MonthsTab/MonthsTab';
 import { SuppliersDataProvider, useSuppliersData } from './Context/SuppliersDataContext';
 import TabLoader from '../Components/Loading/TabLoader';
@@ -15,7 +18,12 @@ import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
 
 // Admin Control → 'suppliers-analysis': the tabs this user may open.
-const SUPPLIERS_TAB_IDS = ['suppliers', 'months', 'aging'] as const;
+const SUPPLIERS_TAB_IDS = ['suppliers', 'months', 'aging', 'supplier-clearance', 'supplier-clearance-archive', 'supplier-payment', 'supplier-payment-archive', 'supplier-reconcile', 'supplier-reconcile-archive'] as const;
+// the tabs that are forms: they don't need the suppliers data
+const FORM_TABS = SUPPLIERS_TAB_IDS.filter((id) => id.startsWith('supplier-')) as string[];
+// 'supplier-payment-archive' → the form 'supplier-payment', its Archive tab
+const formOf = (tab: string) => tab.replace(/-archive$/, '');
+const shellTabOf = (tab: string): 'new' | 'archive' => (tab.endsWith('-archive') ? 'archive' : 'new');
 
 function SuppliersPageShell({
   activeTab,
@@ -35,12 +43,24 @@ function SuppliersPageShell({
   setIsMobileSidebarOpen: (open: boolean) => void;
 }) {
   const { loading, suppliers, error, refresh } = useSuppliersData();
+  // the form moved itself between New and Archive (e.g. Edit): the sidebar follows
+  const onFormTab = (form: string) => (t: string) => setActiveTab(t === 'archive' ? `${form}-archive` : form);
 
   const renderBody = () => {
     if (allowedTabs.length === 0) {
       return (
         <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full flex items-center justify-center min-h-[70vh]">
           <NoData title="NO ACCESS" message="You don't have access to any tab in this module. Please contact your admin." />
+        </div>
+      );
+    }
+
+    if (FORM_TABS.includes(activeTab) && allowedTabs.includes(activeTab)) {
+      return (
+        <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full relative">
+          {formOf(activeTab) === 'supplier-clearance' && <SupplierClearanceTab key="supplier-clearance" tab={shellTabOf(activeTab)} onTab={onFormTab('supplier-clearance')} />}
+          {formOf(activeTab) === 'supplier-payment' && <SupplierPaymentTab key="supplier-payment" tab={shellTabOf(activeTab)} onTab={onFormTab('supplier-payment')} />}
+          {formOf(activeTab) === 'supplier-reconcile' && <SupplierReconcileTab key="supplier-reconcile" tab={shellTabOf(activeTab)} onTab={onFormTab('supplier-reconcile')} />}
         </div>
       );
     }
@@ -132,6 +152,12 @@ function SuppliersPageContent() {
   const user = useLiveCurrentUser();
   const allowedTabs = useMemo(() => getAllowedModuleTabIds(user, 'suppliers-analysis', SUPPLIERS_TAB_IDS), [user]);
   const [activeTab, setActiveTab] = useState('suppliers');
+
+  // old links (/Forms/SupplierPayment …) arrive as ?tab=<id>
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tab');
+    if (t && (SUPPLIERS_TAB_IDS as readonly string[]).includes(t)) setActiveTab(t);
+  }, []);
 
   // open the first allowed tab when the current one isn't allowed
   useEffect(() => {

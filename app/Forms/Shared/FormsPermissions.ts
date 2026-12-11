@@ -1,13 +1,13 @@
 // Server-side helper: which forms a user can open.
-// Admin Control → system 'forms', its sub-tabs are the form ids (e.g. 'vehicle-expenses')
-// and '<form id>-archive' for the archive of that form.
-// Admin (ROLE = Admin) always has every form and every archive.
+// Admin Control → the system that governs the form: 'forms' for most (its sub-tabs are the form ids, e.g. 'vehicle-expenses',
+// and '<form id>-archive' for the archive), or the module the form lives in (e.g. 'suppliers-analysis' for Supplier Payment).
+// Admin (ROLE = Admin) and the module's admins always have every form and every archive.
 
 import { isAdminUser, type SessionUserRecord } from '@/app/Admin/Utils/session';
-import { FORMS, FORMS_SYSTEM_ID, archiveTabId } from './FormsRegistry';
+import { FORMS, archiveTabId, formSystemId } from './FormsRegistry';
 
-/** the 'forms' list of the user, or null = full access (no permissions set) */
-function formsList(user: SessionUserRecord): unknown[] | null | false {
+/** the sub-tab list of the user in this system, or null = full access (no permissions set) */
+function listOf(user: SessionUserRecord, systemId: string): unknown[] | null | false {
   const raw = String(user.role || '').trim();
   if (!raw) return null;
   let perms: Record<string, unknown>;
@@ -16,23 +16,24 @@ function formsList(user: SessionUserRecord): unknown[] | null | false {
   } catch {
     return null;
   }
-  if (Array.isArray(perms.systems) && !perms.systems.includes(FORMS_SYSTEM_ID)) return false;
-  const list = perms[FORMS_SYSTEM_ID];
+  if (Array.isArray(perms.systems) && !perms.systems.includes(systemId)) return false;
+  const list = perms[systemId];
   return Array.isArray(list) ? list : null;
 }
 
+function allowed(user: SessionUserRecord, formId: string, tabId: string): boolean {
+  const system = formSystemId(formId);
+  if (isAdminUser(user, system)) return true;
+  const list = listOf(user, system);
+  if (list === false) return false;
+  return list ? list.includes(tabId) : true;
+}
+
 export function formsOf(user: SessionUserRecord): string[] {
-  const all = FORMS.map((f) => f.id);
-  if (isAdminUser(user, FORMS_SYSTEM_ID)) return all;
-  const list = formsList(user);
-  if (list === false) return [];
-  return list ? all.filter((id) => list.includes(id)) : all;
+  return FORMS.map((f) => f.id).filter((id) => allowed(user, id, id));
 }
 
 /** can the user see the saved forms (archive) of this form */
 export function canSeeArchive(user: SessionUserRecord, formId: string): boolean {
-  if (isAdminUser(user, FORMS_SYSTEM_ID)) return true;
-  const list = formsList(user);
-  if (list === false) return false;
-  return list ? list.includes(archiveTabId(formId)) : true;
+  return allowed(user, formId, archiveTabId(formId));
 }
