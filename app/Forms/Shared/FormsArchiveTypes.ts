@@ -1,6 +1,6 @@
 // Saved forms (web_FORMS_ARCHIVE): one table for every form; each form keeps its own data in DATA.
 
-export type FormTabId = 'new' | 'archive';
+export type FormTabId = 'new' | 'archive' | 'analysis';
 
 export interface FormAccess {
   use: boolean;     // can fill / save the form

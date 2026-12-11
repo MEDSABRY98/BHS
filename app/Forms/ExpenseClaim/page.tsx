@@ -1,7 +1,8 @@
 'use client';
 
-// Expense Claim: expenses paid by a sales rep / driver — per invoice: date, amount, beneficiary, account.
+// Expense Claim: expenses paid by a sales rep / driver — per invoice: date, amount, account.
 // The PDF groups the invoices by account. Download the PDF and save it to the archive.
+// Analysis tab: charts / tables of the saved claims (accounts, employees, beneficiaries, months).
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,6 +12,7 @@ import FormShell from '../Shared/FormShell';
 import { formatAmount, formatDate, round2, uaeToday } from '../Shared/FormsUtils';
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { EXPENSE_CLAIM_FORM_ID, linesTotal, type ExpenseClaim } from './ExpenseClaimTypes';
+import ExpenseClaimAnalysis from './ExpenseClaimAnalysis';
 
 export default function ExpenseClaimPage() {
   return (
@@ -21,6 +23,7 @@ export default function ExpenseClaimPage() {
       maxWidth="max-w-[1280px]"
       saveLabel="Save & PDF"
       renderNew={(ctx) => <ExpenseClaimForm ctx={ctx} />}
+      renderAnalysis={(records) => <ExpenseClaimAnalysis records={records} />}
       onDownload={async (r) => {
         const { generateExpenseClaimPdf } = await import('./ExpenseClaimPdf');
         await generateExpenseClaimPdf(r.DATA);
@@ -44,8 +47,9 @@ function formatTyping(raw: string): string {
 const field =
   'w-full rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052] transition-all';
 const labelCls = 'block text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 mb-2';
-const GRID = 'grid grid-cols-[4.5rem_2rem_9.5rem_9rem_1fr_1fr_2.5rem] gap-2';
+const GRID = 'grid grid-cols-[4.5rem_2rem_9.5rem_9rem_1fr_2.5rem] gap-2';
 
+// beneficiary: not asked any more; an old claim keeps its value when the admin edits it
 type RowState = { key: number; date: string; amount: string; beneficiary: string; account: string };
 let rowKey = 0;
 const newRow = (): RowState => ({ key: ++rowKey, date: '', amount: '', beneficiary: '', account: '' });
@@ -58,7 +62,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
   const [note, setNote] = useState(init?.NOTE || '');
   const [rows, setRows] = useState<RowState[]>(() =>
     init?.LINES?.length
-      ? init.LINES.map((l) => ({ key: ++rowKey, date: l.INVOICE_DATE, amount: l.AMOUNT ? formatAmount(l.AMOUNT) : '', beneficiary: l.BENEFICIARY, account: l.ACCOUNT }))
+      ? init.LINES.map((l) => ({ key: ++rowKey, date: l.INVOICE_DATE, amount: l.AMOUNT ? formatAmount(l.AMOUNT) : '', beneficiary: l.BENEFICIARY || '', account: l.ACCOUNT }))
       : [newRow(), newRow(), newRow()],
   );
   const [errors, setErrors] = useState<Record<string, boolean>>({});
@@ -90,12 +94,11 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
     const errs: Record<string, boolean> = {};
     if (!date) errs.date = true;
     if (!employee.trim()) errs.employee = true;
-    const used = rows.filter((r) => r.date || r.amount.trim() || r.beneficiary.trim() || r.account.trim());
+    const used = rows.filter((r) => r.date || r.amount.trim() || r.account.trim());
     if (!used.length) errs.rows = true;
     used.forEach((r) => {
       if (!r.date) errs[`d${r.key}`] = true;
       if (!(parseAmount(r.amount) > 0)) errs[`a${r.key}`] = true;
-      if (!r.beneficiary.trim()) errs[`b${r.key}`] = true;
       if (!r.account.trim()) errs[`c${r.key}`] = true;
     });
     setErrors(errs);
@@ -107,7 +110,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
       DATE: date,
       EMPLOYEE_NAME: employee.trim(),
       NOTE: note.trim(),
-      LINES: used.map((r) => ({ INVOICE_DATE: r.date, AMOUNT: parseAmount(r.amount), BENEFICIARY: r.beneficiary.trim(), ACCOUNT: r.account.trim() })),
+      LINES: used.map((r) => ({ INVOICE_DATE: r.date, AMOUNT: parseAmount(r.amount), ACCOUNT: r.account.trim(), ...(r.beneficiary.trim() ? { BENEFICIARY: r.beneficiary.trim() } : {}) })),
     };
   };
 
@@ -172,13 +175,12 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
               </button>
             </div>
             <div className={`rounded-2xl border border-slate-100 overflow-x-auto ${errors.rows ? 'ring-2 ring-red-300' : ''}`}>
-              <div className="min-w-[860px]">
+              <div className="min-w-[700px]">
                 <div className={`${GRID} bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
                   <span>Move</span>
                   <span>#</span>
                   <span>Invoice Date</span>
                   <span>Amount (AED)</span>
-                  <span>Beneficiary</span>
                   <span>Account</span>
                   <span />
                 </div>
@@ -202,7 +204,6 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
                       placeholder="0.00"
                       className={`${field} h-10 px-3 text-center font-black ${err(`a${r.key}`)}`}
                     />
-                    <input value={r.beneficiary} onChange={(e) => { patch(r.key, { beneficiary: e.target.value }); clearErr(`b${r.key}`); clearErr('rows'); }} dir="auto" maxLength={120} placeholder="Beneficiary" className={`${field} h-10 px-3 text-center ${err(`b${r.key}`)}`} />
                     <input list="claim-accounts" value={r.account} onChange={(e) => { patch(r.key, { account: e.target.value }); clearErr(`c${r.key}`); clearErr('rows'); }} dir="auto" maxLength={120} placeholder="Account" className={`${field} h-10 px-3 text-center ${err(`c${r.key}`)}`} />
                     <button type="button" onClick={() => setRows((p) => (p.length > 1 ? p.filter((x) => x.key !== r.key) : [newRow()]))} className="w-9 h-9 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center" title="Delete" aria-label="Delete">
                       <Trash2 className="w-4 h-4" />

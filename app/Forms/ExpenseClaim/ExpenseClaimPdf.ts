@@ -32,7 +32,7 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim) {
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   enableArabicBidi(doc); // Arabic + English + brackets in the right order
-  if (hasArabic(form.EMPLOYEE_NAME) || form.LINES.some((l) => hasArabic(l.BENEFICIARY) || hasArabic(l.ACCOUNT))) {
+  if (hasArabic(form.EMPLOYEE_NAME) || form.LINES.some((l) => hasArabic(l.BENEFICIARY || '') || hasArabic(l.ACCOUNT))) {
     try {
       await addArabicFont(doc);
     } catch {
@@ -94,25 +94,30 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim) {
   // table: one block per account (heading row, its invoices, subtotal)
   const groups = groupByAccount(form.LINES);
   const total = linesTotal(form.LINES);
+  // the Beneficiary column only for old claims that still have one
+  const withBen = form.LINES.some((l) => String(l.BENEFICIARY || '').trim());
+  const cols = withBen ? 4 : 3;
   const body: any[] = [];
   groups.forEach((g) => {
-    body.push([{ content: g.account || '-', colSpan: 4, styles: { halign: 'left', fontStyle: 'bold', fillColor: C.gold, textColor: C.navy, fontSize: 9.5, cellPadding: { top: 3.2, bottom: 3.2, left: 4, right: 3 }, _acct: true } }]);
-    g.lines.forEach((l, i) => body.push([String(i + 1), formatDate(l.INVOICE_DATE), l.BENEFICIARY || '-', formatAmount(l.AMOUNT)]));
-    body.push([{ content: `Subtotal · ${g.account || '-'}`, colSpan: 3, styles: { halign: 'right', fontStyle: 'bold', fillColor: C.soft, textColor: C.navy, _sub: true } }, { content: formatAmount(g.total), styles: { fontStyle: 'bold', fillColor: C.soft, textColor: C.navy, _sub: true } }]);
+    body.push([{ content: g.account || '-', colSpan: cols, styles: { halign: 'left', fontStyle: 'bold', fillColor: C.gold, textColor: C.navy, fontSize: 9.5, cellPadding: { top: 3.2, bottom: 3.2, left: 4, right: 3 }, _acct: true } }]);
+    g.lines.forEach((l, i) => body.push(withBen ? [String(i + 1), formatDate(l.INVOICE_DATE), l.BENEFICIARY || '-', formatAmount(l.AMOUNT)] : [String(i + 1), formatDate(l.INVOICE_DATE), formatAmount(l.AMOUNT)]));
+    body.push([{ content: `Subtotal · ${g.account || '-'}`, colSpan: cols - 1, styles: { halign: 'right', fontStyle: 'bold', fillColor: C.soft, textColor: C.navy, _sub: true } }, { content: formatAmount(g.total), styles: { fontStyle: 'bold', fillColor: C.soft, textColor: C.navy, _sub: true } }]);
   });
 
   const options: any = {
     startY: y + 15 + 7,
     margin: { left: M, right: M, bottom: 16 },
-    head: [['#', 'INVOICE DATE', 'BENEFICIARY', 'INVOICE AMOUNT (AED)']],
+    head: [withBen ? ['#', 'INVOICE DATE', 'BENEFICIARY', 'INVOICE AMOUNT (AED)'] : ['#', 'INVOICE DATE', 'INVOICE AMOUNT (AED)']],
     body,
-    foot: [[{ content: 'TOTAL CLAIM', colSpan: 3, styles: { halign: 'right' } }, formatAmount(total)]],
+    foot: [[{ content: 'TOTAL CLAIM', colSpan: cols - 1, styles: { halign: 'right' } }, formatAmount(total)]],
     showFoot: 'lastPage',
     theme: 'plain',
     styles: { font: 'helvetica', fontSize: 9.5, halign: 'center', valign: 'middle', cellPadding: 3, lineColor: C.border, lineWidth: { top: 0.2, bottom: 0.2, left: 0, right: 0 }, overflow: 'linebreak' },
     headStyles: { fillColor: C.navy, textColor: C.accent, fontStyle: 'bold', fontSize: 8.5, lineWidth: 0 },
     footStyles: { fillColor: C.navy, textColor: C.white, fontStyle: 'bold', fontSize: 10, lineWidth: 0 },
-    columnStyles: { 0: { cellWidth: 12, textColor: C.grey }, 1: { cellWidth: 32 }, 3: { cellWidth: 46, fontStyle: 'bold' } },
+    columnStyles: withBen
+      ? { 0: { cellWidth: 12, textColor: C.grey }, 1: { cellWidth: 32 }, 3: { cellWidth: 46, fontStyle: 'bold' } }
+      : { 0: { cellWidth: 12, textColor: C.grey }, 2: { cellWidth: 60, fontStyle: 'bold' } },
     didParseCell: (data: any) => {
       if ((data.section === 'body' || data.section === 'foot') && hasArabic(String(data.cell.text?.join(' ') || ''))) {
         data.cell.styles.font = 'Amiri';

@@ -5,7 +5,7 @@ export const EXPENSE_CLAIM_FORM_ID = 'expense-claim';
 export interface ExpenseClaimLine {
   INVOICE_DATE: string; // yyyy-mm-dd
   AMOUNT: number; // invoice amount (AED)
-  BENEFICIARY: string; // who was paid
+  BENEFICIARY?: string; // who was paid — no longer asked; kept on old claims
   ACCOUNT: string; // account name (the PDF groups by it)
 }
 

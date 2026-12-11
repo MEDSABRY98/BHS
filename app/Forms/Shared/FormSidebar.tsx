@@ -1,10 +1,10 @@
 'use client';
 import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 import { useState } from 'react';
-import { ArrowLeft, ChevronRight, FilePlus2, Archive, X, LayoutGrid, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ChevronRight, FilePlus2, Archive, BarChart3, X, LayoutGrid, type LucideIcon } from 'lucide-react';
 import type { FormTabId } from './FormsArchiveTypes';
 
-// One sidebar for every form: New / Archive.
+// One sidebar for every form: New / Archive (+ Analysis for the forms that have one).
 interface FormSidebarProps {
   title: string;
   icon: LucideIcon;
@@ -21,6 +21,7 @@ interface FormSidebarProps {
 const ALL_TABS = [
   { id: 'new' as const, label: 'New', icon: FilePlus2 },
   { id: 'archive' as const, label: 'Archive', icon: Archive },
+  { id: 'analysis' as const, label: 'Analysis', icon: BarChart3 },
 ];
 
 export default function FormSidebar({

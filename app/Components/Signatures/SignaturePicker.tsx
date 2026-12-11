@@ -6,21 +6,58 @@
 //   drawSignatures(doc, signers, …)  // [] → no signature part
 // The list comes from Data Base → Signatories DB; a report can also offer its own people
 // (e.g. the employee of a petty cash, the person who prepared a transfer).
-// The last choice of each report is remembered in this browser.
+// "Prepared By" (the user who made the document) is always offered; it is chosen the first time, then the
+// last choice of the report decides. The last choice of each report is remembered in this browser.
 
 import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDown, ArrowUp, Check, ExternalLink, Loader2, PenLine, Plus, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ExternalLink, Loader2, Pencil, PenLine, Plus, Search, X } from 'lucide-react';
 import { listSignatories } from './SignatureService';
 import type { Signatory, Signer } from './SignatureTypes';
 
-type Option = { key: string; title: string; name: string; image?: string | null; from: 'report' | 'list' };
+type Option = { key: string; title: string; name: string; image?: string | null; from: 'report' | 'list' | 'prepared' };
 
 interface PickOptions {
   /** shown in the window title */
   title: string;
   /** people this report offers itself (title + name filled from the document) */
   suggested?: Signer[];
+  /** who made the document (default: the logged-in user); shown as the "Prepared By" signature */
+  preparedBy?: string;
+}
+
+const PREPARED_KEY = 'prepared:by';
+const isPreparedTitle = (t: string) => /^\s*prepared\s+by\s*$/i.test(t || '');
+
+// set around a re-download from an archive, so "Prepared By" is the person who made that document
+let preparedByOverride: string | null = null;
+export async function withPreparedBy<T>(name: string | null | undefined, run: () => Promise<T>): Promise<T> {
+  const prev = preparedByOverride;
+  preparedByOverride = String(name || '').trim() || null;
+  try {
+    return await run();
+  } finally {
+    preparedByOverride = prev;
+  }
+}
+
+/** the system admin (not a module admin) may type another name in "Prepared By" (someone else used the account) */
+function isSystemAdmin(): boolean {
+  try {
+    const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    return String(u?.userAdmin || '').trim().toLowerCase() === 'admin' || String(u?.role || '').trim() === 'Admin';
+  } catch {
+    return false;
+  }
+}
+
+function currentUserName(): string {
+  try {
+    const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
+    return String(u?.name || u?.NAME || '').trim();
+  } catch {
+    return '';
+  }
 }
 
 const storeKey = (reportId: string) => `signatures:${reportId}`;
@@ -61,7 +98,8 @@ export function pickSignatures(reportId: string, opts: PickOptions): Promise<Sig
       host.remove();
       resolve(v);
     };
-    root.render(<Picker reportId={reportId} opts={opts} onDone={done} />);
+    const preparedBy = (opts.preparedBy ?? preparedByOverride ?? currentUserName()) || '';
+    root.render(<Picker reportId={reportId} opts={{ ...opts, preparedBy }} onDone={done} />);
   });
 }
 
@@ -71,6 +109,9 @@ function Picker({ reportId, opts, onDone }: { reportId: string; opts: PickOption
   const [search, setSearch] = useState('');
   const [chosen, setChosen] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
+  const [preparedName, setPreparedName] = useState(opts.preparedBy || '');
+  const [editingPrepared, setEditingPrepared] = useState(false);
+  const canEditPrepared = useMemo(() => isSystemAdmin(), []);
 
   // the report's own people + the active people of the list
   const options = useMemo<Option[]>(() => {
@@ -78,8 +119,10 @@ function Picker({ reportId, opts, onDone }: { reportId: string; opts: PickOption
       .filter((s) => s.title)
       .map((s) => ({ key: `report:${s.title}`, title: s.title, name: s.name, image: s.image, from: 'report' as const }));
     const list = (people || []).filter((p) => p.IS_ACTIVE).map((p) => ({ key: `list:${p.ID}`, title: p.TITLE, name: p.NAME, from: 'list' as const }));
-    return [...own, ...list];
-  }, [opts.suggested, people]);
+    // always offered: the person who made the document (unless the report already offers its own "Prepared By")
+    const prepared = own.some((o) => isPreparedTitle(o.title)) ? [] : [{ key: PREPARED_KEY, title: 'Prepared By', name: preparedName.trim(), from: 'prepared' as const }];
+    return [...prepared, ...own, ...list];
+  }, [opts.suggested, preparedName, people]);
   const byKey = useMemo(() => new Map(options.map((o) => [o.key, o])), [options]);
 
   useEffect(() => {
@@ -96,12 +139,12 @@ function Picker({ reportId, opts, onDone }: { reportId: string; opts: PickOption
     if (!people || ready) return;
     const last = readLast(reportId);
     const keys = new Set(options.map((o) => o.key));
-    setChosen(last ? last.filter((k) => keys.has(k)) : options.filter((o) => o.from === 'report').map((o) => o.key));
+    setChosen(last ? last.filter((k) => keys.has(k)) : options.filter((o) => o.from === 'report' || o.from === 'prepared').map((o) => o.key));
     setReady(true);
   }, [people, ready, reportId, options]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onDone(null);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !(e.target instanceof HTMLInputElement && e.target.placeholder === 'Name on the PDF') && onDone(null);
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onDone]);
@@ -163,6 +206,7 @@ function Picker({ reportId, opts, onDone }: { reportId: string; opts: PickOption
                         <span className="block text-xs font-semibold text-slate-400 truncate" dir="auto">{o.name || '—'}</span>
                       </span>
                       {o.from === 'report' && <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-black uppercase tracking-wider text-slate-500">This document</span>}
+                      {o.from === 'prepared' && <span className="px-2 py-0.5 rounded-md bg-[#C4A052]/15 text-[10px] font-black uppercase tracking-wider text-[#B8860B]">Made by</span>}
                     </button>
                   ))}
                   {!available.length && <p className="py-10 text-center text-xs font-semibold text-slate-400">{options.length ? 'Everyone is chosen' : 'No signatories yet'}</p>}
@@ -183,12 +227,41 @@ function Picker({ reportId, opts, onDone }: { reportId: string; opts: PickOption
                 const o = byKey.get(k);
                 if (!o) return null;
                 return (
-                  <div key={k} className="px-3 py-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-3">
+                  <div key={k} className="px-3 py-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-2">
                     <span className="w-6 h-6 rounded-lg bg-black text-[#C4A052] text-xs font-black flex items-center justify-center shrink-0">{i + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-black text-slate-800 truncate" dir="auto">{o.title}</span>
-                      <span className="block text-xs font-semibold text-slate-400 truncate" dir="auto">{o.name || '—'}</span>
+                      {k === PREPARED_KEY && editingPrepared ? (
+                        <input
+                          autoFocus
+                          value={preparedName}
+                          onChange={(e) => setPreparedName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === 'Escape') {
+                              e.stopPropagation();
+                              setEditingPrepared(false);
+                            }
+                          }}
+                          onBlur={() => setEditingPrepared(false)}
+                          maxLength={120}
+                          dir="auto"
+                          placeholder="Name on the PDF"
+                          className="mt-1 w-full h-8 px-2.5 rounded-lg border border-[#C4A052] text-xs font-semibold text-slate-700 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15"
+                        />
+                      ) : (
+                        <span className="block text-xs font-semibold text-slate-400 truncate" dir="auto">{o.name || '—'}</span>
+                      )}
                     </span>
+                    {k === PREPARED_KEY && canEditPrepared && !editingPrepared && (
+                      <button type="button" onClick={() => setEditingPrepared(true)} className="p-1.5 rounded-lg text-slate-400 hover:text-[#B8860B] hover:bg-[#C4A052]/10" title="Change the name (admin)">
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    )}
+                    {k === PREPARED_KEY && canEditPrepared && preparedName.trim() !== (opts.preparedBy || '').trim() && !editingPrepared && (
+                      <button type="button" onClick={() => setPreparedName(opts.preparedBy || '')} className="px-2 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-slate-700 hover:bg-slate-100" title={`Back to ${opts.preparedBy || 'the user'}`}>
+                        Reset
+                      </button>
+                    )}
                     <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="p-1.5 rounded-lg text-slate-400 hover:text-black hover:bg-slate-100 disabled:opacity-30" title="Up">
                       <ArrowUp className="w-4 h-4" />
                     </button>

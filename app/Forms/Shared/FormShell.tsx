@@ -16,6 +16,7 @@ import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import FormSidebar from './FormSidebar';
 import FormArchiveList from './FormArchiveList';
+import { withPreparedBy } from '@/app/Components/Signatures/SignaturePicker';
 import { getFormAccess, listFormRecords, saveFormRecord } from './FormsArchiveService';
 import type { FormAccess, FormEditorContext, FormRecord, FormSavePayload, FormTabId } from './FormsArchiveTypes';
 
@@ -42,11 +43,13 @@ interface FormShellProps<T> {
   archiveGroupBy?: (r: FormRecord<T>) => { key: string; label: string; noun?: string; hideSum?: boolean } | null;
   /** archive: extra buttons in each row's Actions */
   archiveRowActions?: (r: FormRecord<T>) => React.ReactNode;
+  /** an Analysis tab after the Archive (same saved forms as the archive: own ones, the admin sees all) */
+  renderAnalysis?: (records: FormRecord<T>[]) => React.ReactNode;
 }
 
 const NO_ACCESS: FormAccess = { use: false, archive: false, admin: false };
 
-export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false, archiveGroupBy, archiveRowActions }: FormShellProps<T>) {
+export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false, archiveGroupBy, archiveRowActions, renderAnalysis }: FormShellProps<T>) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const [, setCurrentUser] = useState<any>(null);
@@ -56,7 +59,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
   const [activeTab, setActiveTab] = useState<FormTabId>('new');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  useModuleTabAudit(`${title} · ${activeTab === 'new' ? 'New' : 'Archive'}`);
+  useModuleTabAudit(`${title} · ${activeTab === 'new' ? 'New' : activeTab === 'analysis' ? 'Analysis' : 'Archive'}`);
 
   const [records, setRecords] = useState<FormRecord<T>[]>([]);
   const [loading, setLoading] = useState(false);
@@ -111,7 +114,11 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
     })();
   }, [loadAccess]);
 
-  const visibleTabs: FormTabId[] = access ? ([access.use && 'new', access.archive && !noArchive && 'archive'].filter(Boolean) as FormTabId[]) : [];
+  const visibleTabs: FormTabId[] = access
+    ? ([access.use && 'new', access.archive && !noArchive && 'archive', access.archive && !noArchive && renderAnalysis && 'analysis'].filter(Boolean) as FormTabId[])
+    : [];
+  // Archive and Analysis read the same saved forms
+  const usesRecords = activeTab === 'archive' || activeTab === 'analysis';
 
   const loadRecords = useCallback(
     async (silent = false) => {
@@ -133,10 +140,10 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
     [formId],
   );
 
-  // the archive is loaded the first time it is opened
+  // the saved forms are loaded the first time the Archive / Analysis is opened
   useEffect(() => {
-    if (activeTab === 'archive' && access?.archive && !loaded && !loading) void loadRecords();
-  }, [activeTab, access, loaded, loading, loadRecords]);
+    if (usesRecords && access?.archive && !loaded && !loading) void loadRecords();
+  }, [usesRecords, access, loaded, loading, loadRecords]);
 
   useEffect(() => {
     if (visibleTabs.length && !visibleTabs.includes(activeTab)) setActiveTab(visibleTabs[0]);
@@ -203,11 +210,11 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
       setActiveTab(tab);
     },
     visibleTabs,
-    onRefresh: access?.archive && !noArchive && activeTab === 'archive' ? () => void loadRecords(true) : undefined,
+    onRefresh: access?.archive && !noArchive && usesRecords ? () => void loadRecords(true) : undefined,
     refreshing,
   };
 
-  const heading = activeTab === 'archive' ? `${title} · Archive` : editing ? `${title} · ${editing.REF_NO}` : title;
+  const heading = activeTab === 'archive' ? `${title} · Archive` : activeTab === 'analysis' ? `${title} · Analysis` : editing ? `${title} · ${editing.REF_NO}` : title;
 
   return (
     <div className="flex min-h-screen bg-[#F8F9FA] text-black">
@@ -230,13 +237,13 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
           </div>
         </header>
 
-        <div className={`${activeTab === 'archive' ? 'max-w-[1500px]' : maxWidth} mx-auto px-4 sm:px-6 pt-6 pb-12 flex-1 w-full flex flex-col space-y-5`}>
+        <div className={`${usesRecords ? 'max-w-[1500px]' : maxWidth} mx-auto px-4 sm:px-6 pt-6 pb-12 flex-1 w-full flex flex-col space-y-5`}>
           {!access ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
             <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use this form.</div>
-          ) : activeTab === 'archive' && access.archive && !loaded && !loadError ? (
-            // the archive is loading: the loader alone, no title
+          ) : usesRecords && access.archive && !loaded && !loadError ? (
+            // the saved forms are loading: the loader alone, no title
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : (
             <>
@@ -293,7 +300,8 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
                       setActiveTab('new');
                     }}
                     onDeleted={(id) => setRecords((prev) => prev.filter((x) => x.ID !== id))}
-                    onDownload={onDownload as ((r: FormRecord) => Promise<void>) | undefined}
+                    // re-download: "Prepared By" on the PDF = whoever saved that form
+                    onDownload={onDownload ? (r: FormRecord) => withPreparedBy(r.CREATED_BY_NAME, () => (onDownload as (r: FormRecord) => Promise<void>)(r)) : undefined}
                     downloadLabel={downloadLabel}
                     onDownloadExcel={onDownloadExcel as ((r: FormRecord) => Promise<void>) | undefined}
                     showTitle={archiveShowTitle}
@@ -301,6 +309,9 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
                     renderRowActions={archiveRowActions as ((r: FormRecord) => React.ReactNode) | undefined}
                   />
                 ))}
+
+              {activeTab === 'analysis' && access.archive && renderAnalysis &&
+                (loadError && !loaded ? <TabFetchError message={loadError} onRetry={() => void loadRecords()} /> : renderAnalysis(records))}
             </>
           )}
         </div>
