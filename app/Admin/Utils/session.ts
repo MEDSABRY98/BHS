@@ -111,6 +111,14 @@ export async function getSession(): Promise<SessionPayload | null> {
 const parseBool = (val: unknown) =>
   val === true || val === 1 || ['true', 't', 'yes', '1'].includes(String(val ?? '').trim().toLowerCase());
 
+/** bhs_USERS.IS_ACTIVE: only an explicit false blocks the user (empty / missing column = active). */
+export function isActiveUserRow(row: any): boolean {
+  const v = row?.IS_ACTIVE;
+  if (v === undefined || v === null || v === '') return true;
+  if (v === false || v === 0) return false;
+  return !['false', 'f', 'no', '0'].includes(String(v).trim().toLowerCase());
+}
+
 export function toSessionUser(row: any): SessionUserRecord {
   return {
     id: row.ID,
@@ -134,6 +142,7 @@ export async function getSessionUser(): Promise<SessionUserRecord | null> {
     db.from('app_MODULE_ADMINS').select('MODULE_ID, CAN_EDIT, CAN_DELETE').eq('USER_ID', String(session.uid)),
   ]);
   if (error || !data) return null;
+  if (!isActiveUserRow(data)) return null; // inactive user: treated as logged out everywhere
   const user = toSessionUser(data);
   // table missing / error -> no module admin rights (never blocks the login)
   // (always set, even empty, so a removed right also disappears from the browser copy)

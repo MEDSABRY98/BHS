@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { cleanSearch } from '@/app/DataBase/Utils/SearchUtils';
 import { parseBoolFlag, toTextBoolFlag } from '@/app/api/Supabase/supabaseShared';
-import { adminListUsers, adminSaveUser, adminDeleteUser, adminRevealPassword } from '@/app/DataBase/Service/database_service';
+import { adminListUsers, adminSaveUser, adminDeleteUser, adminRevealPassword, adminSetUserActive } from '@/app/DataBase/Service/database_service';
 import {
   Users,
   Search,
@@ -22,6 +22,7 @@ import {
   Copy,
   ChevronDown,
   Smartphone,
+  Power,
 } from 'lucide-react';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -120,6 +121,14 @@ function MobileAppsDropdown({ value, onChange }: { value: string[]; onChange: (a
   );
 }
 
+/** IS_ACTIVE: only an explicit false = inactive (missing column / empty = active). */
+const isUserActive = (user: any) => {
+  const v = user?.IS_ACTIVE;
+  if (v === undefined || v === null || v === '') return true;
+  if (v === false || v === 0) return false;
+  return !['false', 'f', 'no', '0'].includes(String(v).trim().toLowerCase());
+};
+
 export default function UsersPage() {
   const { canEdit, canDelete, isLoaded } = usePermissions();
   const [users, setUsers] = useState<any[]>([]);
@@ -144,6 +153,8 @@ export default function UsersPage() {
   const [isRevealing, setIsRevealing] = useState(false);
   const [IS_IN_OFFICE, setIS_IN_OFFICE] = useState(false);
   const [CANCEL_AUTHORITY, setCANCEL_AUTHORITY] = useState(false);
+  const [IS_ACTIVE, setIS_ACTIVE] = useState(true);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [CITY, setCITY] = useState('');
   const [mobileApps, setMobileApps] = useState<string[]>([...ALL_MOBILE_APP_IDS]);
   const [salesDataAccess, setSalesDataAccess] = useState(false);
@@ -197,6 +208,7 @@ export default function UsersPage() {
     setPASSWORD(''); // passwords are never sent to the browser; leave empty to keep
     setIS_IN_OFFICE(user ? user.IS_IN_OFFICE : false);
     setCANCEL_AUTHORITY(user ? parseBoolFlag(user.CANCEL_AUTHORITY) : false);
+    setIS_ACTIVE(user ? isUserActive(user) : true);
     setCITY(user ? user.CITY || '' : '');
     setMobileApps(user ? readMobileApps(user.MOBILE_APPS) : [...ALL_MOBILE_APP_IDS]);
     setSalesDataAccess(user ? parseBoolFlag(user.FULL_DATA_ACCESS) : false);
@@ -221,6 +233,8 @@ export default function UsersPage() {
           IS_IN_OFFICE,
           CANCEL_AUTHORITY,
           CITY,
+          // sent only when it changes (or is off), so saving works before the IS_ACTIVE column exists
+          ...(!IS_ACTIVE || (editingUser && !isUserActive(editingUser)) ? { IS_ACTIVE } : {}),
           // every app ticked = empty column (new apps added later are open to the user too)
           MOBILE_APPS: ALL_MOBILE_APP_IDS.every((id) => mobileApps.includes(id)) ? null : mobileApps,
           FULL_DATA_ACCESS: salesDataAccessValue,
@@ -257,6 +271,20 @@ export default function UsersPage() {
       toast.error(err?.message || 'Failed to load password');
     } finally {
       setIsRevealing(false);
+    }
+  };
+
+  const handleToggleActive = async (user: any) => {
+    const next = !isUserActive(user);
+    setTogglingId(user.ID);
+    try {
+      const saved = await adminSetUserActive(user.ID, next);
+      setUsers((prev) => prev.map((u) => (u.ID === user.ID ? { ...u, ...(saved as any) } : u)));
+      toast.success(`${user.NAME} is now ${next ? 'active' : 'inactive'}`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to change the status');
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -342,12 +370,13 @@ export default function UsersPage() {
             const initials = user.NAME ? user.NAME.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() : '?';
             const isCancelAuth = parseBoolFlag(user.CANCEL_AUTHORITY);
             const hasSalesAccess = parseBoolFlag(user.FULL_DATA_ACCESS);
+            const active = isUserActive(user);
 
             return (
               <div
                 key={user.ID}
                 onClick={() => handleOpenModal(user)}
-                className="group bg-white border border-gray-100 rounded-[2.5rem] p-6 hover:shadow-xl hover:border-black/5 transition-all duration-300 flex flex-col justify-between min-h-[150px] cursor-pointer"
+                className={`group bg-white border rounded-[2.5rem] p-6 hover:shadow-xl hover:border-black/5 transition-all duration-300 flex flex-col justify-between min-h-[150px] cursor-pointer ${active ? 'border-gray-100' : 'border-dashed border-red-200 bg-red-50/30'}`}
               >
                 <div>
                   {/* Top Row with Initials/Avatar and ID */}
@@ -355,12 +384,15 @@ export default function UsersPage() {
                     <div className="w-12 h-12 rounded-2xl bg-black text-[#D4AF37] flex items-center justify-center font-black text-base shadow-lg shadow-black/10">
                       {initials}
                     </div>
-                    <span className="text-xs font-bold text-gray-300 uppercase tracking-widest">{user.ID}</span>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <span className="text-xs font-bold text-gray-300 uppercase tracking-widest">{user.ID}</span>
+                      {!active && <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-600 text-[10px] font-black uppercase tracking-wider">Inactive</span>}
+                    </div>
                   </div>
 
                   {/* Name and Role */}
                   <div className="mt-4">
-                    <h3 className="font-black text-black text-base leading-tight group-hover:text-[#D4AF37] transition-colors">{user.NAME}</h3>
+                    <h3 className={`font-black text-base leading-tight group-hover:text-[#D4AF37] transition-colors ${active ? 'text-black' : 'text-gray-400 line-through decoration-red-300'}`}>{user.NAME}</h3>
                   </div>
                 </div>
 
@@ -394,6 +426,17 @@ export default function UsersPage() {
                           title="Edit Signature"
                         >
                           <FilePenLine className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleToggleActive(user);
+                          }}
+                          disabled={togglingId === user.ID}
+                          className={`p-2 rounded-xl transition-all border border-transparent ${active ? 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100' : 'text-red-500 hover:text-emerald-600 hover:bg-emerald-50 hover:border-emerald-100'}`}
+                          title={active ? 'Make inactive (can\'t log in)' : 'Make active'}
+                        >
+                          {togglingId === user.ID ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
                         </button>
                       </>
                     )}
@@ -448,6 +491,35 @@ export default function UsersPage() {
                 <div className="space-y-2 md:col-span-2">
                   <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">MOBILE APPS</label>
                   <MobileAppsDropdown value={mobileApps} onChange={setMobileApps} />
+                </div>
+
+                {/* IS_ACTIVE Toggle: inactive = can't log in, the user stays in the database */}
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">ACCOUNT STATUS</label>
+                  <div className="grid grid-cols-2 gap-3 p-1.5 bg-gray-50 rounded-2xl border border-gray-100">
+                    <button
+                      type="button"
+                      onClick={() => setIS_ACTIVE(true)}
+                      className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-black transition-all ${IS_ACTIVE
+                        ? 'bg-emerald-500 text-white shadow-xl'
+                        : 'text-gray-400 hover:text-gray-600'
+                        }`}
+                    >
+                      {IS_ACTIVE && <Check className="w-4 h-4" />}
+                      ACTIVE
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIS_ACTIVE(false)}
+                      className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-black transition-all ${!IS_ACTIVE
+                        ? 'bg-red-500 text-white shadow-xl'
+                        : 'text-gray-400 hover:text-gray-600'
+                        }`}
+                    >
+                      {!IS_ACTIVE && <Check className="w-4 h-4" />}
+                      INACTIVE
+                    </button>
+                  </div>
                 </div>
 
                 {/* ROLE Toggle (admin/user) */}

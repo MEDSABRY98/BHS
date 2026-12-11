@@ -198,7 +198,7 @@ export default function AnalyticAllocationPage() {
               {activeTab === 'projects' && visibleTabs.includes('projects') && (
                 <ProjectsPanel projects={projects} people={people} onChange={setProjects} onRenamed={() => void listAnalyticPeople().then(setPeople).catch(() => {})} onMerged={() => void loadData(true)} />
               )}
-              {activeTab === 'people' && visibleTabs.includes('people') && <PeopleTab people={people} accountNames={activeAccountNames} projectNames={activeProjectNames} onChange={setPeople} />}
+              {activeTab === 'people' && visibleTabs.includes('people') && <PeopleTab people={people} accountNames={activeAccountNames} projectNames={activeProjectNames} onChange={setPeople} onMerged={() => void loadData(true)} />}
               {/* Allocate stays mounted (only hidden) so what was typed is still there after visiting another tab */}
               {visibleTabs.includes('allocate') && (
                 <div className={activeTab === 'allocate' ? '' : 'hidden'}>

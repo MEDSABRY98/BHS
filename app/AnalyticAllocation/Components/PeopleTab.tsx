@@ -1,13 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Loader2, Plus, Search, Trash2, UserRound } from 'lucide-react';
+import { GitMerge, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import Modal from './Modal';
 import SplitEditor from './SplitEditor';
 import ConfirmDialog from './ConfirmDialog';
-import { deleteAnalyticPerson, saveAnalyticPerson } from '../Service/AnalyticService';
+import MergeDialog from './MergeDialog';
+import { deleteAnalyticPerson, mergeAnalyticPeople, saveAnalyticPerson } from '../Service/AnalyticService';
 import { byName, formatPct, isFull, resolvePcts, type AnalyticPerson, type SplitItem } from '../Utils/AnalyticTypes';
 
 interface PeopleTabProps {
@@ -15,16 +16,19 @@ interface PeopleTabProps {
   accountNames: string[]; // active
   projectNames: string[]; // active
   onChange: (next: AnalyticPerson[]) => void;
+  onMerged?: () => void; // two people became one: reload everything (archive...)
 }
 
 type Draft = { ID?: string; NAME: string; NOTES: string; ACCOUNTS: SplitItem[]; IS_ACTIVE: boolean };
 const EMPTY: Draft = { NAME: '', NOTES: '', ACCOUNTS: [], IS_ACTIVE: true };
 
-export default function PeopleTab({ people, accountNames, projectNames, onChange }: PeopleTabProps) {
+export default function PeopleTab({ people, accountNames, projectNames, onChange, onMerged }: PeopleTabProps) {
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<AnalyticPerson | null>(null);
+  const [mergeTarget, setMergeTarget] = useState<AnalyticPerson | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -46,21 +50,56 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
     }
   };
 
+  const put = (p: AnalyticPerson) => onChange([...people.filter((x) => x.ID !== p.ID), p].sort((a, b) => byName(a.NAME, b.NAME)));
+
+  const toggleActive = async (p: AnalyticPerson) => {
+    setBusyId(p.ID);
+    try {
+      put(await saveAnalyticPerson({ ID: p.ID, NAME: p.NAME, NOTES: p.NOTES, ACCOUNTS: p.ACCOUNTS, IS_ACTIVE: !p.IS_ACTIVE }));
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not save');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const remove = async () => {
-    if (!draft?.ID) return;
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setBusyId(target.ID);
     setSaving(true);
     try {
-      await deleteAnalyticPerson(draft.ID);
-      onChange(people.filter((p) => p.ID !== draft.ID));
-      toast.success(`${draft.NAME} deleted`);
-      setConfirmDelete(false);
-      setDraft(null);
+      await deleteAnalyticPerson(target.ID);
+      onChange(people.filter((p) => p.ID !== target.ID));
+      toast.success(`${target.NAME} deleted`);
+      setDeleteTarget(null);
+      if (draft?.ID === target.ID) setDraft(null);
     } catch (e: any) {
       toast.error(e?.message || 'Could not delete');
     } finally {
+      setBusyId(null);
       setSaving(false);
     }
   };
+
+  const merge = async (targetId: string) => {
+    if (!mergeTarget) return;
+    const source = mergeTarget;
+    setBusyId(source.ID);
+    try {
+      await mergeAnalyticPeople(source.ID, targetId);
+      onChange(people.filter((p) => p.ID !== source.ID));
+      onMerged?.();
+      toast.success(`${source.NAME} merged`);
+      setMergeTarget(null);
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not merge');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const open = (p: AnalyticPerson) => setDraft({ ID: p.ID, NAME: p.NAME, NOTES: p.NOTES, ACCOUNTS: p.ACCOUNTS, IS_ACTIVE: p.IS_ACTIVE });
 
   const draftTotal = draft ? resolvePcts(draft.ACCOUNTS).total : 0;
 
@@ -68,9 +107,14 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">People</h1>
-        <button onClick={() => setDraft({ ...EMPTY })} className="self-start sm:self-auto h-11 px-4 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center gap-1.5 shadow-sm">
-          <Plus className="w-4 h-4" /> Add
-        </button>
+        <div className="self-start sm:self-auto flex items-center gap-2">
+          <span className="px-3.5 py-2 rounded-xl bg-white border border-slate-100 shadow-sm text-sm font-bold text-slate-700">
+            {people.filter((p) => p.IS_ACTIVE).length} active · {people.length} total
+          </span>
+          <button onClick={() => setDraft({ ...EMPTY })} className="h-11 px-4 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center gap-1.5 shadow-sm">
+            <Plus className="w-4 h-4" /> Add
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3">
@@ -80,36 +124,76 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {rows.map((p) => {
-          // the card shows only the status; the accounts are seen when the person is opened
-          const { total } = resolvePcts(p.ACCOUNTS);
-          const ok = p.ACCOUNTS.length > 0 && isFull(total);
-          return (
-            <button
-              key={p.ID}
-              onClick={() => setDraft({ ID: p.ID, NAME: p.NAME, NOTES: p.NOTES, ACCOUNTS: p.ACCOUNTS, IS_ACTIVE: p.IS_ACTIVE })}
-              className={`text-left bg-white rounded-3xl border shadow-sm p-5 hover:shadow-md hover:border-[#C4A052] transition-all ${p.IS_ACTIVE ? 'border-slate-100' : 'border-dashed border-slate-200 opacity-60'}`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-black text-[#C4A052] flex items-center justify-center shrink-0">
-                    <UserRound className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-black text-slate-900 truncate" dir="auto">{p.NAME}</p>
-                    {p.NOTES && <p className="text-xs font-semibold text-slate-400 truncate" dir="auto">{p.NOTES}</p>}
-                  </div>
-                </div>
-                <span className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold ${!p.ACCOUNTS.length ? 'bg-slate-100 text-slate-500' : ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
-                  {!p.ACCOUNTS.length ? 'No accounts' : ok ? '100% ✓' : formatPct(total)}
-                </span>
-              </div>
-            </button>
-          );
-        })}
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-black text-[11px] font-black uppercase tracking-[0.15em] text-white text-center border-b-2 border-[#C4A052]">
+                <th className="py-4 px-3">Name</th>
+                <th className="py-4 px-3">Notes</th>
+                <th className="py-4 px-3">Accounts</th>
+                <th className="py-4 px-3">Split</th>
+                <th className="py-4 px-3">Status</th>
+                <th className="py-4 px-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {rows.map((p) => {
+                const { total } = resolvePcts(p.ACCOUNTS);
+                const ok = p.ACCOUNTS.length > 0 && isFull(total);
+                return (
+                  <tr key={p.ID} className={`text-center hover:bg-slate-50/70 ${p.IS_ACTIVE ? '' : 'opacity-60'}`}>
+                    <td className="py-3 px-3 font-bold text-slate-800">
+                      <button onClick={() => open(p)} className="hover:text-[#C4A052]" dir="auto" title="Open">
+                        {p.NAME}
+                      </button>
+                    </td>
+                    <td className="py-3 px-3 text-slate-500 font-semibold max-w-[260px] truncate" dir="auto" title={p.NOTES}>
+                      {p.NOTES || '—'}
+                    </td>
+                    <td className="py-3 px-3 text-slate-500 font-semibold">{p.ACCOUNTS.length}</td>
+                    <td className="py-3 px-3">
+                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${!p.ACCOUNTS.length ? 'bg-slate-100 text-slate-500' : ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                        {!p.ACCOUNTS.length ? 'No accounts' : ok ? '100% ✓' : formatPct(total)}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <button
+                        onClick={() => void toggleActive(p)}
+                        disabled={busyId === p.ID}
+                        className={`px-3 py-1 rounded-full text-xs font-bold ${p.IS_ACTIVE ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}
+                        title="Click to change"
+                      >
+                        {p.IS_ACTIVE ? 'Active' : 'Inactive'}
+                      </button>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="flex items-center justify-center gap-1">
+                        {busyId === p.ID ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+                        ) : (
+                          <>
+                            <button onClick={() => open(p)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => setMergeTarget(p)} disabled={people.length < 2} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-[#C4A052] hover:bg-slate-100 disabled:opacity-30" title="Merge into another">
+                              <GitMerge className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => setDeleteTarget(p)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!rows.length && <NoData isTable colSpan={6} title={people.length ? 'NO MATCHING PEOPLE' : 'NO PEOPLE YET'} message={people.length ? undefined : 'Add the first person with the Add button'} />}
+            </tbody>
+          </table>
+        </div>
       </div>
-      {!rows.length && <NoData title={people.length ? 'NO MATCHING PEOPLE' : 'NO PEOPLE YET'} message={people.length ? undefined : 'Add the first person with the Add button'} />}
 
       <Modal
         open={!!draft}
@@ -120,7 +204,7 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
           draft && (
             <>
               {draft.ID && (
-                <button onClick={() => setConfirmDelete(true)} disabled={saving} className="mr-auto h-11 px-4 rounded-xl text-red-600 hover:bg-red-50 text-sm font-bold flex items-center gap-1.5">
+                <button onClick={() => setDeleteTarget(people.find((p) => p.ID === draft.ID) || null)} disabled={saving} className="mr-auto h-11 px-4 rounded-xl text-red-600 hover:bg-red-50 text-sm font-bold flex items-center gap-1.5">
                   <Trash2 className="w-4 h-4" /> Delete
                 </button>
               )}
@@ -161,13 +245,23 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
         )}
       </Modal>
 
+      <MergeDialog
+        open={!!mergeTarget}
+        kind="person"
+        sourceName={mergeTarget?.NAME || ''}
+        options={people.filter((x) => x.ID !== mergeTarget?.ID).map((x) => ({ id: x.ID, name: x.NAME }))}
+        busy={!!mergeTarget && busyId === mergeTarget.ID}
+        onConfirm={(id) => void merge(id)}
+        onCancel={() => setMergeTarget(null)}
+      />
+
       <ConfirmDialog
-        open={confirmDelete}
-        title={`Delete ${draft?.NAME || ''}?`}
+        open={!!deleteTarget}
+        title={`Delete ${deleteTarget?.NAME || ''}?`}
         message="Saved allocations keep their copy of this person. This can't be undone."
-        busy={saving}
+        busy={!!deleteTarget && busyId === deleteTarget.ID}
         onConfirm={() => void remove()}
-        onCancel={() => setConfirmDelete(false)}
+        onCancel={() => setDeleteTarget(null)}
       />
     </div>
   );

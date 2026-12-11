@@ -71,6 +71,9 @@ async function requireTab(...tabs: AnalyticTabId[]) {
   return { user, perms };
 }
 
+/** jsonb filter value for PEOPLE @> [...]: must be sent as JSON text (an array would be sent as a Postgres array → "invalid input syntax for type json"). */
+const peopleHas = (items: Record<string, string>[]) => JSON.stringify(items);
+
 const cleanName = (s: unknown, max = 120) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const dupError = (error: any, what: string) => (error?.code === '23505' ? new Error(`${what} already exists`) : new Error(error?.message || 'Database error'));
 
@@ -297,7 +300,7 @@ export async function saveAnalyticPerson(input: { ID?: string; NAME: string; NOT
 
   // Renamed: the saved allocations of this person (linked by ID) take the new name
   if (old && old.NAME !== NAME) {
-    const { data: allocs } = await db.from(ALLOCATIONS).select('ID, PEOPLE, LINES').contains('PEOPLE', [{ PERSON_ID: String(input.ID) }]);
+    const { data: allocs } = await db.from(ALLOCATIONS).select('ID, PEOPLE, LINES').filter('PEOPLE', 'cs', peopleHas([{ PERSON_ID: String(input.ID) }]));
     for (const a of allocs || []) {
       const people = (Array.isArray(a.PEOPLE) ? a.PEOPLE : []) as any[];
       const oldNames = new Set(people.filter((p) => String(p.PERSON_ID) === String(input.ID)).map((p) => String(p.NAME)));
@@ -319,13 +322,51 @@ export async function deleteAnalyticPerson(id: string): Promise<{ success: true 
   // Not allowed while the person is in a saved allocation (linked by ID; old allocations by name)
   const { data: person } = await db.from(PEOPLE).select('NAME').eq('ID', id).single();
   const [byId, byNameRes] = await Promise.all([
-    db.from(ALLOCATIONS).select('ID', { count: 'exact', head: true }).contains('PEOPLE', [{ PERSON_ID: String(id) }]),
-    person ? db.from(ALLOCATIONS).select('ID', { count: 'exact', head: true }).contains('PEOPLE', [{ NAME: person.NAME }]) : Promise.resolve({ count: 0, error: null }),
+    db.from(ALLOCATIONS).select('ID', { count: 'exact', head: true }).filter('PEOPLE', 'cs', peopleHas([{ PERSON_ID: String(id) }])),
+    person ? db.from(ALLOCATIONS).select('ID', { count: 'exact', head: true }).filter('PEOPLE', 'cs', peopleHas([{ NAME: person.NAME }])) : Promise.resolve({ count: 0, error: null }),
   ]);
   if (byId.error) throw new Error(byId.error.message);
   const used = Math.max(byId.count || 0, byNameRes.count || 0);
   if (used > 0) throw new Error(`${person?.NAME || 'This person'} is in ${used} saved allocation${used === 1 ? '' : 's'} in the archive. Make him inactive instead.`);
   const { error } = await db.from(PEOPLE).delete().eq('ID', id);
+  if (error) throw new Error(error.message);
+  return { success: true };
+}
+
+/** Merges person `sourceId` into person `targetId`: the saved allocations of the source (linked by ID, old ones by name)
+ *  move to the target (ID + name in PEOPLE and LINES), then the source is deleted. The target keeps its own default accounts. */
+export async function mergeAnalyticPeople(sourceId: string, targetId: string): Promise<{ success: true }> {
+  await requireTab('people');
+  if (!sourceId || !targetId || sourceId === targetId) throw new Error('Choose two different people');
+  const db = getSupabaseAdmin();
+  const [{ data: src }, { data: dst }] = await Promise.all([db.from(PEOPLE).select('ID, NAME').eq('ID', sourceId).single(), db.from(PEOPLE).select('ID, NAME').eq('ID', targetId).single()]);
+  if (!src || !dst) throw new Error('Person not found');
+
+  const [byId, byNameRes] = await Promise.all([
+    db.from(ALLOCATIONS).select('ID, PEOPLE, LINES').filter('PEOPLE', 'cs', peopleHas([{ PERSON_ID: String(sourceId) }])),
+    db.from(ALLOCATIONS).select('ID, PEOPLE, LINES').filter('PEOPLE', 'cs', peopleHas([{ NAME: src.NAME }])),
+  ]);
+  if (byId.error) throw new Error(byId.error.message);
+  if (byNameRes.error) throw new Error(byNameRes.error.message);
+  const allocs = new Map<string, any>();
+  for (const a of [...(byId.data || []), ...(byNameRes.data || [])]) allocs.set(String(a.ID), a);
+
+  const isSource = (p: any) => String(p?.PERSON_ID ?? '') === String(sourceId) || (!p?.PERSON_ID && String(p?.NAME) === src.NAME);
+  for (const a of allocs.values()) {
+    const people = (Array.isArray(a.PEOPLE) ? a.PEOPLE : []) as any[];
+    const oldNames = new Set(people.filter(isSource).map((p) => String(p.NAME)));
+    if (!oldNames.size) continue;
+    const { error } = await db
+      .from(ALLOCATIONS)
+      .update({
+        PEOPLE: people.map((p) => (isSource(p) ? { ...p, PERSON_ID: String(dst.ID), NAME: dst.NAME } : p)),
+        LINES: ((Array.isArray(a.LINES) ? a.LINES : []) as any[]).map((l) => (oldNames.has(String(l.PERSON)) ? { ...l, PERSON: dst.NAME } : l)),
+      })
+      .eq('ID', a.ID);
+    if (error) throw new Error(error.message);
+  }
+
+  const { error } = await db.from(PEOPLE).delete().eq('ID', sourceId);
   if (error) throw new Error(error.message);
   return { success: true };
 }

@@ -770,7 +770,7 @@ export default function ProductsPage() {
               <div
                 key={product.ID}
                 onClick={() => canEdit && handleOpenModal(product)}
-                className={`group bg-white border rounded-[2.5rem] p-6 transition-all duration-300 flex flex-col justify-between min-h-[220px] ${
+                className={`group bg-white border rounded-[2.5rem] p-6 transition-all duration-300 flex flex-col justify-between min-h-[150px] ${
                   isSelected ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/20' : 'border-gray-100'
                 } ${canEdit ? 'hover:shadow-xl hover:border-black/5 cursor-pointer' : ''}`}
               >
@@ -801,58 +801,14 @@ export default function ProductsPage() {
                     >
                       {product['PRODUCT NAME'] || '—'} {product['UNIT'] && <span className="text-gray-400 font-bold ml-1">({product['UNIT']})</span>}
                     </h3>
-                    <div className="text-xs font-bold text-gray-400 mt-1 line-clamp-1 font-mono" title={product['PRODUCT BARCODE']}>
-                      {product['PRODUCT BARCODE'] || '—'}
-                    </div>
+                    {/* the card shows the name + ID only; the details are seen when the product is opened */}
                     <div className="flex flex-wrap gap-2 mt-3">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 text-gray-500 rounded-xl text-[9px] font-black uppercase tracking-widest font-mono">
                         ID: {product['PRODUCT ID']}
                       </span>
-                      {/* empty or 0 = no parent */}
-                      {product['PRODUCT PARENT ID'] != null && !/^0*$/.test(String(product['PRODUCT PARENT ID']).trim()) && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 text-gray-500 rounded-xl text-[9px] font-black uppercase tracking-widest font-mono">
-                          PARENT: {product['PRODUCT PARENT ID']}
-                        </span>
+                      {product['IS_ACTIVE'] === false && (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-xl text-[9px] font-black uppercase tracking-widest bg-red-50 text-red-600">Inactive</span>
                       )}
-                      {product['PRODUCT SHADOW IDS'] && String(product['PRODUCT SHADOW IDS']).trim() !== '' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-50 text-gray-500 rounded-xl text-[9px] font-black uppercase tracking-widest font-mono">
-                          SHADOW: {product['PRODUCT SHADOW IDS']}
-                        </span>
-                      )}
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-xl text-[9px] font-black uppercase tracking-widest ${product['IS_ACTIVE'] === false ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
-                        {product['IS_ACTIVE'] === false ? 'Inactive' : 'Active'}
-                      </span>
-                      {product['PRODUCT CATEGORY'] && (
-                        <span className="inline-flex items-center px-2.5 py-1 bg-gray-100 text-gray-600 rounded-xl text-[9px] font-black uppercase tracking-widest truncate max-w-full">
-                          {product['PRODUCT CATEGORY']}
-                        </span>
-                      )}
-                      {product['ITEM CODE'] != null && (
-                        <span className="inline-flex items-center px-2.5 py-1 bg-[#D4AF37]/10 text-[#B8960C] rounded-xl text-[9px] font-black font-mono tracking-widest">
-                          #{product['ITEM CODE']}
-                        </span>
-                      )}
-                      {product['PRODUCT COST'] != null && (
-                        <span className="inline-flex items-center px-2.5 py-1 bg-green-50 text-green-600 rounded-xl text-[9px] font-black font-mono tracking-widest">
-                          AED {formatProductCost(product['PRODUCT COST'])}
-                        </span>
-                      )}
-                      {product['STOCK QUANTITY'] != null && (
-                        <span className="inline-flex items-center px-2.5 py-1 bg-purple-50 text-purple-600 rounded-xl text-[9px] font-black font-mono tracking-widest">
-                          STOCK: {product['STOCK QUANTITY']}
-                        </span>
-                      )}
-                      {product['IS_COUNTABLE'] && (
-                        <span className="inline-flex items-center px-2.5 py-1 bg-blue-50 text-blue-600 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                          COUNTABLE
-                        </span>
-                      )}
-                      <div className="w-full mt-2">
-                        <div className="bg-gray-50 rounded-xl p-2 text-center">
-                          <div className="text-[8px] font-black text-gray-400 uppercase tracking-widest">IN BOX</div>
-                          <div className="text-xs font-black text-black">{product['QTY IN BOX'] || 0}</div>
-                        </div>
-                      </div>
                     </div>
                   </div>
                 </div>

@@ -7,6 +7,7 @@ import {
   createSession,
   getSessionUser,
   hashPassword,
+  isActiveUserRow,
   isHashedPassword,
   requireAdmin,
   requireSession,
@@ -908,7 +909,7 @@ export async function verifyUserCredentials(name: string, password?: string) {
 
     const { data: row, error } = await getSupabaseAdmin()
       .from('bhs_USERS')
-      .select(USER_PUBLIC_FIELDS)
+      .select('*') // '*' so IS_ACTIVE is read when the column exists (and nothing breaks before)
       .eq('NAME', name)
       .maybeSingle();
 
@@ -918,6 +919,8 @@ export async function verifyUserCredentials(name: string, password?: string) {
     const stored = await readStoredPassword((row as any).ID);
     const check = verifyPassword(password, stored.value);
     if (!check.ok) return { success: false, error: 'Invalid credentials' };
+    // inactive: the same answer as a wrong password, so the user is not told he was stopped
+    if (!isActiveUserRow(row)) return { success: false, error: 'Invalid credentials' };
 
     // Upgrade plain text -> hash, and move it out of bhs_USERS (best effort)
     if (PASSWORD_HASHING_ENABLED && (check.legacy || stored.source === 'users')) {
@@ -956,6 +959,11 @@ export async function adminListUsers(search: string = '') {
   return (data || []).map(stripPassword);
 }
 
+const inactiveColumnError = (error: any) =>
+  /IS_ACTIVE/i.test(String(error?.message || ''))
+    ? new Error('The IS_ACTIVE column is not created yet. Run: alter table "bhs_USERS" add column if not exists "IS_ACTIVE" boolean not null default true;')
+    : new Error(error?.message || 'Database error');
+
 export async function adminSaveUser(
   fields: {
     NAME: string;
@@ -968,13 +976,18 @@ export async function adminSaveUser(
     FULL_DATA_ACCESS: string;
     /** mobile apps (BHS App) the user can open; null = every app */
     MOBILE_APPS?: string[] | null;
+    /** false = the user can't log in (kept in the database) */
+    IS_ACTIVE?: boolean;
   },
   editingId?: string | null
 ) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const db = getSupabaseAdmin();
   const { PASSWORD, ...rest } = fields;
   const payload: Record<string, any> = { ...rest };
+  if (payload.IS_ACTIVE === undefined) delete payload.IS_ACTIVE;
+  else payload.IS_ACTIVE = payload.IS_ACTIVE !== false;
+  if (editingId && String(editingId) === String(admin.id) && payload.IS_ACTIVE === false) throw new Error('You cannot make your own account inactive');
   if (payload.MOBILE_APPS !== undefined && payload.MOBILE_APPS !== null) {
     payload.MOBILE_APPS = Array.from(
       new Set((payload.MOBILE_APPS as string[]).map((a) => String(a).trim().toLowerCase()).filter(Boolean)),
@@ -984,7 +997,7 @@ export async function adminSaveUser(
 
   if (editingId) {
     const { data, error } = await db.from('bhs_USERS').update(payload).eq('ID', editingId).select('*').single();
-    if (error) throw new Error(error.message);
+    if (error) throw inactiveColumnError(error);
     if (newPassword) await writePasswordHash(editingId, storableNewPassword(newPassword));
     return stripPassword(data);
   }
@@ -1000,8 +1013,18 @@ export async function adminSaveUser(
   const nextId = `R-${String(nextNum).padStart(4, '0')}`;
 
   const { data, error } = await db.from('bhs_USERS').insert({ ID: nextId, ...payload, PASSWORD: '' }).select('*').single();
-  if (error) throw new Error(error.message);
+  if (error) throw inactiveColumnError(error);
   await writePasswordHash(nextId, storableNewPassword(newPassword));
+  return stripPassword(data);
+}
+
+/** Admin: make a user active / inactive (inactive = can't log in, the account and its data stay). */
+export async function adminSetUserActive(id: string, active: boolean) {
+  const admin = await requireAdmin();
+  if (!id) throw new Error('User is required');
+  if (!active && String(id) === String(admin.id)) throw new Error('You cannot make your own account inactive');
+  const { data, error } = await getSupabaseAdmin().from('bhs_USERS').update({ IS_ACTIVE: !!active }).eq('ID', id).select('*').single();
+  if (error) throw inactiveColumnError(error);
   return stripPassword(data);
 }
 
