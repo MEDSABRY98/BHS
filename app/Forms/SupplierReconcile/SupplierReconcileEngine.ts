@@ -354,6 +354,15 @@ export async function readStatementFile(file: File, own: boolean): Promise<Txn[]
   return parseLines(lines, own);
 }
 
+/** an open item from the Suppliers DB → our-side transaction (same refs / internal number rules as a read statement) */
+export function txnFromDb(item: { date: string; amount: number; number: string; reference: string }): Txn {
+  let all = tokens(`${item.number} ${item.reference}`).filter(isRefTok);
+  const num = all.find((x) => INTERNAL.test(x)) || (INTERNAL.test(item.number) ? item.number : '');
+  all = all.filter((x) => !INTERNAL.test(x));
+  if (!all.length && item.reference) all = [item.reference];
+  return { date: item.date, amount: Math.round(item.amount * 1000) / 1000, refs: all, ref: all[0] || num || item.number, num };
+}
+
 /** pasted lines: "31/10/2026 INV-257853 12159.00" (returns negative) */
 export function readPastedLines(text: string, own: boolean): Txn[] {
   return parseLines(textLines(text), own);

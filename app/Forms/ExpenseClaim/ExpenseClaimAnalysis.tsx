@@ -9,7 +9,7 @@ import { Bar, BarChart, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveCont
 import { ArrowDownUp, CalendarRange, Crown, FileStack, Layers, ReceiptText, Search, TrendingDown, TrendingUp, Users, Wallet, X } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
-import { formatAmount, formatDate, round2, uaeToday } from '../Shared/FormsUtils';
+import { formatAmount, formatDate, round2 } from '../Shared/FormsUtils';
 import type { FormRecord } from '../Shared/FormsArchiveTypes';
 import type { ExpenseClaim } from './ExpenseClaimTypes';
 
@@ -29,7 +29,6 @@ type Line = {
   claimDate: string;
 };
 
-type Period = 'all' | 'month' | '3m' | '6m' | 'year' | 'custom';
 type SortKey = 'name' | 'count' | 'total' | 'avg';
 
 /** same name typed in different ways → one group (case / extra spaces ignored); the first spelling is shown */
@@ -73,7 +72,6 @@ function group(lines: Line[], pick: (l: Line) => string) {
 }
 
 export default function ExpenseClaimAnalysis({ records }: { records: FormRecord<ExpenseClaim>[] }) {
-  const [period, setPeriod] = useState<Period>('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [employee, setEmployee] = useState('');
@@ -105,17 +103,8 @@ export default function ExpenseClaimAnalysis({ records }: { records: FormRecord<
     return out;
   }, [records]);
 
-  // the period → a date range (by invoice date)
-  const range = useMemo(() => {
-    const today = uaeToday();
-    const ym = today.slice(0, 7);
-    if (period === 'month') return { from: `${ym}-01`, to: today };
-    if (period === '3m') return { from: `${addMonths(ym, -2)}-01`, to: today };
-    if (period === '6m') return { from: `${addMonths(ym, -5)}-01`, to: today };
-    if (period === 'year') return { from: `${today.slice(0, 4)}-01-01`, to: today };
-    if (period === 'custom') return { from, to };
-    return { from: '', to: '' };
-  }, [period, from, to]);
+  // From / To (by invoice date); empty = no limit
+  const range = useMemo(() => (from && to && from > to ? { from: to, to: from } : { from, to }), [from, to]);
 
   const inRange = (l: Line) => (!range.from || l.date >= range.from) && (!range.to || l.date <= range.to);
 
@@ -207,9 +196,8 @@ export default function ExpenseClaimAnalysis({ records }: { records: FormRecord<
     });
   }, [tableView, byAccount, byEmployee, sort]);
 
-  const anyFilter = period !== 'all' || employee || account || search.trim();
+  const anyFilter = from || to || employee || account || search.trim();
   const clearFilters = () => {
-    setPeriod('all');
     setFrom('');
     setTo('');
     setEmployee('');
@@ -231,48 +219,29 @@ export default function ExpenseClaimAnalysis({ records }: { records: FormRecord<
   return (
     <div className="space-y-5">
       {/* Filters */}
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <CalendarRange className="w-4 h-4 text-slate-400" />
-          {(
-            [
-              ['all', 'All Time'],
-              ['month', 'This Month'],
-              ['3m', 'Last 3 Months'],
-              ['6m', 'Last 6 Months'],
-              ['year', 'This Year'],
-              ['custom', 'Custom'],
-            ] as [Period, string][]
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setPeriod(id)}
-              className={`h-9 px-3.5 rounded-xl text-xs font-black transition-all ${period === id ? 'bg-[#182E56] text-[#C4A052] shadow-sm' : 'bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-800'}`}
-            >
-              {label}
-            </button>
-          ))}
-          {period === 'custom' && (
-            <div className="flex items-center gap-2">
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 px-3 rounded-xl border border-slate-200 text-xs font-bold" />
-              <span className="text-slate-300 text-xs font-black">→</span>
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 px-3 rounded-xl border border-slate-200 text-xs font-bold" />
-            </div>
-          )}
-          {anyFilter && (
-            <button type="button" onClick={clearFilters} className="ml-auto h-9 px-3 rounded-xl text-xs font-black text-red-600 hover:bg-red-50 flex items-center gap-1.5">
-              <X className="w-3.5 h-3.5" /> Clear Filters
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1.7fr] gap-2 items-center">
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} dir="auto" placeholder="Search account, employee or ref…" className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]" />
           </div>
           <NiceSelect value={employee} onChange={setEmployee} searchPlaceholder="Search employee..." options={[{ value: '', label: 'All Employees' }, ...options.employees]} />
           <NiceSelect value={account} onChange={setAccount} searchPlaceholder="Search account..." options={[{ value: '', label: 'All Accounts' }, ...options.accounts]} />
+          <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1">
+            <label className="relative flex-1 min-w-0">
+              <span className="absolute -top-2 left-3 px-1 bg-white text-[9px] font-black uppercase tracking-[0.15em] text-slate-400">From</span>
+              <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="w-full min-w-[9.5rem] h-11 px-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]" />
+            </label>
+            <label className="relative flex-1 min-w-0">
+              <span className="absolute -top-2 left-3 px-1 bg-white text-[9px] font-black uppercase tracking-[0.15em] text-slate-400">To</span>
+              <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="w-full min-w-[9.5rem] h-11 px-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]" />
+            </label>
+            {anyFilter && (
+              <button type="button" onClick={clearFilters} className="h-11 w-11 shrink-0 rounded-xl text-red-600 hover:bg-red-50 flex items-center justify-center" title="Clear Filters">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

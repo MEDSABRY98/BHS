@@ -1,18 +1,18 @@
 'use client';
 
-// Supplier Reconciliation: read the supplier's statement and ours (PDF / Excel / CSV / pasted lines),
-// match them and download the result as Excel or PDF. Nothing is saved or uploaded.
+// Supplier Reconciliation: read the supplier's statement (PDF / Excel / CSV / pasted lines); ours comes from the
+// Suppliers DB (the supplier's open items in the chosen period). Match them and download the result as Excel or PDF.
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, FileSpreadsheet, GitCompareArrows, Loader2, Play, RotateCcw, Upload } from 'lucide-react';
+import { ChevronDown, Database, FileSpreadsheet, GitCompareArrows, Loader2, Play, RefreshCw, RotateCcw, Upload } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import FormShell from '../Shared/FormShell';
 import { formatAmount, uaeToday } from '../Shared/FormsUtils';
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
-import { listPaymentSuppliers, type PaymentSupplier } from '../SupplierPayment/Service/SupplierPaymentService';
-import { readPastedLines, readStatementFile, reconcile, type ReconcileResult, type Txn } from './SupplierReconcileEngine';
+import { getOurOpenItems, listReconcileSuppliers, type ReconcileSupplier } from './SupplierReconcileService';
+import { readPastedLines, readStatementFile, reconcile, txnFromDb, type ReconcileResult, type Txn } from './SupplierReconcileEngine';
 
 /** what is saved in the archive for each reconciliation */
 interface SavedReconcile {
@@ -58,11 +58,12 @@ const labelCls = 'block text-[10px] font-black uppercase tracking-[0.18em] text-
 
 type Side = 's' | 'o';
 const SIDE_TITLE: Record<Side, string> = { s: "1 · Supplier's Statement", o: '2 · Our Statement' };
+const DB_NAME = 'Suppliers DB · open items';
 
 function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
   const { actionsEl } = ctx;
   const init = ctx.editing?.DATA;
-  const [suppliers, setSuppliers] = useState<PaymentSupplier[] | null>(null);
+  const [suppliers, setSuppliers] = useState<ReconcileSupplier[] | null>(null);
   const [supplier, setSupplier] = useState(init?.SUPPLIER || '');
   const [data, setData] = useState<{ s: Txn[]; o: Txn[] }>({ s: [], o: [] });
   const [names, setNames] = useState<{ s: string; o: string }>({ s: init?.FILES?.s || '', o: init?.FILES?.o || '' });
@@ -78,10 +79,48 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
   const refs = { s: useRef<HTMLInputElement>(null), o: useRef<HTMLInputElement>(null) };
 
   useEffect(() => {
-    listPaymentSuppliers()
+    listReconcileSuppliers()
       .then(setSuppliers)
       .catch(() => setSuppliers([]));
   }, []);
+
+  // our statement: the supplier's open items in the chosen period, from the Suppliers DB
+  const [ourLoading, setOurLoading] = useState(false);
+  const [ourErr, setOurErr] = useState('');
+  const keepResult = useRef(!!init?.RESULT); // opening a saved one: keep its result on the first load
+  const loadSeq = useRef(0);
+  const supplierId = suppliers?.find((s) => s.name === supplier)?.id || '';
+  const loadOurs = async () => {
+    const seq = ++loadSeq.current;
+    if (!supplierId) {
+      setData((p) => ({ ...p, o: [] }));
+      setOurLoading(false);
+      setOurErr('');
+      return;
+    }
+    setOurLoading(true);
+    setOurErr('');
+    try {
+      const items = await getOurOpenItems(supplierId, from, to);
+      if (seq !== loadSeq.current) return;
+      setData((p) => ({ ...p, o: items.map(txnFromDb) }));
+      setNames((p) => ({ ...p, o: DB_NAME }));
+      if (keepResult.current) keepResult.current = false;
+      else setResult(null);
+    } catch (e: any) {
+      if (seq !== loadSeq.current) return;
+      setData((p) => ({ ...p, o: [] }));
+      setOurErr(e?.message || 'Could not load the open items');
+    } finally {
+      if (seq === loadSeq.current) setOurLoading(false);
+    }
+  };
+  useEffect(() => {
+    if (!suppliers) return;
+    const t = setTimeout(() => void loadOurs(), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suppliers, supplierId, from, to]);
 
   // Save (shell header button): the result of this reconciliation goes to the archive
   useEffect(() => {
@@ -149,13 +188,19 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
   };
 
   const run = () => {
-    if (!data.s.length || !data.o.length) return toast.error('Load both statements first');
+    if (!supplier) {
+      setSupplierErr(true);
+      return toast.error('Choose the supplier first');
+    }
+    if (!data.s.length) return toast.error("Load the supplier's statement first");
+    if (ourLoading) return toast.error('Our open items are still loading');
+    if (!data.o.length) return toast.error('No open items for this supplier in the chosen period');
     setResult(reconcile(data.s, data.o, { from, to, tol: Number(tol) || 0, window: Number(win) || 0 }));
   };
 
   const reset = () => {
-    setData({ s: [], o: [] });
-    setNames({ s: '', o: '' });
+    setData((p) => ({ ...p, s: [] }));
+    setNames((p) => ({ ...p, s: '' }));
     setPasteText({ s: '', o: '' });
     setFrom(lastMonthRange().from);
     setTo(lastMonthRange().to);
@@ -199,7 +244,7 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
           actionsEl,
         )}
 
-      {/* supplier (only used for the title of the reports) */}
+      {/* supplier (our statement = its open items in the Suppliers DB) */}
       <div className={CARD}>
         <div className="h-1.5 bg-[#182E56]" />
         <div className="h-[2px] bg-[#C4A052]" />
@@ -222,24 +267,56 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
 
       {/* the two statements */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {(['s', 'o'] as Side[]).map((side) => (
+        {(['s', 'o'] as Side[]).map((side) =>
+          side === 'o' ? (
+            <div key={side} className={CARD}>
+              <div className="h-1.5 bg-[#182E56]" />
+              <div className="h-[2px] bg-[#C4A052]" />
+              <div className="p-5 sm:p-6 space-y-4">
+                <div className="h-9 flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-black uppercase tracking-[0.15em] text-[#182E56]">{SIDE_TITLE.o}</h3>
+                  <button type="button" onClick={() => void loadOurs()} disabled={!supplierId || ourLoading} className="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800 flex items-center justify-center disabled:opacity-40" title="Reload" aria-label="Reload">
+                    <RefreshCw className={`w-4 h-4 ${ourLoading ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+                <div className="w-full h-[124px] rounded-2xl border-2 border-dashed border-slate-200 bg-[#F5F7FB] px-4 flex flex-col items-center justify-center gap-1.5 text-center">
+                  {ourLoading ? <Loader2 className="w-6 h-6 text-[#C4A052] animate-spin" /> : <Database className="w-6 h-6 text-[#C4A052]" />}
+                  <span className="text-sm font-black text-slate-700">{ourLoading ? 'Loading open items…' : 'From the Suppliers DB'}</span>
+                  <span className="text-[11px] font-semibold text-slate-400">The supplier's open items dated {from || '…'} to {to || '…'} (change the dates below)</span>
+                </div>
+                <p className={`min-h-[1rem] text-xs font-bold text-center ${ourErr ? 'text-red-600' : 'text-slate-500'}`}>
+                  {ourErr
+                    ? ourErr
+                    : !supplier
+                      ? 'Choose the supplier first'
+                      : ourLoading
+                        ? ' '
+                        : data.o.length
+                          ? `${data.o.length} open items · Net ${formatAmount(net(data.o))}`
+                          : 'No open items in this period'}
+                </p>
+              </div>
+            </div>
+          ) : (
           <div key={side} className={CARD}>
             <div className="h-1.5 bg-[#182E56]" />
             <div className="h-[2px] bg-[#C4A052]" />
             <div className="p-5 sm:p-6 space-y-4">
-              <h3 className="text-sm font-black uppercase tracking-[0.15em] text-[#182E56]">{SIDE_TITLE[side]}</h3>
+              <div className="h-9 flex items-center">
+                <h3 className="text-sm font-black uppercase tracking-[0.15em] text-[#182E56]">{SIDE_TITLE[side]}</h3>
+              </div>
               <input ref={refs[side]} type="file" accept=".pdf,.xlsx,.csv,.txt" className="hidden" onChange={(e) => void onFile(side, e.target.files?.[0])} />
               <button
                 type="button"
                 onClick={() => refs[side].current?.click()}
                 disabled={reading === side}
-                className="w-full rounded-2xl border-2 border-dashed border-slate-200 bg-[#F5F7FB] hover:border-[#C4A052] hover:bg-amber-50/40 transition-colors py-6 flex flex-col items-center gap-1.5 disabled:opacity-60"
+                className="w-full h-[124px] rounded-2xl border-2 border-dashed border-slate-200 bg-[#F5F7FB] hover:border-[#C4A052] hover:bg-amber-50/40 transition-colors px-4 flex flex-col items-center justify-center gap-1.5 text-center disabled:opacity-60"
               >
                 {reading === side ? <Loader2 className="w-6 h-6 text-[#C4A052] animate-spin" /> : <Upload className="w-6 h-6 text-[#C4A052]" />}
                 <span className="text-sm font-black text-slate-700">{reading === side ? 'Reading…' : names[side] || 'Upload the statement'}</span>
                 <span className="text-[11px] font-semibold text-slate-400">PDF, Excel or CSV</span>
               </button>
-              <p className="text-xs font-bold text-slate-500 text-center">
+              <p className="min-h-[1rem] text-xs font-bold text-slate-500 text-center">
                 {data[side].length ? `${data[side].length} transactions · Net ${formatAmount(net(data[side]))}` : 'No transactions loaded yet'}
               </p>
 
@@ -258,7 +335,8 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
               </details>
             </div>
           </div>
-        ))}
+          ),
+        )}
       </div>
 
       {/* options */}
