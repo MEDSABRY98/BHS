@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
 import { Menu } from 'lucide-react';
 import PaymentSidebar from './Utils/Sidebar';
 import { CollectionsAnalysisProvider, useCollectionsAnalysis } from './Context/CollectionsAnalysisContext';
@@ -8,6 +8,11 @@ import TabLoader from '../Components/Loading/TabLoader';
 import MainLoader from '../Components/Loading/MainLoader';
 import NoData from '../Components/DataState/NoDataTab';
 import TabFetchError from '../Components/DataState/TabFetchError';
+import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
+import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
+
+// Admin Control → 'collections-analysis': the tabs this user may open.
+const COLLECTIONS_TAB_IDS = ['dashboard', 'cities', 'collections', 'salespersons', 'unpaid-customers', 'periods'] as const;
 
 import DashboardTab from './DashboardTab/DashboardTab';
 import CitiesTab from './CitiesTab/CitiesTab';
@@ -23,7 +28,9 @@ function CollectionsAnalysisShell({
   toggleSidebar,
   isMobileSidebarOpen,
   setIsMobileSidebarOpen,
+  allowedTabs,
 }: {
+  allowedTabs: string[];
   activeTab: string;
   setActiveTab: (tab: string) => void;
   isSidebarCollapsed: boolean;
@@ -34,6 +41,14 @@ function CollectionsAnalysisShell({
   const { loading, data, error, refresh, isRefreshing } = useCollectionsAnalysis();
 
   const renderBody = () => {
+    if (allowedTabs.length === 0) {
+      return (
+        <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full flex items-center justify-center min-h-[70vh]">
+          <NoData title="NO ACCESS" message="You don't have access to any tab in this module. Please contact your admin." />
+        </div>
+      );
+    }
+
     if (loading) {
       return <TabLoader className="!min-h-full flex-1" />;
     }
@@ -56,12 +71,16 @@ function CollectionsAnalysisShell({
 
     return (
       <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full relative">
-        {activeTab === 'dashboard' && <DashboardTab />}
-        {activeTab === 'cities' && <CitiesTab />}
-        {activeTab === 'salespersons' && <SalespersonsTab />}
-        {activeTab === 'collections' && <CollectionsTab />}
-        {activeTab === 'unpaid-customers' && <UnpaidCustomersTab />}
-        {activeTab === 'periods' && <PeriodsTab />}
+        {allowedTabs.includes(activeTab) && (
+          <>
+            {activeTab === 'dashboard' && <DashboardTab />}
+            {activeTab === 'cities' && <CitiesTab />}
+            {activeTab === 'salespersons' && <SalespersonsTab />}
+            {activeTab === 'collections' && <CollectionsTab />}
+            {activeTab === 'unpaid-customers' && <UnpaidCustomersTab />}
+            {activeTab === 'periods' && <PeriodsTab />}
+          </>
+        )}
       </div>
     );
   };
@@ -76,6 +95,7 @@ function CollectionsAnalysisShell({
           onTabChange={setActiveTab}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={toggleSidebar}
+          allowedTabs={allowedTabs}
         />
       </aside>
 
@@ -95,6 +115,7 @@ function CollectionsAnalysisShell({
           isCollapsed={false}
           onToggleCollapse={() => { }}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          allowedTabs={allowedTabs}
         />
       </aside>
 
@@ -119,7 +140,14 @@ function CollectionsAnalysisShell({
 }
 
 function CollectionsAnalysisContent() {
+  const user = useLiveCurrentUser();
+  const allowedTabs = useMemo(() => getAllowedModuleTabIds(user, 'collections-analysis', COLLECTIONS_TAB_IDS), [user]);
   const [activeTab, setActiveTab] = useState('dashboard');
+
+  // open the first allowed tab when the current one isn't allowed
+  useEffect(() => {
+    if (allowedTabs.length > 0 && !allowedTabs.includes(activeTab)) setActiveTab(allowedTabs[0]);
+  }, [allowedTabs, activeTab]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
@@ -136,6 +164,7 @@ function CollectionsAnalysisContent() {
         toggleSidebar={toggleSidebar}
         isMobileSidebarOpen={isMobileSidebarOpen}
         setIsMobileSidebarOpen={setIsMobileSidebarOpen}
+        allowedTabs={allowedTabs}
       />
     </CollectionsAnalysisProvider>
   );

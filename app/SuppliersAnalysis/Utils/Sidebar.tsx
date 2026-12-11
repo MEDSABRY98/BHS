@@ -14,6 +14,8 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   onRefresh?: () => void;
   isRefreshing?: boolean;
+  /** Tabs this user may open (Admin Control). Missing = all. */
+  allowedTabs?: string[];
 }
 
 const navItems = [
@@ -29,7 +31,8 @@ export default function SuppliersSidebar({
   onToggleCollapse,
   onCloseMobile,
   onRefresh,
-  isRefreshing
+  isRefreshing,
+  allowedTabs
 }: SidebarProps) {
   const [hoveredTab, setHoveredTab] = useState<{ label: string; top: number } | null>(null);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
@@ -82,7 +85,7 @@ export default function SuppliersSidebar({
 
       {/* Navigation */}
       <nav className="flex-1 mt-4 overflow-y-auto no-scrollbar px-3 space-y-1">
-        {navItems.map((tab) => {
+        {navItems.filter((tab) => !allowedTabs || allowedTabs.includes(tab.id)).map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
 

@@ -290,6 +290,12 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'lots_stock', label: 'Lots Stock' },
         { id: 'reports', label: 'Reports' },
     ],
+    'value-chain': [
+        { id: 'products', label: 'Products' },
+        { id: 'multi', label: 'Multi Supplier' },
+        { id: 'suppliers', label: 'Suppliers' },
+        { id: 'customers', label: 'Customers' },
+    ],
     'financial-reports': [
         { id: 'upload', label: 'Upload' },
         { id: 'mapping', label: 'Mapping' },
@@ -396,11 +402,14 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'adcoop-debit', label: 'Adcoop · Open Debit' },
     ],
     'suppliers-analysis': [
-        { id: 'suppliers', label: 'Suppliers Analysis' },
-        { id: 'aging', label: 'Aging Analysis' },
+        { id: 'suppliers', label: 'Suppliers List' },
+        { id: 'months', label: 'Months' },
+        { id: 'aging', label: 'Aging of Suppliers' },
     ],
     // same ids as app/CashFlow/Utils/CashFlowTabs.ts (permission id stays 'expected-cash')
     'expected-cash': [
+        { id: 'summary', label: 'Monthly Summary' },
+        { id: 'expenses', label: 'Other Expenses' },
         { id: 'collections', label: 'Expected Collections' },
         { id: 'payments', label: 'Expected Payments' },
     ],

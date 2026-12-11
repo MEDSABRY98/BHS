@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
 import { Menu } from 'lucide-react';
 import SuppliersSidebar from './Utils/Sidebar';
 import SuppliersTab from './SuppliersTab/SuppliersTab';
@@ -11,6 +11,11 @@ import TabLoader from '../Components/Loading/TabLoader';
 import MainLoader from '../Components/Loading/MainLoader';
 import NoData from '../Components/DataState/NoDataTab';
 import TabFetchError from '../Components/DataState/TabFetchError';
+import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
+import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
+
+// Admin Control → 'suppliers-analysis': the tabs this user may open.
+const SUPPLIERS_TAB_IDS = ['suppliers', 'months', 'aging'] as const;
 
 function SuppliersPageShell({
   activeTab,
@@ -19,7 +24,9 @@ function SuppliersPageShell({
   toggleSidebar,
   isMobileSidebarOpen,
   setIsMobileSidebarOpen,
+  allowedTabs,
 }: {
+  allowedTabs: string[];
   activeTab: string;
   setActiveTab: (tab: string) => void;
   isSidebarCollapsed: boolean;
@@ -30,6 +37,14 @@ function SuppliersPageShell({
   const { loading, suppliers, error, refresh } = useSuppliersData();
 
   const renderBody = () => {
+    if (allowedTabs.length === 0) {
+      return (
+        <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full flex items-center justify-center min-h-[70vh]">
+          <NoData title="NO ACCESS" message="You don't have access to any tab in this module. Please contact your admin." />
+        </div>
+      );
+    }
+
     if (loading) {
       return <TabLoader className="!min-h-full flex-1" />;
     }
@@ -52,9 +67,9 @@ function SuppliersPageShell({
 
     return (
       <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full relative">
-        {activeTab === 'suppliers' && <SuppliersTab />}
-        {activeTab === 'aging' && <AgingTab />}
-        {activeTab === 'months' && <MonthsTab />}
+        {activeTab === 'suppliers' && allowedTabs.includes('suppliers') && <SuppliersTab />}
+        {activeTab === 'aging' && allowedTabs.includes('aging') && <AgingTab />}
+        {activeTab === 'months' && allowedTabs.includes('months') && <MonthsTab />}
       </div>
     );
   };
@@ -69,6 +84,7 @@ function SuppliersPageShell({
           onTabChange={setActiveTab}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={toggleSidebar}
+          allowedTabs={allowedTabs}
         />
       </aside>
 
@@ -88,6 +104,7 @@ function SuppliersPageShell({
           isCollapsed={false}
           onToggleCollapse={() => { }}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          allowedTabs={allowedTabs}
         />
       </aside>
 
@@ -112,7 +129,14 @@ function SuppliersPageShell({
 }
 
 function SuppliersPageContent() {
+  const user = useLiveCurrentUser();
+  const allowedTabs = useMemo(() => getAllowedModuleTabIds(user, 'suppliers-analysis', SUPPLIERS_TAB_IDS), [user]);
   const [activeTab, setActiveTab] = useState('suppliers');
+
+  // open the first allowed tab when the current one isn't allowed
+  useEffect(() => {
+    if (allowedTabs.length > 0 && !allowedTabs.includes(activeTab)) setActiveTab(allowedTabs[0]);
+  }, [allowedTabs, activeTab]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
@@ -129,6 +153,7 @@ function SuppliersPageContent() {
         toggleSidebar={toggleSidebar}
         isMobileSidebarOpen={isMobileSidebarOpen}
         setIsMobileSidebarOpen={setIsMobileSidebarOpen}
+        allowedTabs={allowedTabs}
       />
     </SuppliersDataProvider>
   );

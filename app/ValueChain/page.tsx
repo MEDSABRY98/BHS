@@ -1,13 +1,16 @@
 'use client';
 
 // Value Chain: purchase cost (old / new) vs selling price per product.
-// Admin Control → 'value-chain'. One section; filters open from the sidebar.
+// Admin Control → 'value-chain' (tabs: products / multi / suppliers / customers); filters open from the sidebar.
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Menu } from 'lucide-react';
 import TabLoader from '../Components/Loading/TabLoader';
 import MainLoader from '../Components/Loading/MainLoader';
 import TabFetchError from '../Components/DataState/TabFetchError';
+import NoData from '../Components/DataState/NoDataTab';
+import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
+import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import { ValueChainProvider, UseValueChain } from './Context/ValueChainContext';
 import ValueChainSidebar from './Utils/Sidebar';
@@ -17,11 +20,22 @@ import ProductDetails from './Components/ProductDetails';
 import SuppliersTab from './Components/SuppliersTab';
 import MultiSupplierTab from './Components/MultiSupplierTab';
 import CustomersTab from './Components/CustomersTab';
+import type { ValueChainTab } from './Utils/Types';
+
+const VALUE_CHAIN_TAB_IDS: readonly ValueChainTab[] = ['products', 'multi', 'suppliers', 'customers'];
 
 function ValueChainShell() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const { data, loading, error, refresh, selected, tab } = UseValueChain();
+  const { data, loading, error, refresh, selected, tab, setTab } = UseValueChain();
+  const user = useLiveCurrentUser();
+  const allowedTabs = useMemo(() => getAllowedModuleTabIds(user, 'value-chain', VALUE_CHAIN_TAB_IDS), [user]);
+  const can = (t: ValueChainTab) => allowedTabs.includes(t);
+
+  // open the first allowed tab when the current one isn't allowed
+  useEffect(() => {
+    if (allowedTabs.length > 0 && !allowedTabs.includes(tab)) setTab(allowedTabs[0] as ValueChainTab);
+  }, [allowedTabs, tab, setTab]);
   useModuleTabAudit(selected ? 'Product Details' : tab === 'multi' ? 'Multi Supplier' : tab === 'suppliers' ? 'Suppliers' : tab === 'customers' ? 'Customers' : 'Products');
 
   return (
@@ -29,7 +43,7 @@ function ValueChainShell() {
       <aside
         className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}
       >
-        <ValueChainSidebar isCollapsed={isSidebarCollapsed} onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)} />
+        <ValueChainSidebar isCollapsed={isSidebarCollapsed} onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)} allowedTabs={allowedTabs} />
       </aside>
 
       {isMobileSidebarOpen && (
@@ -38,7 +52,7 @@ function ValueChainShell() {
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}
       >
-        <ValueChainSidebar isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
+        <ValueChainSidebar isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} allowedTabs={allowedTabs} />
       </aside>
 
       <div className={`flex-1 flex flex-col min-w-0 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'} transition-all duration-300`}>
@@ -53,28 +67,40 @@ function ValueChainShell() {
           <TabLoader className="!min-h-full flex-1" />
         ) : (
           <div className="max-w-[95%] 2xl:max-w-[1760px] w-full mx-auto px-4 sm:px-5 lg:px-6 pt-6 pb-12 flex-1 space-y-6">
-            {error && !data ? (
+            {allowedTabs.length === 0 ? (
+              <div className="flex items-center justify-center min-h-[70vh]">
+                <NoData title="NO ACCESS" message="You don't have access to any tab in this module. Please contact your admin." />
+              </div>
+            ) : error && !data ? (
               <TabFetchError message={error} onRetry={() => void refresh()} />
             ) : (
               <>
                 {/* the table stays mounted (page, search, sort kept) while a product is open */}
-                <div className={selected || tab !== 'products' ? 'hidden' : 'space-y-6'}>
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">Value Chain</h2>
-                  <ProductsTable />
-                </div>
-                <div className={selected || tab !== 'multi' ? 'hidden' : 'space-y-6'}>
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">Multi Supplier</h2>
-                  <MultiSupplierTab />
-                </div>
+                {can('products') && (
+                  <div className={selected || tab !== 'products' ? 'hidden' : 'space-y-6'}>
+                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">Value Chain</h2>
+                    <ProductsTable />
+                  </div>
+                )}
+                {can('multi') && (
+                  <div className={selected || tab !== 'multi' ? 'hidden' : 'space-y-6'}>
+                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">Multi Supplier</h2>
+                    <MultiSupplierTab />
+                  </div>
+                )}
                 {/* stays mounted too, so the chosen supplier is kept */}
-                <div className={selected || tab !== 'suppliers' ? 'hidden' : 'space-y-6'}>
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">Suppliers</h2>
-                  <SuppliersTab />
-                </div>
-                <div className={selected || tab !== 'customers' ? 'hidden' : 'space-y-6'}>
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">Customers</h2>
-                  <CustomersTab />
-                </div>
+                {can('suppliers') && (
+                  <div className={selected || tab !== 'suppliers' ? 'hidden' : 'space-y-6'}>
+                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">Suppliers</h2>
+                    <SuppliersTab />
+                  </div>
+                )}
+                {can('customers') && (
+                  <div className={selected || tab !== 'customers' ? 'hidden' : 'space-y-6'}>
+                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">Customers</h2>
+                    <CustomersTab />
+                  </div>
+                )}
                 {selected && <ProductDetails />}
               </>
             )}

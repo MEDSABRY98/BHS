@@ -19,9 +19,11 @@ interface SidebarProps {
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   onCloseMobile?: () => void;
+  /** Tabs this user may open (Admin Control). Missing = all. */
+  allowedTabs?: string[];
 }
 
-export default function ValueChainSidebar({ isCollapsed, onToggleCollapse, onCloseMobile }: SidebarProps) {
+export default function ValueChainSidebar({ isCollapsed, onToggleCollapse, onCloseMobile, allowedTabs }: SidebarProps) {
   const [hovered, setHovered] = useState<{ label: string; top: number } | null>(null);
   const { refresh, isRefreshing, setFiltersOpen, tab, setTab, setSelected } = UseValueChain();
 
@@ -64,7 +66,7 @@ export default function ValueChainSidebar({ isCollapsed, onToggleCollapse, onClo
 
       {/* Navigation */}
       <nav className="flex-1 mt-4 overflow-y-auto no-scrollbar px-3 space-y-1">
-        {TABS.map((t) => {
+        {TABS.filter((t) => !allowedTabs || allowedTabs.includes(t.id)).map((t) => {
           const Icon = t.icon;
           const isActive = tab === t.id;
           return (
