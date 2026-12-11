@@ -1,7 +1,7 @@
 // Products · Reduced Cost — data + calculation (no UI).
 //  reduced cost = real cost × (1 − percent / 100), rounded to 3 decimals like the Products database page.
 
-import { bhs_supabas } from '@/lib/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 
 export interface ProductCostRow {
   productId: string;

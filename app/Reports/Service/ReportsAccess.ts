@@ -3,7 +3,7 @@
 // Which reports the current user can open.
 // Admin Control → system 'reports', its sub-tabs are the report ids. Admin always has all of them.
 
-import { getSessionUser, isAdminUser, UnauthorizedError } from '@/lib/session';
+import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 import { REPORT_META, REPORTS_SYSTEM_ID } from '../Utils/ReportsList';
 
 export async function getAllowedReports(): Promise<string[]> {

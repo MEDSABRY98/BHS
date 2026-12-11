@@ -1,6 +1,6 @@
 'use client';
 import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useMemo } from 'react';
 
 import { Users, Layers, FileText, Activity, FileSpreadsheet, UserCheck, Hourglass, ArrowLeft, ChevronRight, Wallet, X, ShieldAlert, ClipboardCheck, PieChart } from 'lucide-react';

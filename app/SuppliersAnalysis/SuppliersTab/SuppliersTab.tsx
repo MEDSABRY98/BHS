@@ -9,7 +9,7 @@ import { buildSupplierStatement } from './Statement/StatementData';
 import { generateSupplierStatementPDF } from './Statement/StatementPdf';
 import { generateSupplierStatementExcel } from './Statement/StatementExcel';
 import { generateSuppliersStatementsZip } from './Statement/StatementZip';
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { toast } from '../../Components/Notification';
 import SupplierMonthlyModal from './Modal/SupplierMonthlyModal';
 import { SupplierRecord } from '../Service/suppliers_service';

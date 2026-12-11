@@ -9,9 +9,9 @@
 //    customer's SALES_REP, payments follow MATCHING, the rest split equally)
 // ════════════════════════════════════════════════════════════════
 
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/debit_scope';
-import { getManagedReps } from '@/lib/AreaManagers';
+import { getManagedReps } from '@/app/Admin/Utils/AreaManagers';
 import type { Period, SalespersonData, SalespersonOption } from '../Utils/Types';
 import { loadCustomers, loadUsers } from './DailyReportData';
 import { BuildSalespersonData, LoadSalespersonInputs, ResolveSalespersonId } from './SalespersonData';

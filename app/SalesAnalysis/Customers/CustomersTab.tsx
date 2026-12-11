@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, memo, useRef } from 'react';
-import { SalesInvoice } from '@/lib/supabase';;
+import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';;
 import { Search, ChevronLeft, ChevronRight, Download, X, FileSpreadsheet, Layers, LayoutGrid, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
@@ -12,7 +12,7 @@ import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
-import { trackSalesCustomersTab } from '@/app/AdminControl/Code/Audit/Model/SalesTabAudit';
+import { trackSalesCustomersTab } from '@/app/Admin/Audit/Model/SalesTabAudit';
 
 interface SalesCustomersTabProps {
   userId: string;

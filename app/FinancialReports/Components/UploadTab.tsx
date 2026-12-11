@@ -8,7 +8,7 @@ import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { createMonthCard, deleteMonthCard, getMapping, getSectionNames, listMonthCards, renameMonthCard, uploadMonthAccounts } from '../Service/FinancialReportsService';
 import MonthAccounts from './MonthAccounts';
 import type { MonthCard, UploadRow } from '../Utils/FinancialReportsTypes';

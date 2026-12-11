@@ -1,10 +1,10 @@
 'use server';
-import { requireSession, getSessionUser, isAdminUser, UnauthorizedError } from '@/lib/session';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { requireSession, getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 
-import { bhs_supabase, getSheetData } from '@/lib/supabase';
+import { bhs_supabase, getSheetData } from '@/app/api/Supabase/supabase';
 import { InvoiceRow } from '@/types';
-import { getManagedReps } from '@/lib/AreaManagers';
+import { getManagedReps } from '@/app/Admin/Utils/AreaManagers';
 import { applyDebitScope, buildDebitScope, buildRepAllocation, hasFullDebitAccess, type DebitScope } from './debit_scope';
 
 export interface DebitMetadata {

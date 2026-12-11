@@ -1,4 +1,4 @@
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import React from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { SharedTabProps } from '../Types';

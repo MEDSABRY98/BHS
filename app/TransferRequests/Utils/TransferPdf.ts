@@ -5,7 +5,7 @@
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
-import { saveTrackedPdf, trackFileDownload } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf, trackFileDownload } from '@/app/Admin/Audit/TrackedDownload';
 import {
   amountToWords,
   formatAmount,

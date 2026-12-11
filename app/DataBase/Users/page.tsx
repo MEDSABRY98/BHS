@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { cleanSearch } from '@/app/DataBase/Utils/SearchUtils';
-import { parseBoolFlag, toTextBoolFlag } from '@/lib/supabase';
+import { parseBoolFlag, toTextBoolFlag } from '@/app/api/Supabase/supabaseShared';
 import { adminListUsers, adminSaveUser, adminDeleteUser, adminRevealPassword } from '@/app/DataBase/Service/database_service';
 import {
   Users,

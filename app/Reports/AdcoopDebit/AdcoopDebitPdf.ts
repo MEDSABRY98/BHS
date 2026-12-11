@@ -3,7 +3,7 @@
 // Adcoop open debit PDF (portrait, navy/gold like the forms): every customer's open invoices in one list, oldest first (customer name in the first column), one total at the end.
 
 import jsPDF from 'jspdf';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { shortDate, type AdcoopReport } from './AdcoopDebitData';
 
 type RGB = [number, number, number];

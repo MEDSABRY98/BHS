@@ -4,7 +4,7 @@
 // Columns: Vehicle No, Driver Name, Fuel, Maintenance.
 
 import ExcelJS from 'exceljs';
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { cleanText, round2, type VehicleExpenseLine } from './VehicleExpensesTypes';
 
 // Same look as the other BHS Excel exports

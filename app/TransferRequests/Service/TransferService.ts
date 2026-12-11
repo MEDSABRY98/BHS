@@ -4,8 +4,8 @@
 // Tables: web_TRANSFER_REQUESTS, web_TRANSFER_BENEFICIARIES, web_TRANSFER_BANKS (RLS on, no public access)
 // Each user sees only his own requests; the admin sees all.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import {
   CURRENCIES,
   TRANSFER_SYSTEM_ID,

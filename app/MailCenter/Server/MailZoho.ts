@@ -7,7 +7,7 @@
 // The refresh token + account id + sender email are saved by "Connect" in Mail Center → Settings
 // (table web_MAIL_SETTINGS, server only).
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 
 const SETTINGS_TABLE = 'web_MAIL_SETTINGS';
 const SCOPES = 'ZohoMail.messages.CREATE,ZohoMail.accounts.READ';

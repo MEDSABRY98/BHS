@@ -3,8 +3,8 @@
 // Unified cash vouchers (Cash In = Receipt Voucher RV-xxxx, Cash Out = Payment Voucher PV-xxxx).
 // Table: web_CASH_VOUCHERS (RLS on, no public access) — only reachable through these actions.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import {
   amountToWords,
   formatVoucherNumber,

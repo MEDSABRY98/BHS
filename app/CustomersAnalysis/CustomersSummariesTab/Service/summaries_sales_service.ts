@@ -1,5 +1,5 @@
 'use server';
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 
 import { getFilteredSalesData } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
 import { parseDate } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/DateUtils';

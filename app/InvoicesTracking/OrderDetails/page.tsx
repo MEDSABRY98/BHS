@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense, useRef, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { bhs_supabas } from '@/lib/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -19,7 +19,7 @@ import TabLoader from '@/app/Components/Loading/TabLoader';
 import { usePermissions } from '../Hooks/usePermissions';
 import OrderDetailsTab, { OrderDetailsTabHandle } from './Components/OrderDetailsTab';
 import { exportInvoicesTrackingExcel } from '../Export/ExcelExport';
-import { useInvoicesTrackingOrderDetailsTabAudit } from '@/app/AdminControl/Code/Audit/Model/InvoicesTrackingTabAudit';
+import { useInvoicesTrackingOrderDetailsTabAudit } from '@/app/Admin/Audit/Model/InvoicesTrackingTabAudit';
 import { TRACKING_TABLE } from '../Utils/TrackingTable';
 
 function OrderDetailsPageContent() {

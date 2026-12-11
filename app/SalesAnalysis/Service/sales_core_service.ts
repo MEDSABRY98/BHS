@@ -1,7 +1,7 @@
 'use server';
 import { isSalesInvoiceNo, isReturnInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 import { inSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
-import { requireSession, getSessionUser, isAdminUser, UnauthorizedError } from '@/lib/session';
+import { requireSession, getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 import { after } from 'next/server';
 
 /** Deleting sales needs the same right as the Delete button in DataBase (database-actions: delete). */
@@ -38,7 +38,7 @@ import { buildAndSaveCache, invalidateMemoryCache, getSalesWatermark, getSalesDe
 import { buildDailySalesFromRaw, buildStatisticsFromRaw } from '@/app/SalesAnalysis/Utils/SalesRawAggregations';
 import { applySalesCommonFilters } from '@/app/SalesAnalysis/Utils/SalesDataFilters';
 import { buildOverviewFromFilteredData } from '@/app/SalesAnalysis/Overview/SalesOverviewAggregation';
-import { bhs_supabas } from '@/lib/supabase';
+import { bhs_supabas } from '@/app/api/Supabase/supabase';
 import { memoSalesResult } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
 
 // -------------------------------------------------------------

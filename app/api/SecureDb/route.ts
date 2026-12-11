@@ -1,8 +1,8 @@
-// Gateway used by browser screens (lib/secureDb.ts) to read/write the database.
-// Every call needs a valid login session; rules live in lib/secureDbGateway.ts.
+// Gateway used by browser screens (app/api/Supabase/secureDb.ts) to read/write the database.
+// Every call needs a valid login session; rules live in app/api/Supabase/secureDbGateway.ts.
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/session';
-import { runSecureRequest, type SecureResult } from '@/lib/secureDbGateway';
+import { getSessionUser } from '@/app/Admin/Utils/session';
+import { runSecureRequest, type SecureResult } from '@/app/api/Supabase/secureDbGateway';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;

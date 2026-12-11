@@ -1,9 +1,9 @@
 'use server';
 import { isSalesInvoiceNo, isReturnInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 import { inSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 
-import { bhs_supabas, SalesInvoice } from '@/lib/supabase';
+import { bhs_supabas, SalesInvoice } from '@/app/api/Supabase/supabase';
 import { 
   getFilteredSalesData,
   checkHasSalesDataAccess,

@@ -1,7 +1,7 @@
 'use server';
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 
-import { bhs_supabase } from '@/lib/supabase';
+import { bhs_supabase } from '@/app/api/Supabase/supabase';
 import { invalidateLiveStockCache } from '../Service/InventoryCountingService';
 
 // Stock per lot used by the mobile Inventory Counting (expected qty when a count session opens).

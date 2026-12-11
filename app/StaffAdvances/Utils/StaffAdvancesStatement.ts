@@ -3,7 +3,7 @@
 // Employee statement (to send to the employee): what he was charged, what he paid, what is still open — as PDF and Excel.
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { CATEGORIES, fmtDate, isZero, money, round2, type AdvData, type AdvLine } from './StaffAdvancesTypes';
 

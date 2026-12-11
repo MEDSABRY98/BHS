@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { bhs_supabas, fetchAllData } from '@/lib/secureDb';
+import { bhs_supabas, fetchAllData } from '@/app/api/Supabase/secureDb';
 import { useInvoicesTrackingData } from '../Context/InvoicesTrackingDataContext';
 import { TRACKING_TABLE } from '../Utils/TrackingTable';
 import {
@@ -29,9 +29,10 @@ import * as XLSX from 'xlsx';
 import { exportInvoicesTrackingExcel } from '../Export/ExcelExport';
 import { toast } from '@/app/Components/Notification';
 import TabLoader from '@/app/Components/Loading/TabLoader';
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
+import { hasPullSalesPermission } from '../Utils/PullPermission';
 import { pullSalesInvoicesForDay } from '../Service/sales_pull_service';
-import { triggerTrackedDownload } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { triggerTrackedDownload } from '@/app/Admin/Audit/TrackedDownload';
 
 function downloadUploadErrorsReport(errors: string[], action: 'import' | 'update') {
   if (errors.length === 0) return;
@@ -59,17 +60,17 @@ export default function CreateOrderPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  // Pull from Sales (admin only)
-  const [isAdmin, setIsAdmin] = useState(false);
+  // Pull from Sales: admin / Module Admin, or users given the "Pull Invoices from Sales" permission
+  const [canPullSales, setCanPullSales] = useState(false);
   const [isPullOpen, setIsPullOpen] = useState(false);
   const [isPulling, setIsPulling] = useState(false);
   const [pullDate, setPullDate] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   useEffect(() => {
     try {
       const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
-      setIsAdmin(!!u && (isAdminRole(u) || isAdminRole(u, 'lpo-management')));
+      setCanPullSales(!!u && (isAdminRole(u) || isAdminRole(u, 'lpo-management') || hasPullSalesPermission(u.role)));
     } catch {
-      setIsAdmin(false);
+      setCanPullSales(false);
     }
   }, []);
   const [excelActionType, setExcelActionType] = useState<'import' | 'update'>('import');
@@ -736,7 +737,7 @@ export default function CreateOrderPage() {
             {confirmClear && <span className="text-[10px] font-black uppercase tracking-[0.15em]">Click again</span>}
           </button>
         )}
-        {isAdmin && (
+        {canPullSales && (
           <button
             onClick={() => setIsPullOpen(true)}
             className="w-12 h-12 bg-white border border-gray-100 rounded-2xl flex items-center justify-center text-gray-400 hover:text-black hover:border-black hover:bg-gray-50 transition-all shadow-sm group"

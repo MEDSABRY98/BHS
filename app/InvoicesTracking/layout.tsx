@@ -1,12 +1,12 @@
 'use client';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
-import { useInvoicesTrackingRouteAudit } from '@/app/AdminControl/Code/Audit/Model/InvoicesTrackingTabAudit';
+import { useInvoicesTrackingRouteAudit } from '@/app/Admin/Audit/Model/InvoicesTrackingTabAudit';
 import { InvoicesTrackingDataProvider, useInvoicesTrackingData } from './Context/InvoicesTrackingDataContext';
 import {
   LayoutDashboard,
@@ -69,20 +69,28 @@ interface NavItemProps {
   isActive: boolean;
   onClick?: () => void;
   isCollapsed?: boolean;
+  /** collapsed sidebar: show the tab name in a tooltip (same as the other modules) */
+  onHover?: (hovered: { label: string; top: number } | null) => void;
 }
 
-function NavItem({ href, icon: Icon, label, isActive, onClick, isCollapsed }: NavItemProps) {
+function NavItem({ href, icon: Icon, label, isActive, onClick, isCollapsed, onHover }: NavItemProps) {
   return (
     <Link
       href={href}
       replace
       onClick={onClick}
+      onMouseEnter={(e) => {
+        if (isCollapsed && onHover) {
+          const rect = e.currentTarget.getBoundingClientRect();
+          onHover({ label, top: rect.top + rect.height / 2 - 12 });
+        }
+      }}
+      onMouseLeave={() => onHover?.(null)}
       className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'px-4'} py-3.5 rounded-xl transition-all duration-200 group relative ${
         isActive
           ? 'bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-white shadow-lg shadow-[#D4AF37]/30 border-l-4 border-[#D4AF37] font-bold'
           : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
       }`}
-      title={isCollapsed ? label : undefined}
     >
       <Icon className={`w-5 h-5 transition-colors shrink-0 ${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-white' : 'group-hover:text-slate-800'}`} />
       {!isCollapsed && (
@@ -159,6 +167,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const [hoveredTab, setHoveredTab] = useState<{ label: string; top: number } | null>(null);
   const [user, setUser] = useState<any>(null);
   const [isChecking, setIsChecking] = useState(true);
   useInvoicesTrackingRouteAudit(pathname);
@@ -264,6 +273,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {...item}
               isActive={pathname === item.href || (item.href !== '/InvoicesTracking' && pathname.startsWith(item.href))}
               isCollapsed={isCollapsed}
+              onHover={setHoveredTab}
             />
           ))}
         </nav>
@@ -273,6 +283,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <InvoicesTrackingFilterButton />
           <InvoicesTrackingRefreshButton />
         </SidebarFooter>
+
+        {hoveredTab && isCollapsed && (
+          <div className="fixed z-[100] flex items-center pointer-events-none animate-in fade-in slide-in-from-left-2 duration-200" style={{ top: hoveredTab.top - 2, left: 70 }}>
+            <div className="w-2 h-2 bg-white border-l border-b border-[#B8860B] rotate-45 -mr-1 z-10 relative" />
+            <div className="bg-white border border-[#B8860B] text-slate-900 px-3 py-1.5 rounded-lg shadow-xl text-[13px] font-bold tracking-wide relative z-0 whitespace-nowrap">{hoveredTab.label}</div>
+          </div>
+        )}
       </aside>
 
       {/* Main Content Area - Shifted by Sidebar Width on Desktop */}

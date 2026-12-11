@@ -3,7 +3,7 @@ import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/ap
 import { useState } from 'react';
 import React, { useMemo } from 'react';
 import { ArrowLeft, Building2, ChevronRight, FileSpreadsheet, LineChart, ArrowUpDown, TrendingUp, Users } from 'lucide-react';
-import { getAllowedModuleTabIds } from '@/app/AdminControl/AdminControl/AdminControlTab';
+import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 
 interface SidebarProps {
   isSidebarOpen: boolean;

@@ -2,7 +2,7 @@
 // • runDueReports(): called every 5 minutes by Supabase pg_cron → /api/ScheduledReports
 // • runReport():     builds one report, emails it, writes the log
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { EMAIL_RE, TIME_RE, type Recipient, type ReportLogRow, type ScheduledReport } from '../Utils/Types';
 import { dubaiNow, periodRange, toMinutes } from './Dubai';
 import { REPORT_BUILDERS } from './Builders';

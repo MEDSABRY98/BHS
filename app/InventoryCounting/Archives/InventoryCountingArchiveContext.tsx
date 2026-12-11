@@ -1,6 +1,6 @@
 'use client';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   fetchInventoryCountArchives,

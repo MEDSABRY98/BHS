@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { FileArchive, Loader2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { GetSalespersonData, ListSalespersons } from '@/app/SalespersonAnalysis/Service/SalespersonService';
 import { ComputeDebit, LedgerOverdueAbove } from '@/app/SalespersonAnalysis/Utils/SalespersonAggregations';
 import type { AgingMode, LedgerRow, SalespersonData } from '@/app/SalespersonAnalysis/Utils/Types';

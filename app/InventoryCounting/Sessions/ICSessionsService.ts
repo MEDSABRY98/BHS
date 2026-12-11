@@ -1,7 +1,7 @@
 'use server';
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 
-import { bhs_supabase } from '@/lib/supabase';
+import { bhs_supabase } from '@/app/api/Supabase/supabase';
 
 // Count sessions made in the BHS mobile app (lot based).
 const SESSIONS_TABLE = 'app_INVENTORY_COUNT_SESSIONS';

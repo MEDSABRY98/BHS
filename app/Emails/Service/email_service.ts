@@ -1,7 +1,7 @@
 'use server';
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 
-import { resolveCustomerEmailTargets, getAllCustomerEmailsStrict, getLuluEmailsStrict } from '@/lib/supabase';
+import { resolveCustomerEmailTargets, getAllCustomerEmailsStrict, getLuluEmailsStrict } from '@/app/api/Supabase/supabase';
 
 export async function getCustomerEmails(customerName?: string) {
   await requireSession();

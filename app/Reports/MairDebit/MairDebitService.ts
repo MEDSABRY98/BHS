@@ -2,8 +2,8 @@
 
 // Mair Group debit reports — Sales DB invoice numbers (to spot the meat invoices that are not in Sales).
 
-import { requireSession } from '@/lib/session';
-import { bhs_supabas } from '@/lib/supabase'; // the same client the Sales module reads web_Sales_DB with
+import { requireSession } from '@/app/Admin/Utils/session';
+import { bhs_supabas } from '@/app/api/Supabase/supabase'; // the same client the Sales module reads web_Sales_DB with
 
 const key = (n: unknown) => String(n ?? '').trim().split(/\s+/)[0].toUpperCase();
 

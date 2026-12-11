@@ -10,8 +10,8 @@
 // Accounts and people are shared by everyone with the tab. Archive: each user sees his own, the admin sees all;
 // only the admin edits / deletes a saved allocation.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import {
   ANALYTIC_SYSTEM_ID,
   byName,

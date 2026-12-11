@@ -1,7 +1,7 @@
 'use server';
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 
-import { bhs_supabase } from '@/lib/supabase';
+import { bhs_supabase } from '@/app/api/Supabase/supabase';
 
 export async function deleteSuppliersTransactionsData() {
   await requireSession();

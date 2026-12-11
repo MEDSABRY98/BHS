@@ -11,7 +11,7 @@ import {
   rollbackSuppliersUpload,
 } from '@/app/SuppliersAnalysis/Service/UploadService';
 import { chunkRows, resolveReferences } from '../Utils/UploadBatch';
-import { bhs_supabas } from '@/lib/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import { exportDatabaseExcelTable } from '@/app/DataBase/Utils/ExcelExport';
 import { downloadUploadIssuesReport } from '@/app/DataBase/Utils/ExcelUploadUtils';
 

@@ -1,12 +1,14 @@
 'use server';
 
 // Invoices Tracking: the sales invoices of ONE day, read from the Sales module (web_Sales_DB),
-// without the invoices of the cash sales rep. Admin of Invoices Tracking only.
+// without the invoices of the cash sales rep. Admin / Module Admin of Invoices Tracking,
+// or a user given "Pull Invoices from Sales" in Admin → permissions → Invoices Tracking → Actions.
 
-import { getSessionUser, isAdminUser, UnauthorizedError } from '@/lib/session';
-import { bhs_supabas } from '@/lib/supabase';
+import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
+import { bhs_supabas } from '@/app/api/Supabase/supabase';
 import { getGlobalMappings } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
 import { isSalesInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
+import { hasPullSalesPermission } from '../Utils/PullPermission';
 
 export interface PulledInvoice {
   invoiceNumber: string;
@@ -30,7 +32,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export async function pullSalesInvoicesForDay(day: string): Promise<PullResult> {
   const user = await getSessionUser();
   if (!user) throw new UnauthorizedError('Your session has expired. Please log in again.');
-  if (!isAdminUser(user, 'lpo-management')) throw new UnauthorizedError('Only the Invoices Tracking admin can pull invoices from Sales.');
+  if (!isAdminUser(user, 'lpo-management') && !hasPullSalesPermission(user.role)) {
+    throw new UnauthorizedError("You don't have permission to pull invoices from Sales.");
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('Invalid date');
 
   const size = 1000;

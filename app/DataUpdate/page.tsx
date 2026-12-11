@@ -13,7 +13,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
-import { useModuleTabAudit } from '@/app/AdminControl/Code/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import ConfirmDialog from '@/app/Forms/Shared/ConfirmDialog';
 import { applyInventory, getAllowedDataSets, getInventoryTemplateProducts, previewInventory } from './Service/DataUpdateService';
 import { downloadInventoryTemplate, readInventoryFile } from './Utils/InventoryExcel';

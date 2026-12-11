@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { fetchAllData, bhs_supabase } from "@/lib/secureDb";
+import { fetchAllData, bhs_supabase } from "@/app/api/Supabase/secureDb";
 import {
   Clock,
   CheckCircle,
@@ -11,7 +11,7 @@ import {
   User,
 } from "lucide-react";
 import { CustomerView } from "../page";
-import { trackCustomersDiscountsMonthsTab } from '@/app/AdminControl/Code/Audit/Model/CustomersDiscountsTabAudit';
+import { trackCustomersDiscountsMonthsTab } from '@/app/Admin/Audit/Model/CustomersDiscountsTabAudit';
 import {
   classifyCustomerMonth,
   getCustomerMonthStats,

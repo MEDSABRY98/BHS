@@ -1,4 +1,4 @@
-import { bhs_supabas } from '@/lib/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 
 const TABLE = 'web_INVENTORY_LOCATIONS';
 

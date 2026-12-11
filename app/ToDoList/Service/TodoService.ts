@@ -6,8 +6,8 @@
 // Users are kept by ID only (ASSIGNEE_ID, CREATED_BY, DONE_BY = bhs_USERS.ID); the names are read from bhs_USERS when listing.
 // A user sees and checks his own tasks. The admin sees every user's tasks, gives tasks to other users and deletes any task.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { TODO_SYSTEM_ID, byTitle, uaeToday, type TodoContext, type TodoPermissions, type TodoTabId, type TodoTask, type TodoUser } from '../Utils/TodoTypes';
 
 const TASKS = 'web_TODO_TASKS';

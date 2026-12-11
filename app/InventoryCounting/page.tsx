@@ -1,6 +1,6 @@
 'use client';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect, useMemo } from 'react';
 import { Menu, Lock, ArrowLeft } from 'lucide-react';
 import InventoryCountingTab from './InventoryCountingTab';
@@ -9,7 +9,7 @@ import Sidebar, {
   getCountingTabLabel,
   type InventoryCountingTabId,
 } from './Utils/Sidebar';
-import { useInventoryCountingTabAudit } from '@/app/AdminControl/Code/Audit/Model/InventoryCountingTabAudit';
+import { useInventoryCountingTabAudit } from '@/app/Admin/Audit/Model/InventoryCountingTabAudit';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabLoader from '@/app/Components/Loading/TabLoader';

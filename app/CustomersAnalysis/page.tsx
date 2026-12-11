@@ -1,6 +1,6 @@
 'use client';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useSearchParams } from 'next/navigation';
@@ -24,7 +24,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import Login from '@/app/Components/Auth/Login';
 import TabPanel from '@/app/Components/Layout/TabPanel';
 import DebitSidebar, { isDebitTabAllowed } from './Utils/Sidebar';
-import { useDebitTabAudit } from '@/app/AdminControl/Code/Audit/Model/DebitTabAudit';
+import { useDebitTabAudit } from '@/app/Admin/Audit/Model/DebitTabAudit';
 import { DebitDataProvider, useDebitData } from './Context/DebitDataContext';
 import { useGlobalDebitFilter } from './Hooks/useGlobalDebitFilter';
 

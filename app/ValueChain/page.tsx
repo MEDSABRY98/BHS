@@ -8,7 +8,7 @@ import { Menu } from 'lucide-react';
 import TabLoader from '../Components/Loading/TabLoader';
 import MainLoader from '../Components/Loading/MainLoader';
 import TabFetchError from '../Components/DataState/TabFetchError';
-import { useModuleTabAudit } from '../AdminControl/Code/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import { ValueChainProvider, UseValueChain } from './Context/ValueChainContext';
 import ValueChainSidebar from './Utils/Sidebar';
 import FiltersModal from './Components/FiltersModal';

@@ -4,8 +4,8 @@
 // Tables: web_FINREP_MONTHS, web_FINREP_ENTRIES, web_FINREP_ACCOUNTS (RLS on, server only).
 // Permissions (Admin Control → 'financial-reports'): tabs upload / mapping, action 'edit'.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import {
   FIN_REPORTS_SYSTEM_ID as SYSTEM_ID,
   FIN_REPORTS_TABS as ALL_TABS,

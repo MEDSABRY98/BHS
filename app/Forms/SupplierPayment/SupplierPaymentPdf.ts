@@ -6,7 +6,7 @@
 
 import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount, formatDate, formatLongDate } from '../Shared/FormsUtils';
 import { amountWordsIn, currencyOf } from '../Shared/FormsCurrency';
 import { methodLabel, type SupplierPayment } from './SupplierPaymentTypes';

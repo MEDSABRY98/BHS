@@ -1,6 +1,6 @@
 'use client';
 
-import { SalesInvoice } from '@/lib/supabase';
+import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
 import { ShoppingBag, X, FileSpreadsheet } from 'lucide-react';
 import type { SelectedInvoice } from './Types';
 import { formatDate } from './Exports';

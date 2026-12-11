@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { getSalesByCustomerDay, type DailyCustomerSales } from '../Service/DiscountsSalesService';
-import { bhs_supabase, fetchAllData } from '@/lib/secureDb';
+import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/secureDb';
 import type { CustomerView } from '../page';
 import { buildNetSalesByCustomerId } from './DiscountValuesNetSales';
 import {

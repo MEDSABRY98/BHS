@@ -1,7 +1,7 @@
 'use server';
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 
-import { getNotes, addNote, updateNote, deleteNoteRow } from '@/lib/supabase';
+import { getNotes, addNote, updateNote, deleteNoteRow } from '@/app/api/Supabase/supabase';
 
 export async function getCustomerNotes(customerName?: string) {
   await requireSession();

@@ -4,8 +4,8 @@
 // New form: bhs_save_form gives the number PREFIX-YEAR-0001 (year of the form date).
 // Each user sees his own saved forms; the admin sees all, and only the admin edits / deletes.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { canSeeArchive, formsOf } from './FormsPermissions';
 import { FORMS_SYSTEM_ID, formById } from './FormsRegistry';
 import type { FormAccess, FormRecord, FormSavePayload } from './FormsArchiveTypes';

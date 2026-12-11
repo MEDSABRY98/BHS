@@ -3,7 +3,7 @@
 // Customers Discounts: net sales come from the Sales module (the same sales data cache as Sales Analysis),
 // not from the debit ledger. Returned compact: one row per customer per day.
 
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 
 export interface DailyCustomerSales {

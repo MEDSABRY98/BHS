@@ -6,7 +6,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, computeAllocation, formatAmount, formatDate, lineLabel, round2, type AllocationPerson } from './AnalyticTypes';
 
 export type ExportSource = { TITLE: string; ALLOC_DATE: string; AMOUNT: number; NOTES?: string; PEOPLE: AllocationPerson[] };

@@ -3,7 +3,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { Search, User, ChevronRight, FileSpreadsheet, Loader2, Mail, CheckCircle2, Archive, ChevronDown, Filter } from "lucide-react";
 import { exportCustomersExcel } from "./ExportExcel";
 import ExportExcelModal, { type ExportExcelOptions } from "./ExportExcelModal";
-import { hasCustomerEmail } from "@/lib/supabase";
+import { hasCustomerEmail } from "@/app/api/Supabase/supabaseShared";
 import type { CustomerView } from "../page";
 import TabLoader from '@/app/Components/Loading/TabLoader';
 

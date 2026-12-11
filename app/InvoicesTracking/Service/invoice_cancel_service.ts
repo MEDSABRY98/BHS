@@ -17,8 +17,8 @@
 // create index if not exists "web_INVOICE_CANCELLATIONS_FORM_ID_idx" on "web_INVOICE_CANCELLATIONS" ("FORM_ID");
 // create index if not exists "web_INVOICE_CANCELLATIONS_INVOICE_ID_idx" on "web_INVOICE_CANCELLATIONS" ("INVOICE_ID");
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 
 const TABLE = 'web_INVOICE_CANCELLATIONS';
 

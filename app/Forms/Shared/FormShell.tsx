@@ -13,7 +13,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
-import { useModuleTabAudit } from '@/app/AdminControl/Code/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import FormSidebar from './FormSidebar';
 import FormArchiveList from './FormArchiveList';
 import { getFormAccess, listFormRecords, saveFormRecord } from './FormsArchiveService';

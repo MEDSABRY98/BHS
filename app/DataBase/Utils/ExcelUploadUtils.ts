@@ -1,4 +1,4 @@
-import { triggerTrackedDownload } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { triggerTrackedDownload } from '@/app/Admin/Audit/TrackedDownload';
 
 /**
  * Download a text file detailing any issues encountered during Excel upload.

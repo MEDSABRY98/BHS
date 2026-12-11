@@ -11,7 +11,7 @@ import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
-import { useModuleTabAudit } from '@/app/AdminControl/Code/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import TodoSidebar from './Utils/Sidebar';
 import AddTab from './Components/AddTab';
 import TasksTab from './Components/TasksTab';

@@ -1,4 +1,4 @@
-import { hasSalesDataAccess } from '@/lib/supabase';
+import { hasSalesDataAccess } from '@/app/api/Supabase/supabaseShared';
 
 export const ALL_SALES_TAB_IDS = [
   'sales-overview',

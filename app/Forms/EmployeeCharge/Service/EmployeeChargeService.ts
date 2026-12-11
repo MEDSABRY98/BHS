@@ -5,8 +5,8 @@
 // Each user sees only his own forms; the admin sees all, and only the admin edits / deletes.
 // Numbering is shared by all users: EC-<year>-001, 002 … (restarts every year).
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { formsOf } from '../../Shared/FormsPermissions';
 import {
   EMPLOYEE_CHARGE_FORM_ID,

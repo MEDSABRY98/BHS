@@ -9,8 +9,8 @@
 // EMPLOYEE_NAME = the employee the petty cash is for (any name; the admin can type / pick it, an employee
 // always records for himself). CREATED_BY = who recorded it and owns it. One OPEN per (creator, employee name).
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import {
   MAX_LINES,
   MAX_OPEN_LINES,

@@ -1,7 +1,7 @@
 'use server';
 
-import { bhs_supabas, bhs_supabase } from '@/lib/supabase';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { bhs_supabas, bhs_supabase } from '@/app/api/Supabase/supabase';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import {
   clearSession,
   createSession,
@@ -12,7 +12,7 @@ import {
   requireSession,
   toSessionUser,
   verifyPassword,
-} from '@/lib/session';
+} from '@/app/Admin/Utils/session';
 import { buildAndSaveCache, invalidateMemoryCache } from '@/app/SalesAnalysis/Cache/SalesCache';
 import { after } from 'next/server';
 import { invalidateMappingCache } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
@@ -764,7 +764,7 @@ export async function rollbackDebitUpload(uploadTimestamp: string) {
 // USERS ACTIONS (bhs_USERS)
 // ------------------------------------------------------------------------------------------------
 // All user/auth actions run with the server-only key (getSupabaseAdmin) and
-// identify the caller from the signed session cookie (lib/session.ts).
+// identify the caller from the signed session cookie (app/Admin/Utils/session.ts).
 // Passwords are never returned to the browser.
 
 const USER_PUBLIC_FIELDS = 'ID, NAME, ROLE, AUTHORITY, FULL_DATA_ACCESS';

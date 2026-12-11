@@ -7,9 +7,9 @@
 //   web_MAIL_LOG        every email sent (or failed): each user sees his own, the admin sees all
 // Permissions: Admin Control → 'mail-center' (compose / bulk / templates / sent); settings = admin only.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
-import { resolveCustomerEmailTargets, splitEmails as splitStoredEmails, getAllCustomerEmailsStrict, getLuluEmailsStrict } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { resolveCustomerEmailTargets, splitEmails as splitStoredEmails, getAllCustomerEmailsStrict, getLuluEmailsStrict } from '@/app/api/Supabase/supabase';
 import { buildAttachment, customerHasStatement, ledgerFor, type MailFile } from '../Server/Attachments';
 import { connectMailbox, disconnectMailbox, getMailConnection, mailClientReady, mailProblem, mailScopes, sendFromMailbox } from '../Server/MailZoho';
 import {

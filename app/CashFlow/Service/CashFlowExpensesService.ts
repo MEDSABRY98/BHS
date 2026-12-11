@@ -4,8 +4,8 @@
 // Tables: web_CASHFLOW_EXPENSE_MONTHS, web_CASHFLOW_EXPENSE_ITEMS (Plan/cash_flow_expenses.sql, RLS on, server only).
 // Permissions (Admin Control → Cash Flow): tab 'expenses' to see it, action 'edit' to change it.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import type { ExpenseMonth, ExpensesData } from '../Utils/ExpensesTypes';
 
 const SYSTEM_ID = 'expected-cash';

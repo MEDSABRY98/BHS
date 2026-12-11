@@ -4,9 +4,9 @@
 // The customer data is limited to what the user may see (debit scope), like Customers Analysis.
 
 import ExcelJS from 'exceljs';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSheetData } from '@/lib/supabase';
-import type { SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSheetData } from '@/app/api/Supabase/supabase';
+import type { SessionUserRecord } from '@/app/Admin/Utils/session';
 import type { InvoiceRow } from '@/types';
 import { applyDebitScope, buildDebitScope, hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/debit_scope';
 import { buildAccountStatementDoc } from '@/app/CustomersAnalysis/CustomerDetailsTab/Pdf/StatementCore';

@@ -6,7 +6,7 @@ import * as XLSX from 'xlsx';
 import { toast } from '@/app/Components/Notification';
 import { deleteDebitData, getDebitUploadContext, insertDebitChunk, rollbackDebitUpload } from '../Service/database_service';
 import { chunkRows, resolveReferences } from '../Utils/UploadBatch';
-import { bhs_supabas } from '@/lib/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import { exportDatabaseExcelTable } from '../Utils/ExcelExport';
 import { downloadUploadIssuesReport } from '../Utils/ExcelUploadUtils';
 

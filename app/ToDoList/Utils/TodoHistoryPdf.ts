@@ -4,7 +4,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { formatDateTime, formatDay, type TodoTask } from './TodoTypes';
 
 /** One history card = the tasks of one day (of one person). */

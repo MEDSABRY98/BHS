@@ -2,8 +2,8 @@
 
 // Supplier Payment form — suppliers list for the dropdown (read only, from bhs_SUPPLIERS).
 
-import { getSessionUser, UnauthorizedError } from '@/lib/session';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { formsOf } from '../../Shared/FormsPermissions';
 import { SUPPLIER_PAYMENT_FORM_ID } from '../SupplierPaymentTypes';
 import { duplicateMessage, findDuplicatePayment, openValueOf } from './SupplierPaymentRules';

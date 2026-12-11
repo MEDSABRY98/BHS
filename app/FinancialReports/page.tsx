@@ -1,6 +1,6 @@
 'use client';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect } from 'react';
 import UploadTab from '@/app/FinancialReports/Components/UploadTab';
 import PnlTab from '@/app/FinancialReports/Components/PnlTab';
@@ -8,7 +8,7 @@ import ManageTab from '@/app/FinancialReports/Components/ManageTab';
 import ComparisonTab from '@/app/FinancialReports/Components/ComparisonTab';
 import BreakEvenTab from '@/app/FinancialReports/Components/BreakEvenTab';
 import { getFinancialReportsPermissions } from '@/app/FinancialReports/Service/FinancialReportsService';
-import { useFinancialReportsTabAudit } from '@/app/AdminControl/Code/Audit/Model/FinancialReportsTabAudit';
+import { useFinancialReportsTabAudit } from '@/app/Admin/Audit/Model/FinancialReportsTabAudit';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import {
@@ -27,8 +27,8 @@ import {
   Target,
   RefreshCw
 } from 'lucide-react';
-import type { FinancialReportsTabId } from '@/app/AdminControl/Code/Audit/Model/FinancialReportsTabAudit';
-import { getAllowedModuleTabIds } from '@/app/AdminControl/AdminControl/AdminControlTab';
+import type { FinancialReportsTabId } from '@/app/Admin/Audit/Model/FinancialReportsTabAudit';
+import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 
 const FIN_TABS: { id: FinancialReportsTabId; label: string; icon: typeof Plus }[] = [

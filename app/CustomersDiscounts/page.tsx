@@ -1,10 +1,10 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { CheckCircle } from "lucide-react";
-import { buildCustomerEmailMap, getCustomerEmail } from "@/lib/supabase";
-import { bhs_supabase, fetchAllData, getAllCustomerEmails, getLuluEmails } from "@/lib/secureDb";
+import { buildCustomerEmailMap, getCustomerEmail } from "@/app/api/Supabase/supabaseShared";
+import { bhs_supabase, fetchAllData, getAllCustomerEmails, getLuluEmails } from "@/app/api/Supabase/secureDb";
 import Sidebar, { CUSTOMERS_DISCOUNTS_TAB_IDS } from "./Utils/Sidebar";
-import { getAllowedModuleTabIds, getCurrentUserFromStorage } from '@/app/AdminControl/AdminControl/AdminControlTab';
+import { getAllowedModuleTabIds, getCurrentUserFromStorage } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import ConfirmModal from "./ConfirmModal";
 import { toast, NotificationContainer } from "@/app/Components/Notification";
@@ -31,7 +31,7 @@ import {
   updateDiscountStart,
   updateSettlementType,
 } from "./Service/discounts_service";
-import { useCustomersDiscountsTabAudit } from '@/app/AdminControl/Code/Audit/Model/CustomersDiscountsTabAudit';
+import { useCustomersDiscountsTabAudit } from '@/app/Admin/Audit/Model/CustomersDiscountsTabAudit';
 
 export type { MonthGroup } from "./Utils/settlementUtils";
 
@@ -469,7 +469,7 @@ export default function CustomerDiscountsPage() {
       if (!built) return;
 
       const blob = new Blob([built.emlContent], { type: "message/rfc822" });
-      const { saveTrackedAs } = await import("@/app/AdminControl/Code/Audit/TrackedDownload");
+      const { saveTrackedAs } = await import("@/app/Admin/Audit/TrackedDownload");
       saveTrackedAs(blob, `Tax_Rebate_Request_${built.fileLabel}.eml`);
       toast.success(
         tag
@@ -566,7 +566,7 @@ export default function CustomerDiscountsPage() {
       }
 
       const content = await zip.generateAsync({ type: "blob" });
-      const { saveTrackedAs } = await import("@/app/AdminControl/Code/Audit/TrackedDownload");
+      const { saveTrackedAs } = await import("@/app/Admin/Audit/TrackedDownload");
       saveTrackedAs(
         content,
         `Tax_Rebate_Emails_${new Date().toISOString().split("T")[0]}.zip`

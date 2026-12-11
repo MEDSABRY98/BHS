@@ -1,6 +1,6 @@
 'use client';
 
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { compareByDate, formatDate, uaeDateOf, type PettyCash } from './PettyCashTypes';
 
 // Same look as the other BHS Excel exports (app/Components/Export/ExcelExport.ts)

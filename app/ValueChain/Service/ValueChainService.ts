@@ -9,8 +9,8 @@
 //  Only one row per product goes back to the browser.
 // ════════════════════════════════════════════════════════════════
 
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import { isSalesInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 import {

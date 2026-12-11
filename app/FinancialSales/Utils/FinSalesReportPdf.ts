@@ -7,7 +7,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { splitSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
 import type { InsightItem } from '@/app/FinancialSales/Components/FinSalesUi';
 import { Cat, GROUP_ORDER, compact, f0, f2, monthLabel, monthlyTotals, pct1, totalsOf } from '@/app/FinancialSales/Utils/FinSalesCalculations';

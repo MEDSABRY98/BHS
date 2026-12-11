@@ -20,7 +20,7 @@ import {
   exportSubCustomersToExcel,
 } from './Exports';
 import type { CustomerDetailsTabId, SalesCustomerDetailsProps, SelectedInvoice } from './Types';
-import { trackSalesCustomerDetailsTab } from '@/app/AdminControl/Code/Audit/Model/SalesTabAudit';
+import { trackSalesCustomerDetailsTab } from '@/app/Admin/Audit/Model/SalesTabAudit';
 
 export default function SalesCustomerDetails({
   customerName,

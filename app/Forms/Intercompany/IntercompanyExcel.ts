@@ -3,7 +3,7 @@
 // Intercompany Reconciliation form — Excel template and reading the uploaded file (browser only).
 
 import ExcelJS from 'exceljs';
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { cleanText, compareEntries, isValidIsoDate, normalizeLines, round2, type IntercompanyLine } from './IntercompanyTypes';
 
 // Same look as the other BHS Excel exports

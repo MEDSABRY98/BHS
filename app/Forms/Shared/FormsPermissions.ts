@@ -3,7 +3,7 @@
 // and '<form id>-archive' for the archive of that form.
 // Admin (ROLE = Admin) always has every form and every archive.
 
-import { isAdminUser, type SessionUserRecord } from '@/lib/session';
+import { isAdminUser, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { FORMS, FORMS_SYSTEM_ID, archiveTabId } from './FormsRegistry';
 
 /** the 'forms' list of the user, or null = full access (no permissions set) */

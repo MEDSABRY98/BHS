@@ -5,8 +5,8 @@
 // Saved by the DB function web_save_inventory_transfer (it numbers the transfer TRF-YYYY-NNNN safely).
 // Permissions (Admin Control → 'inventory-transfer'): tabs new / archive, action 'delete'.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import {
   INVENTORY_TRANSFER_SYSTEM_ID as SYSTEM_ID,
   INVENTORY_TRANSFER_TABS as ALL_TABS,

@@ -1,7 +1,7 @@
 'use server';
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 
-import { bhs_supabase } from '@/lib/supabase';
+import { bhs_supabase } from '@/app/api/Supabase/supabase';
 
 const LIVE_STOCK_CACHE_MS = 60_000;
 const PRODUCTS_CACHE_MS = 120_000;

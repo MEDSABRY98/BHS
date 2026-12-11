@@ -53,7 +53,9 @@ body {
 }
 
 .animate-sales-tab-enter {
-  animation: sales-tab-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  /* no 'forwards': a kept opacity animation leaves a stacking context on the tab, which put every
+     modal inside it (and its blur) behind the sidebar. The end state is opacity 1 anyway. */
+  animation: sales-tab-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes salesShimmer {

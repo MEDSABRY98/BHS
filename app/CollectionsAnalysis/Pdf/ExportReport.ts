@@ -14,7 +14,7 @@
 
 import type { InvoiceRow } from '@/types';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { getPaymentCategory } from '../Utils/PaymentType';
 

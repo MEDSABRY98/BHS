@@ -3,7 +3,7 @@
 // Intercompany Reconciliation form — the analysis PDF (same look as the old Intercompany module).
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { formatAmount, formatDate, normalizeLines, round2, type IntercompanyLine } from './IntercompanyTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';

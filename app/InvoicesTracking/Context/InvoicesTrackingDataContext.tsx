@@ -10,7 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { listInvoicesTrackingUsers } from '../Service/invoices_tracking_users_service';
-import { bhs_supabas, fetchAllData } from '@/lib/secureDb';
+import { bhs_supabas, fetchAllData } from '@/app/api/Supabase/secureDb';
 import { TRACKING_TABLE, withDeliveries } from '../Utils/TrackingTable';
 
 export type InvoicesTrackingFilters = {

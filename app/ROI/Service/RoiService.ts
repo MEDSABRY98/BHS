@@ -6,8 +6,8 @@
 //  • the analysis numbers come from the real sales data (same cache as Sales)
 // ════════════════════════════════════════════════════════════════
 
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import { hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/debit_scope';
 import { SalesWindow } from '../Utils/RoiCalc';

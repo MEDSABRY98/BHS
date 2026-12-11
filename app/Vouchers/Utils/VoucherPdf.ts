@@ -4,7 +4,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
-import { saveTrackedPdf, trackFileDownload } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf, trackFileDownload } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY, VOUCHER_LABELS, formatAED, linesTotal, type CashVoucher } from './voucherTypes';
 
 type RGB = [number, number, number];

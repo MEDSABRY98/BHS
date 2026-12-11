@@ -1,6 +1,6 @@
 'use client';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import {
   ArrowLeft,
   ArrowRight,
@@ -165,7 +165,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
 
   const isSystemAllowed = (systemId: string) => {
     if (isAdminRole(currentUser)) return true;
-    // admin of this module (Admin Control → Module Admins); some home cards use another id
+    // admin of this module (Admin → Module Admins); some home cards use another id
     const adminOf = currentUser?.moduleAdmins || {};
     const aliases: Record<string, string[]> = {
       vouchers: ['cash-receipt', 'cash-handover'],
@@ -272,7 +272,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
   const searching = !!search.trim();
 
   const showAdmin = isAdminRole(currentUser);
-  const adminMatches = !search.trim() || 'admin control'.includes(search.trim().toLowerCase());
+  const adminMatches = !search.trim() || 'admin'.includes(search.trim().toLowerCase());
 
   return (
     <div className="home-scene min-h-screen relative overflow-x-hidden" dir="ltr">
@@ -353,7 +353,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
           {searching ? (
             <>
-              {showAdmin && adminMatches && <SystemCard title="Admin Control" onClick={nav('/AdminControl')} color="indigo" delay={50} />}
+              {showAdmin && adminMatches && <SystemCard title="Admin" onClick={nav('/Admin')} color="indigo" delay={50} />}
               {filteredSystems.map((sys, index) => (
                 <SystemCard key={sys.id} title={sys.title} onClick={nav(sys.path)} color={sys.color} delay={80 + index * 30} />
               ))}
@@ -364,7 +364,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
             ))
           ) : (
             <>
-              {showAdmin && <SystemCard title="Admin Control" onClick={nav('/AdminControl')} color="indigo" delay={50} />}
+              {showAdmin && <SystemCard title="Admin" onClick={nav('/Admin')} color="indigo" delay={50} />}
               {mainCards.map((c, index) =>
                 c.kind === 'group' ? (
                   <SystemCard

@@ -1,11 +1,11 @@
 'use client';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect } from 'react';
 import NewTransferTab from '@/app/InventoryTransfer/Components/NewTransferTab';
 import TransferArchiveTab from '@/app/InventoryTransfer/Components/TransferArchiveTab';
 import { getTransferPermissions } from '@/app/InventoryTransfer/Service/InventoryTransferService';
-import { useInventoryTransferTabAudit } from '@/app/AdminControl/Code/Audit/Model/InventoryTransferTabAudit';
+import { useInventoryTransferTabAudit } from '@/app/Admin/Audit/Model/InventoryTransferTabAudit';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import {
@@ -20,8 +20,8 @@ import {
   Lock,
   History
 } from 'lucide-react';
-import type { InventoryTransferTabId } from '@/app/AdminControl/Code/Audit/Model/InventoryTransferTabAudit';
-import { getAllowedModuleTabIds } from '@/app/AdminControl/AdminControl/AdminControlTab';
+import type { InventoryTransferTabId } from '@/app/Admin/Audit/Model/InventoryTransferTabAudit';
+import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 
 const TRANSFER_TABS: { id: InventoryTransferTabId; label: string; icon: typeof Plus }[] = [

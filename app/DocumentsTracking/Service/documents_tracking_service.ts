@@ -1,6 +1,6 @@
 'use server';
-import { getSessionUser, isAdminUser, requireSession, UnauthorizedError } from '@/lib/session';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getSessionUser, isAdminUser, requireSession, UnauthorizedError } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 
 const TABLE = 'web_Documents_Tracking';
 const SYSTEM_ID = 'documents-tracking';

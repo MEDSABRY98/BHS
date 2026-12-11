@@ -3,7 +3,7 @@ import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefre
 import { useState } from 'react';
 import React, { useMemo } from 'react';
 import { ArrowLeft, BarChart3, Calculator, Calendar, ChevronRight, ShieldCheck, Users, Filter, Table2 } from 'lucide-react';
-import { getAllowedModuleTabIds } from '@/app/AdminControl/AdminControl/AdminControlTab';
+import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import CustomersFilterModal from '../Modals/CustomersFilterModal';
 
 interface SidebarProps {

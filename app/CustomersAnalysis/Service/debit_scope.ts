@@ -16,10 +16,10 @@
 //  sequence) never counts for this salesperson.
 // ════════════════════════════════════════════════════════════════
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { isAdminUser, type SessionUserRecord } from '@/lib/session';
-import { hasSalesDataAccess } from '@/lib/supabase';
-import { getManagedReps } from '@/lib/AreaManagers';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { isAdminUser, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { hasSalesDataAccess } from '@/app/api/Supabase/supabaseShared';
+import { getManagedReps } from '@/app/Admin/Utils/AreaManagers';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import type { InvoiceRow } from '@/types';
 

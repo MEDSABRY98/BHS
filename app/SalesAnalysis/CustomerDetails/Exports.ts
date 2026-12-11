@@ -1,4 +1,4 @@
-import { SalesInvoice } from '@/lib/supabase';
+import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
 import type { GroupedInvoiceRow, ProductSalesRow, SelectedInvoice, SubCustomerRow } from './Types';
 

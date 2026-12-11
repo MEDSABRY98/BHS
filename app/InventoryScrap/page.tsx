@@ -1,9 +1,9 @@
 'use client';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect } from 'react';
 import InventoryScrapTab from '@/app/InventoryScrap/Components/InventoryScrapTab';
-import { useInventoryScrapTabAudit } from '@/app/AdminControl/Code/Audit/Model/InventoryScrapTabAudit';
+import { useInventoryScrapTabAudit } from '@/app/Admin/Audit/Model/InventoryScrapTabAudit';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import {
@@ -18,8 +18,8 @@ import {
   Lock,
   History
 } from 'lucide-react';
-import type { InventoryScrapTabId } from '@/app/AdminControl/Code/Audit/Model/InventoryScrapTabAudit';
-import { getAllowedModuleTabIds } from '@/app/AdminControl/AdminControl/AdminControlTab';
+import type { InventoryScrapTabId } from '@/app/Admin/Audit/Model/InventoryScrapTabAudit';
+import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 
 const SCRAP_TABS: { id: InventoryScrapTabId; label: string; icon: typeof Plus }[] = [

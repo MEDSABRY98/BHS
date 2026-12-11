@@ -1,7 +1,7 @@
 'use client';
 import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect } from 'react';
 import { ArrowLeft, ChevronRight, ClipboardList, FileText, History, Archive, Layers, PackageSearch, Users, X, type LucideIcon } from 'lucide-react';
 

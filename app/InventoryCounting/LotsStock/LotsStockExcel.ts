@@ -2,7 +2,7 @@
 
 // Lots Stock - Excel template download and upload parsing.
 
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import type { LotStockUploadRow } from './LotsStockService';
 
 export const LOT_STOCK_HEADERS = ['Product ID', 'Barcode', 'Product Name', 'Lot Number', 'Expiry Date', 'Qty'];

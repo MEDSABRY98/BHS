@@ -1,4 +1,4 @@
-import { bhs_supabase, fetchAllData } from '@/lib/secureDb';
+import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/secureDb';
 import { getDebitData } from '@/app/CustomersAnalysis/Service/debit_service';
 import {
   buildOpenBalanceMonthsByCustomer,

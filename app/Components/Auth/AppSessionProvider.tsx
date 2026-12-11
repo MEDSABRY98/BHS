@@ -55,7 +55,7 @@ function readStoredUser(): SessionUser {
 
 function resolveSystemIds(pathname: string): string[] | null {
   if (!pathname || pathname === '/') return null;
-  if (pathname === '/AdminControl' || pathname.startsWith('/AdminControl/')) return null;
+  if (pathname === '/Admin' || pathname.startsWith('/Admin/')) return null;
   const match = PATH_SYSTEMS.find((route) => pathname === route.prefix || pathname.startsWith(`${route.prefix}/`));
   return match?.ids ?? null;
 }
@@ -69,7 +69,7 @@ function isUnrestricted(user: SessionUser): boolean {
 
 function isSystemAllowed(user: SessionUser, systemIds: string[]): boolean {
   if (!user || isUnrestricted(user)) return true;
-  // admin of this module (Admin Control → Module Admins)
+  // admin of this module (Admin → Module Admins)
   if (user.moduleAdmins && systemIds.some((id) => user.moduleAdmins![id])) return true;
   try {
     const roleStr = String(user.role || '').trim();

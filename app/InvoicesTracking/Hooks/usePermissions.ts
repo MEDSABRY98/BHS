@@ -1,4 +1,4 @@
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect } from 'react';
 
 export function usePermissions() {
@@ -24,7 +24,7 @@ export function usePermissions() {
         setPermissions({ canEdit: true, canDelete: true, isLoaded: true });
         return;
       }
-      // admin of Invoices Tracking (Admin Control → Module Admins): edit / delete as the admin gave him
+      // admin of Invoices Tracking (Admin → Module Admins): edit / delete as the admin gave him
       if (isAdminRole(mainUser, 'lpo-management')) {
         setPermissions({
           canEdit: isAdminRole(mainUser, 'lpo-management', 'edit') || isAdminRole(mainUser, 'lpo-management', 'delete'),

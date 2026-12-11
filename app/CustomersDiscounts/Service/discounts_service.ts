@@ -2,8 +2,8 @@
 
 // Customers Discounts — all writes go through here (server side, session + tab permission checked).
 
-import { getSessionUser, isAdminUser, UnauthorizedError } from '@/lib/session';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { buildOpenBalanceMonthsByCustomer, isPastMonth, monthKey } from '../Utils/OpenBalanceByMonth';
 import { buildSettlementId, parseSettlementId } from '../Utils/settlementUtils';
 

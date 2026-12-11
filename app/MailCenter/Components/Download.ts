@@ -1,6 +1,6 @@
 'use client';
 
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 
 /** saves files that came from the server as base64 */
 export function downloadFiles(files: { filename: string; base64: string; contentType: string }[]) {

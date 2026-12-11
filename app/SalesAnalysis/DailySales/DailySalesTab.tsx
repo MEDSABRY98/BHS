@@ -9,7 +9,7 @@ import { exportSalesExcel } from '@/app/SalesAnalysis/Export/ExcelExport';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
 import ExportExcelModal from './ExportExcelModal';
-import { trackSalesNestedTab, SALES_DAILY_SALES_TAB_LABELS } from '@/app/AdminControl/Code/Audit/Model/SalesTabAudit';
+import { trackSalesNestedTab, SALES_DAILY_SALES_TAB_LABELS } from '@/app/Admin/Audit/Model/SalesTabAudit';
 
 import AllInvoicesTab from './AllInvoicesTab';
 import SalesByDayTab from './SalesByDayTab';

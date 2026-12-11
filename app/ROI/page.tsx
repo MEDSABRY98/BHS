@@ -1,6 +1,6 @@
 'use client';
 
-import { isAdminRole } from '@/lib/AdminRole';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Menu } from 'lucide-react';
 import { useLiveCurrentUser } from '../Components/Auth/AppSessionProvider';

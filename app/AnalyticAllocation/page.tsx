@@ -9,7 +9,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
-import { useAnalyticAllocationTabAudit } from '@/app/AdminControl/Code/Audit/Model/AnalyticAllocationTabAudit';
+import { useAnalyticAllocationTabAudit } from '@/app/Admin/Audit/Model/AnalyticAllocationTabAudit';
 import AnalyticSidebar from './Utils/Sidebar';
 import AccountsTab from './Components/AccountsTab';
 import ProjectsPanel from './Components/ProjectsPanel';

@@ -1,7 +1,7 @@
-import { bhs_supabas, hasSalesDataAccessFromDb, parseBoolFlag } from '@/lib/supabase';
+import { bhs_supabas, hasSalesDataAccessFromDb, parseBoolFlag } from '@/app/api/Supabase/supabase';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
-import { getSession } from '@/lib/session';
-import { getManagedReps } from '@/lib/AreaManagers';
+import { getSession } from '@/app/Admin/Utils/session';
+import { getManagedReps } from '@/app/Admin/Utils/AreaManagers';
 
 let globalMappingCache: Map<string, any> | null = null;
 let cachedUsersList: { id: string; name: string }[] | null = null;
@@ -225,7 +225,7 @@ async function fetchSalesUserContext(cleanUserId: string): Promise<SalesUserCont
 
   if (!user) return null;
 
-  // admin of the Sales module (Admin Control → Module Admins): all the data + costs, like the admin
+  // admin of the Sales module (Admin → Module Admins): all the data + costs, like the admin
   const { data: salesAdmin } = await bhs_supabas
     .from('app_MODULE_ADMINS')
     .select('ID')

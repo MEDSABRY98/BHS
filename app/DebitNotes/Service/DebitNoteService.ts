@@ -5,9 +5,9 @@
 // Each user sees only his own notes; the admin sees all, and only the admin edits / deletes.
 // Numbering is shared by all users: DN-<year>-001, 002 … (restarts every year).
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { CURRENCIES, amountWordsIn } from '../../Forms/Shared/FormsCurrency';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import {
   DEBIT_NOTES_SYSTEM_ID,
   MAX_LINES,

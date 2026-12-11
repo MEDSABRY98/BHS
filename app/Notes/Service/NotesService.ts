@@ -3,8 +3,8 @@
 // Notes: buildings > apartments > rooms > notes, private to each user.
 // Tables: web_NOTES_FOLDERS, web_NOTES (RLS on, only reachable through these actions; every query is limited to the signed-in user).
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 import { sanitizeNoteHtml, noteHtmlToText } from '../Utils/NotesSanitize';
 import { CHILD_KIND, NOTES_SYSTEM_ID, type FolderKind, type NoteFolder, type NoteMeta, type NotesData } from '../Utils/NotesTypes';
 

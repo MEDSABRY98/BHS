@@ -1,7 +1,7 @@
 'use server';
 import { isSalesInvoiceNo, isReturnInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 import { inSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
-import { requireSession } from '@/lib/session';
+import { requireSession } from '@/app/Admin/Utils/session';
 
 import { getFilteredSalesData } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
 import { memoSalesResult } from '@/app/SalesAnalysis/Cache/SalesMappingCache';

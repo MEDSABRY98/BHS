@@ -4,7 +4,7 @@
 // Two months → the same two pages with the months side by side.
 // Drawn straight with jsPDF so the chart stays vector-sharp.
 
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { chartScale, costAt, fmt2, fmtInt, fmtMillions, fmtPct2, fmtSignedInt, fmtSignedPct1, tickLabel, type BreakEvenCalc } from './BreakEvenCalc';
 
 type RGB = [number, number, number];

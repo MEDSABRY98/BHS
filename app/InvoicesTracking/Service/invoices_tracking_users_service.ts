@@ -2,8 +2,8 @@
 
 // LPO staff lookups — run on the server so passwords and signatures never reach the browser.
 
-import { requireSession } from '@/lib/session';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { requireSession } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 
 const HIDDEN = /PASS|SIGNATURE|SECRET|TOKEN/i;
 

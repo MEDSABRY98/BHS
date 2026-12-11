@@ -6,7 +6,7 @@ import { usePermissions } from '../../InvoicesTracking/Hooks/usePermissions';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import { bhs_supabas } from '@/lib/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import * as XLSX from 'xlsx';
 import { getSalesMonthsCache, deleteSalesMonth, buildSalesCache, deleteAllSalesData } from '@/app/SalesAnalysis/Service/sales_core_service';
 import { exportDatabaseExcelTable } from '../Utils/ExcelExport';
@@ -163,47 +163,64 @@ export default function SalesDBPage() {
 
 
 
-  const fetchAllColumnValues = async (table: string, column: string): Promise<Set<string>> => {
+  /**
+   * Reads every page of a query. Counts the rows first, then loads the pages 6 at a time
+   * (the old code loaded them one after another, which took very long on big tables).
+   */
+  const fetchPagesParallel = async <T,>(
+    table: string,
+    countColumn: string,
+    page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+    countFilter?: (q: any) => any,
+  ): Promise<T[]> => {
     const pageSize = 1000;
-    let from = 0;
-    const values = new Set<string>();
+    let countQuery: any = bhs_supabas.from(table).select(countColumn, { count: 'exact', head: true });
+    if (countFilter) countQuery = countFilter(countQuery);
+    const { count, error: countErr } = await countQuery;
+    if (countErr) throw countErr;
+    const total = count ?? 0;
+    const starts: number[] = [];
+    for (let f = 0; f < total; f += pageSize) starts.push(f);
+    const out: T[] = [];
+    const WAVE = 6;
+    for (let i = 0; i < starts.length; i += WAVE) {
+      const results = await Promise.all(starts.slice(i, i + WAVE).map((f) => page(f, f + pageSize - 1)));
+      for (const r of results) {
+        if (r.error) throw r.error;
+        if (r.data) out.push(...r.data);
+      }
+    }
+    return out;
+  };
 
-    while (true) {
-      const { data, error } = await bhs_supabas
+  const fetchAllColumnValues = async (table: string, column: string): Promise<Set<string>> => {
+    const values = new Set<string>();
+    const rows = await fetchPagesParallel<Record<string, unknown>>(table, `"${column}"`, (from, to) =>
+      bhs_supabas
         .from(table)
         .select(`"${column}"`)
         .order(column, { ascending: true }) // fixed order: pages never skip or repeat a row
-        .range(from, from + pageSize - 1);
-
-      if (error) throw error;
-      if (!data || data.length === 0) break;
-
-      data.forEach((row: Record<string, unknown>) => {
-        const val = normalizeExcelId(row[column]);
-        if (val) values.add(val);
-      });
-
-      if (data.length < pageSize) break;
-      from += pageSize;
-    }
-
+        .range(from, to) as any,
+    );
+    rows.forEach((row) => {
+      const val = normalizeExcelId(row[column]);
+      if (val) values.add(val);
+    });
     return values;
   };
 
   /** Extra "Shadow" product IDs (PRODUCT SHADOW IDS column); empty set if the column does not exist yet. */
   const fetchShadowProductIds = async (): Promise<Set<string>> => {
     const values = new Set<string>();
-    const pageSize = 1000;
-    let from = 0;
-    while (true) {
-      const { data, error } = await bhs_supabas
-        .from('bhs_PRODUCTS')
-        .select('"PRODUCT SHADOW IDS"')
-        .order('ID', { ascending: true })
-        .range(from, from + pageSize - 1);
-      if (error) return values; // column not added yet
-      if (!data || data.length === 0) break;
-      data.forEach((row: Record<string, unknown>) => {
+    try {
+      const rows = await fetchPagesParallel<Record<string, unknown>>('bhs_PRODUCTS', '"PRODUCT SHADOW IDS"', (from, to) =>
+        bhs_supabas
+          .from('bhs_PRODUCTS')
+          .select('"PRODUCT SHADOW IDS"')
+          .order('ID', { ascending: true })
+          .range(from, to) as any,
+      );
+      rows.forEach((row) => {
         String(row['PRODUCT SHADOW IDS'] ?? '')
           .split(/[,;\n]+/)
           .forEach((x) => {
@@ -211,8 +228,8 @@ export default function SalesDBPage() {
             if (v) values.add(v);
           });
       });
-      if (data.length < pageSize) break;
-      from += pageSize;
+    } catch {
+      // column not added yet
     }
     return values;
   };
@@ -221,18 +238,35 @@ export default function SalesDBPage() {
   const findExistingInvoices = async (invoiceNumbers: string[]): Promise<Set<string>> => {
     const existing = new Set<string>();
     const unique = Array.from(new Set(invoiceNumbers.filter(Boolean)));
-    for (let i = 0; i < unique.length; i += 200) {
-      const chunk = unique.slice(i, i + 200);
-      const { data, error } = await bhs_supabas
-        .from('web_Sales_DB')
-        .select('"INVOICE NUMBER"')
-        .in('INVOICE NUMBER', chunk)
-        .limit(1000);
-      if (error) throw error;
-      (data || []).forEach((row: Record<string, unknown>) => {
-        const num = String(row['INVOICE NUMBER'] ?? '').trim();
-        if (num) existing.add(num);
-      });
+    const chunks: string[][] = [];
+    for (let i = 0; i < unique.length; i += 100) chunks.push(unique.slice(i, i + 100));
+    for (let w = 0; w < chunks.length; w += 6) {
+      const results = await Promise.all(
+        chunks.slice(w, w + 6).map(async (chunk) => {
+          // an invoice has many lines, so page through each chunk's result
+          const found: Record<string, unknown>[] = [];
+          let start = 0;
+          while (true) {
+            const { data, error } = await bhs_supabas
+              .from('web_Sales_DB')
+              .select('"INVOICE NUMBER"')
+              .in('INVOICE NUMBER', chunk)
+              .order('ID', { ascending: true })
+              .range(start, start + 999);
+            if (error) throw error;
+            found.push(...((data || []) as Record<string, unknown>[]));
+            if (!data || data.length < 1000) break;
+            start += 1000;
+          }
+          return found;
+        }),
+      );
+      for (const rows of results) {
+        rows.forEach((row) => {
+          const num = String(row['INVOICE NUMBER'] ?? '').trim();
+          if (num) existing.add(num);
+        });
+      }
     }
     return existing;
   };
@@ -250,31 +284,29 @@ export default function SalesDBPage() {
     const [ty, tm, td] = to.split('-').map(Number);
     const nd = new Date(Date.UTC(ty, tm - 1, td + 1));
     const dayAfter = `${nd.getUTCFullYear()}-${String(nd.getUTCMonth() + 1).padStart(2, '0')}-${String(nd.getUTCDate()).padStart(2, '0')}`;
-    const pageSize = 1000;
-    let start = 0;
-    while (true) {
-      const { data, error } = await bhs_supabas
-        .from('web_Sales_DB')
-        .select('ID, "INVOICE DATE", "INVOICE NUMBER", "CUSTOMER ID", "AMOUNT"')
-        .gte('INVOICE DATE', from)
-        .lt('INVOICE DATE', dayAfter) // exclusive end: works for date and timestamp columns
-        .order('ID', { ascending: true })
-        .range(start, start + pageSize - 1);
-      if (error) throw error;
-      const rows = (data || []) as Record<string, unknown>[];
-      for (const row of rows) {
-        const invoice = String(row['INVOICE NUMBER'] ?? '').trim();
-        if (fileInvoices.has(invoice)) continue;
-        out.push({
-          ID: String(row.ID),
-          invoice,
-          date: String(row['INVOICE DATE'] ?? '').split('T')[0],
-          customer: String(row['CUSTOMER ID'] ?? ''),
-          amount: Number(row['AMOUNT']) || 0,
-        });
-      }
-      if (rows.length < pageSize) break;
-      start += pageSize;
+    const rowsAll = await fetchPagesParallel<Record<string, unknown>>(
+      'web_Sales_DB',
+      'ID',
+      (start, end) =>
+        bhs_supabas
+          .from('web_Sales_DB')
+          .select('ID, "INVOICE DATE", "INVOICE NUMBER", "CUSTOMER ID", "AMOUNT"')
+          .gte('INVOICE DATE', from)
+          .lt('INVOICE DATE', dayAfter) // exclusive end: works for date and timestamp columns
+          .order('ID', { ascending: true })
+          .range(start, end) as any,
+      (q) => q.gte('INVOICE DATE', from).lt('INVOICE DATE', dayAfter),
+    );
+    for (const row of rowsAll) {
+      const invoice = String(row['INVOICE NUMBER'] ?? '').trim();
+      if (fileInvoices.has(invoice)) continue;
+      out.push({
+        ID: String(row.ID),
+        invoice,
+        date: String(row['INVOICE DATE'] ?? '').split('T')[0],
+        customer: String(row['CUSTOMER ID'] ?? ''),
+        amount: Number(row['AMOUNT']) || 0,
+      });
     }
     return out;
   };
@@ -283,53 +315,58 @@ export default function SalesDBPage() {
   const fetchInvoiceLines = async (invoiceNumbers: string[]): Promise<Record<string, unknown>[]> => {
     const out: Record<string, unknown>[] = [];
     const unique = Array.from(new Set(invoiceNumbers.filter(Boolean)));
-    for (let i = 0; i < unique.length; i += 100) {
-      const chunk = unique.slice(i, i + 100);
-      let start = 0;
-      while (true) {
-        const { data, error } = await bhs_supabas
-          .from('web_Sales_DB')
-          .select('ID, "INVOICE NUMBER", "PRODUCT ID", "QTY", "PRODUCT PRICE", "PRODUCT COST", "AMOUNT"')
-          .in('INVOICE NUMBER', chunk)
-          .order('ID', { ascending: true })
-          .range(start, start + 999);
-        if (error) throw error;
-        out.push(...((data || []) as Record<string, unknown>[]));
-        if (!data || data.length < 1000) break;
-        start += 1000;
-      }
+    const chunks: string[][] = [];
+    for (let i = 0; i < unique.length; i += 100) chunks.push(unique.slice(i, i + 100));
+    for (let w = 0; w < chunks.length; w += 6) {
+      const results = await Promise.all(
+        chunks.slice(w, w + 6).map(async (chunk) => {
+          const part: Record<string, unknown>[] = [];
+          let start = 0;
+          while (true) {
+            const { data, error } = await bhs_supabas
+              .from('web_Sales_DB')
+              .select('ID, "INVOICE NUMBER", "PRODUCT ID", "QTY", "PRODUCT PRICE", "PRODUCT COST", "AMOUNT"')
+              .in('INVOICE NUMBER', chunk)
+              .order('ID', { ascending: true })
+              .range(start, start + 999);
+            if (error) throw error;
+            part.push(...((data || []) as Record<string, unknown>[]));
+            if (!data || data.length < 1000) break;
+            start += 1000;
+          }
+          return part;
+        }),
+      );
+      for (const part of results) out.push(...part);
     }
     return out;
   };
 
+  /**
+   * Highest R-##### number + 1. Asks the database for only the top ID of each digit length
+   * (R-12345, R-123456, ...) instead of reading the whole table page by page.
+   */
   const getNextSalesRecordNum = async (): Promise<number> => {
-    const pageSize = 1000;
-    let from = 0;
+    const lens = [5, 6, 7, 8, 9];
+    const results = await Promise.all(
+      lens.map((n) =>
+        bhs_supabas
+          .from('web_Sales_DB')
+          .select('ID')
+          .like('ID', 'R-' + '_'.repeat(n))
+          .order('ID', { ascending: false })
+          .limit(1),
+      ),
+    );
     let maxNum = 0;
-
-    while (true) {
-      const { data, error } = await bhs_supabas
-        .from('web_Sales_DB')
-        .select('ID')
-        .order('ID')
-        .range(from, from + pageSize - 1);
-
-      if (error) throw error;
-      if (!data || data.length === 0) break;
-
-      data.forEach((row) => {
-        if (row.ID && row.ID.startsWith('R-')) {
-          const num = parseInt(row.ID.substring(2), 10);
-          if (!isNaN(num) && num > maxNum) {
-            maxNum = num;
-          }
-        }
-      });
-
-      if (data.length < pageSize) break;
-      from += pageSize;
+    for (const r of results) {
+      if (r.error) throw r.error;
+      const id = r.data?.[0]?.ID as string | undefined;
+      if (id) {
+        const num = parseInt(id.substring(2), 10);
+        if (!isNaN(num) && num > maxNum) maxNum = num;
+      }
     }
-
     return maxNum + 1;
   };
 

@@ -3,7 +3,7 @@
 // Data Update — Inventory Excel: template (Product ID, Product Name, Qty) and reading the uploaded file.
 
 import ExcelJS from 'exceljs';
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { cleanText, round3, type InventoryLine } from './DataUpdateTypes';
 
 const HEADER_FILL = 'FF000000';

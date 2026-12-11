@@ -1,4 +1,4 @@
-import { bhs_supabas } from '@/lib/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 
 export interface SupplierRecord {
   ID: string;

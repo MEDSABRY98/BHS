@@ -3,8 +3,8 @@
 // Signatories (web_SIGNATORIES): the list everyone picks from when exporting a PDF.
 // Read: any logged-in user. Add / edit / delete: the admin or a Data Base editor.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import type { Signatory } from './SignatureTypes';
 
 const TABLE = 'web_SIGNATORIES';

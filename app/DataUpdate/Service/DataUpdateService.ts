@@ -3,8 +3,8 @@
 // Data Update — server actions.
 //   Inventory: bhs_PRODUCTS."STOCK QUANTITY" = the uploaded quantity; every other product = 0.
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { DATA_SETS, DATA_UPDATE_SYSTEM_ID, idKey, round3, type DataSetId, type InventoryPreview } from '../Utils/DataUpdateTypes';
 
 const PRODUCTS = 'bhs_PRODUCTS';

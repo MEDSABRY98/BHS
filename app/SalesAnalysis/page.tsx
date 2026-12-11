@@ -24,7 +24,7 @@ import { SalesRefreshBridge } from '@/app/SalesAnalysis/Context/SalesRefreshBrid
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
-import { SalesInvoice, hasSalesDataAccess } from '@/lib/supabase';
+import { SalesInvoice, hasSalesDataAccess } from '@/app/api/Supabase/supabaseShared';
 import { ArrowLeft, BarChart3, LogOut, User, FileSpreadsheet, AlertCircle, X, Users, Menu } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
@@ -32,7 +32,7 @@ import { getAllowedSalesTabIds, isSalesTabAllowed } from '@/app/SalesAnalysis/Ut
 import { getCustomersList, getMyCustomersData, batchSaveCustomerMapping } from '@/app/SalesAnalysis/Service/sales_customers_service';
 import { getSalesMetadata } from '@/app/SalesAnalysis/Service/sales_core_service';
 import { logoutEverywhere } from '@/app/Components/Auth/sessionClient';
-import { trackSalesTab } from '@/app/AdminControl/Code/Audit/Model/SalesTabAudit';
+import { trackSalesTab } from '@/app/Admin/Audit/Model/SalesTabAudit';
 
 export default function SalesAnalysisPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);

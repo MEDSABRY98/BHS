@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Search, X, ShoppingBag, FileSpreadsheet, ChevronLeft, ChevronRight } from 'lucide-react';
-import { SalesInvoice } from '@/lib/supabase';
+import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
 import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
 import NoData from '@/app/Components/DataState/NoDataTab';
 

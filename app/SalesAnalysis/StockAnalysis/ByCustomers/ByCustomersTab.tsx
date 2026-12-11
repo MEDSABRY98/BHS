@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { SalesInvoice } from '@/lib/supabase';;
+import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';;
 import { Search, ChevronLeft, ChevronRight, FileSpreadsheet } from 'lucide-react';
 import { useCustomerReports } from './Utils/CustomerReports';
 import BulkExportModal from './Components/BulkExportModal';

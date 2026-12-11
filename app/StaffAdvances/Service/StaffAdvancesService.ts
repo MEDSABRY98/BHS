@@ -4,8 +4,8 @@
 // Tables: web_STAFF_ADV_LINES, web_STAFF_ADV_PAYMENTS, web_STAFF_ADV_ALLOCATIONS (RLS on, only reachable through these actions).
 
 import { createHash } from 'crypto';
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/lib/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import {
   STAFF_ADVANCES_SYSTEM_ID,
   allocateOldestFirst,

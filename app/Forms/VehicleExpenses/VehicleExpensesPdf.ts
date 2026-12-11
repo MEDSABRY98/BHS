@@ -5,7 +5,7 @@
 // Page X of Y.
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { formatAmount, GroupByVehicle, pct, round2, Totals, type VehicleExpenseLine } from './VehicleExpensesTypes';
 
 type RGB = [number, number, number];

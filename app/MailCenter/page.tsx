@@ -12,7 +12,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
-import { useModuleTabAudit } from '@/app/AdminControl/Code/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import MailSidebar from './Utils/Sidebar';
 import ComposeTab from './Components/ComposeTab';
 import StatementsTab from './Components/StatementsTab';

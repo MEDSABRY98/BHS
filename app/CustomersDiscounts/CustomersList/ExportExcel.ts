@@ -1,5 +1,5 @@
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
-import { bhs_supabase, fetchAllData } from "@/lib/secureDb";
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
+import { bhs_supabase, fetchAllData } from "@/app/api/Supabase/secureDb";
 import { parseSettlementId } from "../Utils/settlementUtils";
 import type { Worksheet } from 'exceljs';
 

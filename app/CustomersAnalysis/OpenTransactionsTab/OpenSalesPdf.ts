@@ -4,7 +4,7 @@
 // one page (or more, if long) per sales representative, a table of customer, date, invoice number, original value and what is still open.
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { saveTrackedPdf } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { buildOpenInvoiceRows } from '@/app/CustomersAnalysis/Utils/OpenInvoiceRows';
 import type { InvoiceRow } from '@/types';
 

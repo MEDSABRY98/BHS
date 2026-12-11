@@ -1,4 +1,4 @@
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 
 export type BreakdownExportRow = { name: string; discount: number; rent: number };
 

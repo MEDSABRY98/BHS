@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { searchOrFilters } from '@/app/DataBase/Utils/SearchUtils';
-import { useDataBaseProductsTabAudit } from '@/app/AdminControl/Code/Audit/Model/DataBaseTabAudit';
-import { bhs_supabas } from '@/lib/secureDb';
+import { useDataBaseProductsTabAudit } from '@/app/Admin/Audit/Model/DataBaseTabAudit';
+import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import * as XLSX from 'xlsx';
 import {
   Package,

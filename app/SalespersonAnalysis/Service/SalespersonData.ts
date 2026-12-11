@@ -8,7 +8,7 @@
 //  MATCHING, the rest split equally (see debit_scope.ts).
 // ════════════════════════════════════════════════════════════════
 
-import { getSheetData } from '@/lib/supabase';
+import { getSheetData } from '@/app/api/Supabase/supabase';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import { applyDebitScope, buildDebitScopeFor } from '@/app/CustomersAnalysis/Service/debit_scope';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';

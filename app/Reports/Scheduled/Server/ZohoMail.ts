@@ -7,7 +7,7 @@
 // The refresh token + account id + sender email are saved by "Connect Zoho Mail" in the module
 // (table app_SCHEDULED_REPORTS_SETTINGS, server key only).
 
-import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 
 export const SETTINGS_TABLE = 'app_SCHEDULED_REPORTS_SETTINGS';
 const SCOPES = 'ZohoMail.messages.CREATE,ZohoMail.accounts.READ';

@@ -1,7 +1,7 @@
 // Report generation for the Stock Analysis → By Customers tab (PDF / Excel, one customer or a zip of many).
 import { useState } from 'react';
 import JSZip from 'jszip';
-import { saveTrackedAs } from '@/app/AdminControl/Code/Audit/TrackedDownload';
+import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { exportSalesExcel } from '@/app/SalesAnalysis/Export/ExcelExport';
 import { generateSalesPricelistPDF } from '@/app/SalesAnalysis/StockAnalysis/Pdf/PriceList';
 import { generateSalesStockFormPDF } from '@/app/SalesAnalysis/StockAnalysis/Pdf/StockForm';
