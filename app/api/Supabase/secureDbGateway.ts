@@ -12,6 +12,7 @@
 import { getSessionUser, isAdminUser, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { hasSalesDataAccess } from '@/app/api/Supabase/supabaseShared';
+import { hasViewAllOrdersPermission } from '@/app/InvoicesTracking/Utils/PullPermission';
 
 export type SecureStep = [string, unknown[]];
 export type SecureRequest = { table: string; steps: SecureStep[] };
@@ -108,7 +109,8 @@ function canSeeAllDebit(user: SessionUserRecord): boolean {
 }
 
 // ─────────────────────────────────────────────────────────────
-//  Invoices Tracking: each user (and his team) sees / changes only the orders created by the team; the admin sees all.
+//  Invoices Tracking: each user sees / changes only the orders he created; the admin sees all
+//  ("View All Orders" in Admin Control → Invoices Tracking → Actions: reads every order).
 //  Orders are owned by CREATED_BY (set here on insert, never from the browser).
 //  One table (mix_INVOICES_TRACKING): the order and its delivery are the same row.
 //  Identifier-only lookups (numbering, duplicate invoice / LPO checks) stay global.
@@ -139,30 +141,6 @@ function stampRows(rows: unknown, user: SessionUserRecord): unknown {
   return Array.isArray(rows) ? rows.map(stamp) : stamp(rows);
 }
 
-/**
- * Teams: users that share the same value in bhs_USERS."TEAM" see and continue each other's work.
- * No team (empty) = only himself. Reusable by any module that scopes data by owner.
- */
-export async function teamUserIds(user: SessionUserRecord): Promise<string[]> {
-  const me = String(user.id);
-  // TEAM may hold several teams separated by comma / semicolon / "|" / Arabic comma
-  const parse = (v: any): string[] =>
-    String(v ?? '')
-      .split(/[,;|\u060C]/)
-      .map((t) => t.trim().toLowerCase())
-      .filter(Boolean);
-  const { data: self, error } = await getSupabaseAdmin().from('bhs_USERS').select('TEAM').eq('ID', me).maybeSingle();
-  if (error) return [me];
-  const myTeams = new Set(parse((self as any)?.TEAM));
-  if (myTeams.size === 0) return [me];
-  const { data: mates, error: e2 } = await getSupabaseAdmin().from('bhs_USERS').select('ID, TEAM');
-  if (e2) return [me];
-  const ids = (mates || [])
-    .filter((u: any) => parse(u.TEAM).some((t) => myTeams.has(t)))
-    .map((u: any) => String(u.ID));
-  return ids.includes(me) ? ids : [...ids, me];
-}
-
 /** Returns the steps limited to the user's own LPO data, or an error message. */
 async function scopeLpo(user: SessionUserRecord, table: string, steps: SecureStep[]): Promise<SecureStep[] | string> {
   if (table !== LPO_TABLE) return steps;
@@ -174,11 +152,13 @@ async function scopeLpo(user: SessionUserRecord, table: string, steps: SecureSte
   // admin of Invoices Tracking: sees every order; changes / deletes them only with that right
   const lpo = 'lpo-management';
   if (main === 'select' && isAdminUser(user, lpo)) return steps;
+  // "View All Orders" (Admin Control → Invoices Tracking → Actions): reads every order, changes stay own-only
+  if (main === 'select' && hasViewAllOrdersPermission(user.role)) return steps;
   if (main === 'update' && isAdminUser(user, lpo, 'edit')) return steps;
   if (main === 'delete' && isAdminUser(user, lpo, 'delete')) return steps;
   if (isLookupOnly(steps)) return steps;
   if (main === 'upsert') return 'Not allowed.';
-  return withFilter(steps, ['in', ['CREATED_BY', await teamUserIds(user)]]);
+  return withFilter(steps, ['eq', ['CREATED_BY', String(user.id)]]);
 }
 
 function stripSecrets(value: any): any {

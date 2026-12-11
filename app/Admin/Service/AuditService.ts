@@ -5,8 +5,6 @@ import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { AllocateActivityIds } from '@/app/Admin/Audit/ActivityId';
 import {
   CountSessionDownloads,
-  ParseSessionDownloads,
-  ParseSessionTabs,
   type ActivityByModuleRow,
   type ActivityByUserRow,
   type ActivityRecord,
@@ -329,4 +327,3 @@ export async function GetActivitySummary(params: {
 }
 
 // Re-export for UI
-export { ParseSessionDownloads, ParseSessionTabs, CountSessionDownloads };

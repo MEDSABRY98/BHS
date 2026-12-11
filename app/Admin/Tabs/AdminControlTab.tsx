@@ -466,6 +466,8 @@ const SYSTEM_ACTIONS: Record<string, { id: string; label: string; icon: string; 
         { id: 'delete', label: 'Admin (Add/Edit/Delete)', icon: '🗑️' },
         // Create Orders → Pull from Sales button (app/InvoicesTracking/Utils/PullPermission.ts)
         { id: 'pull-sales', label: 'Pull Invoices from Sales', icon: '☁️', optIn: true },
+        // sees every user's orders (read only) — app/InvoicesTracking/Utils/PullPermission.ts
+        { id: 'view-all-orders', label: 'View All Orders', icon: '📋', optIn: true },
     ],
     'database': [
         { id: 'view', label: 'Viewer (Read Only)', icon: '👁️' },

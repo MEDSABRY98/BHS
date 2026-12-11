@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { printPdfInSameTab } from './DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
-import { listSignatories } from '@/app/Components/Signatures/SignatureService';
+import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 
@@ -22,6 +22,8 @@ export interface CancelInvoicePdfOptions {
   printedBy?: string;
   formId?: string;
   action?: 'download' | 'print';
+  /** chosen already (Entry tab asks before saving); when missing the signature window opens here */
+  signers?: Signer[];
 }
 
 function formatDate(value?: string): string {
@@ -106,19 +108,12 @@ function drawNotesBox(
   return startY + boxHeight;
 }
 
-/** Prepared by (who made the form) + the Sales Manager (name from Data Base → Signatories DB). */
-async function buildSigners(preparedBy: string): Promise<Signer[]> {
-  let list: { TITLE: string; NAME: string; IS_ACTIVE: boolean }[] = [];
-  try {
-    list = await listSignatories();
-  } catch {
-    // the name stays blank to write by hand
-  }
-  const manager = list.find((p) => p.IS_ACTIVE && /sales\s*(operations?\s*)?manager/i.test(p.TITLE));
-  return [
-    { title: 'Prepared By', name: preparedBy },
-    { title: manager?.TITLE?.trim() || 'Sales Manager', name: manager?.NAME || '' },
-  ];
+/** Opens the signature window (who signs, in which order); "Prepared By" is offered with the form's maker. null = cancelled. */
+export function pickCancelSignatures(preparedBy?: string): Promise<Signer[] | null> {
+  return pickSignatures('invoice-cancel', {
+    title: 'Invoice Cancellation',
+    suggested: [{ title: 'Prepared By', name: preparedBy?.trim() || '' }],
+  });
 }
 
 export async function generateCancelInvoicePDF({
@@ -129,10 +124,14 @@ export async function generateCancelInvoicePDF({
   printedBy,
   formId,
   action = 'download',
-}: CancelInvoicePdfOptions): Promise<void> {
+  signers: chosenSigners,
+}: CancelInvoicePdfOptions): Promise<boolean> {
   if (invoices.length === 0) {
     throw new Error('No invoices to include in cancellation form.');
   }
+  // who signs: chosen in the signature window (cancel = no PDF)
+  const signers = chosenSigners ?? (await pickCancelSignatures(printedBy));
+  if (!signers) return false;
 
   const doc = new jsPDF('p', 'mm', 'a4');
   await addArabicFont(doc);
@@ -266,7 +265,6 @@ export async function generateCancelInvoicePDF({
     sectionY = drawNotesBox(doc, sectionY, margin, contentWidth, notes) + 6;
   }
 
-  const signers = await buildSigners(printedBy?.trim() || '');
   // signatures sit at the bottom of the page (a new page when the content leaves no room)
   drawSignatures(doc, signers, { y: sectionY, margin, bottom: true, footer: 18 });
 
@@ -292,4 +290,5 @@ export async function generateCancelInvoicePDF({
   } else {
     saveTrackedPdf(doc, `${filenameBase}.pdf`);
   }
+  return true;
 }

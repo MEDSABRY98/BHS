@@ -145,7 +145,6 @@ export default function UsersPage() {
   const [IS_IN_OFFICE, setIS_IN_OFFICE] = useState(false);
   const [CANCEL_AUTHORITY, setCANCEL_AUTHORITY] = useState(false);
   const [CITY, setCITY] = useState('');
-  const [TEAM, setTEAM] = useState('');
   const [mobileApps, setMobileApps] = useState<string[]>([...ALL_MOBILE_APP_IDS]);
   const [salesDataAccess, setSalesDataAccess] = useState(false);
 
@@ -199,7 +198,6 @@ export default function UsersPage() {
     setIS_IN_OFFICE(user ? user.IS_IN_OFFICE : false);
     setCANCEL_AUTHORITY(user ? parseBoolFlag(user.CANCEL_AUTHORITY) : false);
     setCITY(user ? user.CITY || '' : '');
-    setTEAM(user ? user.TEAM || '' : '');
     setMobileApps(user ? readMobileApps(user.MOBILE_APPS) : [...ALL_MOBILE_APP_IDS]);
     setSalesDataAccess(user ? parseBoolFlag(user.FULL_DATA_ACCESS) : false);
     setIsModalOpen(true);
@@ -223,7 +221,6 @@ export default function UsersPage() {
           IS_IN_OFFICE,
           CANCEL_AUTHORITY,
           CITY,
-          TEAM,
           // every app ticked = empty column (new apps added later are open to the user too)
           MOBILE_APPS: ALL_MOBILE_APP_IDS.every((id) => mobileApps.includes(id)) ? null : mobileApps,
           FULL_DATA_ACCESS: salesDataAccessValue,
@@ -445,24 +442,6 @@ export default function UsersPage() {
                     required
                     className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
                   />
-                </div>
-
-                {/* TEAM: users with the same team see and continue each other's work */}
-                <div className="space-y-2 md:col-span-2">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">TEAM</label>
-                  <input
-                    type="text"
-                    list="user-teams"
-                    value={TEAM}
-                    onChange={(e) => setTEAM(e.target.value)}
-                    placeholder="No team (own work only). Several teams: separate with comma"
-                    className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
-                  />
-                  <datalist id="user-teams">
-                    {Array.from(new Set(users.map((u: any) => String(u.TEAM || '').trim()).filter(Boolean))).map((t) => (
-                      <option key={t as string} value={t as string} />
-                    ))}
-                  </datalist>
                 </div>
 
                 {/* MOBILE APPS: which apps the user can open in the BHS mobile app */}

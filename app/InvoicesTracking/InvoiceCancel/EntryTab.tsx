@@ -21,6 +21,7 @@ import TabLoader from '@/app/Components/Loading/TabLoader';
 import { toast } from '@/app/Components/Notification';
 import {
   generateCancelInvoicePDF,
+  pickCancelSignatures,
   CancelInvoicePdfRow,
 } from '@/app/InvoicesTracking/Pdf/CancelInvoicePdf';
 import { saveInvoiceCancellation } from '../Service/invoice_cancel_service';
@@ -258,6 +259,10 @@ export default function InvoiceCancelEntryTab() {
       return;
     }
 
+    // who signs — asked before saving, so cancelling the window saves nothing
+    const signers = await pickCancelSignatures(getCurrentUserName());
+    if (!signers) return;
+
     setIsGeneratingPdf(true);
     try {
       // every cancellation form is kept in the database before the PDF is made
@@ -284,6 +289,7 @@ export default function InvoiceCancelEntryTab() {
         reason: reason.trim(),
         printedBy: getCurrentUserName() || undefined,
         action: 'download',
+        signers,
       });
       // saved and downloaded: start a clean form
       setEntries([]);
