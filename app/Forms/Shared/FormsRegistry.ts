@@ -90,6 +90,13 @@ export const FORMS: FormDefinition[] = [
     path: '/Forms/SupplierReconcile',
     prefix: 'SR',
   },
+  {
+    id: 'grv-without-receiving',
+    title: 'GRV Without Receiving',
+    description: 'GRVs of a customer that were not received: customer, salesperson, and per line the date, branch no., reference and value.',
+    path: '/Forms/GrvWithoutReceiving',
+    prefix: 'GRV',
+  },
 ];
 
 export const formById = (id: string) => FORMS.find((f) => f.id === id);

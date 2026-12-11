@@ -54,7 +54,8 @@ export const DEFAULT_INVOICES_TRACKING_FILTERS: InvoicesTrackingFilters = {
   dateTo: '',
   createdBy: 'ALL',
   driver: 'ALL',
-  status: 'ALL',
+  // the module opens on the pending invoices (Reset in the Filters window comes back here)
+  status: 'Pending',
 };
 
 function buildCreators(orders: any[], users: any[]) {
