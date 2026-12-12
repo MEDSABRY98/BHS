@@ -313,8 +313,6 @@ export async function generatePaymentReconciliationPDF(
   }
 
   yPosition += 2;
-
-  const usableWidth = pageWidth - margin * 2;
   const sectionTopOnNewPage = tableMargin + 10;
 
   const showCustomerColumn = input.customers.length > 1;

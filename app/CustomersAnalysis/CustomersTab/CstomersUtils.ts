@@ -1,11 +1,7 @@
 import { InvoiceRow, CustomerAnalysis } from '@/types';
-import * as ExcelJS from 'exceljs';
 import { getInvoiceType } from './ExportInvoiceType';
 import { exportToPDF as exportToPDFUtil } from '@/app/CustomersAnalysis/CustomersTab/Pdf/AnalysisAllCustomersUtils';
-import {
-  exportDebitExcelWorkbook,
-  recordsFromTable,
-} from '@/app/CustomersAnalysis/Utils/ExcelExport';
+import { exportStyledExcelWorkbook as exportDebitExcelWorkbook, recordsFromTable } from '@/app/Components/Export/ExcelExport';
 
 // Helper function to copy text to clipboard
 export const copyToClipboard = async (text: string): Promise<boolean> => {
@@ -151,7 +147,6 @@ export const calculateCustomerMonthlyBreakdown = (customerName: string, invoices
 };
 
 export const calculateDebtRating = (customer: CustomerAnalysis, returnBreakdown: boolean = false): 'Good' | 'Medium' | 'Bad' | any => {
-  const customerNameNormalized = customer.customerName.toLowerCase().trim().replace(/\s+/g, ' ');
 
 
   const netDebt = customer.netDebt;
@@ -277,58 +272,6 @@ export const isPaymentTxn = (inv: { number?: string | null; credit?: number | nu
 
 export const getPaymentAmount = (inv: { credit?: number | null; debit?: number | null }): number => {
   return (inv.credit || 0) - (inv.debit || 0);
-};
-
-export const getOverdueMonths = (customerName: string, invoices: InvoiceRow[]): string => {
-  const customerInvoices = invoices.filter(row => row.customerName === customerName);
-  const matchingGroups = new Map<string, InvoiceRow[]>();
-  customerInvoices.forEach(inv => {
-    const key = inv.matching || 'UNMATCHED';
-    const group = matchingGroups.get(key) || [];
-    group.push(inv);
-    matchingGroups.set(key, group);
-  });
-  const matchingResiduals = new Map<string, { residual: number; residualHolderIndex: number }>();
-  matchingGroups.forEach((group, matchingKey) => {
-    if (matchingKey === 'UNMATCHED') return;
-    const sheetOverrideIndex = group.findIndex(inv => inv.residualAmount !== undefined && Math.abs(inv.residualAmount) > 0.01);
-    if (sheetOverrideIndex !== -1) {
-      matchingResiduals.set(matchingKey, {
-        residual: group[sheetOverrideIndex].residualAmount!,
-        residualHolderIndex: sheetOverrideIndex
-      });
-    }
-  });
-  const overdueSalesInvoices: InvoiceRow[] = [];
-  matchingGroups.forEach((group, matchingKey) => {
-    if (matchingKey === 'UNMATCHED') {
-      group.forEach(inv => {
-        const num = inv.number?.toString().toUpperCase() || '';
-        if ((num.startsWith('SAL') || num.startsWith('INV'))) {
-          const invNetDebt = inv.debit - inv.credit;
-          if (Math.abs(invNetDebt) > 0.01) overdueSalesInvoices.push(inv);
-        }
-      });
-    } else {
-      const residual = matchingResiduals.get(matchingKey);
-      if (residual && Math.abs(residual.residual) > 0.01) {
-        const residualHolder = group[residual.residualHolderIndex];
-        const num = residualHolder.number?.toString().toUpperCase() || '';
-        if ((num.startsWith('SAL') || num.startsWith('INV'))) overdueSalesInvoices.push(residualHolder);
-      }
-    }
-  });
-  const monthMap = new Map<string, Date>();
-  overdueSalesInvoices.forEach(inv => {
-    const d = parseDate(inv.date);
-    if (d) {
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      if (!monthMap.has(key)) monthMap.set(key, new Date(d.getFullYear(), d.getMonth(), 1));
-    }
-  });
-  const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => a[1].getTime() - b[1].getTime());
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return sortedMonths.map(([key, date]) => `${monthNames[date.getMonth()]}${date.getFullYear().toString().slice(-2)}`).join(', ');
 };
 
 // moved to ExportInvoiceType.ts (no browser code there, so the server can use it too)

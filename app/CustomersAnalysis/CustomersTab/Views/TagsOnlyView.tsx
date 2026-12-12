@@ -1,9 +1,9 @@
-import React, { useMemo, Fragment } from 'react';
+import React, { useMemo } from 'react';
 import { flexRender, Table, Row } from '@tanstack/react-table';
-import { Printer, Mail, Tag } from 'lucide-react';
+import { Tag } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { CustomerAnalysis } from '@/types';
-import { copyToClipboard, calculateDebtRating, formatDmy } from '../CstomersUtils';
+import { calculateDebtRating } from '../CstomersUtils';
 
 interface TagsOnlyViewProps {
   table: Table<CustomerAnalysis>;
@@ -27,13 +27,9 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
   toggleCustomerSelection,
   setSelectedCustomer,
   setSelectedCustomerForMonths,
-  setSelectedCollectionStats,
   setSelectedRatingCustomer,
   setRatingBreakdown,
-  mode,
-  customerAnalysis,
   filteredData,
-  isDateFilterActive,
 }) => {
   const taggedData = useMemo(() => {
     return filteredData.filter(c => c.customerTags && c.customerTags.size > 0);
@@ -140,7 +136,6 @@ const TagsOnlyView: React.FC<TagsOnlyViewProps> = ({
                   {group.rows.map((row, index) => {
                     const customer = row.original;
                     const netDebt = customer.netDebt;
-                    const totalDebit = customer.totalDebit;
                     const rating = calculateDebtRating(customer);
                     const ratingColor = rating === 'Good' ? 'from-emerald-500 to-green-600' : rating === 'Medium' ? 'from-amber-500 to-yellow-600' : 'from-red-500 to-rose-600';
                     const ratingBg = rating === 'Good' ? 'bg-emerald-50 border-emerald-200' : rating === 'Medium' ? 'bg-amber-50 border-amber-200' : 'bg-red-50 border-red-200';

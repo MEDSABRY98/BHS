@@ -1,4 +1,3 @@
-import React from "react";
 import { ArrowLeft, User, Clock, CheckCircle, CircleDashed } from "lucide-react";
 import CD_DiscountDetailsTab from "./CD_DiscountDetailsTab";
 import CD_PendingMonthsTab from "./CD_PendingMonthsTab";

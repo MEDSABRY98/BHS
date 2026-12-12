@@ -7,7 +7,7 @@ import { Search, Tags, AlertCircle, Users, UserX } from 'lucide-react';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 
 export default function UnpaidCustomersTab() {
-  const { data, paymentsData, dateRange, selectedTags, selectedClasses, selectedCities } = useCollectionsAnalysis();
+  const { data, paymentsData, selectedTags, selectedClasses, selectedCities } = useCollectionsAnalysis();
   const [searchTerm, setSearchTerm] = useState('');
   const [viewMode, setViewMode] = useState<'DEFAULT' | 'NO TAGS' | 'TAGS ONLY'>('DEFAULT');
 

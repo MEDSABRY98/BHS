@@ -40,39 +40,6 @@ function formatBarAmount(value: number) {
   return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-
-function toNumber(value: string | number | undefined, fallback = 0): number {
-  if (typeof value === 'number') return value;
-  if (typeof value === 'string') {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : fallback;
-  }
-  return fallback;
-}
-
-function PctDotLabel({
-  cx,
-  cy,
-  index,
-  chartData,
-}: { cx?: number; cy?: number; index?: number; chartData?: AgingChartPoint[] }) {
-  if (index === undefined || !chartData?.[index]) return null;
-  const { amount, pct } = chartData[index];
-  if (amount <= 0.01) return null;
-  const x = cx ?? 0;
-  const y = cy ?? 0;
-  return (
-    <g>
-      <text x={x} y={y - 22} textAnchor="middle" fill="#111827" fontSize={13} fontWeight={800}>
-        {formatBarAmount(amount)}
-      </text>
-      <text x={x} y={y - 7} textAnchor="middle" fill="#6366F1" fontSize={12} fontWeight={700}>
-        {pct.toFixed(1)}%
-      </text>
-    </g>
-  );
-}
-
 export default function AgingBreakdownChart({ breakdown, totalDebt, forPdf = false }: AgingBreakdownChartProps) {
   const chartData = useMemo<AgingChartPoint[]>(() => {
     const sumOf = (b: (typeof BUCKET_META)[number]) => (b.keys as readonly (keyof AgingBreakdown)[]).reduce((sum, k) => sum + (Number(breakdown[k]) || 0), 0);

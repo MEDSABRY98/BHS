@@ -1,5 +1,4 @@
 import React from 'react';
-import { CustomerAnalysis } from '@/types';
 
 interface YearlyViewProps {
   yearlyPivotData: {

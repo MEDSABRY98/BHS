@@ -57,15 +57,6 @@ export async function generateIncentivesRewardsPdf(form: IncentivesRewards) {
     if (hasArabic(s)) doc.setFont('Amiri', 'normal');
     else doc.setFont('helvetica', style);
   };
-  /** one line of text in a cell, cut to the width, Arabic aligned right */
-  const cell = (s: string, x: number, w: number, y: number, bold = false) => {
-    if (!s) return;
-    textFont(s, bold ? 'bold' : 'normal');
-    const shown = (doc.splitTextToSize(s, w) as string[])[0];
-    if (hasArabic(s)) doc.text(shown, x + w, y, { align: 'right' });
-    else doc.text(shown, x, y);
-  };
-
   const header = () => {
     doc.setFillColor(...C.navy);
     doc.rect(0, 0, W, 5, 'F');

@@ -26,7 +26,7 @@ const C = {
 const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const hasArabic = (s: string) => ARABIC.test(s || '');
 
-export async function generateExpenseClaimPdf(form: ExpenseClaim) {
+export async function generateExpenseClaimPdf(form: ExpenseClaim, refNo?: string) {
   // who signs (Data Base → Signatories DB); cancelled = no PDF, nobody = no signature part
   const signers = await pickSignatures('expense-claim', { title: 'Expense Claim' });
   if (!signers) return null;
@@ -79,18 +79,25 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim) {
   doc.setLineWidth(0.3);
   doc.setFillColor(...C.soft);
   doc.roundedRect(M, y, CW, 15, 2.5, 2.5, 'FD');
-  const cell = (label: string, value: string, x: number, arabic = false) => {
+  // every item is centred in its own equal column of the strip
+  const cell = (label: string, value: string, cx: number, arabic = false) => {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.6);
     doc.setTextColor(...C.grey);
-    doc.text(label, x, y + 6, { charSpace: 0.55 });
+    doc.text(label, cx, y + 6, { charSpace: 0.55, align: 'center' });
     doc.setFont(arabic ? 'Amiri' : 'helvetica', arabic ? 'normal' : 'bold');
     doc.setFontSize(11);
     doc.setTextColor(...C.ink);
-    doc.text(value, x, y + 12);
+    doc.text(value, cx, y + 12, { align: 'center' });
   };
-  cell('CLAIM DATE', formatLongDate(form.DATE), M + 6);
-  cell('EMPLOYEE', form.EMPLOYEE_NAME, M + 62, hasArabic(form.EMPLOYEE_NAME));
+  const ref = String(refNo || '').trim();
+  const items: [string, string, boolean][] = [];
+  // the saved form number first, then the date, then the employee
+  if (ref) items.push(['FORM No.', ref, false]);
+  items.push(['CLAIM DATE', formatLongDate(form.DATE), false]);
+  items.push(['EMPLOYEE', form.EMPLOYEE_NAME, hasArabic(form.EMPLOYEE_NAME)]);
+  const colW = CW / items.length;
+  items.forEach(([label, value, ar], i) => cell(label, value, M + colW * i + colW / 2, ar));
 
   // table: one block per account (heading row, its invoices, subtotal)
   const groups = groupByAccount(form.LINES);
@@ -159,8 +166,8 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim) {
     afterY = top + boxH;
   }
 
-  // ── Signatures: the people chosen when exporting (bottom of the last page) ──
-  drawSignatures(doc, signers, { y: afterY, margin: M, bottom: true, footer: 16 });
+  // ── Signatures: the people chosen when exporting (right under the table + note, never pinned to the page bottom) ──
+  drawSignatures(doc, signers, { y: afterY, margin: M, bottom: false, footer: 16 });
 
   // ── Part 2: the claim analysis (its own page) ──
   drawClaimAnalysis(doc, form, groups, total, autoTable, { W, M, CW });

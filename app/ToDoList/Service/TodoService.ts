@@ -8,7 +8,7 @@
 
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
-import { TODO_SYSTEM_ID, byTitle, uaeToday, type TodoContext, type TodoPermissions, type TodoTabId, type TodoTask, type TodoUser } from '../Utils/TodoTypes';
+import { TODO_SYSTEM_ID, type TodoContext, type TodoPermissions, type TodoTabId, type TodoTask, type TodoUser } from '../Utils/TodoTypes';
 
 const TASKS = 'web_TODO_TASKS';
 const COLUMNS = 'ID, TITLE, NOTES, TASK_DATE, ASSIGNEE_ID, CREATED_BY, IS_DONE, DONE_AT, DONE_BY';
@@ -91,17 +91,6 @@ export async function getTodoContext(): Promise<TodoContext> {
     if (!users.some((u) => u.ID === me.ID)) users.unshift(me);
   }
   return { permissions, me, users };
-}
-
-/** the tasks of one day, alphabetical (the admin gets every user's tasks, the others only their own) */
-export async function listTasksOfDay(date: string): Promise<TodoTask[]> {
-  const { perms, me } = await requireTab('tasks');
-  if (!DATE_RE.test(String(date))) throw new Error('Invalid date');
-  let q = getSupabaseAdmin().from(TASKS).select(COLUMNS).eq('TASK_DATE', date);
-  if (!perms.admin) q = q.eq('ASSIGNEE_ID', me.ID);
-  const { data, error } = await q;
-  if (error) throw tableError(error);
-  return (await toTasks(data || [], [me])).sort(byTitle);
 }
 
 export async function createTasks(input: { TITLE: string; NOTES?: string; TASK_DATE: string; ASSIGNEE_IDS?: string[] }): Promise<TodoTask[]> {

@@ -50,7 +50,6 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
     if (!t) return all;
     return all.filter(({ e }) => `${e.account} ${e.amount} ${fmt(e.amount)} ${sectionName.get(e.line || '') || e.line || 'not mapped'}`.toLowerCase().includes(t));
   }, [data, q, sectionName]);
-  const known = useMemo(() => new Map((data?.entries || []).map((e) => [e.account.toLowerCase(), e.line])), [data]);
 
   const run = async (fn: () => Promise<unknown>, ok?: () => void) => {
     setBusy(true);

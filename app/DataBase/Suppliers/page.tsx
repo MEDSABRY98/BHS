@@ -3,28 +3,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { searchOrFilters } from '@/app/DataBase/Utils/SearchUtils';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
-import {
-  UserCircle,
-  Search,
-  Plus,
-  Edit2,
-  Trash2,
-  X,
-  Save,
-  Building2,
-  Loader2,
-  Download,
-  Upload,
-  ChevronLeft,
-  ChevronRight,
-  GitMerge,
-} from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, X, Save, Loader2, Download, Upload, ChevronLeft, ChevronRight, GitMerge } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import * as XLSX from 'xlsx';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { usePermissions } from '../../InvoicesTracking/Hooks/usePermissions';
-import { exportDatabaseExcel } from '../Utils/ExcelExport';
+import { exportStyledExcel as exportDatabaseExcel } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport, normalizeExcelId } from '../Utils/ExcelUploadUtils';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
@@ -272,7 +257,7 @@ export default function SuppliersPage() {
         return;
       }
 
-      await exportDatabaseExcel(exportData, "Suppliers.xlsx");
+      await exportDatabaseExcel(exportData, "Suppliers.xlsx", { omitColumns: ['ID'], columnWidth: 14 });
       triggerMessage('success', 'Excel file exported successfully!');
     } catch (err: any) {
       console.error(err);

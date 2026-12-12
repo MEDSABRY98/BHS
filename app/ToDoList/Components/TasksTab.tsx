@@ -23,7 +23,6 @@ function dayLabel(date: string, today: string): string {
   if (date === addDays(today, 1)) return 'Tomorrow';
   return formatDay(date);
 }
-const pad2 = (n: number) => String(n).padStart(2, '0');
 const monthTitle = (m: string) => {
   const [y, mo] = m.split('-').map(Number);
   return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });

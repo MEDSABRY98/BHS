@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 
 interface AvgSalesByDayTabProps {

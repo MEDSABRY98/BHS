@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Download, Upload, Trash2, AlertTriangle, CheckCircle, FileSpreadsheet } from 'lucide-react';
+import { Download, Upload, Trash2, AlertTriangle } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { toast } from '@/app/Components/Notification';
 import { deleteDebitData, getDebitUploadContext, insertDebitChunk, rollbackDebitUpload } from '../Service/database_service';
 import { chunkRows, resolveReferences } from '../Utils/UploadBatch';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
-import { exportDatabaseExcelTable } from '../Utils/ExcelExport';
+import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '../Utils/ExcelUploadUtils';
 
 export default function DebitDatabasePage() {
@@ -38,7 +38,7 @@ export default function DebitDatabasePage() {
 
   const handleDownloadTemplate = async () => {
     const sampleRow = ['2026-06-12', '2026-07-12', '', 'INV-001', 'Sample Customer', 1000, 0, 1000, 'Matched'];
-    await exportDatabaseExcelTable(COLUMNS, [sampleRow], 'mix_DEBIT_Template.xlsx');
+    await exportDatabaseExcelTable(COLUMNS, [sampleRow], 'mix_DEBIT_Template.xlsx', { columnWidth: 14 });
   };
 
   const handleDeleteAll = async () => {

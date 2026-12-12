@@ -5,10 +5,8 @@
 import ExcelJS from 'exceljs';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { cleanText, round3, type InventoryLine } from './DataUpdateTypes';
+import { GOLD_BORDER, HEADER_FILL, HEADER_TEXT } from '@/app/Components/Export/ExcelStyles';
 
-const HEADER_FILL = 'FF000000';
-const HEADER_TEXT = 'FFFFFFFF';
-const GOLD_BORDER = 'FFC9A84C';
 const QTY_FMT = '#,##0.###;-#,##0.###;"-"';
 
 type Field = 'PRODUCT_ID' | 'PRODUCT_NAME' | 'QTY';

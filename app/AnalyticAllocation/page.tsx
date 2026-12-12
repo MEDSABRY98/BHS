@@ -10,7 +10,7 @@ import { toast } from '@/app/Components/Notification';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useAnalyticAllocationTabAudit } from '@/app/Admin/Audit/Model/AnalyticAllocationTabAudit';
-import AnalyticSidebar from './Utils/Sidebar';
+import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import AccountsTab from './Components/AccountsTab';
 import ProjectsPanel from './Components/ProjectsPanel';
 import PeopleTab from './Components/PeopleTab';
@@ -149,6 +149,7 @@ export default function AnalyticAllocationPage() {
   if (!isAuthenticated) return <Login onLogin={handleLogin} />;
 
   const sidebarProps = {
+    module: 'analytic-allocation' as const,
     activeTab,
     onTabChange: (tab: AnalyticTabId) => {
       if (editAllocation) setEditAllocation(null);
@@ -163,12 +164,12 @@ export default function AnalyticAllocationPage() {
   return (
     <div className="flex min-h-screen bg-white text-black">
       <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 shadow-[4px_0_24px_-8px_rgba(0,0,0,0.08)] fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
-        <AnalyticSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebar} />
+        <ModuleSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebar} />
       </aside>
 
       {isMobileSidebarOpen && <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden" onClick={() => setIsMobileSidebarOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-white text-slate-800 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
-        <AnalyticSidebar {...sidebarProps} isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
+        <ModuleSidebar {...sidebarProps} isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
       </aside>
 
       <div className={`flex-1 flex flex-col min-w-0 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'} transition-all duration-300`}>

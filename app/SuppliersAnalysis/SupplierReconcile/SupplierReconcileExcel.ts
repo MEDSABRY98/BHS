@@ -5,10 +5,8 @@
 import ExcelJS from 'exceljs';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { dmy, type Pair, type ReconcileResult, type Txn } from './SupplierReconcileEngine';
+import { GOLD_BORDER, HEADER_FILL, HEADER_TEXT } from '@/app/Components/Export/ExcelStyles';
 
-const HEADER_FILL = 'FF000000';
-const HEADER_TEXT = 'FFFFFFFF';
-const GOLD_BORDER = 'FFC9A84C';
 const NUM_FMT = '#,##0.00;-#,##0.00;"-"';
 
 function addSheet(wb: ExcelJS.Workbook, name: string, head: string[], rows: (string | number)[][], widths: number[]) {

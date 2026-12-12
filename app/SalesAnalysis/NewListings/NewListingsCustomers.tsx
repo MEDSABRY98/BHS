@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Search, Eye, X, Users, Package } from 'lucide-react';
+import { Eye, X, Users } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 
 interface SalesNewListingsCustomersProps {

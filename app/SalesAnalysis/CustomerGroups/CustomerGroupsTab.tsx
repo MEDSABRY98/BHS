@@ -8,7 +8,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Too
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
 import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
-import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
 import { getCustomerGroupsData, type CustomerGroupBy, type CustomerGroupRow } from '@/app/SalesAnalysis/Service/sales_customer_groups_service';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';

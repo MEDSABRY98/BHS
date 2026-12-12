@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Landmark, Pencil, Plus, Search, Trash2, UserPlus, Users } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import ConfirmDialog from './ConfirmDialog';
+import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import BankModal from './BankModal';
 import BeneficiaryModal from './BeneficiaryModal';
 import { deleteTransferBank, deleteTransferBeneficiary } from '../Service/TransferService';

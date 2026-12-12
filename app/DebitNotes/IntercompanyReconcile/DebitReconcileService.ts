@@ -5,7 +5,7 @@
 
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
-import { RECONCILE_TAB_ID, type DebitReconcileNote, type DebitReconcileSystem } from './DebitReconcileTypes';
+import { RECONCILE_TAB_ID, type DebitReconcileNote } from './DebitReconcileTypes';
 
 const SYSTEM = 'debit-notes';
 

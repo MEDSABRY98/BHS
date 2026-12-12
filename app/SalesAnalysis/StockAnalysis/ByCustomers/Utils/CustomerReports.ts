@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import JSZip from 'jszip';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
-import { exportSalesExcel } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcel as exportSalesExcel } from '@/app/Components/Export/ExcelExport';
 import { generateSalesPricelistPDF } from '@/app/SalesAnalysis/StockAnalysis/Pdf/PriceList';
 import { generateSalesStockFormPDF } from '@/app/SalesAnalysis/StockAnalysis/Pdf/StockForm';
 import { generateSalesAnalysisComparisonPDF } from '@/app/SalesAnalysis/StockAnalysis/Pdf/AnalysisComparison';

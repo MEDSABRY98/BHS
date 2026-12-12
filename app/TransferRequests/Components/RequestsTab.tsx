@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, FileText, MessageSquareText, Pencil, Search, Trash2, X } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import ConfirmDialog from './ConfirmDialog';
+import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { deleteTransferRequest } from '../Service/TransferService';
 import { generateTransferPdf } from '../Utils/TransferPdf';
 import {

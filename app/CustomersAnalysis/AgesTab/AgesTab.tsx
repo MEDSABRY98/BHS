@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { exportDebitExcelWorkbook } from '@/app/CustomersAnalysis/Utils/ExcelExport';
+import { exportStyledExcelWorkbook as exportDebitExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { useDebouncedValue } from '../Hooks/useDebouncedValue';
 import {
   useReactTable,
@@ -12,7 +12,7 @@ import {
   createColumnHelper,
   SortingState,
 } from '@tanstack/react-table';
-import { FileSpreadsheet, FileText, MapPin, ChevronDown, Check, MinusCircle, Tag, Users, X, Loader2 } from 'lucide-react';
+import { FileSpreadsheet, FileText, MapPin, ChevronDown, Check, Tag, Users, X, Loader2 } from 'lucide-react';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { InvoiceRow } from '@/types';
 import { useDebitData } from '../Context/DebitDataContext';

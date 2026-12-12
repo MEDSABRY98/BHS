@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, FileSpreadsheet, FileText, Printer, Loader2, Pencil, Search, Trash2, X } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import ConfirmDialog from './ConfirmDialog';
+import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { deleteCreditNote } from '../Service/CreditNoteService';
 import { generateCreditNotePdf, generateCreditNotesBulkPdf } from '../Utils/CreditNotePdf';
 import { formatAmount, formatDate, round2, totalsText, type CreditNote } from '../Utils/CreditNoteTypes';
@@ -166,7 +166,6 @@ export default function CreditNotesList({ notes, admin, canEdit, onEdit, onDelet
     if (page > pageCount) setPage(pageCount);
   }, [page, pageCount]);
   const rows = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const filtersActive = !!(search || dateFrom || dateTo || user);
 
   const pdf = async (n: CreditNote) => {
     setPdfId(n.ID);

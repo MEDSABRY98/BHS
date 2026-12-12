@@ -2,20 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { fetchAllProductsForScrap, saveDirectScrapReport } from '../Service/InventoryScrapService';
-import {
-  Search,
-  Trash2,
-  Loader2,
-  AlertTriangle,
-  Calendar,
-  Sparkles,
-  TrendingDown,
-  CheckCircle2,
-  Box,
-  X,
-  Plus,
-  Save
-} from 'lucide-react';
+import { Search, Trash2, Loader2, AlertTriangle, Calendar, Sparkles, TrendingDown, Box, X, Plus, Save } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';

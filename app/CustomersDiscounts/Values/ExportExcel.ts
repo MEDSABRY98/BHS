@@ -1,7 +1,6 @@
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
+import { GOLD_BORDER, LIGHT_ROW_BORDER } from '@/app/Components/Export/ExcelStyles';
 
-const GOLD_BORDER = 'FFC9A84C';
-const LIGHT_ROW_BORDER = 'FFEEEEEE';
 const NUM_FMT = '#,##0.00';
 
 export type DiscountValuesExportRow = {

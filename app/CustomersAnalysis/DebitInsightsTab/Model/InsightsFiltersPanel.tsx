@@ -20,14 +20,6 @@ interface InsightsFiltersPanelProps {
   isApplying?: boolean;
 }
 
-const PERIOD_OPTIONS: { value: InsightsPeriodPreset; label: string }[] = [
-  { value: 'trailing12m', label: 'Trailing 12M' },
-  { value: 'ytd', label: 'Year to Date' },
-  { value: 'trailing6m', label: 'Last 6 Months' },
-  { value: 'trailing3m', label: 'Last 3 Months' },
-  { value: 'custom', label: 'Custom Range' },
-];
-
 const SALES_SOURCE_OPTIONS: { value: InsightsSalesSource; label: string }[] = [
   { value: 'debit', label: 'Debit Ledger' },
   { value: 'sales', label: 'Sales DB' },
@@ -448,7 +440,6 @@ export default function InsightsFiltersPanel({
               emptyLabel="All Classes"
               icon={<Filter className="w-4 h-4 text-indigo-500 shrink-0" />}
             />
-
 
 
             <CustomersFilterModal

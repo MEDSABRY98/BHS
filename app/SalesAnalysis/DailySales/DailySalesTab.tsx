@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
 import { useSalesRawData } from '@/app/SalesAnalysis/Context/SalesRawDataContext';
 import { useTabActive } from '@/app/Components/Layout/TabPanel';
-import { exportSalesExcel } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcel as exportSalesExcel } from '@/app/Components/Export/ExcelExport';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
 import ExportExcelModal from './ExportExcelModal';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useEffect, useRef } from 'react';
-import { exportDebitExcelTable } from '@/app/CustomersAnalysis/Utils/ExcelExport';
+import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
 import {
   useReactTable,
   getCoreRowModel,
@@ -11,14 +11,12 @@ import {
   createColumnHelper,
   SortingState,
 } from '@tanstack/react-table';
-import { Search, Plus, X, FileText, Printer, FileSpreadsheet, AlertCircle, ChevronLeft, ChevronRight, ChevronDown, Tag } from 'lucide-react';
-import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
+import { Search, X, FileText, Printer, FileSpreadsheet, ChevronLeft, ChevronRight, ChevronDown, Tag } from 'lucide-react';
 import { InvoiceRow } from '@/types';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import FilterBar from '../CustomerDetailsTab/FilterBar';
-import { isPaymentTxn, sortInvoicesByDateThenNumber } from '../CustomerDetailsTab/Utils';
+import { sortInvoicesByDateThenNumber } from '../CustomerDetailsTab/Utils';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
-import { printPdfInSameTab } from '@/app/InvoicesTracking/Pdf/DeliveryUtils';
 import CustomerTagsPickerModal from '../Modals/CustomerTagsPickerModal';
 
 interface CustomersGroupTabProps {

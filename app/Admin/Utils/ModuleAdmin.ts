@@ -27,8 +27,3 @@ export function isModuleAdmin(user: any, moduleId: string | undefined | null, ac
   return true;
 }
 
-/** Module ids the user is admin of. */
-export function moduleAdminIds(user: any): string[] {
-  const map = user?.moduleAdmins as ModuleAdminMap | undefined;
-  return map ? Object.keys(map) : [];
-}

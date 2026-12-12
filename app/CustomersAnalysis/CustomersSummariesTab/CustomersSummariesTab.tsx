@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useRef, useEffect } from 'react';
-import { exportDebitExcelTable } from '@/app/CustomersAnalysis/Utils/ExcelExport';
+import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
 import {
   useReactTable,
   getCoreRowModel,
@@ -10,7 +10,7 @@ import {
   createColumnHelper,
   SortingState,
 } from '@tanstack/react-table';
-import { FileSpreadsheet, MapPin, ChevronDown, Search, Check, Loader2, MinusCircle } from 'lucide-react';
+import { FileSpreadsheet, MapPin, ChevronDown, Search, Check, Loader2 } from 'lucide-react';
 import { InvoiceRow } from '@/types';
 import { useDebitData } from '../Context/DebitDataContext';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -103,7 +103,7 @@ function readUserId(): string {
 
 const columnHelper = createColumnHelper<CustomerSummary>();
 
-export default function CustomersSummariesTab({ data, onRefresh }: CustomersSummariesTabProps) {
+export default function CustomersSummariesTab({ data }: CustomersSummariesTabProps) {
   const { globalFilters } = useDebitData();
   const agingMode = globalFilters.agingMode;
   const [sorting, setSorting] = useState<SortingState>([]);

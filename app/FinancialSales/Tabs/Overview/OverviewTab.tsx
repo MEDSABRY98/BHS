@@ -6,7 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, Cart
 import { useFinSales } from '@/app/FinancialSales/Context/FinSalesContext';
 import { COLORS, f0, pct1, compact, totalsOf, monthlyTotals, monthLabel, GROUP_ORDER } from '@/app/FinancialSales/Utils/FinSalesCalculations';
 import { buildInsights } from '@/app/FinancialSales/Utils/FinSalesInsightsBuilder';
-import { PAGE, PageHeader, Kpi, Panel, Pills, Delta, InsightGrid, Badge, gpTone, tooltipStyle, CARD } from '@/app/FinancialSales/Components/FinSalesUi';
+import { PAGE, PageHeader, Kpi, Panel, Pills, Delta, InsightGrid, Badge, gpTone, tooltipStyle } from '@/app/FinancialSales/Components/FinSalesUi';
 
 const GROUP_COLORS: Record<string, string> = { 'Food FMCG': '#0F172A', 'Non-Food FMCG': '#D4AF37', Water: '#0EA5E9', 'Al Hashi': '#10B981', Other: '#94A3B8' };
 // value on top of each bar: compact number (or % for GP %), nothing for empty months

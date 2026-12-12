@@ -1,5 +1,4 @@
 import { PurchaseRecord, Product } from '../page';
-import { exportPurchasePriceTrackingExcel } from '../Export/ExcelExport';
 
 export type PriceChangeDirection = 'increased' | 'decreased' | 'unchanged';
 
@@ -31,12 +30,6 @@ function classifyDirection(variance: number): PriceChangeDirection {
   if (variance > 0.0005) return 'increased';
   if (variance < -0.0005) return 'decreased';
   return 'unchanged';
-}
-
-function directionLabel(direction: PriceChangeDirection): string {
-  if (direction === 'increased') return 'Increased';
-  if (direction === 'decreased') return 'Decreased';
-  return 'Unchanged';
 }
 
 /**
@@ -109,54 +102,4 @@ export function buildPriceChangePeriodRows(
 
   rows.sort((a, b) => Math.abs(b.variance) - Math.abs(a.variance));
   return rows;
-}
-
-export async function generatePriceChangePeriodReport(
-  purchases: PurchaseRecord[],
-  products: Product[],
-  options: PriceChangePeriodOptions,
-) {
-  if (!options.fromDate || !options.toDate) {
-    alert('Please select both From and To dates.');
-    return;
-  }
-
-  const fromTs = parseDate(options.fromDate);
-  const toTs = parseDate(options.toDate);
-  if (!Number.isFinite(fromTs) || !Number.isFinite(toTs)) {
-    alert('Invalid date range.');
-    return;
-  }
-  if (fromTs > toTs) {
-    alert('From date must be before or equal to To date.');
-    return;
-  }
-
-  const rows = buildPriceChangePeriodRows(purchases, products, options);
-  if (rows.length === 0) {
-    alert('No products matched the selected period and price change option.');
-    return;
-  }
-
-  const reportData = rows.map((row, index) => ({
-    '#': index + 1,
-    'Product ID': row.productId,
-    Barcode: row.barcode,
-    'Product Name': row.productName,
-    Category: row.category,
-    'Previous Date': row.previousDate,
-    'Previous Price (AED)': row.previousPrice,
-    'Latest Date': row.latestDate,
-    'Latest Price (AED)': row.latestPrice,
-    Variance: row.variance,
-    Trend: directionLabel(row.direction),
-  }));
-
-  const fileName = `Price_Change_${options.direction}_${options.fromDate}_to_${options.toDate}`;
-
-  await exportPurchasePriceTrackingExcel(reportData, fileName, {
-    sheetName: 'Price Change',
-    columnWidth: 20,
-    numericColumns: ['Previous Price (AED)', 'Latest Price (AED)', 'Variance'],
-  });
 }

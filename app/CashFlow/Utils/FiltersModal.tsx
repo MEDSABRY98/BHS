@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Filter, Tag, LayoutGrid, ChevronDown, Check, MapPin, RotateCcw, CalendarDays } from 'lucide-react';
 import { useCashFlow } from '../Context/CashFlowContext';
 

@@ -1,6 +1,5 @@
 // Intercompany Reconcile (Debit Notes module): one card per month with that month's notes.
 
-export type DebitReconcileSystem = 'debit-notes';
 export const RECONCILE_TAB_ID = 'intercompany';
 
 export interface DebitReconcileNote {

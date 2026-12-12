@@ -9,7 +9,7 @@
 //    • user passwords / secrets are never returned or filtered on
 // ════════════════════════════════════════════════════════════════
 
-import { getSessionUser, isAdminUser, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { isAdminUser, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { hasSalesDataAccess } from '@/app/api/Supabase/supabaseShared';
 import { hasViewAllOrdersPermission } from '@/app/InvoicesTracking/Utils/PullPermission';

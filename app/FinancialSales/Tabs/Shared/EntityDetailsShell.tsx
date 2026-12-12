@@ -8,7 +8,7 @@ import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
-import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
 import { Dim, MonthAgg, buildDims, f0, f2, pct1 } from '@/app/FinancialSales/Utils/FinSalesCalculations';
 import { PAGE, Kpi, Badge, ExcelButton, Delta } from '@/app/FinancialSales/Components/FinSalesUi';
 import type { EntityDetailsData, EntityKind, EntityTabDef } from './EntityDetailsTypes';

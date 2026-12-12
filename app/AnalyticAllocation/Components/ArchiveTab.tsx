@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { FileSpreadsheet, FileText, Loader2, Pencil, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import ConfirmDialog from './ConfirmDialog';
+import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { deleteAllocation } from '../Service/AnalyticService';
 import { exportAllocationExcel, exportAllocationPdf } from '../Utils/AnalyticExport';
 import { shortId, formatAmount, formatDate, round2, type Allocation } from '../Utils/AnalyticTypes';

@@ -6,11 +6,9 @@
 import ExcelJS from 'exceljs';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { cleanText, round2, type VehicleExpenseLine } from './VehicleExpensesTypes';
+import { GOLD_BORDER, HEADER_FILL, HEADER_TEXT } from '@/app/Components/Export/ExcelStyles';
 
 // Same look as the other BHS Excel exports
-const HEADER_FILL = 'FF000000';
-const HEADER_TEXT = 'FFFFFFFF';
-const GOLD_BORDER = 'FFC9A84C';
 const NUM_FMT = '#,##0.00;-#,##0.00;"-"';
 
 type ReadField = keyof VehicleExpenseLine;

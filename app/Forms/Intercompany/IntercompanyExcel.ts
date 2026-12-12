@@ -5,11 +5,9 @@
 import ExcelJS from 'exceljs';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { cleanText, compareEntries, isValidIsoDate, normalizeLines, round2, type IntercompanyLine } from './IntercompanyTypes';
+import { GOLD_BORDER, HEADER_FILL, HEADER_TEXT } from '@/app/Components/Export/ExcelStyles';
 
 // Same look as the other BHS Excel exports
-const HEADER_FILL = 'FF000000';
-const HEADER_TEXT = 'FFFFFFFF';
-const GOLD_BORDER = 'FFC9A84C';
 const NUM_FMT = '#,##0.00;-#,##0.00;"-"';
 
 // Header names accepted when reading (the template's and Odoo's own export names)

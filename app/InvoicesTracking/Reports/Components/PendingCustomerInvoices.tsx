@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useInvoicesTrackingData } from '../../Context/InvoicesTrackingDataContext';
-import { FileText, Loader2, Download, Printer, Search } from 'lucide-react';
+import { Loader2, Download, Printer, Search } from 'lucide-react';
 import { generatePendingCustomerInvoicesPDF } from '@/app/InvoicesTracking/Pdf/PendingCustomerInvoicesPdf';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabLoader from '@/app/Components/Loading/TabLoader';

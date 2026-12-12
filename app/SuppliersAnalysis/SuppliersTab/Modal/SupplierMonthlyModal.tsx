@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { X } from 'lucide-react';
 import { SupplierTransaction, SupplierRecord } from '../../Service/suppliers_service';
 import NoData from '../../../Components/DataState/NoDataTab';

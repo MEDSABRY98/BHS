@@ -69,10 +69,6 @@ export interface TransferPermissions {
   viewAll: boolean; // admin: sees and edits every request
 }
 
-export function typeLabel(t: TransferType): string {
-  return TRANSFER_TYPES.find((x) => x.value === t)?.label || t;
-}
-
 export function round2(n: number): number {
   return Math.round((Number(n) || 0) * 100) / 100;
 }

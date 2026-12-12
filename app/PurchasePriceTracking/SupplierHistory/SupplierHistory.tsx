@@ -1,14 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { PurchaseRecord, Product, Supplier } from '../page';
-import { Search, Building2, Calendar, FileText, ArrowLeft, Users, Package, X, TrendingUp, FileSpreadsheet, BarChart3 } from 'lucide-react';
+import { Search, Building2, FileText, ArrowLeft, X, TrendingUp, FileSpreadsheet, BarChart3 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { exportPurchasePriceTrackingExcel } from '../Export/ExcelExport';
+import { exportStyledExcel as exportPurchasePriceTrackingExcel } from '@/app/Components/Export/ExcelExport';
 import {
   FormatPurchasePrice,
   FormatPurchasePriceAed,
   RoundPurchasePrice,
   SamePurchasePrice,
+  PurchasePriceDecimals,
 } from '../Utils/PriceFormat';
 
 interface Props {
@@ -53,14 +54,6 @@ export default function SupplierHistory({ purchases, products, suppliers }: Prop
       .filter(p => p.supplierId === selectedSupplierId)
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [selectedSupplierId, purchases]);
-
-  const totalSpent = useMemo(() => {
-    return supplierPurchases.reduce((sum, p) => sum + (p.unitPrice * p.qty), 0);
-  }, [supplierPurchases]);
-  
-  const totalItems = useMemo(() => {
-    return supplierPurchases.reduce((sum, p) => sum + p.qty, 0);
-  }, [supplierPurchases]);
 
   const supplierProductsAggregated = useMemo(() => {
     if (!selectedSupplierId) return [];
@@ -179,6 +172,7 @@ export default function SupplierHistory({ purchases, products, suppliers }: Prop
     const fileName = `Supplier_Products_${selectedSupplier.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}`;
     
     await exportPurchasePriceTrackingExcel(reportData, fileName, {
+      numericDecimalPlaces: PurchasePriceDecimals,
       sheetName: 'Products Log',
       columnWidth: 22,
       numericColumns: ['Purchases Count', 'Total Qty', 'Oldest Price (AED)', 'Latest Price (AED)', 'Price Diff (AED)']
@@ -395,66 +389,126 @@ export default function SupplierHistory({ purchases, products, suppliers }: Prop
         </div>
       )}
 
-      {/* Compare Modal */}
-      {compareProductId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setCompareProductId(null)}>
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200 border border-slate-100" onClick={(e) => e.stopPropagation()}>
-            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-100 text-[#D4AF37] rounded-xl">
-                  <BarChart3 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg text-slate-800 leading-none mb-1">Supplier Price Comparison</h3>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{getProductName(compareProductId)}</p>
-                </div>
-              </div>
-              <button onClick={() => setCompareProductId(null)} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 overflow-y-auto flex-1">
-              {compareData.filter(d => !d.isCurrent).length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                  <Building2 className="w-14 h-14 mb-3 opacity-20" />
-                  <p className="font-bold">No other supplier has sold this product.</p>
-                </div>
-              ) : (
-                <>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Latest unit price per supplier (AED)</p>
-                  <div style={{ height: Math.max(220, compareData.length * 52 + 40) }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={compareData} layout="vertical" margin={{ top: 4, right: 90, left: 8, bottom: 4 }}>
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                        <XAxis type="number" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                        <YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 12, fill: '#334155', fontWeight: 600 }} axisLine={false} tickLine={false} />
-                        <Tooltip
-                          cursor={{ fill: 'rgba(212,175,55,0.08)' }}
-                          formatter={(v: any) => [`${FormatPurchasePrice(Number(v))} AED`, 'Latest price']}
-                          labelFormatter={(label: any, items: any) => `${label}${items?.[0]?.payload?.date ? ` · ${items[0].payload.date}` : ''}`}
-                        />
-                        <Bar dataKey="price" radius={[0, 8, 8, 0]} barSize={26}>
-                          {compareData.map((d, i) => (
-                            <Cell key={d.supplierId} fill={d.isCurrent ? '#0f172a' : i === 0 ? '#10b981' : '#D4AF37'} />
-                          ))}
-                          <LabelList dataKey="price" position="right" formatter={(v: any) => FormatPurchasePrice(Number(v))} style={{ fontSize: 12, fontWeight: 800, fill: '#334155' }} />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-4 mt-4 text-xs font-bold text-slate-500">
-                    <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#0f172a]" />{selectedSupplier?.name} (this supplier)</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-500" />Lowest price</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#D4AF37]" />Other suppliers</span>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* Compare Modal */}
+
+      {compareProductId && (
+
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setCompareProductId(null)}>
+
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200 border border-slate-100" onClick={(e) => e.stopPropagation()}>
+
+            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+
+              <div className="flex items-center gap-3">
+
+                <div className="p-2 bg-amber-100 text-[#D4AF37] rounded-xl">
+
+                  <BarChart3 className="w-5 h-5" />
+
+                </div>
+
+                <div>
+
+                  <h3 className="font-bold text-lg text-slate-800 leading-none mb-1">Supplier Price Comparison</h3>
+
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{getProductName(compareProductId)}</p>
+
+                </div>
+
+              </div>
+
+              <button onClick={() => setCompareProductId(null)} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors">
+
+                <X className="w-5 h-5" />
+
+              </button>
+
+            </div>
+
+
+
+            <div className="p-6 overflow-y-auto flex-1">
+
+              {compareData.filter(d => !d.isCurrent).length === 0 ? (
+
+                <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+
+                  <Building2 className="w-14 h-14 mb-3 opacity-20" />
+
+                  <p className="font-bold">No other supplier has sold this product.</p>
+
+                </div>
+
+              ) : (
+
+                <>
+
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Latest unit price per supplier (AED)</p>
+
+                  <div style={{ height: Math.max(220, compareData.length * 52 + 40) }}>
+
+                    <ResponsiveContainer width="100%" height="100%">
+
+                      <BarChart data={compareData} layout="vertical" margin={{ top: 4, right: 90, left: 8, bottom: 4 }}>
+
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+
+                        <XAxis type="number" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+
+                        <YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 12, fill: '#334155', fontWeight: 600 }} axisLine={false} tickLine={false} />
+
+                        <Tooltip
+
+                          cursor={{ fill: 'rgba(212,175,55,0.08)' }}
+
+                          formatter={(v: any) => [`${FormatPurchasePrice(Number(v))} AED`, 'Latest price']}
+
+                          labelFormatter={(label: any, items: any) => `${label}${items?.[0]?.payload?.date ? ` · ${items[0].payload.date}` : ''}`}
+
+                        />
+
+                        <Bar dataKey="price" radius={[0, 8, 8, 0]} barSize={26}>
+
+                          {compareData.map((d, i) => (
+
+                            <Cell key={d.supplierId} fill={d.isCurrent ? '#0f172a' : i === 0 ? '#10b981' : '#D4AF37'} />
+
+                          ))}
+
+                          <LabelList dataKey="price" position="right" formatter={(v: any) => FormatPurchasePrice(Number(v))} style={{ fontSize: 12, fontWeight: 800, fill: '#334155' }} />
+
+                        </Bar>
+
+                      </BarChart>
+
+                    </ResponsiveContainer>
+
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4 mt-4 text-xs font-bold text-slate-500">
+
+                    <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#0f172a]" />{selectedSupplier?.name} (this supplier)</span>
+
+                    <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-500" />Lowest price</span>
+
+                    <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#D4AF37]" />Other suppliers</span>
+
+                  </div>
+
+                </>
+
+              )}
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+
+
       {/* Price Evolution Modal */}
       {selectedProductForHistory && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">

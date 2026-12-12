@@ -5,15 +5,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { getCustomerDetailsData } from '@/app/SalesAnalysis/Service/sales_customers_service';
-import type {
-  ChartDataRow,
-  DashboardMetrics,
-  GroupedInvoiceRow,
-  MonthlySalesRow,
-  ProductSalesRow,
-  SubCustomerRow,
-  SubCustomerSummaryData,
-} from './Types';
+import type { SubCustomerRow, SubCustomerSummaryData } from './Types';
 
 interface UseCustomerDetailsDataArgs {
   customerName: string;

@@ -1,9 +1,9 @@
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { PurchaseRecord, Product, Supplier } from '../page';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Search, TrendingUp, TrendingDown, Minus, Calendar, Package, ArrowLeft, ChevronLeft, ChevronRight, FileText, X, Pencil, Loader2, FileSpreadsheet } from 'lucide-react';
+import { Search, TrendingUp, TrendingDown, Minus, Calendar, ArrowLeft, ChevronLeft, ChevronRight, FileText, X, Pencil, Loader2, FileSpreadsheet } from 'lucide-react';
 import { updatePurchaseUnitPrice } from '@/app/DataBase/PurchasePriceTracking/PurchaseDetailsService';
 import { toast } from '@/app/Components/Notification';
 import {
@@ -330,7 +330,7 @@ export default function ProductPriceHistory({ purchases, products, suppliers, on
 
   const exportSummaryToExcel = async () => {
     try {
-      const { exportSalesExcelTable } = await import('@/app/SalesAnalysis/Export/ExcelExport');
+      const { exportStyledExcelTable: exportSalesExcelTable } = await import('@/app/Components/Export/ExcelExport');
       const headers = ['Barcode', 'Product Name', 'Suppliers Count', 'Top Supplier', 'Share %', 'Last Price (AED)'];
       const rows = productSummaryRows.map(r => [
         r.barcode,
@@ -349,7 +349,7 @@ export default function ProductPriceHistory({ purchases, products, suppliers, on
 
   const exportDetailToExcel = async () => {
     try {
-      const { exportSalesExcelTable } = await import('@/app/SalesAnalysis/Export/ExcelExport');
+      const { exportStyledExcelTable: exportSalesExcelTable } = await import('@/app/Components/Export/ExcelExport');
       const headers = ['Date', 'Invoice', 'Supplier', 'Qty', 'Unit Price (AED)'];
       const rows = filteredTablePurchases.map(p => [
         p.date,

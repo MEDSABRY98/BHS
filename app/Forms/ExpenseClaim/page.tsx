@@ -26,7 +26,7 @@ export default function ExpenseClaimPage() {
       renderAnalysis={(records) => <ExpenseClaimAnalysis records={records} />}
       onDownload={async (r) => {
         const { generateExpenseClaimPdf } = await import('./ExpenseClaimPdf');
-        await generateExpenseClaimPdf(r.DATA);
+        await generateExpenseClaimPdf(r.DATA, r.REF_NO);
       }}
     />
   );
@@ -123,9 +123,9 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
           DOC_DATE: f.DATE,
           AMOUNT: linesTotal(f.LINES),
           DATA: f,
-          afterSave: async () => {
+          afterSave: async (saved) => {
             const { generateExpenseClaimPdf } = await import('./ExpenseClaimPdf');
-            await generateExpenseClaimPdf(f);
+            await generateExpenseClaimPdf(f, saved.REF_NO);
           },
         }
       );

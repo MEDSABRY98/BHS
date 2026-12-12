@@ -8,7 +8,7 @@ import { ConfirmModal } from '@/app/InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { getPurchaseDetailsMonthsSummary, deletePurchaseDetailsMonth, uploadPurchaseDetails } from './PurchaseDetailsService';
-import { exportDatabaseExcelTable } from '../Utils/ExcelExport';
+import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '../Utils/ExcelUploadUtils';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
@@ -107,7 +107,7 @@ export default function PurchaseDetailsPage() {
       150.0,
       10,
     ];
-    await exportDatabaseExcelTable(EXCEL_HEADERS, [sampleRow], templateFilename);
+    await exportDatabaseExcelTable(EXCEL_HEADERS, [sampleRow], templateFilename, { columnWidth: 14 });
     toast.success('Template downloaded successfully!');
   };
 

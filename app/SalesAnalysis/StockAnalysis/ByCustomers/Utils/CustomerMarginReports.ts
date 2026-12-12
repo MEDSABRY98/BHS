@@ -1,5 +1,5 @@
 // Profit / Loss reports of one customer (or sub customer): its products with cost, sell price, diff and %.
-import { exportSalesExcel } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcel as exportSalesExcel } from '@/app/Components/Export/ExcelExport';
 import { generateCustomerMarginProducts } from '@/app/SalesAnalysis/StockAnalysis/Pdf/CustomerMargin';
 
 const today = () => new Date().toISOString().split('T')[0];

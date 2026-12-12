@@ -6,18 +6,7 @@ import InventoryScrapTab from '@/app/InventoryScrap/Components/InventoryScrapTab
 import { useInventoryScrapTabAudit } from '@/app/Admin/Audit/Model/InventoryScrapTabAudit';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
-import {
-  ArrowLeft,
-  Trash2,
-  Plus,
-  Layers,
-  ChevronLeft,
-  ChevronRight,
-  Menu,
-  X,
-  Lock,
-  History
-} from 'lucide-react';
+import { ArrowLeft, Trash2, Plus, ChevronLeft, ChevronRight, Menu, X, Lock, History } from 'lucide-react';
 import type { InventoryScrapTabId } from '@/app/Admin/Audit/Model/InventoryScrapTabAudit';
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';

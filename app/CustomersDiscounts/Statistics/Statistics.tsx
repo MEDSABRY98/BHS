@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { CustomerView } from "../page";
 import { BarChart3, Percent, Building2, Users, MapPin, ArrowUpRight, ArrowDownRight, Activity } from "lucide-react";

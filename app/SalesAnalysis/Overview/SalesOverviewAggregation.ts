@@ -157,7 +157,6 @@ export function buildOverviewFromFilteredData(augmentedData: any[], filters: any
   
   const chartDataVsLastYear = [];
   const chartDataVsLastMonth = [];
-  const chartDataVsTarget = [];
 
   for (let m = 1; m <= 12; m++) {
     const currKey = `${targetYear}-${String(m).padStart(2, '0')}`;

@@ -5,30 +5,14 @@ import { searchOrFilters } from '@/app/DataBase/Utils/SearchUtils';
 import { useDataBaseProductsTabAudit } from '@/app/Admin/Audit/Model/DataBaseTabAudit';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import * as XLSX from 'xlsx';
-import {
-  Package,
-  Search,
-  Plus,
-  Edit2,
-  Trash2,
-  X,
-  Save,
-  Barcode,
-  Loader2,
-  MoreVertical,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Upload,
-  GitMerge
-} from 'lucide-react';
+import { Package, Search, Plus, Edit2, Trash2, X, Save, Barcode, Loader2, ChevronLeft, ChevronRight, Download, Upload, GitMerge } from 'lucide-react';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { usePermissions } from '../../InvoicesTracking/Hooks/usePermissions';
 import { toast } from '@/app/Components/Notification';
 import { useMergeProducts } from './Hooks/UseMergeProducts';
 import MergeProductsModal from './Components/MergeProductsModal';
-import { exportDatabaseExcel } from '../Utils/ExcelExport';
+import { exportStyledExcel as exportDatabaseExcel } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport, normalizeExcelId } from '../Utils/ExcelUploadUtils';
 import { updateProductIdCascade } from '../Service/database_service';
 import TabLoader from '@/app/Components/Loading/TabLoader';
@@ -46,7 +30,7 @@ function formatProductCost(value: unknown): string {
 }
 
 export default function ProductsPage() {
-  const { canEdit, canDelete, isLoaded } = usePermissions();
+  const { canEdit, canDelete } = usePermissions();
   const [products, setProducts] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -54,7 +38,7 @@ export default function ProductsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<'save' | 'delete'>('save');
+  const [, setConfirmAction] = useState<'save' | 'delete'>('save');
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -455,6 +439,8 @@ export default function ProductsPage() {
 
       await exportDatabaseExcel(exportData, `Products_Database_${new Date().toISOString().split('T')[0]}.xlsx`, {
         numericColumns: ['PRODUCT COST', 'ITEM CODE', 'QTY IN BOX', 'STOCK QUANTITY'],
+        omitColumns: ['ID'],
+        columnWidth: 14,
       });
       toast.success('Database exported successfully!');
     } catch (err: any) {
@@ -503,7 +489,6 @@ export default function ProductsPage() {
 
       const duplicateProductIdsInFile = new Map<string, number[]>();
       const duplicateIdsInFile = new Map<string, number[]>();
-      const missingIdRows: number[] = [];
       const missingNameRows: number[] = [];
       const missingProductIdRows: number[] = [];
       const conflictingProductIdRows: string[] = [];

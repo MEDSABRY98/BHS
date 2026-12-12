@@ -3,7 +3,7 @@
 // Archive - one Excel file per closed count: Total, Users and Records sheets.
 // Uses the shared styled exporter so it looks like every other Excel in the system.
 
-import { exportInventoryCountingExcelWorkbook, recordsFromTable } from '../Export/ExcelExport';
+import { exportStyledExcelWorkbook as exportInventoryCountingExcelWorkbook, recordsFromTable } from '@/app/Components/Export/ExcelExport';
 import type { ICSessionData } from '../Sessions/ICSessionsService';
 import { formatICDate } from '../Sessions/SessionBar';
 

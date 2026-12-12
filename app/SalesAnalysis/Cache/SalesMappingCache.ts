@@ -1,10 +1,9 @@
-import { bhs_supabas, hasSalesDataAccessFromDb, parseBoolFlag } from '@/app/api/Supabase/supabase';
+import { bhs_supabas, hasSalesDataAccessFromDb } from '@/app/api/Supabase/supabase';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import { getSession } from '@/app/Admin/Utils/session';
 import { getManagedReps } from '@/app/Admin/Utils/AreaManagers';
 
 let globalMappingCache: Map<string, any> | null = null;
-let cachedUsersList: { id: string; name: string }[] | null = null;
 let globalCustomerTagCache: Map<string, string> | null = null;
 let globalCustomerClassCache: Map<string, string> | null = null;
 
@@ -77,11 +76,6 @@ export async function memoSalesResult<T>(name: string, userId: string, args: unk
   return promise;
 }
 
-/** Forget saved tab results (e.g. after hiding / restoring an inactive customer). */
-export function clearSalesResultMemo() {
-  resultMemo.clear();
-}
-
 export async function getGlobalMappings(): Promise<Map<string, any>> {
   if (globalMappingCache) return globalMappingCache;
 
@@ -93,11 +87,6 @@ export async function getGlobalMappings(): Promise<Map<string, any>> {
       userMap.set(u.ID, u.NAME);
       userMapByName.set(String(u.NAME || '').trim().toUpperCase(), u.ID);
     });
-    cachedUsersList = users
-      .map(u => ({ id: u.ID, name: u.NAME }))
-      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
-  } else {
-    cachedUsersList = [];
   }
 
   const { data: customers, error: custErr } = await bhs_supabas
@@ -262,38 +251,12 @@ export async function getMappingServer(userId: string): Promise<Map<string, any>
 
 export function invalidateMappingCache(userId?: string) {
   globalMappingCache = null;
-  cachedUsersList = null;
   globalCustomerTagCache = null;
   globalCustomerClassCache = null;
   userContextCache.clear();
   userDataCache.clear();
   resultMemo.clear();
   console.log('🗑️ Global mapping cache invalidated');
-}
-
-export async function getCachedUsersList(): Promise<{ id: string; name: string }[]> {
-  await getGlobalMappings();
-  return cachedUsersList || [];
-}
-
-export function applyMapping(item: any, mappingMap: Map<string, any>): any {
-  if (mappingMap.size === 0) return item;
-  const cId = String(item.customerId || '').trim().toUpperCase();
-  const mapping = mappingMap.get(cId);
-  if (!mapping) return item;
-  return {
-    ...item,
-    customerMainName: mapping.customerMainName || item.customerMainName,
-    customerName: mapping.customerSubName || item.customerName,
-    area: mapping.area || item.area,
-    market: mapping.market || item.market,
-    merchandiser: mapping.merchandiser || item.merchandiser,
-    merchandiserId: mapping.merchandiserId || '',
-    salesRep: mapping.salesRep || item.salesRep,
-    salesRepId: mapping.userId || '',
-    customerTag: mapping.customerTag || globalCustomerTagCache?.get(cId) || item.customerTag || '',
-    customerClass: mapping.customerClass || globalCustomerClassCache?.get(cId) || item.customerClass || '',
-  };
 }
 
 export async function getFilteredSalesData(userId: string): Promise<any[]> {
@@ -354,26 +317,6 @@ async function checkHasSalesDataAccess(userId: string): Promise<boolean> {
 }
 
 export { checkHasSalesDataAccess, isMappingAssignedToUser, resolveSalesUserContext, hideCost };
-
-export function isLegacyMappingRowId(value: string): boolean {
-  return /^R-\d+$/i.test(String(value || '').trim());
-}
-
-export async function normalizeMappingCustomerId(customerId: string): Promise<string> {
-  const id = String(customerId || '').trim();
-  if (!id) throw new Error('Customer ID is required');
-
-  const { data, error } = await bhs_supabas
-    .from('bhs_CUSTOMERS')
-    .select('"CUSTOMER ID"')
-    .eq('CUSTOMER ID', id)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!data) throw new Error(`Customer ID "${id}" was not found.`);
-
-  return String(data['CUSTOMER ID']).trim();
-}
 
 export function resolveSalesRepUserId(
   salesRepIdOrName: string,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, Search, Info, X } from 'lucide-react';
 import { 
   useReactTable, 

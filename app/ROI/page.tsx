@@ -8,13 +8,15 @@ import TabLoader from '../Components/Loading/TabLoader';
 import MainLoader from '../Components/Loading/MainLoader';
 import TabFetchError from '../Components/DataState/TabFetchError';
 import { RoiProvider, UseRoi } from './Context/RoiContext';
-import RoiSidebar, { ROI_TABS, type RoiTabId } from './Utils/Sidebar';
+import ModuleSidebar, { SIDEBAR_MODULES } from '@/app/Components/Layout/ModuleSidebar';
 import OverviewTab from './Overview/OverviewTab';
 import SalespersonsTab from './Salespersons/SalespersonsTab';
 import CustomersTab from './Customers/CustomersTab';
 import MonthsTab from './Months/MonthsTab';
 
-const ALL_TABS = ROI_TABS.map((t) => t.id) as RoiTabId[];
+type RoiTabId = 'overview' | 'salespersons' | 'customers' | 'months';
+
+const ALL_TABS: RoiTabId[] = ['overview', 'salespersons', 'customers', 'months'];
 
 /** Tabs allowed by Admin Control ('roi' sub tabs); no list = all tabs. */
 function AllowedTabs(user: any): RoiTabId[] {
@@ -40,7 +42,7 @@ function RoiShell() {
   const [activeTab, setActiveTab] = useState<RoiTabId>(allowedTabs[0]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const { data, loading, error, refresh } = UseRoi();
+  const { data, loading, error, refresh, isRefreshing } = UseRoi();
   // the Overview tab puts its Save icon next to the page title (createPortal into this slot)
   const [actionsEl, setActionsEl] = useState<HTMLDivElement | null>(null);
 
@@ -62,10 +64,13 @@ function RoiShell() {
       <aside
         className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}
       >
-        <RoiSidebar
+        <ModuleSidebar
+          module="roi"
+          onRefresh={() => void refresh()}
+          refreshing={isRefreshing}
           activeTab={activeTab}
           onTabChange={setActiveTab}
-          allowedTabs={allowedTabs}
+          visibleTabs={allowedTabs}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)}
         />
@@ -77,10 +82,13 @@ function RoiShell() {
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}
       >
-        <RoiSidebar
+        <ModuleSidebar
+          module="roi"
+          onRefresh={() => void refresh()}
+          refreshing={isRefreshing}
           activeTab={activeTab}
           onTabChange={setActiveTab}
-          allowedTabs={allowedTabs}
+          visibleTabs={allowedTabs}
           isCollapsed={false}
           onToggleCollapse={() => {}}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
@@ -101,7 +109,7 @@ function RoiShell() {
           <div className="max-w-[92%] 2xl:max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 space-y-6">
             <div className="flex items-center gap-3">
               <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-                {ROI_TABS.find((t) => t.id === activeTab)?.label}
+                {SIDEBAR_MODULES.roi.tabs.find((t) => t.id === activeTab)?.label}
               </h2>
               <div ref={setActionsEl} className="flex items-center gap-2" />
             </div>

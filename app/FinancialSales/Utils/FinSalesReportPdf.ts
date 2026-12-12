@@ -10,7 +10,7 @@ import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { splitSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
 import type { InsightItem } from '@/app/FinancialSales/Components/FinSalesUi';
-import { Cat, GROUP_ORDER, compact, f0, f2, monthLabel, monthlyTotals, pct1, totalsOf } from '@/app/FinancialSales/Utils/FinSalesCalculations';
+import { Cat, GROUP_ORDER, compact, f0, monthLabel, monthlyTotals, pct1, totalsOf } from '@/app/FinancialSales/Utils/FinSalesCalculations';
 
 type RGB = [number, number, number];
 const C = {

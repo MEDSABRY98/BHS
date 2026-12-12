@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Package, AlertCircle, ChevronDown, Filter, Check } from 'lucide-react';
+import { Search, Package, ChevronDown, Filter, Check } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
-import * as XLSX from 'xlsx';
 import { getItemCodesData } from './Service/InventoryItemCodeService';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Monitor, Smartphone, AlertTriangle } from 'lucide-react';
 import './MobileBlocker.css';
 

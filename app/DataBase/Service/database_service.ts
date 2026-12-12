@@ -1,6 +1,6 @@
 'use server';
 
-import { bhs_supabas, bhs_supabase } from '@/app/api/Supabase/supabase';
+import { bhs_supabase } from '@/app/api/Supabase/supabase';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import {
   clearSession,
@@ -545,129 +545,6 @@ export async function deleteDebitData() {
     return { success: true, message: 'All data deleted successfully.' };
   } catch (error: any) {
     console.error('Delete Error:', error);
-    return { success: false, error: error.message };
-  }
-}
-
-export async function uploadDebitData(payload: any[] | string) {
-  await requireSession();
-  try {
-    const data = typeof payload === 'string' ? JSON.parse(payload) : payload;
-    if (!data || !Array.isArray(data)) {
-      throw new Error('Invalid data format');
-    }
-
-    // Validation: Ensure all CUSTOMER IDs exist in bhs_CUSTOMERS, or map names to IDs
-    const pageSize = 1000;
-    let from = 0;
-    const customersData: { 'CUSTOMER ID': string, 'CUSTOMER MAIN NAME': string }[] = [];
-
-    while (true) {
-      const { data, error } = await bhs_supabase
-        .from('bhs_CUSTOMERS')
-        .select('"CUSTOMER ID", "CUSTOMER MAIN NAME"')
-        .range(from, from + pageSize - 1);
-        
-      if (error) {
-        throw new Error('Failed to fetch customers for validation: ' + error.message);
-      }
-      
-      if (!data || data.length === 0) break;
-      customersData.push(...data);
-      if (data.length < pageSize) break;
-      from += pageSize;
-    }
-
-    const validCustomerIdsMap = new Map<string, string>();
-    const nameToIdMap = new Map<string, string>();
-    customersData.forEach((c: any) => {
-        const id = c['CUSTOMER ID']?.toString().trim();
-        const name = c['CUSTOMER MAIN NAME']?.toString().trim();
-        if (id) {
-            validCustomerIdsMap.set(id.toLowerCase(), id);
-            if (name) {
-                nameToIdMap.set(name.toLowerCase(), id);
-            }
-        }
-    });
-
-    const invalidEntries = new Set<string>();
-
-    data.forEach((row: any) => {
-      const custId = row['CUSTOMER ID']?.toString().trim();
-      const custName = row['CUSTOMER NAME']?.toString().trim();
-
-      if (custName) {
-          const lowerCustName = custName.toLowerCase();
-          if (validCustomerIdsMap.has(lowerCustName)) {
-              row['CUSTOMER ID'] = validCustomerIdsMap.get(lowerCustName);
-              delete row['CUSTOMER NAME'];
-          } else {
-              const matchedId = nameToIdMap.get(lowerCustName);
-              if (matchedId) {
-                  row['CUSTOMER ID'] = matchedId;
-                  delete row['CUSTOMER NAME'];
-              } else {
-                  invalidEntries.add(custName);
-              }
-          }
-      } else if (custId) {
-          const lowerCustId = custId.toLowerCase();
-          if (validCustomerIdsMap.has(lowerCustId)) {
-              row['CUSTOMER ID'] = validCustomerIdsMap.get(lowerCustId);
-          } else if (nameToIdMap.has(lowerCustId)) {
-              row['CUSTOMER ID'] = nameToIdMap.get(lowerCustId);
-          } else {
-              invalidEntries.add(custId);
-          }
-      }
-    });
-
-    if (invalidEntries.size > 0) {
-      const invalidList = Array.from(invalidEntries).join('\n');
-      return { 
-        success: false, 
-        error: 'Upload stopped! Some Customer Names/IDs do not exist in the Customers database.', 
-        details: `Invalid Entries:\n${invalidList}` 
-      };
-    }
-
-    // Fetch all existing IDs to find the true numeric max
-    const { data: allIds } = await bhs_supabase.from('mix_DEBIT').select('ID');
-    let currentMaxId = 0;
-    if (allIds && allIds.length > 0) {
-      allIds.forEach(row => {
-        const match = row.ID?.match(/R-(\d+)/);
-        if (match) {
-          const num = parseInt(match[1], 10);
-          if (num > currentMaxId) currentMaxId = num;
-        }
-      });
-    }
-
-    const uploadTimestamp = new Date().toISOString();
-
-    // Upsert or Insert data
-    const chunkSize = 1000;
-    for (let i = 0; i < data.length; i += chunkSize) {
-      const chunk = data.slice(i, i + chunkSize).map((row: any) => {
-        const { ID, id, ...rest } = row;
-        currentMaxId += 1;
-        // Pad with zeros to ensure 4 digits minimum (e.g., R-0001)
-        const newId = `R-${currentMaxId.toString().padStart(4, '0')}`;
-        return {
-          ...rest,
-          ID: newId,
-          CREATED_AT: uploadTimestamp
-        };
-      });
-      const { error } = await bhs_supabase.from('mix_DEBIT').insert(chunk);
-      if (error) throw error;
-    }
-
-    return { success: true, message: `${data.length} rows inserted successfully.` };
-  } catch (error: any) {
-    console.error('Insert Error:', error);
     return { success: false, error: error.message };
   }
 }

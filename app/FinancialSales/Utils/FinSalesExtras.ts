@@ -26,11 +26,6 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 
 let cache: { at: number; value: Extras } | null = null;
 const TTL_MS = 60_000;
-/** Clears the cached configs so the next report reloads them. */
-export function bustFinSalesExtras() {
-  cache = null;
-}
-
 export async function loadFinSalesExtras(): Promise<Extras> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.value;
 

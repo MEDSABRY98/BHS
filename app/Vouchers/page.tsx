@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
-import VouchersSidebar, { VouchersTabId } from './Utils/Sidebar';
+import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
+
+type VouchersTabId = 'new' | 'saved';
 import { Menu } from 'lucide-react';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
@@ -12,7 +14,6 @@ import { useCashReceiptTabAudit } from '@/app/Admin/Audit/Model/CashReceiptTabAu
 
 // Unified cash vouchers (Cash In / Cash Out)
 import VoucherEntry from './Components/VoucherEntry';
-import { peekPettyCashLink, type PettyCashLink } from '@/app/PettyCash/Utils/PettyCashLink';
 import VouchersRegister from './Components/VouchersRegister';
 import { getVoucherPermissions } from './Service/cash_voucher_service';
 import type { CashVoucher } from './Utils/voucherTypes';
@@ -33,10 +34,6 @@ export default function VouchersPage() {
   const [permissions, setPermissions] = useState<VoucherPermissions | null>(null);
   const [editVoucher, setEditVoucher] = useState<CashVoucher | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [prefill, setPrefill] = useState<PettyCashLink | null>(null); // opened from Petty Cash
-  useEffect(() => {
-    setPrefill(peekPettyCashLink('voucher'));
-  }, []);
 
   // Auditing
   useCashReceiptTabAudit(activeTab);
@@ -115,7 +112,7 @@ export default function VouchersPage() {
     <div className="flex min-h-screen bg-[#F8F9FA] text-black">
       {/* Sidebar - Desktop */}
       <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 shadow-[4px_0_24px_-8px_rgba(0,0,0,0.08)] fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
-        <VouchersSidebar
+        <ModuleSidebar module="vouchers" showRefresh
           activeTab={activeTab}
           onTabChange={(tab) => {
             setEditVoucher(null);
@@ -138,7 +135,7 @@ export default function VouchersPage() {
 
       {/* Mobile Sidebar */}
       <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-white text-slate-800 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
-        <VouchersSidebar
+        <ModuleSidebar module="vouchers" showRefresh
           activeTab={activeTab}
           onTabChange={(tab) => {
             setEditVoucher(null);
@@ -181,8 +178,6 @@ export default function VouchersPage() {
                 {visibleTabs.includes('new') && (
                   <VoucherEntry
                     key={editVoucher?.ID || 'new'}
-                    prefill={prefill}
-                    onPrefillUsed={() => setPrefill(null)}
                     permissions={permissions}
                     currentUserName={currentUser?.name || ''}
                     editVoucher={editVoucher}

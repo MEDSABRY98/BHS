@@ -8,7 +8,7 @@ import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
 import { f0, f2, pct1 } from '@/app/FinancialSales/Utils/FinSalesCalculations';
 import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Kpi, Badge, gpTone, TableCard, THEAD, THCELL, Pills } from '@/app/FinancialSales/Components/FinSalesUi';
 
@@ -74,7 +74,6 @@ export default function ProductsTab() {
   }, [rows]);
 
   const top = useMemo(() => [...rows].sort((a, b) => b.gp - a.gp).slice(0, 10).map(r => ({ name: r.name, GP: Math.round(r.gp) })), [rows]);
-  const bottom = useMemo(() => [...rows].sort((a, b) => a.gp - b.gp).slice(0, 10).map(r => ({ name: r.name, GP: Math.round(r.gp) })), [rows]);
 
   const exportExcel = async () => {
     const headers = ['Product', 'Category', 'Group', 'ABC', 'Paid Units', 'Free Units', 'Avg Price', 'Net Sales', ...(showCosts ? ['GP', 'GP %', 'Free Cost', 'Flag'] : []), 'Returns', 'Customers'];

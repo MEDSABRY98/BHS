@@ -189,7 +189,3 @@ export function useSalesRawData(): SalesRawDataContextValue {
   }
   return context;
 }
-
-export function useSalesRawDataOptional(): SalesRawDataContextValue | null {
-  return useContext(SalesRawDataContext);
-}

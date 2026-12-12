@@ -16,14 +16,6 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import { useInvoicesTrackingData } from './Context/InvoicesTrackingDataContext';
 
-interface Stats {
-  total: number;
-  delivered: number;
-  officeConfirmed: number;
-  pending: number;
-  cancelled: number;
-}
-
 interface DriverPerformance {
   id: string;
   name: string;

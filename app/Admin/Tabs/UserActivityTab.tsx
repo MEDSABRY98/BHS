@@ -17,7 +17,7 @@ import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { GetActivitySummary } from '@/app/Admin/Service/AuditService';
-import { exportAdminControlExcelTable } from '@/app/Admin/Utils/ExcelExport';
+import { exportStyledExcelTable as exportAdminControlExcelTable } from '@/app/Components/Export/ExcelExport';
 import {
   CountSessionDownloads,
   ParseSessionDownloads,

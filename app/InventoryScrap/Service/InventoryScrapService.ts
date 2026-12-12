@@ -128,106 +128,6 @@ function enrichScrapWithProduct(
   };
 }
 
-// ==========================================
-// Scrap Entries Actions
-// ==========================================
-
-export async function fetchAllScrapEntries(): Promise<ScrapEntry[]> {
-  await requireSession();
-  try {
-    const { data: scrapData, error: scrapError } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB')
-      .select('*')
-      .order('CREATED_AT', { ascending: false });
-
-    if (scrapError) throw scrapError;
-
-    if (!scrapData || scrapData.length === 0) {
-      return [];
-    }
-
-    const productMap = await fetchProductLookupMap();
-
-    return scrapData.map((entry: any) =>
-      enrichScrapWithProduct(entry, entry['PRODUCT ID'], productMap) as ScrapEntry
-    );
-  } catch (error: any) {
-    console.error('Error fetching scrap entries:', error);
-    throw new Error(error.message || 'Failed to fetch scrap entries');
-  }
-}
-
-export async function fetchScrapEntriesByDateRange(fromDate: string, toDate: string): Promise<ScrapEntry[]> {
-  await requireSession();
-  try {
-    const { data: scrapData, error: scrapError } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB')
-      .select('*')
-      .gte('CREATED_AT', `${fromDate}T00:00:00`)
-      .lte('CREATED_AT', `${toDate}T23:59:59`)
-      .order('CREATED_AT', { ascending: false });
-
-    if (scrapError) throw scrapError;
-
-    if (!scrapData || scrapData.length === 0) {
-      return [];
-    }
-
-    const productMap = await fetchProductLookupMap();
-
-    return scrapData.map((entry: any) =>
-      enrichScrapWithProduct(entry, entry['PRODUCT ID'], productMap) as ScrapEntry
-    );
-  } catch (error: any) {
-    console.error('Error fetching scrap entries by date:', error);
-    throw new Error(error.message || 'Failed to fetch scrap entries by date');
-  }
-}
-
-export async function insertScrapEntry(entryData: Partial<ScrapEntry>) {
-  await requireSession();
-  try {
-    const { error } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB')
-      .insert(entryData);
-
-    if (error) throw error;
-    return { success: true };
-  } catch (error: any) {
-    console.error('Error inserting scrap entry:', error);
-    throw new Error(error.message || 'Failed to insert scrap entry');
-  }
-}
-
-export async function deleteScrapEntry(id: string) {
-  await requireSession();
-  try {
-    const { data: existing, error: fetchError } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB')
-      .select('REPORT_ID')
-      .eq('ID', id)
-      .maybeSingle();
-
-    if (fetchError) throw fetchError;
-    const reportId = existing?.REPORT_ID != null ? String(existing.REPORT_ID).trim() : '';
-    if (reportId) {
-      throw new Error(`Cannot delete entry included in report ${reportId}.`);
-    }
-
-    const { error } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB')
-      .delete()
-      .eq('ID', id);
-
-    if (error) throw error;
-    return { success: true };
-  } catch (error: any) {
-    console.error('Error deleting scrap entry:', error);
-    throw new Error(error.message || 'Failed to delete scrap entry');
-  }
-}
-
-
 
 // ==========================================
 // Products Actions
@@ -318,21 +218,6 @@ export async function fetchSavedScrapReports() {
   }
 }
 
-export async function insertScrapReport(reportData: any) {
-  await requireSession();
-  try {
-    const { error } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB_REPORT')
-      .insert(reportData);
-
-    if (error) throw error;
-    return { success: true };
-  } catch (error: any) {
-    console.error('Error inserting scrap report:', error);
-    throw new Error(error.message || 'Failed to insert scrap report');
-  }
-}
-
 export async function saveDirectScrapReport(items: { productId: string; qty: number; reason: string; unit: string }[]): Promise<{ reportId: string }> {
   await requireSession();
   try {
@@ -378,40 +263,6 @@ export async function saveDirectScrapReport(items: { productId: string; qty: num
   } catch (error: any) {
     console.error('Error saving direct scrap report:', error);
     throw new Error(error.message || 'Failed to save direct scrap report');
-  }
-}
-
-export async function fetchMaxScrapReportId() {
-  await requireSession();
-  try {
-    const { data, error } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB_REPORT')
-      .select('REPORT_ID')
-      .order('REPORT_ID', { ascending: false });
-
-    if (error) throw error;
-    return data || [];
-  } catch (error: any) {
-    console.error('Error fetching max report id:', error);
-    throw new Error(error.message || 'Failed to fetch max report id');
-  }
-}
-
-export async function fetchMaxScrapReportRowId() {
-  await requireSession();
-  try {
-    const { data, error } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB_REPORT')
-      .select('ID')
-      .order('ID', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (error) throw error;
-    return data;
-  } catch (error: any) {
-    console.error('Error fetching max report row id:', error);
-    throw new Error(error.message || 'Failed to fetch max report row id');
   }
 }
 
@@ -527,38 +378,5 @@ export async function deleteScrapReport(reportId: string) {
   } catch (error: any) {
     console.error('Error deleting report:', error);
     throw new Error(error.message || 'Failed to delete report from database.');
-  }
-}
-
-export async function deleteScrapSession(sessionId: string) {
-  await requireSession();
-  try {
-    const { data: rows, error: fetchError } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB')
-      .select('REPORT_ID')
-      .eq('SESSION_ID', sessionId)
-      .limit(50);
-
-    if (fetchError) throw fetchError;
-
-    const reported = (rows || []).find((row: any) => {
-      const rid = row.REPORT_ID;
-      return rid != null && String(rid).trim() !== '';
-    });
-    if (reported) {
-      const reportId = String(reported.REPORT_ID).trim();
-      throw new Error(`Cannot delete session included in report ${reportId}.`);
-    }
-
-    const { error } = await bhs_supabas
-      .from('web_INVENTORY_SCRAB')
-      .delete()
-      .eq('SESSION_ID', sessionId);
-
-    if (error) throw error;
-    return { success: true };
-  } catch (error: any) {
-    console.error('Error deleting session:', error);
-    throw new Error(error.message || 'Failed to delete session from database.');
   }
 }

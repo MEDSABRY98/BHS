@@ -2,7 +2,7 @@
 
 // Edit a saved scrap report: change quantity / reason, remove items, add products.
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Calendar, Loader2, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import { fetchAllProductsForScrap, updateScrapReport } from '../Service/InventoryScrapService';

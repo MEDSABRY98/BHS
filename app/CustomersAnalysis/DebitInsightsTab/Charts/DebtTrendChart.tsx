@@ -65,13 +65,11 @@ function DebtTrendTooltip({
         let displayValue = formatBarAmount(item.value ?? 0);
         let nameColor = 'text-slate-500';
         let valColor = 'text-slate-500';
-        let isChange = false;
 
         if (item.name === 'Current Year') {
           nameColor = 'text-slate-900 font-medium';
           valColor = 'text-slate-900 font-semibold';
         } else if (item.name === 'MoM Change') {
-          isChange = true;
           nameColor = 'text-amber-600 font-medium';
           const val = item.value ?? 0;
           if (val > 0.01) {

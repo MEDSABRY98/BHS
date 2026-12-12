@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Check, GitMerge, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import ConfirmDialog from './ConfirmDialog';
+import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import MergeDialog from './MergeDialog';
 import { deleteAnalyticAccount, mergeAnalyticAccounts, saveAnalyticAccount } from '../Service/AnalyticService';
 import { byName, type AnalyticAccount, type AnalyticPerson } from '../Utils/AnalyticTypes';

@@ -10,7 +10,7 @@ import {
     normalizeDate
 } from './types';
 import { addDocumentsTrackingRecords, getCustomers, getDeliveryPersonnel } from '../Service/documents_tracking_service';
-import { exportDebitExcelTable } from '../../CustomersAnalysis/Utils/ExcelExport';
+import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
 
 interface RegisterTabProps {
     onSaveSuccess: () => void;

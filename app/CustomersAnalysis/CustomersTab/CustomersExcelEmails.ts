@@ -1,6 +1,7 @@
 import { InvoiceRow } from '@/types';
 import { getInvoiceType } from './ExportInvoiceType';
 import { sortInvoicesByDateThenNumber } from '@/app/CustomersAnalysis/CustomerDetailsTab/Utils';
+import { GOLD_BORDER, LIGHT_ROW_BORDER } from '@/app/Components/Export/ExcelStyles';
 
 export const generateSingleCustomerExcelBlob = async (customerName: string, invoices: InvoiceRow[], isShortInvoiceId: boolean = true): Promise<Blob> => {
   const ExcelJS = (await import('exceljs')).default;
@@ -19,8 +20,6 @@ export const generateSingleCustomerExcelBlob = async (customerName: string, invo
     { key: 'credit', width: 20 },
   ];
 
-  const GOLD_BORDER = 'FFC9A84C';
-  const LIGHT_ROW_BORDER = 'FFEEEEEE';
 
   const bottomBorderOnly = {
     bottom: { style: 'thin' as const, color: { argb: LIGHT_ROW_BORDER } }

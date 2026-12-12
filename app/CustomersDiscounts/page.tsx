@@ -1,9 +1,9 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { CheckCircle } from "lucide-react";
 import { buildCustomerEmailMap, getCustomerEmail } from "@/app/api/Supabase/supabaseShared";
 import { bhs_supabase, fetchAllData, getAllCustomerEmails, getLuluEmails } from "@/app/api/Supabase/secureDb";
-import Sidebar, { CUSTOMERS_DISCOUNTS_TAB_IDS } from "./Utils/Sidebar";
+import ModuleSidebar from "@/app/Components/Layout/ModuleSidebar";
+import CustomersFilterModal from "./Modals/CustomersFilterModal";
 import { getAllowedModuleTabIds, getCurrentUserFromStorage } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import ConfirmModal from "./ConfirmModal";
@@ -19,7 +19,6 @@ import TabFetchError from "@/app/Components/DataState/TabFetchError";
 import {
   buildMonthGroups,
   splitMonthGroups,
-  type MonthGroup,
 } from "./Utils/settlementUtils";
 import {
   addDiscount,
@@ -80,6 +79,9 @@ const TAX_REBATE_MONTH_NAMES = [
   "November",
   "December",
 ];
+
+const CUSTOMERS_DISCOUNTS_TAB_IDS = ['grid', 'breakdown', 'months', 'stats', 'values'] as const;
+type DiscountsTab = (typeof CUSTOMERS_DISCOUNTS_TAB_IDS)[number];
 
 function isEligiblePendingMonth(month: number, year: number, currentYear: number, currentMonth: number) {
   if (year < currentYear) return true;
@@ -211,7 +213,7 @@ export default function CustomerDiscountsPage() {
   const [activeTab, setActiveTab] = useState<"details" | "pending" | "semi" | "settled">("details");
   useCustomersDiscountsTabAudit(currentView, currentView === 'details' ? activeTab : undefined);
   const [settlements, setSettlements] = useState<Settlement[]>([]);
-  const [loadingSettlements, setLoadingSettlements] = useState(false);
+  const [, setLoadingSettlements] = useState(false);
 
   // Add Form State
   const [allCustomers, setAllCustomers] = useState<AllCustomerItem[]>([]);
@@ -221,6 +223,7 @@ export default function CustomerDiscountsPage() {
 
   // Sidebar UI State
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [autoSettling, setAutoSettling] = useState(false);
   // keys start from the time the module is opened, so every new visit loads fresh data once
   const [monthsOverviewRefreshKey, setMonthsOverviewRefreshKey] = useState(() => Date.now());
@@ -1034,21 +1037,35 @@ export default function CustomerDiscountsPage() {
 
   return (
     <div className="flex h-screen bg-[#F8F9FA] font-sans overflow-hidden">
-      <Sidebar
-        isSidebarOpen={isSidebarOpen}
-        setIsSidebarOpen={setIsSidebarOpen}
-        currentView={currentView}
-        setCurrentView={setCurrentView}
-        setSelectedCustomer={setSelectedCustomer as any}
-        currentUser={currentUser}
-        selectedCity={selectedCity}
-        setSelectedCity={setSelectedCity}
-        availableCities={availableCities}
-        selectedDiscountType={selectedDiscountType}
-        setSelectedDiscountType={setSelectedDiscountType}
-        onRefresh={() => void handleRefresh()}
-        refreshing={refreshing}
-      />
+      <div className={`shrink-0 h-full transition-all duration-300 ${isSidebarOpen ? 'w-72' : 'w-20'}`}>
+        <ModuleSidebar
+          module="customers-discounts"
+          // the customer details view belongs to the Customers List tab
+          activeTab={(currentView === 'details' ? 'grid' : currentView) as DiscountsTab}
+          onTabChange={(tab: DiscountsTab) => {
+            setCurrentView(tab);
+            setSelectedCustomer(null);
+          }}
+          visibleTabs={getAllowedModuleTabIds(currentUser, 'customers-discounts', CUSTOMERS_DISCOUNTS_TAB_IDS) as DiscountsTab[]}
+          isCollapsed={!isSidebarOpen}
+          onToggleCollapse={() => setIsSidebarOpen(!isSidebarOpen)}
+          onOpenFilters={() => setIsFilterModalOpen(true)}
+          filtersActive={selectedCity !== "All" || selectedDiscountType !== "All"}
+          filtersTitle="Filter Customers"
+          onRefresh={() => void handleRefresh()}
+          refreshing={refreshing}
+        >
+          <CustomersFilterModal
+            isOpen={isFilterModalOpen}
+            onClose={() => setIsFilterModalOpen(false)}
+            selectedCity={selectedCity}
+            setSelectedCity={setSelectedCity}
+            availableCities={availableCities}
+            selectedDiscountType={selectedDiscountType}
+            setSelectedDiscountType={setSelectedDiscountType}
+          />
+        </ModuleSidebar>
+      </div>
 
       {/* Main Workspace Area (Right) */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-gray-50">

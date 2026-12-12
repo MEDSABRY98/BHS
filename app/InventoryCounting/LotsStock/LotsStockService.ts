@@ -15,15 +15,6 @@ export interface LotStockSummary {
   totalQty: number;
 }
 
-export interface LotStockTemplateRow {
-  productId: string;
-  barcode: string;
-  productName: string;
-  lotNumber: string;
-  expiryDate: string;
-  qty: number | null;
-}
-
 export interface LotStockUploadRow {
   rowNumber: number;
   productId: string;

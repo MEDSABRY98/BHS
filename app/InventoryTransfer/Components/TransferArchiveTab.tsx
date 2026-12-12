@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Trash2, Loader2, Search, FileText, FileSpreadsheet } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { deleteTransfer, listTransfers } from '../Service/InventoryTransferService';
 import { downloadInventoryTransferPDF } from '../Pdf/InventoryTransferPdf';
-import { exportInventoryTransferExcel } from '../Export/ExcelExport';
+import { exportStyledExcel as exportInventoryTransferExcel } from '@/app/Components/Export/ExcelExport';
 import type { TransferRecord } from '../Utils/InventoryTransferTypes';
 
 export default function TransferArchiveTab({ refreshTrigger, canDelete }: { refreshTrigger: number; canDelete: boolean }) {

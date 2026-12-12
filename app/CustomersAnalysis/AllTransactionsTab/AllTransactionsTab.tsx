@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useEffect, Fragment } from 'react';
-import { exportDebitExcelTable } from '@/app/CustomersAnalysis/Utils/ExcelExport';
+import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
 import {
   useReactTable,
   getCoreRowModel,

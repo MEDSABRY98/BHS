@@ -6,7 +6,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { UseRoi } from '../Context/RoiContext';
 import { DeleteSupport } from '../Service/RoiService';
-import { FullMonthLabel, PeriodLabel } from '../Utils/RoiCalc';
+import { FullMonthLabel } from '../Utils/RoiCalc';
 import type { RoiResult, SupportRecord } from '../Utils/Types';
 import ToneBadge from '../Utils/ToneBadge';
 import ConfirmDialog from '../Utils/ConfirmDialog';

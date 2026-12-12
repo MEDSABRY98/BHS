@@ -5,7 +5,7 @@ import { User } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { exportInventoryCountingExcelTable } from '../Export/ExcelExport';
+import { exportStyledExcelTable as exportInventoryCountingExcelTable } from '@/app/Components/Export/ExcelExport';
 import { useICSession, useICTabRefresh } from '../Sessions/ICSessionContext';
 import SessionBar, { ExcelIconButton, ModernSelect, formatQty } from '../Sessions/SessionBar';
 

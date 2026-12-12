@@ -43,8 +43,6 @@ export default function SupplierClearanceTab({ tab, onTab }: { tab?: FormTabId; 
   );
 }
 
-const field =
-  'w-full rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052] transition-all';
 const labelCls = 'block text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 mb-2';
 
 const ANSWER_STYLE: Record<ClearanceAnswer, string> = {

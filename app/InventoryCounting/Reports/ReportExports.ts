@@ -14,7 +14,7 @@ import {
   groupByCategory,
   sumTotals,
 } from './ReportTypes';
-import { exportInventoryCountingExcelTable } from '../Export/ExcelExport';
+import { exportStyledExcelTable as exportInventoryCountingExcelTable } from '@/app/Components/Export/ExcelExport';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 
@@ -265,7 +265,7 @@ export async function exportCountReportPdf(rows: CountRow[], cover: CoverInfo): 
         d.cell.styles.lineColor = LINE;
       }
     },
-    didDrawPage: (data: any) => {
+    didDrawPage: () => {
       // this hook belongs to the details table only, so every page it draws gets the header band
       doc.setFillColor(...INK);
       doc.rect(0, 0, W, 20, 'F');

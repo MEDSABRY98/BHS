@@ -112,8 +112,3 @@ export async function generateSuppliersPayablesMultiPdf(sections: PayablesSectio
   const name = sections.length === 1 ? tag(sections[0].period) : `${tag(sections[0].period)}_to_${tag(sections[sections.length - 1].period)}`;
   saveTrackedPdf(doc, `Suppliers_Payables_${name}.pdf`);
 }
-
-/** Single period (kept for existing callers). */
-export async function generateSuppliersPayablesPdf(rows: PayablesRow[], period: PayablesPeriod) {
-  return generateSuppliersPayablesMultiPdf([{ period, rows }]);
-}

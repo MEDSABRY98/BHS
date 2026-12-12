@@ -4,21 +4,8 @@ import { inSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
 import { requireSession } from '@/app/Admin/Utils/session';
 
 import { bhs_supabas, SalesInvoice } from '@/app/api/Supabase/supabase';
-import { 
-  getFilteredSalesData,
-  checkHasSalesDataAccess,
-  getMappingServer,
-  getCachedUsersList,
-  invalidateMappingCache,
-  loadUserMaps,
-  normalizeMappingCustomerId,
-  resolveMerchandiserUserId,
-  resolveSalesRepUserId,
-  loadCustomerMaps,
-  resolveCustomerId,
-  isLegacyMappingRowId
-} from '@/app/SalesAnalysis/Cache/SalesMappingCache';
-import { memoSalesResult, clearSalesResultMemo } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
+import { getFilteredSalesData, checkHasSalesDataAccess, getMappingServer, invalidateMappingCache, loadUserMaps, resolveMerchandiserUserId, resolveSalesRepUserId, loadCustomerMaps, resolveCustomerId } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
+import { memoSalesResult } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
 
 function normCustomerId(value: unknown): string {
   if (value === null || value === undefined || value === '') return '';

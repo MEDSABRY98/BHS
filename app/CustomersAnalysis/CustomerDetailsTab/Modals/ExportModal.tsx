@@ -72,7 +72,7 @@ interface ExportModalProps {
 export function ExportModal({
   show, onClose, exportFormat, setExportFormat, exportScope, setExportScope,
   pdfExportType, setPdfExportType, shortenInvoiceNumbers, setShortenInvoiceNumbers,
-  availableYears, availableMonths, selectedMonths, setSelectedMonths,
+  availableYears, availableMonths, selectedMonths,
   filteredInvoices, handleExport, toggleAllMonths, toggleMonthSelection, toggleYearSelection
 }: ExportModalProps) {
   if (!show) return null;

@@ -13,13 +13,10 @@ const formatDmy = (date?: Date | null) => {
 const calculateDebtRating = (customer: CustomerAnalysis, returnBreakdown: boolean = false): 'Good' | 'Medium' | 'Bad' | any => {
 
 
-
-
   const netDebt = customer.netDebt;
   const collRate = customer.totalDebit > 0 ? (customer.totalCredit / customer.totalDebit) : 0;
   const lastPay = customer.lastPaymentDate;
   const payCount = (customer as any).paymentsCount3m || 0;
-  const payments90d = (customer as any).payments3m || 0;
   const sales90d = (customer as any).sales3m || 0;
   const lastSale = customer.lastSalesDate;
   const salesCount = (customer as any).salesCount3m || 0;

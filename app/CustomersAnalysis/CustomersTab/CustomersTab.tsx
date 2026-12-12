@@ -1,20 +1,13 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  flexRender,
-  createColumnHelper,
-  SortingState,
-} from '@tanstack/react-table';
+import { useReactTable, getCoreRowModel, getSortedRowModel, createColumnHelper, SortingState } from '@tanstack/react-table';
 import { InvoiceRow, CustomerAnalysis } from '@/types';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import CustomerDetailsTab from '../CustomerDetailsTab/CustomerDetailsTab';
 import { generateAccountStatementPDF, generateBulkCustomerStatementsPDF } from '@/app/CustomersAnalysis/CustomerDetailsTab/Pdf/StatementUtils';
 import { generateBulkDebitSummaryPDF } from '@/app/CustomersAnalysis/CustomersTab/Pdf/SummaryUtils';
-import { FileSpreadsheet, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 
 // Sub-components
@@ -32,17 +25,7 @@ import CustomersExcelButton from './CustomersExcelButton';
 
 // Logic & Utils
 import { useCustomerData } from './CustomersData';
-import {
-  copyToClipboard,
-  formatDmy,
-  calculateCustomerMonthlyBreakdown,
-  calculateDebtRating,
-  buildInvoicesWithNetDebtForExport,
-  toNetOnlyOpenInvoicesForExport,
-  exportToExcel,
-  exportToPDF,
-  parseDate
-} from './CstomersUtils';
+import { copyToClipboard, formatDmy, calculateCustomerMonthlyBreakdown, calculateDebtRating, buildInvoicesWithNetDebtForExport, toNetOnlyOpenInvoicesForExport, exportToPDF, parseDate } from './CstomersUtils';
 import { generateSingleCustomerExcelBlob } from './CustomersExcelEmails';
 import { useDebouncedValue } from '../Hooks/useDebouncedValue';
 import { useDebitData } from '../Context/DebitDataContext';
@@ -95,7 +78,7 @@ export default function CustomersTab({
   const [ratingBreakdown, setRatingBreakdown] = useState<any | null>(null);
   const [selectedCustomerForMonths, setSelectedCustomerForMonths] = useState<string | null>(null);
   const [statementModalAction, setStatementModalAction] = useState<'EMAIL' | 'ZIP' | 'EMAIL_LULU' | null>(null);
-  const [emailStatementDate, setEmailStatementDate] = useState(new Date().toISOString().split('T')[0]);
+  const [emailStatementDate] = useState(new Date().toISOString().split('T')[0]);
   const [isSummaryExportModalOpen, setIsSummaryExportModalOpen] = useState(false);
   const [yearlySorting, setYearlySorting] = useState<{ id: string; desc: boolean }>({ id: 'totalNetDebt', desc: true });
   const [filters, setFilters] = useState({
@@ -143,13 +126,8 @@ export default function CustomersTab({
     baseFilteredData,
     customersWithEmails,
     luluEmails,
-    yearlyPivotData,
-    allSalesReps
+    yearlyPivotData
   } = useCustomerData(data, queryFilters, mode, yearlySorting);
-
-  const totalNetDebt = useMemo(() => {
-    return filteredData.reduce((sum, c) => sum + c.netDebt, 0);
-  }, [filteredData]);
 
   // --- Handlers ---
   const toggleCustomerSelection = (customerName: string) => {
@@ -892,7 +870,6 @@ export default function CustomersTab({
           </div>
 
 
-
           <div className="h-6 w-px bg-gray-200 mx-1 shrink-0"></div>
 
           {/* View Mode Toggle */}
@@ -908,7 +885,6 @@ export default function CustomersTab({
               </button>
             ))}
           </div>
-
 
 
           <CustomersExcelButton filteredData={baseFilteredData} data={data} yearlyPivotData={yearlyPivotData} />

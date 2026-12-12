@@ -1,4 +1,3 @@
-import React from 'react';
 import { X, Filter } from 'lucide-react';
 import { useSuppliersData } from '../Context/SuppliersDataContext';
 

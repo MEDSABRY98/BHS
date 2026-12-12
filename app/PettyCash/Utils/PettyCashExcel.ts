@@ -2,12 +2,9 @@
 
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { compareByDate, formatDate, uaeDateOf, type PettyCash } from './PettyCashTypes';
+import { GOLD_BORDER, HEADER_FILL, HEADER_TEXT, LIGHT_ROW_BORDER } from '@/app/Components/Export/ExcelStyles';
 
 // Same look as the other BHS Excel exports (app/Components/Export/ExcelExport.ts)
-const HEADER_FILL = 'FF000000';
-const HEADER_TEXT = 'FFFFFFFF';
-const GOLD_BORDER = 'FFC9A84C';
-const LIGHT_ROW_BORDER = 'FFEEEEEE';
 const NUM_FMT = '#,##0.00;-#,##0.00;"-"';
 
 const safe = (s: string) => (s || '').replace(/[^\w؀-ۿ -]+/g, '').trim().slice(0, 40);

@@ -3,12 +3,13 @@
 // Scheduled Reports → Reports: one card per report. Click a card to edit it.
 
 import { useState } from 'react';
-import { CalendarClock, Clock, Loader2, Plus, Search, Send, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Clock, Loader2, Mail, Plus, Search, Send, Trash2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { daysLabel, formatTime12, periodLabel, reportTypeLabel, type ScheduledReport } from '../Utils/Types';
 import { deleteScheduledReport, sendScheduledReportNow, setScheduledReportEnabled } from '../Service/ScheduledReportsService';
 import ReportModal from './ReportModal';
+import MailSettingsModal from './MailSettingsModal';
 
 interface Props {
   reports: ScheduledReport[];
@@ -19,14 +20,16 @@ interface Props {
   canDelete: boolean;
   onChange: (reports: ScheduledReport[]) => void;
   onSent: () => void;
+  /** the mail connection changed in the Mail settings popup */
+  onMailChange?: (mail: { mailReady: boolean; mailFrom: string | null }) => void;
 }
 
-export default function ReportsTab({ reports, mailReady, mailFrom, cronReady, canEdit, canDelete, onChange, onSent }: Props) {
+export default function ReportsTab({ reports, mailReady, mailFrom, cronReady, canEdit, canDelete, onChange, onSent, onMailChange }: Props) {
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<{ report: ScheduledReport | null } | null>(null);
   const [busy, setBusy] = useState<Record<number, 'send' | 'delete' | 'toggle'>>({});
   const [confirmDelete, setConfirmDelete] = useState<ScheduledReport | null>(null);
-  const [from, setFrom] = useState<string | null>(mailFrom);
+  const [mailOpen, setMailOpen] = useState(false);
 
   const q = search.trim().toLowerCase();
   const list = reports.filter(
@@ -112,7 +115,7 @@ export default function ReportsTab({ reports, mailReady, mailFrom, cronReady, ca
               <h1 className="text-3xl font-normal text-black tracking-tighter">Scheduled Reports</h1>
               <p className="text-sm font-semibold text-slate-400">
                 {reports.length} report{reports.length === 1 ? '' : 's'} · {reports.filter((r) => r.enabled).length} on
-                {from ? ` · from ${from}` : ''}
+                {mailFrom ? ` · from ${mailFrom}` : ''}
               </p>
             </div>
           </div>
@@ -126,6 +129,14 @@ export default function ReportsTab({ reports, mailReady, mailFrom, cronReady, ca
                 className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/15"
               />
             </div>
+            <button
+              type="button"
+              onClick={() => setMailOpen(true)}
+              className="h-11 px-4 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-black inline-flex items-center gap-2 hover:bg-slate-50 shrink-0"
+              title="Mail settings"
+            >
+              <Mail className="w-4 h-4" /> Mail
+            </button>
             {canEdit && (
               <button
                 type="button"
@@ -138,6 +149,23 @@ export default function ReportsTab({ reports, mailReady, mailFrom, cronReady, ca
           </div>
         </div>
       </div>
+
+      {(!mailReady || !cronReady) && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 flex items-start gap-3 text-sm font-semibold text-amber-800">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            {!mailReady && (
+              <p>
+                No mailbox is connected, so reports cannot be sent.{' '}
+                <button type="button" onClick={() => setMailOpen(true)} className="font-black underline">
+                  Open Mail settings
+                </button>
+              </p>
+            )}
+            {!cronReady && <p>CRON_SECRET is not set on the server, so the scheduled reports will not run by themselves.</p>}
+          </div>
+        </div>
+      )}
 
       {list.length === 0 ? (
         <NoData title={reports.length ? 'NO MATCHES' : 'NO SCHEDULED REPORTS'} message={reports.length ? 'No report matches your search' : canEdit ? 'Click "New Report" to schedule one' : undefined} />
@@ -228,6 +256,14 @@ export default function ReportsTab({ reports, mailReady, mailFrom, cronReady, ca
             );
           })}
         </div>
+      )}
+
+      {mailOpen && (
+        <MailSettingsModal
+          canEdit={canEdit}
+          onClose={() => setMailOpen(false)}
+          onChanged={(m) => onMailChange?.({ mailReady: !!m.provider, mailFrom: m.from })}
+        />
       )}
 
       {confirmDelete && (

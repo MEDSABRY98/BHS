@@ -2,21 +2,25 @@
 
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { Filter, Menu, X } from 'lucide-react';
+import { FileDown, Filter, Loader2, Menu, X } from 'lucide-react';
 import { useLiveCurrentUser } from '../Components/Auth/AppSessionProvider';
 import TabLoader from '../Components/Loading/TabLoader';
 import MainLoader from '../Components/Loading/MainLoader';
 import NoData from '../Components/DataState/NoDataTab';
 import TabFetchError from '../Components/DataState/TabFetchError';
 import { SalespersonDataProvider, UseSalespersonData } from './Context/SalespersonDataContext';
-import SalespersonSidebar, { SALESPERSON_TABS, type SalespersonTabId } from './Utils/Sidebar';
+import ModuleSidebar, { SIDEBAR_MODULES } from '@/app/Components/Layout/ModuleSidebar';
+import { SidebarActionButton } from '@/app/Components/Layout/SidebarFooter';
+import { toast } from '@/app/Components/Notification';
 import SalespersonPicker from './Utils/SalespersonPicker';
 import SalesTab from './Sales/SalesTab';
 import DebitTab from './Debit/DebitTab';
 import CollectionsTab from './Collections/CollectionsTab';
 import QualityTab from './Quality/QualityTab';
 
-const ALL_TABS = SALESPERSON_TABS.map((t) => t.id) as SalespersonTabId[];
+type SalespersonTabId = 'sales' | 'debit' | 'collections' | 'quality';
+
+const ALL_TABS: SalespersonTabId[] = ['sales', 'debit', 'collections', 'quality'];
 
 /** Tabs allowed by Admin Control ('salesperson-analysis' sub tabs); no list = all tabs. */
 function AllowedTabs(user: any): SalespersonTabId[] {
@@ -42,11 +46,27 @@ function SalespersonShell() {
   const [activeTab, setActiveTab] = useState<SalespersonTabId>(allowedTabs[0]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const { data, loading, error, selectedId, listLoading, refresh, minDays, setMinDays, agingMode, setAgingMode } = UseSalespersonData();
+  const { data, loading, error, selectedId, listLoading, refresh, isRefreshing, minDays, setMinDays, agingMode, setAgingMode } = UseSalespersonData();
   const [minText, setMinText] = useState(minDays ? String(minDays) : '');
   // salesperson + period are picked in the Filters popup (sidebar → Filters)
   const [filtersOpen, setFiltersOpen] = useState(false);
   const showPeriod = activeTab !== 'debit';
+  const [isExporting, setIsExporting] = useState(false);
+
+  // PDF report of the selected salesperson (Pdf/ExportReport.ts)
+  const handleExport = async () => {
+    if (isExporting || !data) return;
+    setIsExporting(true);
+    try {
+      const { ExportSalespersonReport } = await import('./Pdf/ExportReport');
+      await ExportSalespersonReport(data, agingMode);
+    } catch (err) {
+      console.error('Salesperson report failed:', err);
+      toast.error('Could not create the PDF report');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   useEffect(() => {
     if (!filtersOpen) return;
@@ -77,19 +97,30 @@ function SalespersonShell() {
     return <CollectionsTab />;
   };
 
+  const sidebarProps = {
+    module: 'salesperson-analysis' as const,
+    activeTab,
+    onTabChange: setActiveTab,
+    visibleTabs: allowedTabs,
+    onOpenFilters: () => setFiltersOpen(true),
+    filtersActive: !selectedId,
+    filtersTitle: 'Filters (salesperson and period)',
+    onRefresh: () => void refresh(),
+    refreshing: isRefreshing,
+    refreshDisabled: !selectedId,
+    footer: (
+      <SidebarActionButton onClick={handleExport} loading={isExporting} disabled={!data} title={data ? 'Export PDF Report' : 'Pick a salesperson first'}>
+        {isExporting ? <Loader2 className="w-5 h-5 animate-spin text-[#D4AF37]" /> : <FileDown className="w-5 h-5" />}
+      </SidebarActionButton>
+    ),
+  };
+
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       <aside
         className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}
       >
-        <SalespersonSidebar
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          allowedTabs={allowedTabs}
-          isCollapsed={isSidebarCollapsed}
-          onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)}
-          onOpenFilters={() => setFiltersOpen(true)}
-        />
+        <ModuleSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)} />
       </aside>
 
       {isMobileSidebarOpen && (
@@ -98,15 +129,7 @@ function SalespersonShell() {
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}
       >
-        <SalespersonSidebar
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          allowedTabs={allowedTabs}
-          isCollapsed={false}
-          onToggleCollapse={() => {}}
-          onCloseMobile={() => setIsMobileSidebarOpen(false)}
-          onOpenFilters={() => setFiltersOpen(true)}
-        />
+        <ModuleSidebar {...sidebarProps} isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
       </aside>
 
       <div className={`flex-1 flex flex-col min-w-0 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'} transition-all duration-300`}>
@@ -128,7 +151,7 @@ function SalespersonShell() {
             <div className="flex items-end justify-between gap-4">
               <div className="flex items-center gap-4 flex-wrap">
                 <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-                  {SALESPERSON_TABS.find((t) => t.id === activeTab)?.label}
+                  {SIDEBAR_MODULES['salesperson-analysis'].tabs.find((t) => t.id === activeTab)?.label}
                 </h2>
                 {/* Debit: Days / Months aging + only customers with debit older than this many days */}
                 {activeTab === 'debit' && (

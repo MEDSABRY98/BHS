@@ -1,19 +1,4 @@
-import {
-  UserCircle,
-  Package,
-  FileSpreadsheet,
-  Building2,
-  Users,
-  Database,
-  ArrowLeftRight,
-  Hash,
-  Receipt,
-  LayoutDashboard,
-  MapPin,
-  Smartphone,
-  PenLine,
-  type LucideIcon,
-} from 'lucide-react';
+import { UserCircle, Package, FileSpreadsheet, Building2, Users, Database, Hash, Receipt, Smartphone, PenLine, type LucideIcon } from 'lucide-react';
 
 export type DatabaseCategoryId =
   | 'CUSTOMERS_DEBT'

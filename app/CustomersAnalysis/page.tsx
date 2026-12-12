@@ -64,7 +64,7 @@ function DebitPageShell({
 }) {
   const {
     data, loading, isRefreshing, error, lastUpdated, refresh,
-    dataVersion, dataReady, dataLoading, ensureFullData,
+    dataReady, dataLoading, ensureFullData,
     globalFilters, invoicesByCustomer, customersWithEmails, luluEmails
   } = useDebitData();
 
@@ -73,7 +73,7 @@ function DebitPageShell({
   );
 
   const [visitedTabs, setVisitedTabs] = useState<Set<string>>(new Set(['customers']));
-  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [, setInsightsLoading] = useState(false);
   const mainContentRef = useRef<HTMLDivElement>(null);
 
   useDebitTabAudit(activeTab);

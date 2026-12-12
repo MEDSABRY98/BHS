@@ -31,7 +31,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { useDebouncedValue } from '../Hooks/useDebouncedValue';
 import { buildOpenInvoiceRows, getUniqueCustomerNames, OpenInvoiceRow } from '../Utils/OpenInvoiceRows';
-import { exportDebitExcelTable } from '../Utils/ExcelExport';
+import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
 import { generatePaymentReconciliationPDF } from './Pdf/PaymentReconciliationUtils';
 import CustomerTagsPickerModal from '../Modals/CustomerTagsPickerModal';
 

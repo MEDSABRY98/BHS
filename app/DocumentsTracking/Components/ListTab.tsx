@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Save, FileText, FileSpreadsheet, MoreVertical } from 'lucide-react';
-import { Check, STATUS_LABELS, formatDate, toDisplayDate } from './types';
+import { FileText, FileSpreadsheet, MoreVertical } from 'lucide-react';
+import { Check, formatDate, toDisplayDate } from './types';
 
 interface ListTabProps {
     checks: Check[];

@@ -1,4 +1,3 @@
-import React from 'react';
 import { AlertCircle, Edit2 } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 

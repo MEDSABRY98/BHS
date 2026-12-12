@@ -78,7 +78,6 @@ export interface MairReport {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-const norm = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** Invoice number up to the first space, upper case (the key used to compare with the Sales DB). */
 export const invoiceKey = (n: unknown) => String(n ?? '').trim().split(/\s+/)[0].toUpperCase();

@@ -3,27 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { searchOrFilters } from '@/app/DataBase/Utils/SearchUtils';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
-import {
-  UserCircle,
-  Search,
-  Plus,
-  Edit2,
-  Trash2,
-  X,
-  Save,
-  MapPin,
-  Building2,
-  Loader2,
-  Phone,
-  FileSpreadsheet,
-  Download,
-  Upload,
-  ChevronLeft,
-  ChevronRight,
-  GitMerge,
-  Tag,
-  Award,
-} from 'lucide-react';
+import { UserCircle, Search, Plus, Edit2, Trash2, X, Save, MapPin, Loader2, Download, Upload, ChevronLeft, ChevronRight, GitMerge, Tag, Award } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import * as XLSX from 'xlsx';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
@@ -31,14 +11,14 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { usePermissions } from '../../InvoicesTracking/Hooks/usePermissions';
 import { useMergeCustomers } from './Hooks/UseMergeCustomers';
 import MergeCustomersModal from './Components/MergeCustomersModal';
-import { exportDatabaseExcel } from '../Utils/ExcelExport';
+import { exportStyledExcel as exportDatabaseExcel } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport, normalizeExcelId } from '../Utils/ExcelUploadUtils';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 
 
 export default function CustomersPage() {
-  const { canEdit, canDelete, isLoaded } = usePermissions();
+  const { canEdit, canDelete } = usePermissions();
   const [customers, setCustomers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -46,7 +26,7 @@ export default function CustomersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<any>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<'save' | 'delete'>('save');
+  const [, setConfirmAction] = useState<'save' | 'delete'>('save');
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -394,7 +374,7 @@ export default function CustomersPage() {
         return;
       }
 
-      await exportDatabaseExcel(exportData, "Customers_Data.xlsx");
+      await exportDatabaseExcel(exportData, "Customers_Data.xlsx", { omitColumns: ['ID'], columnWidth: 14 });
       triggerMessage('success', 'Excel file exported successfully!');
     } catch (err: any) {
       console.error(err);

@@ -8,7 +8,7 @@ import UserActivityTab from './Tabs/UserActivityTab';
 import AdminControlTab from './Tabs/AdminControlTab';
 import ModuleAdminsTab from './Tabs/ModuleAdminsTab';
 import AreaManagersTab from './Tabs/AreaManagersTab';
-import AdminSidebar from './Utils/Sidebar';
+import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import TabPanel from '@/app/Components/Layout/TabPanel';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import Login from '@/app/Components/Auth/Login';
@@ -86,7 +86,7 @@ export default function AdminControlPage() {
       <aside
         className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 shadow-[4px_0_24px_-8px_rgba(0,0,0,0.08)] fixed h-screen left-0 top-0 z-50 transition-all duration-300`}
       >
-        <AdminSidebar
+        <ModuleSidebar module="admin" showRefresh
           activeTab={activeTab}
           onTabChange={setActiveTab}
           isCollapsed={isSidebarCollapsed}
@@ -104,7 +104,7 @@ export default function AdminControlPage() {
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 bg-white text-slate-800 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}
       >
-        <AdminSidebar
+        <ModuleSidebar module="admin" showRefresh
           activeTab={activeTab}
           onTabChange={setActiveTab}
           isCollapsed={false}

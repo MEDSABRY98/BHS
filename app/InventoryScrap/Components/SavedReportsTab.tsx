@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { fetchSavedScrapReports, deleteScrapReport, updateProductCosts, saveScrapReportDetails } from '../Service/InventoryScrapService';
 import { Download, Calendar, FileText, Search, Loader2, StickyNote, FileSpreadsheet, Trash2, Pencil, Check, Files } from 'lucide-react';
 import EditReportModal from './EditReportModal';
 import { downloadInventoryScrapReportPDF, downloadCombinedScrapReportsPDF } from '@/app/InventoryScrap/Pdf/InventoryScrapReportPdf';
-import { exportInventoryScrapExcel } from '../Export/ExcelExport';
+import { exportStyledExcel as exportInventoryScrapExcel } from '@/app/Components/Export/ExcelExport';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { getCurrentUserFromStorage, parseUserPermissions, isUnrestrictedAdminUser } from '@/app/Admin/Tabs/AdminControlTab';

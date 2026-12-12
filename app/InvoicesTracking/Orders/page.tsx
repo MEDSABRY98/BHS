@@ -20,7 +20,7 @@ import { toast } from '@/app/Components/Notification';
 import { usePermissions } from '../Hooks/usePermissions';
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { ConfirmModal } from '../Components/ConfirmModal';
-import { exportInvoicesTrackingExcel } from '../Export/ExcelExport';
+import { exportStyledExcel as exportInvoicesTrackingExcel } from '@/app/Components/Export/ExcelExport';
 
 function canConfirmInvoiceHandover(driver: any, currentUserProfile: any): boolean {
   if (!driver) return false;
@@ -613,7 +613,6 @@ export default function OrdersPage() {
                       {(() => {
                         const isCancelled = order.tracking_notes === 'SYSTEM_CANCELLED';
                         const isDelivered = order.driver_status === 'Delivered' && !isCancelled;
-                        const isPending = order.driver_status !== 'Delivered' && !isCancelled;
 
                         const isConfirmed = order.handover_status === 'Confirmed';
 

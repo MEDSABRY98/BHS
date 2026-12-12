@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Package, Users, ArrowUp, ArrowDown, FileSpreadsheet, LayoutGrid, Layers } from 'lucide-react';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
-import { exportSalesExcelWorkbook, recordsFromTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelWorkbook as exportSalesExcelWorkbook, recordsFromTable } from '@/app/Components/Export/ExcelExport';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';

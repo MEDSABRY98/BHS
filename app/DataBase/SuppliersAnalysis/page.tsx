@@ -12,7 +12,7 @@ import {
 } from '@/app/SuppliersAnalysis/Service/UploadService';
 import { chunkRows, resolveReferences } from '../Utils/UploadBatch';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
-import { exportDatabaseExcelTable } from '@/app/DataBase/Utils/ExcelExport';
+import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '@/app/DataBase/Utils/ExcelUploadUtils';
 
 export default function SuppliersAnalysisDBPage() {
@@ -42,7 +42,7 @@ export default function SuppliersAnalysisDBPage() {
 
   const handleDownloadTemplate = async () => {
     const sampleRow = ['2026-06-12', 'INV-001', 'Sample Supplier', 1000, 0, 1000, 'Matched'];
-    await exportDatabaseExcelTable(COLUMNS, [sampleRow], 'Suppliers_Transactions_Template.xlsx');
+    await exportDatabaseExcelTable(COLUMNS, [sampleRow], 'Suppliers_Transactions_Template.xlsx', { columnWidth: 14 });
   };
 
   const handleDeleteAll = async () => {

@@ -107,10 +107,6 @@ export function SerializeSessionTabs(tabs: SessionTab[]): string | null {
   return JSON.stringify(tabs);
 }
 
-export function CountSessionTabs(events: ActivityRecord[]): number {
-  return events.reduce((sum, event) => sum + ParseSessionTabs(event.TABS).length, 0);
-}
-
 export function CountSessionDownloads(events: ActivityRecord[]): number {
   return events.reduce((sum, event) => sum + ParseSessionDownloads(event.FILE_NAME).length, 0);
 }

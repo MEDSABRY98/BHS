@@ -3,7 +3,7 @@
 // Customer popup: click a customer name → open debit by invoice month (bars).
 // Used by Debit, Collections and Collection Quality (mode 'collections' = collected per month, kept for later).
 
-import React, { useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts';
 import { UserRound, X } from 'lucide-react';
 import { UseSalespersonData } from '../Context/SalespersonDataContext';

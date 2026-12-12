@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Filter, RotateCcw, ChevronDown, Check } from 'lucide-react';
 import { DEFAULT_INVOICES_TRACKING_FILTERS, useInvoicesTrackingData } from '../Context/InvoicesTrackingDataContext';
 

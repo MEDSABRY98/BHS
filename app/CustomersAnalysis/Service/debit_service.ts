@@ -284,39 +284,6 @@ export async function getDebitTransactionsPaginated(options?: {
   };
 }
 
-export async function getDebitCustomersSummary(): Promise<{
-  success: boolean;
-  data: DebitCustomersSummaryRow[];
-}> {
-  const scope = await getDebitScope();
-  try {
-    const { data, error } = await bhs_supabase.rpc('get_debit_customers_aggregated');
-    if (!error && Array.isArray(data)) {
-      const visible = scope
-        ? data.filter((row: Record<string, unknown>) => scope.ownShare({ customerId: String(row.customerId || ''), date: '', number: '', debit: 0 } as InvoiceRow) > 0)
-        : data;
-      return {
-        success: true,
-        data: visible.map((row: Record<string, unknown>) => ({
-          customerId: String(row.customerId || ''),
-          customerName: String(row.customerName || ''),
-          city: String(row.city || ''),
-          creditLimit: Number(row.creditLimit) || 0,
-          totalDebit: Number(row.totalDebit) || 0,
-          totalCredit: Number(row.totalCredit) || 0,
-          netDebt: Number(row.netDebt) || 0,
-          transactionCount: Number(row.transactionCount) || 0,
-          lastTransactionDate: row.lastTransactionDate ? String(row.lastTransactionDate) : null,
-        })),
-      };
-    }
-    console.warn('RPC get_debit_customers_aggregated failed:', error?.message);
-  } catch (err) {
-    console.warn('RPC get_debit_customers_aggregated error:', err);
-  }
-  return { success: false, data: [] };
-}
-
 export async function getDebitPaymentsSummary(options?: { dateFrom?: string; dateTo?: string }) {
   const scope = await getDebitScope();
   if (scope) return { success: false, totalPayments: 0, totalAmount: 0, data: [] };

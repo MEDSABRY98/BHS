@@ -317,26 +317,6 @@ async function sendMailDraftImpl(draft: MailDraft): Promise<MailLogRow> {
   return sendOne(user, { to, cc, bcc, subject, body: String(draft?.body || '').slice(0, 20000), attachments });
 }
 
-/**
- * Bulk: one email of a batch (the page calls this once per row, one after the other).
- * By customer: to his saved emails with his statement. By tag (tag set): to the saved emails of every
- * customer of the tag with the group statement.
- */
-export async function sendBulkOne(input: {
-  batchId: string;
-  customerName: string;
-  customerId?: string | null;
-  tag?: string | null;
-  subject: string;
-  body: string;
-  attachment: TemplateAttachment | null;
-  dateTo: string | null;
-  cc?: string[];
-}): Promise<MailLogRow> {
-  const { user } = await requireTab('bulk');
-  return bulkOne(user, input);
-}
-
 /** Customer Statement tab: one customer, to his saved emails, with his statement. */
 export async function sendCustomerStatement(input: {
   customerName: string;
@@ -707,10 +687,4 @@ export async function deleteMailTemplate(id: string): Promise<{ success: true }>
   const { error } = await getSupabaseAdmin().from(TEMPLATES).delete().eq('ID', id);
   if (error) throw new Error(error.message);
   return { success: true };
-}
-
-/** the "till" date of a template, as the server sees today (Dubai) */
-export async function templateDate(mode: TemplateAttachment['dateMode']): Promise<string | null> {
-  await requireUser();
-  return resolveDateMode(mode);
 }

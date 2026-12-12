@@ -5,7 +5,7 @@ import { useState, useMemo } from 'react';
 import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
 import { Download } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
 
 interface CustomersTabProps {
   productData: SalesInvoice[];

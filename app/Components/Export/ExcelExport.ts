@@ -1,5 +1,6 @@
 import type ExcelJS from 'exceljs';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
+import { GOLD_BORDER, LIGHT_ROW_BORDER, NEGATIVE_FILL, NEGATIVE_TEXT, POSITIVE_GREEN_TEXT } from './ExcelStyles';
 
 export type StyledExcelExportOptions = {
   sheetName?: string;
@@ -7,6 +8,8 @@ export type StyledExcelExportOptions = {
   numericColumns?: string[];
   highlightNegativeInColumns?: string[];
   numericDecimalPlaces?: number;
+  /** Column keys to leave out of the sheet (e.g. internal ids). */
+  omitColumns?: string[];
 };
 
 export type StyledExcelSheet = {
@@ -15,10 +18,6 @@ export type StyledExcelSheet = {
   options?: Omit<StyledExcelExportOptions, 'sheetName'>;
 };
 
-const GOLD_BORDER = 'FFC9A84C';
-const LIGHT_ROW_BORDER = 'FFEEEEEE';
-const NEGATIVE_FILL = 'FFFEF2F2';
-const NEGATIVE_TEXT = 'FFB91C1C';
 const NUM_FMT = '#,##0.00;-#,##0.00;"-"';
 
 function buildNumericFormat(decimalPlaces = 2): string {
@@ -26,7 +25,6 @@ function buildNumericFormat(decimalPlaces = 2): string {
   const zeros = '0'.repeat(decimalPlaces);
   return `#,##0.${zeros};-#,##0.${zeros};"-"`;
 }
-const POSITIVE_GREEN_TEXT = 'FF16A34A';
 
 function parseNumericValue(value: unknown): number | null {
   if (typeof value === 'number' && !Number.isNaN(value)) return value;
@@ -64,7 +62,8 @@ function styleWorksheet(
   data: Record<string, unknown>[],
   options: StyledExcelExportOptions = {}
 ) {
-  const keys = Object.keys(data[0] ?? {});
+  const omitted = new Set(options.omitColumns ?? []);
+  const keys = Object.keys(data[0] ?? {}).filter((key) => !omitted.has(key));
   const columnWidth = options.columnWidth ?? 20;
   const numericColumns = new Set(options.numericColumns ?? []);
   const highlightColumns = options.highlightNegativeInColumns ?? [];

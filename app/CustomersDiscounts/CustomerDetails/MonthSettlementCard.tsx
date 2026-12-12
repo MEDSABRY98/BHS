@@ -1,4 +1,3 @@
-import React from "react";
 import { CheckCircle, RotateCcw } from "lucide-react";
 import { MonthGroup } from "../Utils/settlementUtils";
 

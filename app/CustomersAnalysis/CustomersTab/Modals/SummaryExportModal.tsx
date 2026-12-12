@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, X, Tag, Tags } from 'lucide-react';
 import { CustomerAnalysis } from '@/types';

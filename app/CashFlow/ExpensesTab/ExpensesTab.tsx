@@ -1,7 +1,7 @@
 'use client';
 
 // Cash Flow → Other Expenses: a card per month. Open a card to record the accounts and the amounts of that month.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CalendarDays, Check, Pencil, Plus, Trash2, TriangleAlert, X } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabLoader from '@/app/Components/Loading/TabLoader';

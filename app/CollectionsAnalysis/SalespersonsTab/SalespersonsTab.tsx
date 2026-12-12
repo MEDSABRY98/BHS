@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search, UserCheck, Info } from 'lucide-react';
 import { useReactTable, getCoreRowModel, getSortedRowModel, flexRender, SortingState } from '@tanstack/react-table';
 import { useCollectionsAnalysis } from '../Context/CollectionsAnalysisContext';

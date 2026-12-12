@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   useReactTable,
   getCoreRowModel,
@@ -63,7 +63,6 @@ const calculateDebtRating = (customer: CustomerAnalysis): 'Good' | 'Medium' | 'B
   const collRate = customer.totalDebit > 0 ? (customer.totalCredit / customer.totalDebit) : 0;
   const lastPay = customer.lastPaymentDate;
   const payCount = (customer as any).paymentsCount3m || 0;
-  const payments90d = (customer as any).payments3m || 0;
   const sales90d = (customer as any).sales3m || 0;
   const lastSale = customer.lastSalesDate;
   const salesCount = (customer as any).salesCount3m || 0;

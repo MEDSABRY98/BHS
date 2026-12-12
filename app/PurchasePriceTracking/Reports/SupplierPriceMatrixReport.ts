@@ -1,6 +1,7 @@
 import { PurchaseRecord, Product, Supplier } from '../page';
-import { exportPurchasePriceTrackingExcel } from '../Export/ExcelExport';
+import { exportStyledExcel as exportPurchasePriceTrackingExcel } from '@/app/Components/Export/ExcelExport';
 import { filterPurchases, filterSuffix, ReportFilters } from './ReportFilters';
+import { PurchasePriceDecimals } from '../Utils/PriceFormat';
 
 function buildLatestPriceMap(
   purchases: PurchaseRecord[]
@@ -87,6 +88,7 @@ export async function generateSupplierPriceMatrixReport(
   }));
 
   await exportPurchasePriceTrackingExcel(finalReportData, fileName, {
+    numericDecimalPlaces: PurchasePriceDecimals,
     sheetName: 'Supplier Price Matrix',
     columnWidth: 18,
     numericColumns: supplierColumnNames,

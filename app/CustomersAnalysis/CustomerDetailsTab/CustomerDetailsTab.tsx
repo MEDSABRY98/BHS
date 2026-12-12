@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useMemo, useState, useEffect, useRef, useDeferredValue } from 'react';
-import { exportDebitExcelTable } from '@/app/CustomersAnalysis/Utils/ExcelExport';
+import { useMemo, useState, useEffect, useRef, useDeferredValue } from 'react';
+import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import {
   AreaChart,
@@ -19,20 +19,10 @@ import {
   Cell,
   LabelList,
 } from 'recharts';
-import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  getPaginationRowModel,
-  flexRender,
-  createColumnHelper,
-  SortingState,
-  PaginationState,
-} from '@tanstack/react-table';
+import { useReactTable, getCoreRowModel, getSortedRowModel, getPaginationRowModel, createColumnHelper, SortingState, PaginationState } from '@tanstack/react-table';
 import { InvoiceRow } from '@/types';
-import { Mail, FileText, Calendar, ArrowLeft, FileSpreadsheet, ListFilter, CheckSquare, Download, X, Settings2, CircleAlert } from 'lucide-react';
+import { Mail, FileText, ArrowLeft, X, CircleAlert } from 'lucide-react';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
-import NoData from '@/app/Components/DataState/NoDataTab';
 import { getCustomerNotes, createNote, updateCustomerNote, deleteCustomerNote } from '../Service/notes_service';
 import { useDebitData } from '../Context/DebitDataContext';
 import { getCustomerEmails } from '@/app/Emails/Service/email_service';
@@ -65,19 +55,9 @@ import InvoicesTab from './Tabs/InvoicesTab';
 import OverdueTab from './Tabs/OverdueTab';
 import MonthlyTab from './Tabs/MonthlyTab';
 import NotesTab from './Tabs/NotesTab';
-import { SharedTabProps, InvoiceWithNetDebt, MonthlyDebt, AgingSummary, OverdueInvoice } from './Types';
+import { InvoiceWithNetDebt, MonthlyDebt, AgingSummary, OverdueInvoice } from './Types';
 import { useDebitCustomerDetailsTabAudit } from '@/app/Admin/Audit/Model/DebitTabAudit';
-import {
-  isPaymentTxn,
-  getPaymentAmount,
-  parseInvoiceDate,
-  compareInvoicesByDateAsc,
-  sortInvoicesByDateThenNumber,
-  shortenInvoiceNumber,
-  renderNoteWithLinks,
-  autoResizeTextarea,
-  NOTES_TEXTAREA_MAX_HEIGHT
-} from './Utils';
+import { isPaymentTxn, getPaymentAmount, parseInvoiceDate, compareInvoicesByDateAsc, sortInvoicesByDateThenNumber, shortenInvoiceNumber, autoResizeTextarea } from './Utils';
 import PaymentModal from './Modals/PaymentModal';
 import CollectionModal from './Modals/CollectionModal';
 import { ExportModal } from './Modals/ExportModal';
@@ -87,56 +67,6 @@ import TabsNav from './TabsNav';
 
 const invoiceColumnHelper = createColumnHelper<InvoiceWithNetDebt>();
 const overdueColumnHelper = createColumnHelper<OverdueInvoice>();
-
-const buildInvoicesWithNetDebt = (invList: InvoiceRow[]): InvoiceWithNetDebt[] => {
-  // 1. Calculate totals for each matching group
-  const matchingTotals = new Map<string, number>();
-  invList.forEach((invoice) => {
-    if (invoice.matching) {
-      const current = matchingTotals.get(invoice.matching) || 0;
-      matchingTotals.set(invoice.matching, current + (invoice.debit - invoice.credit));
-    }
-  });
-
-  // 2. Identify which invoice should display the residual per matching group (largest debit)
-  const matchingTargetIndex = new Map<string, number>();
-  invList.forEach((invoice, index) => {
-    if (!invoice.matching) return;
-    const existingTarget = matchingTargetIndex.get(invoice.matching);
-    if (existingTarget === undefined) {
-      matchingTargetIndex.set(invoice.matching, index);
-      return;
-    }
-    const existingInvoice = invList[existingTarget];
-    if ((invoice.debit || 0) > (existingInvoice?.debit || 0)) {
-      matchingTargetIndex.set(invoice.matching, index);
-    }
-  });
-
-  // 3. Map invoices preserving original order
-  return invList.map((invoice, index) => {
-    let residual: number | undefined = undefined;
-    const parsedDate = parseInvoiceDate(invoice.date);
-
-    if (invoice.matching) {
-      const targetIndex = matchingTargetIndex.get(invoice.matching);
-      if (targetIndex === index) {
-        const total = matchingTotals.get(invoice.matching) || 0;
-        if (Math.abs(total) > 0.01) {
-          residual = total;
-        }
-      }
-    }
-
-    return {
-      ...invoice,
-      netDebt: invoice.debit - invoice.credit,
-      residual,
-      originalIndex: index,
-      parsedDate,
-    };
-  });
-};
 
 const toNetOnlyOpenInvoices = (invList: InvoiceWithNetDebt[]): InvoiceWithNetDebt[] => {
   // Keep only unmatched invoices OR the single "residual holder" invoice for open matching groups
@@ -290,7 +220,6 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   }, [customerName, invoices, customersWithEmails]);
 
   // Fetch Closed Customers for Rating
-
 
 
   // Update activeTab when initialTab prop changes
@@ -472,7 +401,6 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
     if (!newNote.trim()) return;
 
     const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-    const user = currentUser.name || 'Unknown';
 
     try {
       const response = await createNote({
@@ -872,7 +800,6 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
 
     return [...filtered].sort(compareInvoicesByDateAsc);
   }, [invoicesWithNetDebt, selectedYearFilter, selectedMonthFilter, selectedOverdueMonthFilter, selectedMatchingFilter, deferredSearchQuery, showOB, showSales, showReturns, showPayments, showDiscounts, showJV, startDateFilter, endDateFilter]);
-
 
 
   // Filter overdue invoices based on selected month filter, matching filter, and search query
@@ -1580,7 +1507,6 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   });
 
 
-
   const overdueTable = useReactTable({
     data: filteredOverdueInvoices,
     columns: overdueColumns,
@@ -1712,7 +1638,6 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   }, [invoicesWithNetDebt, selectedYearFilter, selectedMonthFilter, selectedOverdueMonthFilter, selectedMatchingFilter, deferredSearchQuery, availableMatchingsWithResidual, startDateFilter, endDateFilter, overdueTotalDifference]);
 
 
-
   // Aging totals (initialized later after dashboardMetrics to avoid TDZ)
 
   const toggleMonthSelection = (month: string) => {
@@ -1728,60 +1653,6 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
       setSelectedMonths([]);
     } else {
       setSelectedMonths(availableMonths);
-    }
-  };
-
-  const handleDirectExport = async () => {
-    try {
-      // 1. Start with all invoices (Net Debt is already calculated in invoicesWithNetDebt)
-      let finalInvoices = [...invoicesWithNetDebt];
-
-      if (finalInvoices.length === 0) {
-        alert('No invoices to export.');
-        return;
-      }
-
-      // 2. Filter for "Net Only" using the condensed logic
-      // This keeps only unmatched invoices OR the single "residual holder" invoice for open matching groups
-      finalInvoices = finalInvoices.filter(inv => {
-        // Keep if no matching ID (Unmatched)
-        if (!inv.matching) return true;
-
-        // Keep only if it carries the residual (which means it's the main open invoice of an open group)
-        return inv.residual !== undefined && Math.abs(inv.residual) > 0.01;
-      }).map(inv => {
-        if (inv.matching && inv.residual !== undefined) {
-          // It's a condensed open invoice
-          // Calculate "Paid" amount to show in Credit
-          // Credit = Debit - Residual
-          return {
-            ...inv,
-            credit: inv.debit - inv.residual,
-            netDebt: inv.residual
-          };
-        }
-        return inv;
-      });
-
-      if (finalInvoices.length === 0) {
-        alert('No open/unmatched invoices to export.');
-        return;
-      }
-
-      const dates = finalInvoices
-        .map(inv => inv.date ? new Date(inv.date).getTime() : 0)
-        .filter(t => t > 0);
-      const latestDate = dates.length > 0 ? new Date(Math.max(...dates)) : null;
-      const monthsLabel = latestDate
-        ? `Up To ${latestDate.getDate()}/${latestDate.getMonth() + 1}/${latestDate.getFullYear()} (Net Only)`
-        : 'All Months (Net Only)';
-
-      const { generateAccountStatementPDF } = await import('@/app/CustomersAnalysis/CustomerDetailsTab/Pdf/StatementUtils');
-      await generateAccountStatementPDF(customerName, finalInvoices, false, monthsLabel, shortenInvoiceNumbers);
-
-    } catch (error) {
-      console.error('Error generating PDF:', error);
-      alert('Error generating PDF. Please try again.');
     }
   };
 
@@ -2101,33 +1972,6 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
       avgPaymentInterval
     };
   }, [needsDashboardMetrics, filteredInvoices, filteredOverdueInvoices, chartAging]);
-
-  // Use the sum of pieData to keep chart and pills perfectly aligned
-  const agingTotal = useMemo(
-    () => dashboardMetrics.pieData.reduce((sum: number, item: any) => sum + item.value, 0),
-    [dashboardMetrics.pieData],
-  );
-
-  const stackedAgingData = useMemo(() => {
-    const row: Record<string, number | string> = { label: 'Aging' };
-    dashboardMetrics.pieData.forEach((entry: any, idx: number) => {
-      row[`bucket-${idx}`] = entry.value;
-    });
-    return [row];
-  }, [dashboardMetrics.pieData]);
-
-  const agingBuckets = useMemo(
-    () =>
-      dashboardMetrics.pieData.map((entry: any, idx: number) => {
-        const percent = agingTotal > 0 ? (entry.value / agingTotal) * 100 : 0;
-        return {
-          ...entry,
-          percent,
-          dataKey: `bucket-${idx}`,
-        };
-      }),
-    [dashboardMetrics.pieData, agingTotal],
-  );
 
   const sharedProps = {
     customerName,

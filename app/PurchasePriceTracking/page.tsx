@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Sidebar, { PURCHASE_PRICE_TAB_IDS } from './Utils/Sidebar';
+import { useState, useEffect, useMemo } from 'react';
+import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import { getAllowedModuleTabIds, getCurrentUserFromStorage } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/secureDb';
@@ -82,6 +82,50 @@ function PurchasePriceTrackingContent({
   }
 }
 
+const PURCHASE_PRICE_TAB_IDS = [
+  'product-history',
+  'price-changes',
+  'supplier-comparison',
+  'supplier-history',
+  'reports',
+] as const;
+
+/** The module's sidebar: the shared one, sized and limited to the tabs this user may open. */
+function PurchaseSidebar({
+  isSidebarOpen,
+  setIsSidebarOpen,
+  activeTab,
+  onTabChange,
+  currentUser,
+  filterNode,
+}: {
+  isSidebarOpen: boolean;
+  setIsSidebarOpen: (val: boolean) => void;
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+  currentUser?: any;
+  filterNode?: React.ReactNode;
+}) {
+  const visibleTabs = useMemo(
+    () => getAllowedModuleTabIds(currentUser, 'purchase-price-tracking', PURCHASE_PRICE_TAB_IDS),
+    [currentUser],
+  );
+  return (
+    <div className={`shrink-0 h-full transition-all duration-300 ${isSidebarOpen ? 'w-64' : 'w-20'}`}>
+      <ModuleSidebar
+        module="purchase-price"
+        activeTab={activeTab}
+        onTabChange={onTabChange}
+        visibleTabs={visibleTabs}
+        isCollapsed={!isSidebarOpen}
+        onToggleCollapse={() => setIsSidebarOpen(!isSidebarOpen)}
+        filterNode={filterNode}
+        showRefresh
+      />
+    </div>
+  );
+}
+
 function PurchasePriceTrackingLoaded({
   activeTab,
   setActiveTab,
@@ -106,13 +150,13 @@ function PurchasePriceTrackingLoaded({
   return (
     <PurchaseFiltersProvider purchases={purchases} products={products} suppliers={suppliers}>
       <div className="flex h-screen overflow-hidden bg-slate-50/50">
-        <Sidebar
+        <PurchaseSidebar
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
           activeTab={activeTab}
           onTabChange={setActiveTab}
           currentUser={currentUser}
-          FilterNode={
+          filterNode={
             <PurchaseFilterButton inSidebar={true} isCollapsed={!isSidebarOpen} />
           }
         />
@@ -239,7 +283,7 @@ export default function PurchasePriceTrackingPage() {
   if (loadError && !isLoading) {
     return (
       <div className="flex h-screen overflow-hidden bg-slate-50/50">
-        <Sidebar
+        <PurchaseSidebar
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
           activeTab={activeTab}
@@ -261,7 +305,7 @@ export default function PurchasePriceTrackingPage() {
   if (isLoading) {
     return (
       <div className="flex h-screen overflow-hidden bg-slate-50/50">
-        <Sidebar
+        <PurchaseSidebar
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
           activeTab={activeTab}

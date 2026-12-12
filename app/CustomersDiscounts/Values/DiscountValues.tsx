@@ -2,17 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import {
-  Calculator,
-  Calendar,
-  FileSpreadsheet,
-  FileText,
-  ListFilter,
-  Loader2,
-  Search,
-  Users,
-  X,
-} from 'lucide-react';
+import { Calculator, Calendar, FileSpreadsheet, FileText, ListFilter, Loader2, Search, X } from 'lucide-react';
 import { getSalesByCustomerDay, type DailyCustomerSales } from '../Service/DiscountsSalesService';
 import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/secureDb';
 import type { CustomerView } from '../page';

@@ -1,6 +1,5 @@
 // Intercompany Reconcile (Credit Notes module): one card per month with that month's notes.
 
-export type CreditReconcileSystem = 'credit-notes';
 export const RECONCILE_TAB_ID = 'intercompany';
 
 export interface CreditReconcileNote {

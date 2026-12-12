@@ -10,7 +10,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { getCreditReconcileNotes } from './CreditReconcileService';
 import { exportCreditReconcileMonthExcel, exportCreditReconcileMonthPdf } from './CreditReconcileExport';
-import { groupByMonth, money, openingBalanceGroup, splitOpeningBalance, type CreditReconcileMonth, type CreditReconcileNote, type CreditReconcileSystem } from './CreditReconcileTypes';
+import { groupByMonth, money, openingBalanceGroup, splitOpeningBalance, type CreditReconcileMonth, type CreditReconcileNote } from './CreditReconcileTypes';
 
 const BTN = 'h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-40';
 

@@ -1,5 +1,4 @@
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
-import React from 'react';
 import { Check, Clock, Pencil, Plus, StickyNote, Trash2, X } from 'lucide-react';
 import { SharedTabProps } from '../Types';
 import { renderNoteWithLinks, autoResizeTextarea } from '../Utils';

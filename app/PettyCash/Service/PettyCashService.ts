@@ -513,15 +513,6 @@ export async function getAccountHints(): Promise<{ accounts: string[]; byDescrip
   return { accounts, byDescription: counts('DESCRIPTION'), byBeneficiary: counts('BENEFICIARY') };
 }
 
-/** Admin only: accounts used before (old Account column suggestions). */
-export async function getAccountSuggestions(): Promise<string[]> {
-  const user = await requireUser();
-  if (!isAdminUser(user, PETTY_CASH_SYSTEM_ID)) return [];
-  const { data, error } = await getSupabaseAdmin().from('web_PETTY_CASH_LINES').select('ACCOUNT').not('ACCOUNT', 'is', null).limit(5000);
-  if (error) return [];
-  return Array.from(new Set((data || []).map((r: any) => String(r.ACCOUNT || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
-}
-
 // ─────────────────────────────────────────────────────────────
 //  Link an existing transfer request / payment voucher (admin only)
 // ─────────────────────────────────────────────────────────────

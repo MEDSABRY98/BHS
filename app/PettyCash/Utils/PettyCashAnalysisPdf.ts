@@ -91,7 +91,6 @@ function analyse(items: PettyCash[]) {
   }
   return { lines, total, acc, per, employees, period, dateText, claims: items.map((p) => p.ID) };
 }
-type Analysis = ReturnType<typeof analyse>;
 
 // ── drawing helpers ───────────────────────────────────────────
 function setTextFont(doc: jsPDF, text: string, style: 'normal' | 'bold' = 'normal') {
@@ -217,95 +216,6 @@ function simpleTable(doc: jsPDF, y: number, rows: Group[], first: string, total:
   return (doc as any).lastAutoTable.finalY as number;
 }
 
-function breakdownTable(doc: jsPDF, y: number, D: Analysis) {
-  const body: string[][] = [];
-  const kinds: ('acc' | 'p' | 'gt')[] = [];
-  D.acc.forEach((a) => {
-    body.push([a.name, fmt(a.sum), String(a.count), '100.0%', pct(a.sum / D.total)]);
-    kinds.push('acc');
-    (a.people || []).forEach((p) => {
-      body.push([p.name, fmt(p.sum), String(p.count), pct(p.sum / a.sum), pct(p.sum / D.total)]);
-      kinds.push('p');
-    });
-  });
-  body.push(['Grand Total', fmt(D.total), String(D.lines.length), '', pct(1)]);
-  kinds.push('gt');
-  autoTable(doc, {
-    ...baseTable,
-    startY: y,
-    head: [['Account / Beneficiary', 'Amount (AED)', 'Lines', 'Share of Account', 'Share of Total']],
-    body,
-    styles: { ...baseTable.styles, fontSize: 8, cellPadding: { top: 1.15, bottom: 1.15, left: 2, right: 2 } },
-    columnStyles: { 0: { cellWidth: 62 }, 1: { cellWidth: 30 }, 2: { cellWidth: 18 }, 3: { cellWidth: 32 }, 4: { cellWidth: 32 } },
-    didParseCell: (d) => {
-      if (d.section !== 'body') return;
-      arabicCell(d);
-      const k = kinds[d.row.index];
-      if (k === 'acc') {
-        d.cell.styles.fillColor = C.goldL;
-        d.cell.styles.fontStyle = 'bold';
-      }
-      if (k === 'gt') {
-        d.cell.styles.fillColor = C.black;
-        d.cell.styles.textColor = C.white;
-        d.cell.styles.fontStyle = 'bold';
-      }
-    },
-    didDrawCell: (d) => {
-      if (headUnderline(d)) return;
-      if (d.section !== 'body') return;
-      const s = d.doc;
-      const k = kinds[d.row.index];
-      if (k === 'acc') {
-        s.setDrawColor(...C.gold);
-        s.setLineWidth(0.3);
-        s.line(d.cell.x, d.cell.y, d.cell.x + d.cell.width, d.cell.y);
-      } else if (k === 'p') {
-        s.setDrawColor(...C.line);
-        s.setLineWidth(0.15);
-        s.line(d.cell.x, d.cell.y + d.cell.height, d.cell.x + d.cell.width, d.cell.y + d.cell.height);
-      }
-    },
-  });
-  return (doc as any).lastAutoTable.finalY as number;
-}
-
-function detailsTable(doc: jsPDF, y: number, D: Analysis, multiClaim: boolean, groupLabel: string) {
-  const rows = D.lines; // already: beneficiary, then invoice date
-  const body = rows.map((l) => [l.person, fd(l.date), ...(multiClaim ? [l.claim] : []), l.account, l.label, fmt(l.amount)]);
-  body.push(['Total', '', ...(multiClaim ? [''] : []), '', '', fmt(D.total)]);
-  const widths = multiClaim ? [25, 18, 16, 40, 52, 23] : [25, 18, 50, 58, 23];
-  autoTable(doc, {
-    ...baseTable,
-    startY: y,
-    head: [['Beneficiary', 'Date', ...(multiClaim ? [groupLabel] : []), 'Account', 'Description', 'Amount (AED)']],
-    body,
-    styles: { ...baseTable.styles, fontSize: 7, cellPadding: { top: 1.4, bottom: 1.4, left: 1.5, right: 1.5 } },
-    rowPageBreak: 'avoid',
-    columnStyles: Object.fromEntries(widths.map((w, i) => [i, { cellWidth: w }])),
-    didParseCell: (d) => {
-      if (d.section !== 'body') return;
-      arabicCell(d);
-      if (d.row.index === body.length - 1) {
-        d.cell.styles.fillColor = C.goldL;
-        d.cell.styles.fontStyle = 'bold';
-      } else if (d.row.index % 2 === 1) d.cell.styles.fillColor = C.zebra;
-    },
-    didDrawCell: (d) => {
-      if (headUnderline(d)) return;
-      if (d.section !== 'body' || d.row.index >= body.length - 1) return;
-      const cur = rows[d.row.index];
-      const nxt = rows[d.row.index + 1];
-      if (!cur) return;
-      const brk = !!nxt && nxt.person.toLowerCase() !== cur.person.toLowerCase();
-      d.doc.setDrawColor(...(brk ? C.gold : C.line));
-      d.doc.setLineWidth(brk ? 0.4 : 0.15);
-      d.doc.line(d.cell.x, d.cell.y + d.cell.height, d.cell.x + d.cell.width, d.cell.y + d.cell.height);
-    },
-  });
-  return (doc as any).lastAutoTable.finalY as number;
-}
-
 function decorate(doc: jsPDF, period: string) {
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
@@ -330,7 +240,7 @@ function decorate(doc: jsPDF, period: string) {
 const ARABIC_RE = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 
 /** The petty cash rows (same columns / look as the normal Petty Cash PDF) + the total. */
-function pettyCashRowsPage(doc: jsPDF, items: PettyCash[], groupLabel: 'Claim' | 'Employee') {
+function pettyCashRowsPage(doc: jsPDF, items: PettyCash[]) {
   const rows = items
     .flatMap((p) => p.LINES.map((l) => ({ l })))
     .sort((a, b) => (a.l.INVOICE_DATE < b.l.INVOICE_DATE ? -1 : a.l.INVOICE_DATE > b.l.INVOICE_DATE ? 1 : a.l.LINE_NO - b.l.LINE_NO));
@@ -473,7 +383,7 @@ export async function generatePettyCashAnalysisPdf(items: PettyCash[], opts: { g
   doc.setProperties({ title: `Petty Cash Analysis${custodian ? ' - ' + custodian : ''}${D.period ? ' - ' + D.period : ''}`, author: COMPANY_NAME });
 
   // ── Petty cash details first (the rows, like the normal Petty Cash PDF) ──
-  pettyCashRowsPage(doc, items, groupLabel);
+  pettyCashRowsPage(doc, items);
   doc.addPage();
 
   // ── Title + KPIs ───────────────────────────────────────────

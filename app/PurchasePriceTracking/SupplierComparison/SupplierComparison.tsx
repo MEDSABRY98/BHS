@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { PurchaseRecord, Product, Supplier } from '../page';
-import { Search, Package, Users, TrendingDown, TrendingUp, ArrowLeft, Award, AlertTriangle } from 'lucide-react';
+import { Search, Users, TrendingDown, TrendingUp, ArrowLeft, Award, AlertTriangle } from 'lucide-react';
 import { FormatPurchasePrice, FormatPurchasePriceAed } from '../Utils/PriceFormat';
 
 interface Props {

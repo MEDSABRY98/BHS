@@ -31,7 +31,6 @@ type StoredSessionState = {
 };
 
 let queue: QueuedSession[] = [];
-let flushTimer: ReturnType<typeof setInterval> | null = null;
 let activeSession: ActiveSession | null = null;
 let moduleSubTab: string | null = null;
 let initialized = false;
@@ -409,16 +408,11 @@ export async function FlushActivityQueue() {
   await PostEvents(batch);
 }
 
-export async function CloseSessionAndFlush() {
-  await CloseActiveSession();
-  await FlushActivityQueue();
-}
-
 function EnsureFlushLoop() {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
 
-  flushTimer = setInterval(() => {
+  setInterval(() => {
     void FlushActivityQueue();
   }, FLUSH_INTERVAL_MS);
 

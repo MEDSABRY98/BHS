@@ -398,11 +398,6 @@ const fmtDay = (iso: string) => {
   return `${d}/${m}/${y}`;
 };
 const change = (cur: number, prev: number): number | null => (prev ? ((cur - prev) / Math.abs(prev)) * 100 : null);
-const daysSince = (iso: string) => {
-  if (!iso) return null;
-  const t = new Date(`${iso}T00:00:00`).getTime();
-  return Number.isNaN(t) ? null : Math.floor((Date.now() - t) / 86_400_000);
-};
 
 // ─────────────────────────────────────────────────────────────
 //  PDF

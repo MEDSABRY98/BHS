@@ -24,7 +24,7 @@ interface Props {
   exporting?: boolean;
 }
 
-export default function FinSalesSidebar({ activeTab, onTabChange, currentUser, lastUpdated, isCollapsed, onToggleCollapse, onCloseMobile, onRefresh, onExportReport, exporting }: Props) {
+export default function FinSalesSidebar({ activeTab, onTabChange, currentUser, isCollapsed, onToggleCollapse, onCloseMobile, onRefresh, onExportReport, exporting }: Props) {
   const [hovered, setHovered] = useState<{ label: string; top: number } | null>(null);
   const tabs = useMemo(() => {
     const allowed = new Set(getAllowedFinSalesTabIds(currentUser));

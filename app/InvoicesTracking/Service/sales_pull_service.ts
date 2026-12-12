@@ -1,6 +1,6 @@
 'use server';
 
-// Invoices Tracking: the sales invoices of ONE day, read from the Sales module (web_Sales_DB),
+// Invoices Tracking: the sales invoices of a date range (from - to), read from the Sales module (web_Sales_DB),
 // without the invoices of the cash sales rep. Admin / Module Admin of Invoices Tracking,
 // or a user given "Pull Invoices from Sales" in Admin → permissions → Invoices Tracking → Actions.
 
@@ -29,13 +29,18 @@ const compact = (v: unknown) => String(v ?? '').toLowerCase().replace(/\s+/g, ' 
 const key = (n: unknown) => String(n ?? '').trim().split(/\s+/)[0].toUpperCase();
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export async function pullSalesInvoicesForDay(day: string): Promise<PullResult> {
+const MAX_DAYS = 62;
+
+export async function pullSalesInvoices(fromDay: string, toDay: string): Promise<PullResult> {
   const user = await getSessionUser();
   if (!user) throw new UnauthorizedError('Your session has expired. Please log in again.');
   if (!isAdminUser(user, 'lpo-management') && !hasPullSalesPermission(user.role)) {
     throw new UnauthorizedError("You don't have permission to pull invoices from Sales.");
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('Invalid date');
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(fromDay) || !re.test(toDay)) throw new Error('Invalid date');
+  if (fromDay > toDay) throw new Error('"From" date is after "To" date');
+  if ((Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`)) / 86400000 >= MAX_DAYS) throw new Error(`Choose a range of up to ${MAX_DAYS} days`);
 
   const size = 1000;
   const rows: any[] = [];
@@ -43,8 +48,8 @@ export async function pullSalesInvoicesForDay(day: string): Promise<PullResult> 
     const { data, error } = await bhs_supabas
       .from('web_Sales_DB')
       .select('"INVOICE NUMBER", "INVOICE DATE", "CUSTOMER ID", AMOUNT')
-      .gte('INVOICE DATE', day)
-      .lt('INVOICE DATE', nextDay(day))
+      .gte('INVOICE DATE', fromDay)
+      .lt('INVOICE DATE', nextDay(toDay))
       .order('ID', { ascending: true })
       .range(from, from + size - 1);
     if (error) throw new Error(error.message);
@@ -66,7 +71,7 @@ export async function pullSalesInvoicesForDay(day: string): Promise<PullResult> 
     }
     const customerId = String(r['CUSTOMER ID'] ?? '').trim();
     const rep = String(mappings.get(customerId.toUpperCase())?.salesRep || '');
-    const cur = byInvoice.get(k) || { invoiceNumber: k, date: day, customerId, amount: 0, salesRep: rep };
+    const cur = byInvoice.get(k) || { invoiceNumber: k, date: String(r['INVOICE DATE'] ?? '').slice(0, 10) || fromDay, customerId, amount: 0, salesRep: rep };
     cur.amount += Number(r.AMOUNT) || 0;
     byInvoice.set(k, cur);
   }

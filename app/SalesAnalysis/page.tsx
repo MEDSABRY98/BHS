@@ -10,7 +10,7 @@ import SalesDailySalesTab from './DailySales/DailySalesTab';
 import SalesProductsTab from './Products/ProductsTab';
 import SalesCategoriesTab from './Categories/CategoriesTab';
 import SalesStockAnalysisTab from './StockAnalysis/StockAnalysisTab';
-import SalesSidebar from './Utils/Sidebar';
+import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import SalesTabPanel from './Shared/TabPanel';
 import SalesTabLoader from './Shared/TabLoader';
 
@@ -24,14 +24,10 @@ import { SalesRefreshBridge } from '@/app/SalesAnalysis/Context/SalesRefreshBrid
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
-import { SalesInvoice, hasSalesDataAccess } from '@/app/api/Supabase/supabaseShared';
-import { ArrowLeft, BarChart3, LogOut, User, FileSpreadsheet, AlertCircle, X, Users, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
 import { getAllowedSalesTabIds, isSalesTabAllowed } from '@/app/SalesAnalysis/Utils/salesTabPermissions';
-import { getCustomersList, getMyCustomersData, batchSaveCustomerMapping } from '@/app/SalesAnalysis/Service/sales_customers_service';
 import { getSalesMetadata } from '@/app/SalesAnalysis/Service/sales_core_service';
-import { logoutEverywhere } from '@/app/Components/Auth/sessionClient';
 import { trackSalesTab } from '@/app/Admin/Audit/Model/SalesTabAudit';
 
 export default function SalesAnalysisPage() {
@@ -42,7 +38,7 @@ export default function SalesAnalysisPage() {
   const [visitedTabs, setVisitedTabs] = useState<Set<string>>(new Set(['sales-overview']));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [, setLastUpdated] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [uniqueValues, setUniqueValues] = useState({
     areas: [] as string[],
@@ -58,7 +54,7 @@ export default function SalesAnalysisPage() {
     customerClasses: [] as string[],
     years: [] as string[]
   });
-  const [customerMapping, setCustomerMapping] = useState<Record<string, any>>({});
+  const [, setCustomerMapping] = useState<Record<string, any>>({});
   const mainContentRef = useRef<HTMLDivElement>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -131,11 +127,6 @@ export default function SalesAnalysisPage() {
     [currentUser?.id]
   );
 
-  const userHasSalesDataAccess = useMemo(
-    () => hasSalesDataAccess(currentUser),
-    [currentUser]
-  );
-
 
   // Admins always; FULL DATA ACCESS alone does not unlock costs ('view-costs' decides)
   const showCosts = useMemo(() => {
@@ -166,13 +157,6 @@ export default function SalesAnalysisPage() {
     setIsAuthenticated(true);
     setCurrentUser(user);
     localStorage.setItem('currentUser', JSON.stringify(user));
-  };
-
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    setCurrentUser(null);
-    void logoutEverywhere();
-    setActiveTab('sales-overview');
   };
 
   const fetchData = async () => {
@@ -285,6 +269,16 @@ export default function SalesAnalysisPage() {
     return <Login onLogin={handleLogin} />;
   }
 
+  const sidebarProps = {
+    module: 'sales-analysis' as const,
+    activeTab,
+    onTabChange: setActiveTab,
+    visibleTabs: getAllowedSalesTabIds(currentUser),
+    filterNode: <SalesFilterButton fixedSize />,
+    onRefresh: handleRefresh,
+    showRefresh: true,
+  };
+
   return (
     <SalesFiltersProvider uniqueValues={uniqueValues} activeTab={activeTab}>
       <SalesDataProvider initialVersion={refreshTrigger}>
@@ -293,14 +287,7 @@ export default function SalesAnalysisPage() {
       <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900">
         {/* Sidebar - Desktop */}
         <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 shadow-[4px_0_24px_-8px_rgba(0,0,0,0.08)] fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
-          <SalesSidebar
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            currentUser={currentUser}
-            isCollapsed={isSidebarCollapsed}
-            onToggleCollapse={toggleSidebar}
-            onRefresh={handleRefresh}
-          />
+          <ModuleSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebar} />
         </aside>
 
         {/* Floating Mobile Menu Button */}
@@ -323,15 +310,7 @@ export default function SalesAnalysisPage() {
 
         {/* Mobile Sidebar */}
         <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-white text-slate-800 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
-          <SalesSidebar
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            currentUser={currentUser}
-            isCollapsed={false}
-            onToggleCollapse={() => { }}
-            onCloseMobile={() => setIsMobileSidebarOpen(false)}
-            onRefresh={handleRefresh}
-          />
+          <ModuleSidebar {...sidebarProps} isCollapsed={false} onToggleCollapse={() => { }} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
         </aside>
 
         {/* Main Content Area */}

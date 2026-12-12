@@ -1,20 +1,7 @@
-import { useMemo, useState } from 'react';
-import { InvoiceRow, CustomerAnalysis } from '@/types';
-import {
-  parseDate,
-  isPaymentTxn,
-  getPaymentAmount,
-  calculateDebtRating,
-  generateCustomerAnalysis,
-} from './CstomersUtils';
+import { useMemo } from 'react';
+import { InvoiceRow } from '@/types';
+import { parseDate, calculateDebtRating, generateCustomerAnalysis } from './CstomersUtils';
 import { useDebitData } from '../Context/DebitDataContext';
-
-interface UseCustomerDataProps {
-  data: InvoiceRow[];
-  filters: any;
-  mode?: 'DEBIT' | 'OB_POS' | 'OB_NEG' | 'CREDIT';
-  yearlySorting: { id: string; desc: boolean };
-}
 
 export const useCustomerData = (data: InvoiceRow[] = [], filters: any, mode: any, yearlySorting: any) => {
   const { customersWithEmails, luluEmails, invoicesByCustomer } = useDebitData();
@@ -25,14 +12,9 @@ export const useCustomerData = (data: InvoiceRow[] = [], filters: any, mode: any
   const baseFilteredData = useMemo(() => {
     let result = customerAnalysis;
     const {
-      search, filterYear, filterMonth, dateRangeFrom, dateRangeTo, invoiceTypeFilter,
-      matchingFilter, closedFilter,
-      debtOperator, debtAmount, collectionRateOperator, collectionRateValue,
-      collectionRateTypes, lastPaymentValue, lastPaymentUnit, lastPaymentStatus,
-      lastPaymentAmountOperator, lastPaymentAmountValue, hasOB, overdueAmount,
-      overdueAging, netSalesOperator, minTotalDebit, noSalesValue, noSalesUnit,
-      lastSalesStatus, lastSalesAmountOperator, lastSalesAmountValue,
-      dateRangeType, debtType
+      search, matchingFilter, debtOperator, debtAmount, collectionRateOperator, collectionRateValue,
+      collectionRateTypes, hasOB, overdueAmount,
+      overdueAging,
     } = filters;
 
     if (search.trim()) {

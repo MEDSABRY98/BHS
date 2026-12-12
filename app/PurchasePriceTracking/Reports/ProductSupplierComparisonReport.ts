@@ -1,7 +1,7 @@
 import { PurchaseRecord, Product, Supplier } from '../page';
-import { exportPurchasePriceTrackingExcel } from '../Export/ExcelExport';
-import { RoundPurchasePrice } from '../Utils/PriceFormat';
-import { filterPurchases, filterSuffix, ReportFilters } from './ReportFilters';
+import { exportStyledExcel as exportPurchasePriceTrackingExcel } from '@/app/Components/Export/ExcelExport';
+import { RoundPurchasePrice, PurchasePriceDecimals } from '../Utils/PriceFormat';
+import { filterPurchases, ReportFilters } from './ReportFilters';
 
 export async function generateProductSupplierComparisonReport(
   productName: string,
@@ -84,6 +84,7 @@ export async function generateProductSupplierComparisonReport(
   }));
 
   await exportPurchasePriceTrackingExcel(finalReportData, fileName, {
+    numericDecimalPlaces: PurchasePriceDecimals,
     sheetName: 'Supplier Comparison',
     columnWidth: 22,
     numericColumns: ['Latest Price (AED)', 'Avg Previous Price (AED)', 'Lowest Price (AED)', 'Highest Price (AED)']

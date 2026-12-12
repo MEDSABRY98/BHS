@@ -6,7 +6,7 @@ import { useFinSales } from '@/app/FinancialSales/Context/FinSalesContext';
 import { Cat, GROUP_ORDER, groupIndex, f0, f2, pct1 } from '@/app/FinancialSales/Utils/FinSalesCalculations';
 import { PAGE, PageHeader, SearchBox, Select, ExcelButton, Badge, gpTone, THEAD, THCELL, Pills } from '@/app/FinancialSales/Components/FinSalesUi';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
 import CategoryDetailsView from './Details/CategoryDetailsView';
 
 type SortKey = { k: keyof Cat | 'groupOrder'; dir: 1 | -1 };

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import NoData from '../../Components/DataState/NoDataTab';
 import { useSuppliersData } from '../Context/SuppliersDataContext';
 import { Search, Loader2, Eye, EyeOff, FileSpreadsheet, FileText, FileArchive } from 'lucide-react';

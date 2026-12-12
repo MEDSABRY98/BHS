@@ -109,11 +109,6 @@ export function missingInvoices(lines: { HAS_INVOICE: boolean }[]): number {
   return lines.filter((l) => !l.HAS_INVOICE).length;
 }
 
-/** Rows with an account set / all rows. */
-export function accountsSet(lines: { ACCOUNT?: string | null }[]): number {
-  return lines.filter((l) => String(l.ACCOUNT || '').trim()).length;
-}
-
 /** Printed / exported order (PDF + Excel): invoice date (oldest first), then the petty cash number, then entry order. */
 export function compareByDate(
   a: { INVOICE_DATE?: string | null; NO?: string | null; LINE_NO?: number | null },

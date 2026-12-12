@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, CalendarDays } from 'lucide-react';
+import { Mail } from 'lucide-react';
 
 interface EmailStatementModalProps {
   isOpen: boolean;

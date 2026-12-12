@@ -187,28 +187,6 @@ export interface SupplierRequestItem {
   emails: string[];
 }
 
-/** the "please send us your statement of account" email to a supplier */
-export function buildSupplierRequestEmail(name: string, asOf: string): { subject: string; text: string; html: string } {
-  const subject = 'Request for Statement of Account - Al Marai Al Arabia Trading Sole Proprietorship L.L.C';
-  const date = formatDate(asOf);
-  const text = [
-    'Dear Team,',
-    '',
-    'We hope this email finds you well.',
-    '',
-    `Kindly provide us with your statement of account for our account with you as of ${date}, so we can reconcile it with our records.`,
-    '',
-    'Thank you for your cooperation.',
-    '',
-    'Best regards,',
-    'Accounts Department',
-    'Al Marai Al Arabia Trading Sole Proprietorship L.L.C',
-  ].join('\n');
-  void name;
-  const html = `<div dir="auto" style="font-family: Arial, sans-serif; font-size: 14px; color: #333; line-height: 1.6;"><p>Dear Team,</p><p>We hope this email finds you well.</p><p>Kindly provide us with your <strong>statement of account</strong> for our account with you as of <strong>${date}</strong>, so we can reconcile it with our records.</p><p>Thank you for your cooperation.</p><p>Best regards,<br><br>Accounts Department<br>Al Marai Al Arabia Trading Sole Proprietorship L.L.C</p></div>`;
-  return { subject, text, html };
-}
-
 export interface MailSupplier {
   id: string;
   name: string;

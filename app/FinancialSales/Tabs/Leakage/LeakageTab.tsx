@@ -6,7 +6,7 @@ import { useFinSales } from '@/app/FinancialSales/Context/FinSalesContext';
 import { Cat, GROUP_ORDER, f0, f2, pct1, totalsOf } from '@/app/FinancialSales/Utils/FinSalesCalculations';
 import { PAGE, PageHeader, Kpi, Badge, TableCard, THEAD, THCELL, ExcelButton, SearchBox, Select } from '@/app/FinancialSales/Components/FinSalesUi';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
 
 export default function LeakageTab() {
   const { cats, showCosts } = useFinSales();

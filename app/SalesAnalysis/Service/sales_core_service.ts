@@ -22,20 +22,8 @@ async function requireSalesDeleteRight() {
   return user;
 }
 
-import { 
-  getMappingServer,
-  getFilteredSalesData,
-  invalidateMappingCache, 
-  checkHasSalesDataAccess, 
-  isLegacyMappingRowId, 
-  loadUserMaps, 
-  loadCustomerMaps, 
-  resolveCustomerId, 
-  resolveMerchandiserUserId, 
-  resolveSalesRepUserId 
-} from '@/app/SalesAnalysis/Cache/SalesMappingCache';
-import { buildAndSaveCache, invalidateMemoryCache, getSalesWatermark, getSalesDelta, getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
-import { buildDailySalesFromRaw, buildStatisticsFromRaw } from '@/app/SalesAnalysis/Utils/SalesRawAggregations';
+import { getMappingServer, getFilteredSalesData, invalidateMappingCache } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
+import { buildAndSaveCache, invalidateMemoryCache, getSalesDelta } from '@/app/SalesAnalysis/Cache/SalesCache';
 import { applySalesCommonFilters } from '@/app/SalesAnalysis/Utils/SalesDataFilters';
 import { buildOverviewFromFilteredData } from '@/app/SalesAnalysis/Overview/SalesOverviewAggregation';
 import { bhs_supabas } from '@/app/api/Supabase/supabase';
@@ -73,33 +61,6 @@ export async function getSalesMonthsCache(refresh: boolean = false) {
     .eq('KEY', 'months_data');
 
   return monthsList;
-}
-
-export async function getSalesDataCache(refresh: boolean = false) {
-  await requireSession();
-  if (!refresh) {
-    const { data: cacheRow, error: cacheErr } = await bhs_supabas
-      .from('web_Sales_DB_Cache')
-      .select('DATA')
-      .eq('KEY', 'sales_data')
-      .single();
-
-    if (!cacheErr && cacheRow && cacheRow.DATA) {
-      return cacheRow.DATA;
-    }
-  }
-
-  const { error: rpcErr } = await bhs_supabas.rpc('refresh_sales_cache');
-  if (rpcErr) throw rpcErr;
-
-  const { data: freshCache, error: fetchErr } = await bhs_supabas
-    .from('web_Sales_DB_Cache')
-    .select('DATA')
-    .eq('KEY', 'sales_data')
-    .single();
-
-  if (fetchErr) throw fetchErr;
-  return freshCache?.DATA || [];
 }
 
 export async function deleteSalesMonth(year: number, month: number) {
@@ -252,64 +213,9 @@ async function getSalesMetadataUncached(userId: string, forceRefresh: boolean = 
   };
 }
 
-export async function uploadSalesMappingsBulk(userId: string, mapping: any) {
-  await requireSession();
-  const isManager = await checkHasSalesDataAccess(userId);
-  if (!isManager) {
-    throw new Error('Unauthorized. Only sales managers can upload mappings.');
-  }
-
-  if (!mapping || Object.keys(mapping).length === 0) {
-    return { success: true, message: 'No mapping data provided' };
-  }
-
-  const { userMapById, userMapByName } = await loadUserMaps();
-  const { custMapById, custMapByName } = await loadCustomerMaps();
-
-  const updates: { customerId: string; data: any }[] = [];
-  
-  for (const rawCustomerId of Object.keys(mapping)) {
-    const customerId = resolveCustomerId(rawCustomerId, custMapById, custMapByName);
-    if (!customerId) continue;
-
-    const data = mapping[rawCustomerId];
-    const repRaw = String(data.salesRep || data.salesRepId || '').trim();
-    const repId = resolveSalesRepUserId(repRaw, userMapById, userMapByName);
-    const merchRaw = String(data.merchandiserId || data.merchandiser || '').trim();
-    const merchId = resolveMerchandiserUserId(merchRaw, userMapById, userMapByName);
-
-    updates.push({
-      customerId,
-      data: {
-        SALES_REP: repId,
-        MARKET: data.market || '',
-        MERCHANDISER: merchId,
-      }
-    });
-  }
-
-  const chunkSize = 50;
-  for (let i = 0; i < updates.length; i += chunkSize) {
-    const chunk = updates.slice(i, i + chunkSize);
-    await Promise.all(
-      chunk.map(u => 
-        bhs_supabas
-          .from('bhs_CUSTOMERS')
-          .update(u.data)
-          .eq('CUSTOMER ID', u.customerId)
-      )
-    );
-  }
-
-  invalidateMappingCache();
-
-  return { success: true, message: `Uploaded ${updates.length} mappings successfully` };
-}
-
 // -------------------------------------------------------------
 // 1. Overview Data
 // -------------------------------------------------------------
-
 
 
 async function getOverviewDataUncached(userId: string, filters: any) {
@@ -325,21 +231,6 @@ export async function fetchSalesStockRawData(userId: string, filters: any) {
   await requireSession();
   const data = await getFilteredSalesData(userId);
   return applySalesCommonFilters(data, filters);
-}
-
-export async function getDailySalesData(userId: string, filters: any, invoiceTypeFilter: string) {
-  await requireSession();
-  const raw = await fetchSalesStockRawData(userId, filters);
-  return buildDailySalesFromRaw(raw, invoiceTypeFilter);
-}
-
-// -------------------------------------------------------------
-// 3. Statistics Data
-// -------------------------------------------------------------
-export async function getStatisticsData(userId: string, filters: any) {
-  await requireSession();
-  const raw = await fetchSalesStockRawData(userId, filters);
-  return buildStatisticsFromRaw(raw);
 }
 
 // -------------------------------------------------------------
@@ -617,68 +508,12 @@ async function getNewListingsDataUncached(userId: string, filters: any) {
   return result;
 }
 
-
-
-export async function getSalesWatermarkServer(): Promise<string | null> {
-  await requireSession();
-  return getSalesWatermark();
-}
-
 export async function getSalesDeltaServer(watermark: string): Promise<any[]> {
   await requireSession();
   return getSalesDelta(watermark);
 }
 
 
-import { resolveSalesUserContext, isMappingAssignedToUser, getGlobalMappings, hideCost } from '@/app/SalesAnalysis/Cache/SalesMappingCache';
-
-// -------------------------------------------------------------
-// SECURE CLIENT DATA FETCH (Delta or Full)
-// -------------------------------------------------------------
-export async function getClientSalesData(userId: string, watermark?: string): Promise<any[]> {
-  await requireSession();
-  const userContext = await resolveSalesUserContext(userId);
-  if (!userContext) return [];
-
-  let rawSales = [];
-  if (!watermark) {
-    // No watermark -> Fetch full cache JSON
-    rawSales = await getSalesDataServer();
-  } else {
-    // Has watermark -> Fetch only delta rows
-    rawSales = await getSalesDeltaServer(watermark);
-  }
-
-  const allMappings = await getGlobalMappings();
-  const { cleanUserId, cleanUserName, hasSalesDataAccess, canSeeCosts, managedKeys } = userContext;
-
-  const processed: any[] = [];
-  rawSales.forEach((item: any) => {
-    const cId = String(item.customerId || '').trim().toUpperCase();
-    const mapping = allMappings.get(cId);
-
-    const isAssigned = isMappingAssignedToUser(mapping, cleanUserId, cleanUserName, managedKeys);
-
-    if (hasSalesDataAccess || isAssigned) {
-      processed.push({
-        ...item,
-        customerMainName: mapping?.customerMainName || item.customerMainName,
-        customerName: mapping?.customerSubName || item.customerName,
-        area: mapping?.area || '',
-        market: mapping?.market || '',
-        merchandiser: mapping?.merchandiser || '',
-        merchandiserId: mapping?.merchandiserId || '',
-        salesRep: mapping?.salesRep || '',
-        salesRepId: mapping?.userId || '',
-        customerTag: mapping?.customerTag || item.customerTag || '',
-        customerClass: mapping?.customerClass || item.customerClass || '',
-      });
-    }
-  });
-
-  // users without 'view-costs' never receive the cost
-  return canSeeCosts ? processed : processed.map(hideCost);
-}
 
 // ── Cached entry points: same user data + same filters -> saved result (see memoSalesResult) ──
 export async function getSalesMetadata(userId: string, forceRefresh: boolean = false) {

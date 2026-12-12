@@ -4,26 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { cleanSearch } from '@/app/DataBase/Utils/SearchUtils';
 import { parseBoolFlag, toTextBoolFlag } from '@/app/api/Supabase/supabaseShared';
 import { adminListUsers, adminSaveUser, adminDeleteUser, adminRevealPassword, adminSetUserActive } from '@/app/DataBase/Service/database_service';
-import {
-  Users,
-  Search,
-  Plus,
-  Edit2,
-  Trash2,
-  X,
-  Save,
-  Shield,
-  Key,
-  Loader2,
-  Check,
-  FilePenLine,
-  MapPin,
-  Eye,
-  Copy,
-  ChevronDown,
-  Smartphone,
-  Power,
-} from 'lucide-react';
+import { Search, Plus, Trash2, X, Save, Key, Loader2, Check, FilePenLine, MapPin, Eye, Copy, ChevronDown, Power } from 'lucide-react';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { usePermissions } from '../../InvoicesTracking/Hooks/usePermissions';
@@ -130,7 +111,7 @@ const isUserActive = (user: any) => {
 };
 
 export default function UsersPage() {
-  const { canEdit, canDelete, isLoaded } = usePermissions();
+  const { canEdit, canDelete } = usePermissions();
   const [users, setUsers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -138,7 +119,7 @@ export default function UsersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<'save' | 'delete'>('save');
+  const [, setConfirmAction] = useState<'save' | 'delete'>('save');
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
@@ -368,8 +349,6 @@ export default function UsersPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {filteredUsers.map((user) => {
             const initials = user.NAME ? user.NAME.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() : '?';
-            const isCancelAuth = parseBoolFlag(user.CANCEL_AUTHORITY);
-            const hasSalesAccess = parseBoolFlag(user.FULL_DATA_ACCESS);
             const active = isUserActive(user);
 
             return (

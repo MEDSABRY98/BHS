@@ -4,8 +4,8 @@ import React, { useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, FileSpreadsheet, Search, TrendingDown, TrendingUp, Package } from 'lucide-react';
 import type { PurchaseRecord, Product } from '../page';
 import { buildPriceChangePeriodRows } from '../Reports/PriceChangePeriodReport';
-import { exportPurchasePriceTrackingExcel } from '../Export/ExcelExport';
-import { FormatPurchasePrice, RoundPurchasePrice } from '../Utils/PriceFormat';
+import { exportStyledExcel as exportPurchasePriceTrackingExcel } from '@/app/Components/Export/ExcelExport';
+import { FormatPurchasePrice, RoundPurchasePrice, PurchasePriceDecimals } from '../Utils/PriceFormat';
 import NoData from '@/app/Components/DataState/NoDataTab';
 
 interface Props {
@@ -77,6 +77,7 @@ export default function PriceChanges({ purchases, products }: Props) {
       'Decrease %': r.variance < 0 ? Number(Math.abs(r.pct).toFixed(2)) : '',
     }));
     await exportPurchasePriceTrackingExcel(data, `Price_Changes_${fromDate}_to_${toDate}`, {
+      numericDecimalPlaces: PurchasePriceDecimals,
       sheetName: 'Price Changes',
       columnWidth: 20,
       numericColumns: ['Old Price (AED)', 'New Price (AED)', 'Increase (AED)', 'Increase %', 'Decrease (AED)', 'Decrease %'],

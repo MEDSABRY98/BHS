@@ -1,10 +1,9 @@
 'use client';
 
 import { useState, useMemo, useEffect, memo } from 'react';
-import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';;
-import { Search, ArrowUpDown, ArrowUp, ArrowDown, TrendingUp, TrendingDown, Minus, ChevronLeft, ChevronRight, FileSpreadsheet, ChevronDown, Info } from 'lucide-react';
+import { Search, ArrowUpDown, ArrowUp, ArrowDown, TrendingUp, TrendingDown, Minus, ChevronLeft, ChevronRight, FileSpreadsheet, ChevronDown } from 'lucide-react';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
-import { exportSalesExcelWorkbook, recordsFromTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelWorkbook as exportSalesExcelWorkbook, recordsFromTable } from '@/app/Components/Export/ExcelExport';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
 import { getCustomersComparisonData } from '../Service/sales_customers_service';
@@ -168,13 +167,6 @@ export default function SalesCustomersComparisonTab({ userId }: Props) {
     () => formatComparisonYearLabel(resolvedCurrentYear, selectedMonths, ytdEndMonth),
     [selectedMonths, resolvedCurrentYear, ytdEndMonth]
   );
-
-  const selectedMonthNames = useMemo(() => {
-    return selectedMonths
-      .map(v => MONTH_NAMES.find(m => m.value === v)?.label)
-      .filter(Boolean)
-      .join(', ');
-  }, [selectedMonths]);
 
   // Build comparison data for the current view
   const comparisonData: ComparisonRow[] = useMemo(() => {

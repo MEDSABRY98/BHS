@@ -43,7 +43,7 @@ export default function SuppliersSidebar({
 }: SidebarProps) {
   const [hoveredTab, setHoveredTab] = useState<{ label: string; top: number } | null>(null);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const { dateRange, setDateRange } = useSuppliersData();
+  const { dateRange } = useSuppliersData();
 
   return (
     <div className="flex flex-col h-full bg-white text-slate-800 border-r border-slate-200">

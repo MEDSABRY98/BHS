@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { Eye, Edit, Trash2 } from 'lucide-react';
 import { Check } from '../types';
 

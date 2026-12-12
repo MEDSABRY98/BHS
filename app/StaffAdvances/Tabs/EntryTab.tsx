@@ -10,7 +10,6 @@ import Dropdown from '../Utils/Dropdown';
 import { CATEGORIES, fmtDate, money, round2, type AdvData, type AdvLineInput } from '../Utils/StaffAdvancesTypes';
 
 const CARD = 'bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
-const TH = 'px-3 py-3 text-center text-[11px] font-black uppercase tracking-wider';
 const INPUT = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]';
 const today = () => {
   const d = new Date();

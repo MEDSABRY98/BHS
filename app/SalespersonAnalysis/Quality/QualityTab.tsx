@@ -3,7 +3,7 @@
 // Collection Quality: when the money came in compared with the invoices' due dates.
 // Numbers: SalespersonAggregations → ComputeCollectionQuality (payments split over their matched invoices).
 
-import React, { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import { Banknote, Clock, CheckCircle2, Unlink } from 'lucide-react';
 import { UseSalespersonData } from '../Context/SalespersonDataContext';

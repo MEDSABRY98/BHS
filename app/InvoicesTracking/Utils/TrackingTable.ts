@@ -53,10 +53,3 @@ export function deliveryUpdate(fields: Record<string, unknown>): Record<string, 
   }
   return out;
 }
-
-/** Clears every delivery column (the order stays, without a driver). */
-export function emptyDelivery(): Record<string, null> {
-  const out: Record<string, null> = {};
-  for (const column of Object.values(DELIVERY_COLUMNS)) out[column] = null;
-  return out;
-}

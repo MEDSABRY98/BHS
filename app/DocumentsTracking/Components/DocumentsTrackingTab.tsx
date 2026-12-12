@@ -1,26 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, RefreshCcw } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 
 import { toast } from '@/app/Components/Notification';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import './DocumentsTrackingTab.css';
 
-import {
-    Check,
-    STATUS_LABELS,
-    STATUS_NEXT,
-    formatDate,
-    normalizeDate,
-    toDisplayDate,
-    genDocId
-} from './types';
+import { Check, STATUS_LABELS, STATUS_NEXT, formatDate, toDisplayDate } from './types';
 
 // Tab imports
 import RegisterTab from './RegisterTab';
@@ -37,7 +28,7 @@ import PdfOptionsModal from './Modals/PdfOptionsModal';
 import TrackingModal from './Modals/TrackingModal';
 import BulkDeliverModal from './Modals/BulkDeliverModal';
 import ReceiverExcelModal from './Modals/ReceiverExcelModal';
-import { exportDebitExcelTable } from '../../CustomersAnalysis/Utils/ExcelExport';
+import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
 import { getDocumentsTracking, updateDocumentTrackingRecord, deleteDocumentTrackingRecord, bulkUpdateDocumentsTrackingRecords } from '../Service/documents_tracking_service';
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import TabLoader from '@/app/Components/Loading/TabLoader';
@@ -47,10 +38,8 @@ const DOCUMENTS_TRACKING_TAB_IDS = ['register', 'list', 'receivers'] as const;
 export default function DocumentsTrackingTab({ currentUser }: { currentUser?: any }) {
     const router = useRouter();
     const [checks, setChecks] = useState<Check[]>([]);
-    const [currentFilter, setCurrentFilter] = useState<'all' | 'received' | 'delivered'>('all');
-    const [searchQuery, setSearchQuery] = useState('');
     const [selectedCheckId, setSelectedCheckId] = useState<string | null>(null);
-    const [headerDate, setHeaderDate] = useState('');
+    const [, setHeaderDate] = useState('');
     const allowedSubTabs = getAllowedModuleTabIds(currentUser, 'documents-tracking', DOCUMENTS_TRACKING_TAB_IDS);
     const [activeSubTab, setActiveSubTab] = useState<'register' | 'list' | 'receivers'>(
         (allowedSubTabs[0] as 'register' | 'list' | 'receivers') || 'register'
@@ -472,78 +461,10 @@ export default function DocumentsTrackingTab({ currentUser }: { currentUser?: an
         );
     };
 
-    // Filters and Groupings for List Tab
-    const filteredChecks = useMemo(() => {
-        return checks.filter(c => {
-            const matchFilter = currentFilter === 'all' || c.status === currentFilter;
-            const matchSearch =
-                !searchQuery ||
-                c.num.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                c.client.toLowerCase().includes(searchQuery.toLowerCase());
-            return matchFilter && matchSearch;
-        });
-    }, [checks, currentFilter, searchQuery]);
-
-    const groupedChecks = useMemo(() => {
-        const getDateKey = (c: Check): string => {
-            const rawDate = c.date || '';
-            if (!rawDate) return 'غير محدد';
-
-            if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
-                const d = new Date(rawDate);
-                if (!isNaN(d.getTime())) {
-                    return d.toISOString().split('T')[0];
-                }
-            }
-            const slash = rawDate.split('/');
-            if (slash.length === 3) {
-                const [day, month, year] = slash;
-                const clean = year.split(',')[0].split('،')[0].trim();
-                return `${clean}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-            }
-            return rawDate.split('،')[0].split(',')[0].trim();
-        };
-
-        const formatGroupLabel = (key: string): string => {
-            if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
-                return toDisplayDate(key);
-            }
-            return key;
-        };
-
-        const map = new Map<string, { checks: Check[]; label: string }>();
-        [...filteredChecks]
-            .sort((a, b) => {
-                const da = new Date(b.checkDate || 0).getTime();
-                const db = new Date(a.checkDate || 0).getTime();
-                return da - db;
-            })
-            .forEach(c => {
-                const key = getDateKey(c);
-                if (!map.has(key)) map.set(key, { checks: [], label: formatGroupLabel(key) });
-                map.get(key)!.checks.push(c);
-            });
-
-        return Array.from(map.entries()).sort(([a], [b]) => new Date(b).getTime() - new Date(a).getTime());
-    }, [filteredChecks]);
-
     // Statistics counts
     const totalAmount = useMemo(() => checks.reduce((sum, c) => sum + c.amount, 0), [checks]);
     const receivedCount = useMemo(() => checks.filter(c => c.status === 'received').length, [checks]);
     const deliveredCount = useMemo(() => checks.filter(c => c.status === 'delivered').length, [checks]);
-
-    // Multi-Select callbacks
-    const handleToggleSelectAll = () => {
-        if (selectedIds.length === filteredChecks.length && filteredChecks.length > 0) {
-            setSelectedIds([]);
-        } else {
-            setSelectedIds(filteredChecks.map(c => c.id));
-        }
-    };
-
-    const handleToggleSelect = (id: string) => {
-        setSelectedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
-    };
 
     // Details selected check reference
     const selectedCheck = checks.find(c => c.id === selectedCheckId);

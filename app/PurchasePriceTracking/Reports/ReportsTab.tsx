@@ -1,15 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import {
-  FileSpreadsheet,
-  Download,
-  Building2,
-  Package,
-  TrendingUp,
-  AlertTriangle,
-  ListOrdered,
-  Filter,
-  Grid3x3,
-} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { FileSpreadsheet, Download, Building2, Package, TrendingUp, Filter, Grid3x3 } from 'lucide-react';
 import { PurchaseRecord, Product, Supplier } from '../page';
 import { generateSupplierPriceHistoryReport } from './SupplierPriceHistoryReport';
 import { generateProductSupplierComparisonReport } from './ProductSupplierComparisonReport';
@@ -38,9 +28,6 @@ export default function ReportsTab({ purchases, products, suppliers }: Props) {
 
   const [isGenerating1, setIsGenerating1] = useState(false);
   const [isGenerating2, setIsGenerating2] = useState(false);
-  const [isGenerating3, setIsGenerating3] = useState(false);
-  const [isGenerating4, setIsGenerating4] = useState(false);
-  const [isGenerating5, setIsGenerating5] = useState(false);
   const [isGenerating6, setIsGenerating6] = useState(false);
 
   const filterSummary = useMemo(() => {

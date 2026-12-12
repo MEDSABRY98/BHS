@@ -13,7 +13,7 @@ import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import { ValueChainProvider, UseValueChain } from './Context/ValueChainContext';
-import ValueChainSidebar from './Utils/Sidebar';
+import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import FiltersModal from './Components/FiltersModal';
 import ProductsTable from './Components/ProductsTable';
 import ProductDetails from './Components/ProductDetails';
@@ -27,7 +27,7 @@ const VALUE_CHAIN_TAB_IDS: readonly ValueChainTab[] = ['products', 'multi', 'sup
 function ValueChainShell() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const { data, loading, error, refresh, selected, tab, setTab } = UseValueChain();
+  const { data, loading, error, refresh, selected, tab, setTab, setSelected, setFiltersOpen, isRefreshing } = UseValueChain();
   const user = useLiveCurrentUser();
   const allowedTabs = useMemo(() => getAllowedModuleTabIds(user, 'value-chain', VALUE_CHAIN_TAB_IDS), [user]);
   const can = (t: ValueChainTab) => allowedTabs.includes(t);
@@ -38,12 +38,25 @@ function ValueChainShell() {
   }, [allowedTabs, tab, setTab]);
   useModuleTabAudit(selected ? 'Product Details' : tab === 'multi' ? 'Multi Supplier' : tab === 'suppliers' ? 'Suppliers' : tab === 'customers' ? 'Customers' : 'Products');
 
+  const sidebarProps = {
+    module: 'value-chain' as const,
+    visibleTabs: allowedTabs as ValueChainTab[],
+    activeTab: tab,
+    onTabChange: (t: ValueChainTab) => {
+      setSelected(null);
+      setTab(t);
+    },
+    onOpenFilters: () => setFiltersOpen(true),
+    onRefresh: () => void refresh(),
+    refreshing: isRefreshing,
+  };
+
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       <aside
         className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}
       >
-        <ValueChainSidebar isCollapsed={isSidebarCollapsed} onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)} allowedTabs={allowedTabs} />
+        <ModuleSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)} />
       </aside>
 
       {isMobileSidebarOpen && (
@@ -52,7 +65,7 @@ function ValueChainShell() {
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-slate-200 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}
       >
-        <ValueChainSidebar isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} allowedTabs={allowedTabs} />
+        <ModuleSidebar {...sidebarProps} isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={() => setIsMobileSidebarOpen(false)} />
       </aside>
 
       <div className={`flex-1 flex flex-col min-w-0 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'} transition-all duration-300`}>

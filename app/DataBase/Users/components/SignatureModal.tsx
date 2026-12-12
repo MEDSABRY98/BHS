@@ -19,7 +19,6 @@ export default function SignatureModal({
   isOpen,
   onClose,
   currentAdminId,
-  currentAdminName,
   initialUserId
 }: SignatureModalProps) {
   const [users, setUsers] = useState<any[]>([]);

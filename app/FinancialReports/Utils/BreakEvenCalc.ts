@@ -112,18 +112,6 @@ export function calcBreakEven(accounts: MappingAccount[], monthId: number, month
   return first;
 }
 
-/** Sentence explaining which costs were moved to fixed. */
-export function treatedAsFixedNote(c: BreakEvenCalc): string {
-  const names = c.treatedAsFixed.map((l) => `${l.name} (${fmtPct2(l.pct)} of revenue)`).join(' and ');
-  return `${names} treated as ${c.treatedAsFixed.length > 1 ? 'fixed costs' : 'a fixed cost'}: the variable costs you picked add up to ${fmtPct2(c.requestedVariablePct)} of revenue, so no break-even exists with them.`;
-}
-
-/** Why there is no break-even revenue (shown instead of a bare "n/a"). */
-export function unreachableReason(c: BreakEvenCalc): string {
-  if (c.revenue <= 0) return 'There is no revenue for this month, so a break-even revenue cannot be worked out.';
-  return `The selected variable costs (${fmt2(c.variableTotal)}) are ${fmtPct2(c.variablePct)} of revenue (${fmt2(c.revenue)}), so the contribution margin is ${fmtPct2(c.contributionPct)} and revenue growth can never cover the fixed costs. Change the variable costs or check the uploaded amounts.`;
-}
-
 // ───────────── formats ─────────────
 export const fmt2 = (n: number) => {
   const s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

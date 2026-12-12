@@ -22,13 +22,6 @@ export function SalesWindow(now: Date = new Date()): string[] {
   return out;
 }
 
-/** 2026-10 → 2026-09 (the month before a support month) */
-export function PrevMonthKey(ym: string): string {
-  const [y, m] = ym.split('-').map(Number);
-  const d = new Date(y, (m || 1) - 2, 1);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-}
-
 export const MonthLabel = (ym: string) => {
   const [y, m] = ym.split('-').map(Number);
   const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

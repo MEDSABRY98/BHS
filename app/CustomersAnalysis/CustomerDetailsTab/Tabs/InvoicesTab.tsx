@@ -1,4 +1,3 @@
-import React from 'react';
 import { flexRender } from '@tanstack/react-table';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';

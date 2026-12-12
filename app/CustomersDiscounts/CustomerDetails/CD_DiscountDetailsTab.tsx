@@ -1,6 +1,5 @@
-import React from "react";
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { Info, X, Edit2, Trash2, Loader2, Save } from "lucide-react";
+import { X, Edit2, Trash2, Loader2, Save } from "lucide-react";
 
 type Discount = {
   id: string;

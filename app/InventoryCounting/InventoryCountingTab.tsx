@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import TabPanel from '@/app/Components/Layout/TabPanel';
 import ReportsTab from './Reports/ReportsTab';
 import LotsStockTab from './LotsStock/LotsStockTab';

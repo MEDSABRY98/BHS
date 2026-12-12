@@ -10,7 +10,7 @@ import FormShell from '../Shared/FormShell';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { formatAmount, formatDate, round2, uaeToday } from '../Shared/FormsUtils';
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
-import { CURRENCIES, INCENTIVES_REWARDS_FORM_ID, amountWordsIn, currencyOf, rowsTotal, type IncentivesRewards } from './IncentivesRewardsTypes';
+import { CURRENCIES, INCENTIVES_REWARDS_FORM_ID, amountWordsIn, rowsTotal, type IncentivesRewards } from './IncentivesRewardsTypes';
 
 export default function IncentivesRewardsPage() {
   return (

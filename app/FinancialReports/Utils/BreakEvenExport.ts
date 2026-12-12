@@ -17,7 +17,6 @@ const NAVY: RGB = [30, 41, 59];
 const GREY: RGB = [100, 116, 139];
 const INK: RGB = [13, 13, 13];
 const ORANGE: RGB = [217, 119, 87];
-const ORANGE_DARK: RGB = [185, 70, 40];
 const RED: RGB = [185, 28, 28];
 const GREEN: RGB = [22, 120, 60];
 const GOLD: RGB = [212, 160, 23];

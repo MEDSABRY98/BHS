@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { Search, User, ChevronRight, FileSpreadsheet, Loader2, Mail, CheckCircle2, Archive, ChevronDown, Filter } from "lucide-react";
+import { Search, User, ChevronRight, FileSpreadsheet, Loader2, Mail, CheckCircle2, Archive } from "lucide-react";
 import { exportCustomersExcel } from "./ExportExcel";
 import ExportExcelModal, { type ExportExcelOptions } from "./ExportExcelModal";
 import { hasCustomerEmail } from "@/app/api/Supabase/supabaseShared";

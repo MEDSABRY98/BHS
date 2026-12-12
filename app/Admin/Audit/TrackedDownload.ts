@@ -1,7 +1,6 @@
 'use client';
 
 import { saveAs } from 'file-saver';
-import * as XLSX from 'xlsx';
 import { InferFileType, TrackDownload } from './ActivityQueue';
 
 export function trackFileDownload(fileName: string) {
@@ -29,10 +28,5 @@ export function triggerTrackedDownload(blob: Blob, fileName: string) {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
-  trackFileDownload(fileName);
-}
-
-export function writeTrackedXlsxFile(workbook: XLSX.WorkBook, fileName: string) {
-  XLSX.writeFile(workbook, fileName);
   trackFileDownload(fileName);
 }

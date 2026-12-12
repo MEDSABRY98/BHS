@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FileText, Loader2, Pencil, Search, Trash2, X } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import ConfirmDialog from '../../Shared/ConfirmDialog';
+import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { deleteEmployeeCharge } from '../Service/EmployeeChargeService';
 import { generateEmployeeChargePdf } from '../Utils/EmployeeChargePdf';
 import { formatAmount, formatDate, round2, type EmployeeCharge } from '../Utils/EmployeeChargeTypes';

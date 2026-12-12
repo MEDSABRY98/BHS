@@ -2,15 +2,7 @@ import { useMemo } from 'react';
 import { InvoiceRow, CustomerAnalysis } from '@/types';
 import { buildInvoicesByCustomer } from '../Utils/DebitIndexes';
 import { GlobalDebitFilters, LuluEmailRecord } from '../Context/DebitDataContext';
-import {
-  parseDate,
-  isPaymentTxn,
-  getPaymentAmount,
-  calculateDebtRating,
-  generateCustomerAnalysis,
-  buildInvoicesWithNetDebtForExport,
-  toNetOnlyOpenInvoicesForExport
-} from '../CustomersTab/CstomersUtils';
+import { parseDate, calculateDebtRating, generateCustomerAnalysis, buildInvoicesWithNetDebtForExport, toNetOnlyOpenInvoicesForExport } from '../CustomersTab/CstomersUtils';
 
 export function useGlobalDebitFilter(
   data: InvoiceRow[],

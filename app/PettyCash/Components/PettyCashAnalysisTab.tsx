@@ -9,6 +9,7 @@ import { toast } from '@/app/Components/Notification';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { generatePettyCashAnalysisPdf } from '../Utils/PettyCashAnalysisPdf';
 import { round2, type PettyCash } from '../Utils/PettyCashTypes';
+import { GOLD_BORDER, HEADER_FILL, HEADER_TEXT } from '@/app/Components/Export/ExcelStyles';
 
 const HEADERS = ['Employee', 'Claim Date', 'Invoice Date', 'Description', 'Account', 'Beneficiary', 'Amount (AED)'] as const;
 type Field = 'employee' | 'claimDate' | 'date' | 'description' | 'account' | 'beneficiary' | 'amount';
@@ -23,9 +24,6 @@ const ALIASES: Record<Field, string[]> = {
 };
 
 // Same look as the other BHS Excel exports
-const HEADER_FILL = 'FF000000';
-const HEADER_TEXT = 'FFFFFFFF';
-const GOLD_BORDER = 'FFC9A84C';
 const NUM_FMT = '#,##0.00;-#,##0.00;"-"';
 
 type Row = { employee: string; claimDate: string | null; date: string; description: string; account: string; beneficiary: string; amount: number };

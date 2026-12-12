@@ -3,19 +3,9 @@
 import { useMemo, useState } from 'react';
 import { InvoiceRow } from '@/types';
 import { useCustomerData } from '../CustomersTab/CustomersData';
-import { exportDebitExcelTable, exportDebitExcelWorkbook, recordsFromTable } from '../Utils/ExcelExport';
+import { exportStyledExcelWorkbook as exportDebitExcelWorkbook, recordsFromTable } from '@/app/Components/Export/ExcelExport';
 import { useDebouncedValue } from '../Hooks/useDebouncedValue';
-import { 
-  FileText,
-  Search, 
-  FileSpreadsheet, 
-  Edit2,
-  X,
-  Loader2,
-  AlertCircle,
-  Filter
-} from 'lucide-react';
-import NoData from '@/app/Components/DataState/NoDataTab';
+import { FileText, Search, FileSpreadsheet, X, Loader2, Filter } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, LabelList } from 'recharts';
 import { updateCustomerTerms } from '../Service/debit_service';
 import { toast } from '@/app/Components/Notification';

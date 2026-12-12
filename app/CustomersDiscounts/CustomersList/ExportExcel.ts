@@ -2,11 +2,8 @@ import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { bhs_supabase, fetchAllData } from "@/app/api/Supabase/secureDb";
 import { parseSettlementId } from "../Utils/settlementUtils";
 import type { Worksheet } from 'exceljs';
+import { GOLD_BORDER, LIGHT_ROW_BORDER, NEGATIVE_FILL, NEGATIVE_TEXT } from '@/app/Components/Export/ExcelStyles';
 
-const GOLD_BORDER = 'FFC9A84C';
-const LIGHT_ROW_BORDER = 'FFEEEEEE';
-const NEGATIVE_FILL = 'FFFEF2F2';
-const NEGATIVE_TEXT = 'FFB91C1C';
 const NUM_FMT = '#,##0.00';
 
 const MONTH_NAMES = [

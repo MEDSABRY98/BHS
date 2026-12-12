@@ -3,7 +3,7 @@ import { flexRender, Table } from '@tanstack/react-table';
 import { Printer, Mail } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { CustomerAnalysis } from '@/types';
-import { copyToClipboard, calculateDebtRating, formatDmy } from '../CstomersUtils';
+import { copyToClipboard, calculateDebtRating } from '../CstomersUtils';
 
 interface NoTagsViewProps {
   table: Table<CustomerAnalysis>;
@@ -27,13 +27,9 @@ const NoTagsView: React.FC<NoTagsViewProps> = ({
   toggleCustomerSelection,
   setSelectedCustomer,
   setSelectedCustomerForMonths,
-  setSelectedCollectionStats,
   setSelectedRatingCustomer,
   setRatingBreakdown,
-  mode,
-  customerAnalysis,
   filteredData,
-  isDateFilterActive,
 }) => {
   const untaggedData = useMemo(() => {
     return filteredData.filter(c => !c.customerTags || c.customerTags.size === 0);
@@ -98,12 +94,6 @@ const NoTagsView: React.FC<NoTagsViewProps> = ({
             {untaggedRows.map((row, index) => {
               const customer = row.original;
               const netDebt = customer.netDebt;
-              const totalDebit = customer.totalDebit;
-              const collectionRate = totalDebit > 0 ? ((customer.totalCredit / totalDebit) * 100) : 0;
-              const creditDenom = customer.totalCredit || 0;
-              const payRate = creditDenom > 0 ? ((customer.creditPayments || 0) / creditDenom * 100) : 0;
-              const returnRate = creditDenom > 0 ? ((customer.creditReturns || 0) / creditDenom * 100) : 0;
-              const discountRate = creditDenom > 0 ? ((customer.creditDiscounts || 0) / creditDenom * 100) : 0;
               const rating = calculateDebtRating(customer);
               const ratingColor = rating === 'Good' ? 'from-emerald-500 to-green-600' : rating === 'Medium' ? 'from-amber-500 to-yellow-600' : 'from-red-500 to-rose-600';
               const ratingBg = rating === 'Good' ? 'bg-emerald-50 border-emerald-200' : rating === 'Medium' ? 'bg-amber-50 border-amber-200' : 'bg-red-50 border-red-200';
@@ -172,7 +162,6 @@ const NoTagsView: React.FC<NoTagsViewProps> = ({
                           {netDebt.toLocaleString('en-US')}
                         </button>
                       </div>
-
 
 
                       <div className="md:col-span-1 flex items-center justify-center">

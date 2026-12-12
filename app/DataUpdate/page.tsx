@@ -14,7 +14,7 @@ import { toast } from '@/app/Components/Notification';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
-import ConfirmDialog from '@/app/Forms/Shared/ConfirmDialog';
+import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { applyInventory, getAllowedDataSets, getInventoryTemplateProducts, previewInventory } from './Service/DataUpdateService';
 import { downloadInventoryTemplate, readInventoryFile } from './Utils/InventoryExcel';
 import { DATA_SETS, type DataSetId, type InventoryLine, type InventoryPreview } from './Utils/DataUpdateTypes';

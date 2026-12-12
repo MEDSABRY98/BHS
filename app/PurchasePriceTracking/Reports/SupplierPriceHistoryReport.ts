@@ -1,6 +1,6 @@
 import { PurchaseRecord, Product, Supplier } from '../page';
-import { exportPurchasePriceTrackingExcel } from '../Export/ExcelExport';
-import { SamePurchasePrice } from '../Utils/PriceFormat';
+import { exportStyledExcel as exportPurchasePriceTrackingExcel } from '@/app/Components/Export/ExcelExport';
+import { SamePurchasePrice, PurchasePriceDecimals } from '../Utils/PriceFormat';
 import { filterPurchases, filterSuffix, ReportFilters } from './ReportFilters';
 
 export async function generateSupplierPriceHistoryReport(
@@ -115,6 +115,7 @@ export async function generateSupplierPriceHistoryReport(
   }));
 
   await exportPurchasePriceTrackingExcel(finalReportData, fileName, {
+    numericDecimalPlaces: PurchasePriceDecimals,
     sheetName: 'Supplier Price History',
     columnWidth: 22,
     numericColumns

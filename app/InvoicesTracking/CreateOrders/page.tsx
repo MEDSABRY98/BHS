@@ -4,34 +4,16 @@ import { useEffect, useState } from 'react';
 import { bhs_supabas, fetchAllData } from '@/app/api/Supabase/secureDb';
 import { useInvoicesTrackingData } from '../Context/InvoicesTrackingDataContext';
 import { TRACKING_TABLE } from '../Utils/TrackingTable';
-import {
-  ReceiptText,
-  Send,
-  User,
-  Users,
-  FileText,
-  Activity,
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
-  FileSpreadsheet,
-  Download,
-  Upload,
-  Loader2,
-  X,
-  Calendar,
-  CloudDownload
-} from 'lucide-react';
+import { Send, FileText, Activity, CheckCircle2, AlertCircle, XCircle, FileSpreadsheet, Download, Upload, Loader2, X, Calendar, CloudDownload, UserCheck } from 'lucide-react';
 import SearchSelect from '../Components/DropDownList';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
-import { useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
-import { exportInvoicesTrackingExcel } from '../Export/ExcelExport';
+import { exportStyledExcel as exportInvoicesTrackingExcel } from '@/app/Components/Export/ExcelExport';
 import { toast } from '@/app/Components/Notification';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { hasPullSalesPermission } from '../Utils/PullPermission';
-import { pullSalesInvoicesForDay } from '../Service/sales_pull_service';
+import { pullSalesInvoices } from '../Service/sales_pull_service';
 import { triggerTrackedDownload } from '@/app/Admin/Audit/TrackedDownload';
 
 function downloadUploadErrorsReport(errors: string[], action: 'import' | 'update') {
@@ -55,16 +37,17 @@ function downloadUploadErrorsReport(errors: string[], action: 'import' | 'update
 }
 
 export default function CreateOrderPage() {
-  const router = useRouter();
   const { users, customers, loading: isLoading, refresh } = useInvoicesTrackingData();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isAssigningDrivers, setIsAssigningDrivers] = useState(false);
   // Pull from Sales: admin / Module Admin, or users given the "Pull Invoices from Sales" permission
   const [canPullSales, setCanPullSales] = useState(false);
   const [isPullOpen, setIsPullOpen] = useState(false);
   const [isPulling, setIsPulling] = useState(false);
-  const [pullDate, setPullDate] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  const [pullFrom, setPullFrom] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  const [pullTo, setPullTo] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   useEffect(() => {
     try {
       const u = JSON.parse(localStorage.getItem('currentUser') || 'null');
@@ -125,6 +108,11 @@ export default function CreateOrderPage() {
         .eq('INVOICE_ID', trimmedInvoice)
         .limit(1);
 
+      // when the check itself fails, the invoice is not added (it could be a duplicate)
+      if (error) {
+        toast.error('Could not check if this Invoice ID already exists. Please try again.');
+        return;
+      }
       if (data && data.length > 0) {
         toast.error(`Invoice ID "${trimmedInvoice}" already exists in Order ${data[0].ORDER_ID}`);
         return;
@@ -160,15 +148,15 @@ export default function CreateOrderPage() {
   };
 
   const handlePullFromSales = async () => {
-    if (!pullDate) {
+    if (!pullFrom || !pullTo) {
       toast.error('Choose a day first');
       return;
     }
     setIsPulling(true);
     try {
-      const { invoices, cashSkipped, returnsSkipped } = await pullSalesInvoicesForDay(pullDate);
+      const { invoices, cashSkipped, returnsSkipped } = await pullSalesInvoices(pullFrom, pullTo);
       if (invoices.length === 0) {
-        toast.warning(cashSkipped > 0 ? `Nothing to pull: all ${cashSkipped} invoice(s) of that day belong to Cash Rep` : 'No sales invoices found on that day');
+        toast.warning(cashSkipped > 0 ? `Nothing to pull: all ${cashSkipped} invoice(s) in that period belong to Cash Rep` : 'No sales invoices found in that period');
         return;
       }
 
@@ -221,6 +209,84 @@ export default function CreateOrderPage() {
       toast.error(err?.message || 'Failed to pull invoices from Sales');
     } finally {
       setIsPulling(false);
+    }
+  };
+
+  // Drivers from Excel: columns "Invoice ID" + "Driver" -> fills the driver of the matching rows in the pending list (the dropdown still works by hand)
+  const handleDriversFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    setIsAssigningDrivers(true);
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const wb = XLSX.read(evt.target?.result, { type: 'binary' });
+        const rows: any[] = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        const pick = (r: any, names: string[]) => {
+          const key = Object.keys(r).find(k => names.includes(k.trim().toLowerCase()));
+          return key ? String(r[key] ?? '').trim() : '';
+        };
+        const drivers = users.filter(u => u.IS_ACTIVE !== false);
+        const driverByName = new Map(drivers.map(u => [String(u.NAME || '').trim().toLowerCase(), u]));
+        const assign = new Map<string, any>(); // invoice (lowercase) -> driver
+        const badDrivers = new Set<string>();
+        let noInvoice = 0;
+        rows.forEach(r => {
+          const inv = pick(r, ['invoice id', 'invoice', 'invoice no', 'invoice number']).toLowerCase();
+          const name = pick(r, ['driver', 'driver name']);
+          if (!inv || !name) { noInvoice++; return; }
+          const d = driverByName.get(name.toLowerCase());
+          if (!d) { badDrivers.add(name); return; }
+          assign.set(inv, d);
+        });
+        if (assign.size === 0 && rows.length > 0 && badDrivers.size === 0) {
+          toast.error('No "Invoice ID" and "Driver" columns found in the file');
+          return;
+        }
+        const pendingInv = new Set(pendingOrders.map(o => String(o.INVOICE_ID || '').trim().toLowerCase()));
+        let done = 0;
+        const missing: string[] = [];
+        assign.forEach((_, inv) => { if (!pendingInv.has(inv)) missing.push(inv); });
+        setPendingOrders(prev => prev.map(o => {
+          const d = assign.get(String(o.INVOICE_ID || '').trim().toLowerCase());
+          return d ? { ...o, driverId: d.ID, DRIVER_ID: d.ID, driverName: d.NAME } : o;
+        }));
+        done = assign.size - missing.length;
+        const notes = [
+          missing.length ? `${missing.length} invoice(s) not in the list` : '',
+          badDrivers.size ? `driver not found: ${Array.from(badDrivers).slice(0, 5).join(', ')}${badDrivers.size > 5 ? '…' : ''}` : '',
+        ].filter(Boolean).join(' · ');
+        if (done > 0) toast.success(`Driver set on ${done} invoice(s).${notes ? ` ${notes}` : ''}`);
+        else toast.warning(`No driver was set.${notes ? ` ${notes}` : ''}`);
+      } catch (err: any) {
+        console.error('Drivers file error:', err);
+        toast.error(err?.message || 'Could not read the file');
+      } finally {
+        setIsAssigningDrivers(false);
+        input.value = '';
+      }
+    };
+    reader.readAsBinaryString(file);
+  };
+
+  const exportPendingExcel = async () => {
+    if (pendingOrders.length === 0) return;
+    try {
+      await exportInvoicesTrackingExcel(
+        pendingOrders.map(o => ({
+          'Order Date': o.ORDER_DATE ? String(o.ORDER_DATE).slice(0, 10) : '',
+          'Customer': o.customerName || '',
+          'LPO ID': o.LPO_ID || '',
+          'Invoice ID': o.INVOICE_ID || '',
+          'Amount': Number(o.AMOUNT) || 0,
+          'Driver': o.driverName || '',
+        })),
+        `Pending_Orders_${new Date().toISOString().slice(0, 10)}`,
+        { sheetName: 'Pending Submission', numericColumns: ['Amount'] }
+      );
+    } catch (err: any) {
+      toast.error(err?.message || 'Excel export failed');
     }
   };
 
@@ -836,7 +902,7 @@ export default function CreateOrderPage() {
             <div className="min-w-0">
               <SearchSelect
                 label=""
-                options={users.filter(u => u.USER_TYPE === 'Driver').map(u => ({ id: u.ID, label: u.NAME }))}
+                options={users.filter(u => u.IS_ACTIVE !== false).map(u => ({ id: u.ID, label: u.NAME }))}
                 value={formData.DRIVER_ID}
                 onChange={(val) => setFormData({ ...formData, DRIVER_ID: val })}
                 placeholder="Driver"
@@ -864,15 +930,33 @@ export default function CreateOrderPage() {
       {pendingOrders.length > 0 && (
         <div className="bg-white rounded-[3rem] p-8 shadow-sm border border-gray-100 animate-in fade-in slide-in-from-bottom-4 duration-500">
           <div className="flex items-center justify-between mb-8 px-4">
-            <h3 className="text-2xl font-black text-black flex items-center gap-3">
-              <Activity className="w-6 h-6 text-[#D4AF37]" />
-              Pending Submission ({pendingOrders.length})
-            </h3>
+            <div className="flex items-center gap-4">
+              <h3 className="text-2xl font-black text-black flex items-center gap-3">
+                <Activity className="w-6 h-6 text-[#D4AF37]" />
+                Pending Submission ({pendingOrders.length})
+              </h3>
+              <button
+                type="button"
+                onClick={exportPendingExcel}
+                className="w-10 h-10 flex items-center justify-center bg-white border border-gray-100 rounded-xl text-gray-400 hover:text-black hover:border-black hover:bg-gray-50 transition-all shadow-sm group"
+                title="Download the pending list (Excel)"
+              >
+                <FileSpreadsheet className="w-5 h-5 group-hover:scale-110 transition-transform" />
+              </button>
+            </div>
             <div className="flex items-center gap-3">
+            <label
+              className={`h-14 w-64 bg-white border border-gray-100 rounded-[2rem] flex items-center justify-center gap-2 text-gray-500 hover:text-black hover:border-black transition-all shadow-sm cursor-pointer ${isAssigningDrivers || isSubmitting ? 'opacity-50 pointer-events-none' : ''}`}
+              title="Upload an Excel with columns: Invoice ID, Driver"
+            >
+              {isAssigningDrivers ? <Loader2 className="w-5 h-5 animate-spin" /> : <UserCheck className="w-5 h-5" />}
+              <span className="text-[10px] font-black uppercase tracking-[0.15em]">Drivers from Excel</span>
+              <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleDriversFile} />
+            </label>
             <button
               disabled={isSubmitting}
               onClick={handleSaveAll}
-              className={`px-12 py-4 bg-black text-white rounded-[2rem] font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-black/20 hover:bg-gray-900 transition-all flex items-center gap-3 ${isSubmitting ? 'opacity-50' : ''}`}
+              className={`h-14 w-64 bg-black text-white rounded-[2rem] font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-black/20 hover:bg-gray-900 transition-all flex items-center justify-center gap-3 ${isSubmitting ? 'opacity-50' : ''}`}
             >
               {isSubmitting ? 'SAVING...' : 'SAVE ALL ORDERS'} <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
             </button>
@@ -920,7 +1004,7 @@ export default function CreateOrderPage() {
                             const u = users.find(x => x.ID === val);
                             updatePending(order.tempId, { driverId: u?.ID || null, DRIVER_ID: u?.ID || '', driverName: u?.NAME || '' });
                           }}
-                          options={[{ value: '', label: '-' }, ...users.filter(u => u.USER_TYPE === 'Driver').map(u => ({ value: u.ID, label: u.NAME }))]}
+                          options={[{ value: '', label: '-' }, ...users.filter(u => u.IS_ACTIVE !== false).map(u => ({ value: u.ID, label: u.NAME }))]}
                         />
                       </div>
                     </td>
@@ -960,16 +1044,34 @@ export default function CreateOrderPage() {
               </div>
               <h3 className="text-2xl font-black text-black">Pull from Sales</h3>
             </div>
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1 flex items-center gap-2 mb-2">
-              <Calendar className="w-3 h-3 text-[#D4AF37]" />
-              Invoice day
-            </label>
-            <input
-              type="date"
-              value={pullDate}
-              onChange={(e) => setPullDate(e.target.value)}
-              className="w-full px-6 h-[68px] bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-black/5 focus:bg-white focus:border-black transition-all text-sm font-bold text-black mb-6"
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1 flex items-center gap-2 mb-2">
+                  <Calendar className="w-3 h-3 text-[#D4AF37]" />
+                  From
+                </label>
+                <input
+                  type="date"
+                  value={pullFrom}
+                  max={pullTo || undefined}
+                  onChange={(e) => { setPullFrom(e.target.value); if (pullTo && e.target.value > pullTo) setPullTo(e.target.value); }}
+                  className="w-full px-6 h-[68px] bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-black/5 focus:bg-white focus:border-black transition-all text-sm font-bold text-black mb-6"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1 flex items-center gap-2 mb-2">
+                  <Calendar className="w-3 h-3 text-[#D4AF37]" />
+                  To
+                </label>
+                <input
+                  type="date"
+                  value={pullTo}
+                  min={pullFrom || undefined}
+                  onChange={(e) => setPullTo(e.target.value)}
+                  className="w-full px-6 h-[68px] bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-black/5 focus:bg-white focus:border-black transition-all text-sm font-bold text-black mb-6"
+                />
+              </div>
+            </div>
             <button
               type="button"
               disabled={isPulling}

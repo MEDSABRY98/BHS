@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Users, FileSpreadsheet, FileCheck, ArrowLeft, Calendar, ChevronRight } from 'lucide-react';
 import { Check } from './types';
 

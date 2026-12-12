@@ -9,7 +9,7 @@ import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
 import { Dim, f0, f2, pct1 } from '@/app/FinancialSales/Utils/FinSalesCalculations';
 import { PAGE, PageHeader, SearchBox, ExcelButton, Kpi, Badge, gpTone, ShareBar, TableCard, THEAD, THCELL, Pills } from '@/app/FinancialSales/Components/FinSalesUi';
 
@@ -68,7 +68,6 @@ export default function SalespersonsTab() {
     return { count: rows.length, loss: loss.length, lossAmt: loss.reduce((s, r) => s + r.gp, 0), top10: bySales.slice(0, 10).reduce((s, r) => s + r.share, 0), avgCats: rows.length ? rows.reduce((s, r) => s + r.catCount, 0) / rows.length : 0 };
   }, [rows]);
   const topGp = useMemo(() => [...rows].sort((a, b) => b.gp - a.gp).slice(0, 10).map(r => ({ name: r.name, GP: Math.round(r.gp) })), [rows]);
-  const bottomGp = useMemo(() => [...rows].sort((a, b) => a.gp - b.gp).slice(0, 10).map(r => ({ name: r.name, GP: Math.round(r.gp) })), [rows]);
 
   const exportExcel = async () => {
     const headers = ['Salesperson', 'Customers', 'Categories', 'Top Category', 'Net Sales', 'Share %', ...(showCosts ? ['GP', 'GP %', 'Discounts & Rent'] : []), 'Paid Units', 'Free Units', 'Returns'];

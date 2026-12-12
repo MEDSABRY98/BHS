@@ -1,4 +1,3 @@
-import React from 'react';
 import { X, Filter, MapPin, Tag } from 'lucide-react';
 
 interface CustomersFilterModalProps {

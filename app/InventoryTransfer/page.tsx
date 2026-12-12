@@ -8,18 +8,7 @@ import { getTransferPermissions } from '@/app/InventoryTransfer/Service/Inventor
 import { useInventoryTransferTabAudit } from '@/app/Admin/Audit/Model/InventoryTransferTabAudit';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
-import {
-  ArrowLeft,
-  ArrowRightLeft,
-  Plus,
-  Layers,
-  ChevronLeft,
-  ChevronRight,
-  Menu,
-  X,
-  Lock,
-  History
-} from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Plus, ChevronLeft, ChevronRight, Menu, X, Lock, History } from 'lucide-react';
 import type { InventoryTransferTabId } from '@/app/Admin/Audit/Model/InventoryTransferTabAudit';
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';

@@ -1,6 +1,4 @@
-import React from "react";
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { Info } from "lucide-react";
 import { MonthGroup } from "../Utils/settlementUtils";
 import MonthSettlementCard from "./MonthSettlementCard";
 

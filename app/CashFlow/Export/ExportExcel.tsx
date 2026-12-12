@@ -5,7 +5,7 @@
 //  • exportExpectedCollectionsExcel — the Expected Collections sheet
 // (the Expected Payments tab exports its own sheet from its tab file)
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FileSpreadsheet, Loader2 } from 'lucide-react';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 

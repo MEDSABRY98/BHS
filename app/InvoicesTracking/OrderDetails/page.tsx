@@ -18,12 +18,12 @@ import { ConfirmModal } from '../Components/ConfirmModal';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import { usePermissions } from '../Hooks/usePermissions';
 import OrderDetailsTab, { OrderDetailsTabHandle } from './Components/OrderDetailsTab';
-import { exportInvoicesTrackingExcel } from '../Export/ExcelExport';
+import { exportStyledExcel as exportInvoicesTrackingExcel } from '@/app/Components/Export/ExcelExport';
 import { useInvoicesTrackingOrderDetailsTabAudit } from '@/app/Admin/Audit/Model/InvoicesTrackingTabAudit';
 import { TRACKING_TABLE } from '../Utils/TrackingTable';
 
 function OrderDetailsPageContent() {
-  const { canEdit, canDelete, isLoaded } = usePermissions();
+  const { canEdit, canDelete } = usePermissions();
   const searchParams = useSearchParams();
   const id = searchParams.get('id');
   const router = useRouter();
@@ -81,7 +81,6 @@ function OrderDetailsPageContent() {
           .maybeSingle();
         orderData.bhs_CUSTOMERS = customer || null;
       }
-      const initialItems: any[] = [];
       const noItems = true;
       setIsNoItemsOrder(noItems);
 
@@ -97,22 +96,6 @@ function OrderDetailsPageContent() {
       setIsLoading(false);
     }
   }
-
-  const handleQtyChange = (itemId: string, value: string) => {
-    setItems(items.map(item =>
-      item.ID === itemId ? { ...item, QTY_RECEIVED: value } : item
-    ));
-  };
-
-  const toggleItemStatus = (itemId: string) => {
-    setItems(items.map(item => {
-      if (item.ID === itemId) {
-        const nextStatus = item.ITEMS_STATUS === 'Rejected' ? 'Pending' : 'Rejected';
-        return { ...item, ITEMS_STATUS: nextStatus };
-      }
-      return item;
-    }));
-  };
 
   const confirmStatusUpdate = (status: string) => {
     setPendingStatus(status);
@@ -166,12 +149,6 @@ function OrderDetailsPageContent() {
   if (isLoading) {
     return <TabLoader />;
   }
-
-  const totalAmount = items.reduce((sum, item) => {
-    if (item.ITEMS_STATUS === 'Rejected') return sum;
-    const sentQty = parseFloat(item.QTY_RECEIVED) || 0;
-    return sum + (item.PRICE * sentQty);
-  }, 0);
 
   const handleDownloadExcel = async () => {
     try {

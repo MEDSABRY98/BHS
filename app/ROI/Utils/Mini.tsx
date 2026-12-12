@@ -13,16 +13,6 @@ export const shortMoney = (n: number) => {
   return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
 };
 
-export function RoiBadge({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">ROI N/A</span>;
-  return (
-    <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${value >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-      ROI {value > 0 ? '+' : ''}
-      {value.toFixed(1)}%
-    </span>
-  );
-}
-
 export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">

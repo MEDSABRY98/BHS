@@ -48,36 +48,6 @@ export async function fetchAllData(queryFactory: () => any, orderBy?: string) {
   return allData;
 }
 
-/** Users assigned on LPO invoices (any USER_TYPE), resolved from mix_INVOICES_TRACKING. */
-export async function fetchAssignedDrivers() {
-  const assignments = await fetchAllData(() =>
-    bhs_supabas.from('mix_INVOICES_TRACKING').select('DRIVERS_NAME').not('DRIVERS_NAME', 'is', null).order('ID')
-  );
-
-  const driverIds = [...new Set(
-    assignments.map((a) => a.DRIVERS_NAME).filter(Boolean)
-  )] as string[];
-
-  if (driverIds.length === 0) return [];
-
-  const { data: users, error } = await bhs_supabas
-    .from('bhs_USERS')
-    .select('*')
-    .in('ID', driverIds)
-    .order('NAME');
-
-  if (error) throw error;
-
-  const knownIds = new Set((users || []).map((u) => u.ID));
-  const extras = driverIds
-    .filter((id) => !knownIds.has(id))
-    .map((id) => ({ ID: id, NAME: id }));
-
-  return [...(users || []), ...extras].sort((a, b) =>
-    String(a.NAME || '').localeCompare(String(b.NAME || ''))
-  );
-}
-
 
 console.log('Supabase initialized with URL:', supabaseUrl?.substring(0, 20) + '...');
 console.log('Supabase initialized with URL:', supabaseUrl?.substring(0, 20) + '...');

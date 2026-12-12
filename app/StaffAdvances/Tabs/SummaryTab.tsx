@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, ChevronRight, FileSpreadsheet, FileText, Loader2, Pencil, Save, Search, Trash2, X } from 'lucide-react';
 import Dropdown from '../Utils/Dropdown';
-import { exportStaffAdvanceStatementExcel, exportStaffAdvanceStatementPdf } from '../Utils/StaffAdvancesStatement';
+import { exportStaffAdvanceStatementExcel, exportStaffAdvanceStatementPdf, type StatementScope } from '../Utils/StaffAdvancesStatement';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
@@ -137,6 +137,7 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
   const [editing, setEditing] = useState<EditDraft | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [exporting, setExporting] = useState<'pdf' | 'xlsx' | null>(null);
+  const [pdfAsk, setPdfAsk] = useState(false); // the "what should the PDF hold" popup
   const [renaming, setRenaming] = useState<string | null>(null); // the name being typed (null = not renaming)
   const [savingName, setSavingName] = useState(false);
   const [payEdit, setPayEdit] = useState<PayDraft | null>(null);
@@ -167,10 +168,10 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
     onChanged();
   };
 
-  const download = async (kind: 'pdf' | 'xlsx') => {
+  const download = async (kind: 'pdf' | 'xlsx', scope: StatementScope = 'open') => {
     setExporting(kind);
     try {
-      if (kind === 'pdf') await exportStaffAdvanceStatementPdf(employee, data);
+      if (kind === 'pdf') await exportStaffAdvanceStatementPdf(employee, data, scope);
       else await exportStaffAdvanceStatementExcel(employee, data);
     } catch (e: any) {
       toast.error(e?.message || 'Download failed');
@@ -293,7 +294,7 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
             {(['xlsx', 'pdf'] as const).map((k) => (
               <button
                 key={k}
-                onClick={() => void download(k)}
+                onClick={() => (k === 'pdf' ? setPdfAsk(true) : void download(k))}
                 disabled={exporting !== null}
                 className="h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-50"
                 title={k === 'pdf' ? 'Download statement (PDF)' : 'Download statement (Excel)'}
@@ -443,6 +444,41 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {pdfAsk && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setPdfAsk(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <div className="min-w-0">
+                <h2 className="text-lg font-black text-slate-900">Statement PDF</h2>
+                <p className="text-xs font-semibold text-slate-400 truncate">{employee}</p>
+              </div>
+              <button onClick={() => setPdfAsk(false)} className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Close">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-3">
+              <p className="text-sm font-semibold text-slate-500">What should the statement show?</p>
+              {([
+                { scope: 'open' as const, title: 'Open lines only' },
+                { scope: 'all' as const, title: 'All transactions' },
+              ]).map((o) => (
+                <button
+                  key={o.scope}
+                  type="button"
+                  onClick={() => {
+                    setPdfAsk(false);
+                    void download('pdf', o.scope);
+                  }}
+                  className="w-full text-left rounded-2xl border border-slate-200 px-5 py-4 hover:border-[#D4AF37] hover:bg-[#FBF8EE] transition-colors"
+                >
+                  <p className="font-black text-slate-900">{o.title}</p>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

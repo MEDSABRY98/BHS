@@ -1,4 +1,3 @@
-import React from 'react';
 import { X, FileSpreadsheet, ListTree } from 'lucide-react';
 
 interface ExportExcelModalProps {

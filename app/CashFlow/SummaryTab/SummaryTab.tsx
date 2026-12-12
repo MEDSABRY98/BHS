@@ -1,7 +1,7 @@
 'use client';
 
 // Cash Flow — Summary: per month (oldest → newest) how much is expected from customers and how much is due to suppliers.
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { useCashFlow } from '../Context/CashFlowContext';
 import { collectionsByMonth, paymentsByMonth } from '../Utils/MonthlyProjection';

@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { TrendingUp, Package, Users, DollarSign, BarChart3, MapPin, ShoppingBag, UserCircle, Download, Filter, X, FileText, ArrowDownLeft } from 'lucide-react';
+import { TrendingUp, Package, Users, DollarSign, BarChart3, ShoppingBag, FileText, ArrowDownLeft } from 'lucide-react';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
 import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';

@@ -27,7 +27,6 @@ const GOLD_DARK: RGB = [184, 134, 11];
 const PURPLE: RGB = [126, 34, 206];
 const GREEN: RGB = [4, 120, 87];
 const MUTED: RGB = [100, 116, 139];
-const SOFT: RGB = [248, 250, 252];
 const CITY_BG: RGB = [241, 245, 249];
 const LINE: RGB = [226, 232, 240];
 
@@ -141,7 +140,6 @@ async function buildDiscountValuesDoc(
   const { doc, autoTable, hasArabic, shape } = await newDoc();
 
   const W = doc.internal.pageSize.getWidth();
-  const H = doc.internal.pageSize.getHeight();
   const M = 12;
 
   const totals = rows.reduce(

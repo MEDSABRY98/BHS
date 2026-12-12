@@ -53,11 +53,17 @@ function build(employee: string, data: AdvData) {
   return { lines, payments, openLines, cats, totals, from: dates[0] || '', to: dates[dates.length - 1] || '' };
 }
 
+/** 'open' = only the lines that are still open; 'all' = every line of the employee (settled ones too) + his payments. */
+export type StatementScope = 'open' | 'all';
+
 const fileSafe = (s: string) => s.replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-export async function exportStaffAdvanceStatementPdf(employee: string, data: AdvData) {
-  const { payments, openLines, cats, totals, from, to } = build(employee, data);
+export async function exportStaffAdvanceStatementPdf(employee: string, data: AdvData, scope: StatementScope = 'open') {
+  const { lines, payments, openLines, cats, totals, from, to } = build(employee, data);
+  const all = scope === 'all';
+  // every line: by category, then oldest first
+  const listLines = all ? [...lines].sort((a, b) => catRank(a.category) - catRank(b.category) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) : openLines;
 
   const jsPDF = (await import('jspdf')).default;
   const autoTableModule: any = await import('jspdf-autotable');
@@ -189,13 +195,13 @@ export async function exportStaffAdvanceStatementPdf(employee: string, data: Adv
     y = (doc as any).lastAutoTable.finalY + 11;
   }
 
-  // ── open lines, grouped by category ──
-  section('Open lines', openLines.length > 0);
-  if (openLines.length === 0) note('No open lines.');
+  // ── the lines, grouped by category (open ones only, or all of them) ──
+  section(all ? 'All transactions' : 'Open lines', listLines.length > 0);
+  if (listLines.length === 0) note(all ? 'No transactions.' : 'No open lines.');
   else {
     const body: any[] = [];
     const groups = new Map<string, AdvLine[]>();
-    openLines.forEach((l) => groups.set(l.category || 'OTHER', [...(groups.get(l.category || 'OTHER') || []), l]));
+    listLines.forEach((l) => groups.set(l.category || 'OTHER', [...(groups.get(l.category || 'OTHER') || []), l]));
     groups.forEach((list, cat) => {
       body.push([
         { content: `${cat}  (${list.length})`, colSpan: 5, styles: { halign: 'left', fontStyle: 'bold', fontSize: 7.5, textColor: C.ink, fillColor: C.head } },
@@ -208,7 +214,7 @@ export async function exportStaffAdvanceStatementPdf(employee: string, data: Adv
       margin: { left: margin, right: margin, bottom: 16 },
       head: [['Date', 'Reference', 'Description', 'Amount', 'Paid', 'Open']],
       body,
-      foot: [['', '', 'Total', money(round2(openLines.reduce((t, l) => t + l.amount, 0))), money$(round2(openLines.reduce((t, l) => t + l.paid, 0))), money(round2(openLines.reduce((t, l) => t + l.open, 0)))]],
+      foot: [['', '', 'Total', money(round2(listLines.reduce((t, l) => t + l.amount, 0))), money$(round2(listLines.reduce((t, l) => t + l.paid, 0))), money(round2(listLines.reduce((t, l) => t + l.open, 0)))]],
       showFoot: 'lastPage',
       theme: 'plain',
       styles,
@@ -230,7 +236,7 @@ export async function exportStaffAdvanceStatementPdf(employee: string, data: Adv
   }
 
   // ── payments ──
-  if (payments.length > 0) {
+  if (all && payments.length > 0) {
     section('Payments', true);
     const body: any[] = [];
     payments.forEach((p) => {
@@ -262,11 +268,11 @@ export async function exportStaffAdvanceStatementPdf(employee: string, data: Adv
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(...C.gray);
-    doc.text(`${employee}`, margin, pageH - 8);
+    doc.text(`${employee}  |  ${all ? 'All transactions' : 'Open lines only'}`, margin, pageH - 8);
     doc.text(`Page ${i} of ${total}`, pageW - margin, pageH - 8, { align: 'right' });
   }
 
-  saveTrackedPdf(doc, `Staff_Advance_Statement_${fileSafe(employee)}_${todayIso()}.pdf`);
+  saveTrackedPdf(doc, `Staff_Advance_Statement_${fileSafe(employee)}_${all ? 'All' : 'Open'}_${todayIso()}.pdf`);
 }
 
 export async function exportStaffAdvanceStatementExcel(employee: string, data: AdvData) {

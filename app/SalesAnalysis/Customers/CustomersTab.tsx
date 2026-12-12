@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useMemo, useEffect, memo, useRef } from 'react';
-import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';;
-import { Search, ChevronLeft, ChevronRight, Download, X, FileSpreadsheet, Layers, LayoutGrid, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { useState, useMemo, useEffect, memo } from 'react';
+import { Search, ChevronLeft, ChevronRight, FileSpreadsheet, Layers, LayoutGrid, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
-import { exportSalesExcelTable } from '@/app/SalesAnalysis/Export/ExcelExport';
+import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
 import SalesCustomerDetails from '@/app/SalesAnalysis/CustomerDetails/CustomerDetails';
 import { getCustomersData } from '@/app/SalesAnalysis/Service/sales_customers_service';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';

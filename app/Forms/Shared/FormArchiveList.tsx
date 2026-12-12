@@ -6,7 +6,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { FileDown, FileSpreadsheet, Loader2, Pencil, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import ConfirmDialog from './ConfirmDialog';
+import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { deleteFormRecord } from './FormsArchiveService';
 import { formatAmount, formatDate } from './FormsUtils';
 import type { FormRecord } from './FormsArchiveTypes';

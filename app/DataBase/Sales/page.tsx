@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Trash2, Calendar, Loader2, Database, FileSpreadsheet, Download, Upload, X, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Trash2, Calendar, Loader2, FileSpreadsheet, Download, Upload, X, AlertTriangle, RefreshCw } from 'lucide-react';
 import { usePermissions } from '../../InvoicesTracking/Hooks/usePermissions';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -9,7 +9,7 @@ import { toast } from '@/app/Components/Notification';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import * as XLSX from 'xlsx';
 import { getSalesMonthsCache, deleteSalesMonth, buildSalesCache, deleteAllSalesData } from '@/app/SalesAnalysis/Service/sales_core_service';
-import { exportDatabaseExcelTable } from '../Utils/ExcelExport';
+import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport, normalizeExcelId } from '../Utils/ExcelUploadUtils';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
@@ -33,7 +33,7 @@ type LineChange = {
 };
 
 export default function SalesDBPage() {
-  const { canDelete, canEdit, isLoaded } = usePermissions();
+  const { canDelete, canEdit } = usePermissions();
   const [salesMonths, setSalesMonths] = useState<SalesMonth[]>([]);
   const totalCount = salesMonths.reduce((sum, m) => sum + m.count, 0);
   const [isLoading, setIsLoading] = useState(true);
@@ -157,7 +157,7 @@ export default function SalesDBPage() {
       1
     ];
 
-    await exportDatabaseExcelTable(headers, [sampleRow], 'Sales_Import_Template.xlsx');
+    await exportDatabaseExcelTable(headers, [sampleRow], 'Sales_Import_Template.xlsx', { columnWidth: 14 });
     toast.success('Template downloaded successfully!');
   };
 
@@ -485,7 +485,7 @@ export default function SalesDBPage() {
       ]);
 
       const fileName = target ? `Sales_${target.year}_${String(target.month).padStart(2, '0')}_${englishMonths[target.month]}.xlsx` : 'Sales_Data_Full.xlsx';
-      await exportDatabaseExcelTable(headers, rows, fileName);
+      await exportDatabaseExcelTable(headers, rows, fileName, { columnWidth: 14 });
       toast.success('Excel file exported successfully!');
     } catch (err: any) {
       console.error(err);
@@ -845,7 +845,6 @@ export default function SalesDBPage() {
       const excelRowOf = new Map(allFormattedRows.map((row, index) => [row, index + 2]));
       const newRows = formattedRows.filter((r) => !existingInvoices.has(r['INVOICE NUMBER']));
       const uploadRows = newRows.map((r, i) => ({ ...r, ID: `R-${String(firstNum + i).padStart(5, '0')}` })); // keep the row numbers continuous
-      const uploadExcelRow = new Map(uploadRows.map((r, i) => [r.ID, excelRowOf.get(newRows[i]) || 0]));
 
       // Invoices in the database inside the file's period (first → last invoice date) that are no longer
       // in the file = removed from the accounting system after they were uploaded → delete them (after asking).

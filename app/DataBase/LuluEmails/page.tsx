@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { matchesSearch } from '@/app/DataBase/Utils/SearchUtils';
-import { Plus, Edit2, Trash2, Search, MailPlus, FileSpreadsheet } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, FileSpreadsheet } from 'lucide-react';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
