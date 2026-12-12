@@ -85,8 +85,8 @@ function PurchasePriceTrackingContent({
 const PURCHASE_PRICE_TAB_IDS = [
   'product-history',
   'price-changes',
-  'supplier-comparison',
   'supplier-history',
+  'supplier-comparison',
   'reports',
 ] as const;
 
@@ -149,7 +149,7 @@ function PurchasePriceTrackingLoaded({
 }) {
   return (
     <PurchaseFiltersProvider purchases={purchases} products={products} suppliers={suppliers}>
-      <div className="flex h-screen overflow-hidden bg-slate-50/50">
+      <div className="ca-tables flex h-screen overflow-hidden bg-slate-50/50">
         <PurchaseSidebar
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}

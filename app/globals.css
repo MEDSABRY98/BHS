@@ -146,7 +146,7 @@ body {
 }
 /* ───────────────────────────────────────────────────────────────────────────
    Customers Analysis — one look for every table of the module (all tabs, all views).
-   Switched on by the class `ca-tables` on the module root (app/CustomersAnalysis/page.tsx).
+   Switched on by the class `ca-tables` on the module root (app/CustomersAnalysis/page.tsx, app/PurchasePriceTracking/page.tsx).
    Navy header with gold text, soft gold hover, light gold total rows. Sizes of dense (text-xs) grids and
    the width / alignment classes of each table are left alone.
    ─────────────────────────────────────────────────────────────────────────── */

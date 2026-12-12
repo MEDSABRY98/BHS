@@ -102,6 +102,13 @@ export const FORMS: FormDefinition[] = [
     path: '/Forms/GrvWithoutReceiving',
     prefix: 'GRV',
   },
+  {
+    id: 'inventory-adjustment',
+    title: 'Inventory Adjustment',
+    description: 'Stock corrections: per product the barcode, name, system quantity, actual quantity and the reason (required).',
+    path: '/Forms/InventoryAdjustment',
+    prefix: 'IA',
+  },
 ];
 
 export const formById = (id: string) => FORMS.find((f) => f.id === id);

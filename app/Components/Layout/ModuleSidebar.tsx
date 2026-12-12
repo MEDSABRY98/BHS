@@ -2,12 +2,12 @@
 import { useState, type ReactNode } from 'react';
 import {
   Activity, Archive, ArrowLeft, ArrowLeftRight, ArrowUpDown, Award, Banknote, BarChart3, Briefcase,
-  Building2, Calculator, Calendar, CalendarClock, CalendarDays, ChevronRight, ClipboardCheck,
+  Building2, Calculator, Calendar, CalendarClock, CalendarDays, ChevronRight,
   CreditCard, DollarSign, FileMinus, FilePlus2, FileSpreadsheet, FileText, Gauge, HandCoins,
-  History, Hourglass, Layers, LayoutGrid, LayoutList, LayoutTemplate, LineChart, List, ListChecks,
+  History, Layers, LayoutGrid, LayoutList, LayoutTemplate, LineChart, List, ListChecks,
   ListOrdered, Mail, MapPinned, Package, PenSquare, Percent, PieChart, Plus, PlusCircle,
-  ReceiptText, Scale, Send, Settings, Shield, ShieldAlert, ShieldCheck, ShoppingCart, Sparkles,
-  Split, Table2, Tag, Tags, TrendingUp, Truck, Upload, UserCheck, UserMinus, UserRound, Users,
+  ReceiptText, Scale, Send, Settings, Shield, ShieldCheck, ShoppingCart, Sparkles,
+  Split, Table2, Tag, Tags, TrendingUp, Truck, Upload, UserMinus, UserRound, Users,
   Wallet, X, type LucideIcon,
 } from 'lucide-react';
 import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from './SidebarFooter';
@@ -202,8 +202,8 @@ export const SIDEBAR_MODULES = {
     tabs: [
       { id: 'product-history', label: 'Product History', icon: LineChart },
       { id: 'price-changes', label: 'Price Changes', icon: ArrowUpDown },
-      { id: 'supplier-comparison', label: 'Supplier Comparison', icon: Users },
       { id: 'supplier-history', label: 'Supplier History', icon: Building2 },
+      { id: 'supplier-comparison', label: 'Supplier Comparison', icon: Users },
       { id: 'reports', label: 'Excel Reports', icon: FileSpreadsheet },
     ],
   },

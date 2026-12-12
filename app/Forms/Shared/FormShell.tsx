@@ -5,7 +5,8 @@
 // The form itself is given by renderNew(ctx) and only fills ctx.registerSave.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Menu, Save, X, type LucideIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { LayoutGrid, Loader2, Menu, Save, X, type LucideIcon } from 'lucide-react';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
@@ -15,6 +16,7 @@ import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
+import { SidebarActionButton } from '@/app/Components/Layout/SidebarFooter';
 import FormArchiveList from './FormArchiveList';
 import { withPreparedBy } from '@/app/Components/Signatures/SignaturePicker';
 import { getFormAccess, listFormRecords, saveFormRecord } from './FormsArchiveService';
@@ -56,6 +58,7 @@ interface FormShellProps<T> {
 const NO_ACCESS: FormAccess = { use: false, archive: false, admin: false };
 
 export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false, archiveGroupBy, archiveRowActions, renderAnalysis, embedded = false, embeddedTab, onEmbeddedTabChange }: FormShellProps<T>) {
+  const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState(embedded);
   const [isChecking, setIsChecking] = useState(!embedded);
   const [, setCurrentUser] = useState<any>(null);
@@ -238,8 +241,19 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
       setActiveTab(tab);
     },
     visibleTabs,
-    onRefresh: access?.archive && !noArchive && usesRecords ? () => void loadRecords(true) : undefined,
+    // refresh on every tab: the permissions again, and the saved forms when they are loaded / being looked at
+    showRefresh: true,
+    onRefresh: async () => {
+      await loadAccess();
+      if (access?.archive && !noArchive && (usesRecords || loaded)) await loadRecords(true);
+    },
     refreshing,
+    // back to the list of all the forms
+    footer: (
+      <SidebarActionButton onClick={() => router.push('/Forms')} title="All Forms">
+        <LayoutGrid className="w-5 h-5" />
+      </SidebarActionButton>
+    ),
   };
 
   const heading = activeTab === 'archive' ? `${title} · Archive` : activeTab === 'analysis' ? `${title} · Analysis` : editing ? `${title} · ${editing.REF_NO}` : title;

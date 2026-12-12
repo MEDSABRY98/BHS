@@ -191,8 +191,14 @@ export default function PriceChanges({ purchases, products }: Props) {
                           <span className="font-mono text-xs font-bold text-[#B8860B] px-2.5 py-0.5 bg-amber-50 border border-amber-100 rounded-md">{r.barcode}</span>
                         </td>
                         <td className="py-3.5 px-4 text-center font-bold text-slate-700 max-w-[380px]">{r.productName}</td>
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap text-slate-500 font-semibold" title={r.previousDate}>{FormatPurchasePrice(r.previousPrice)}</td>
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap text-slate-800 font-black" title={r.latestDate}>{FormatPurchasePrice(r.latestPrice)}</td>
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap text-slate-500 font-semibold" title={r.previousDate}>
+                          {FormatPurchasePrice(r.previousPrice)}
+                          <span className="block text-[11px] font-semibold text-slate-400">{r.previousDate}</span>
+                        </td>
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap text-slate-800 font-black" title={r.latestDate}>
+                          {FormatPurchasePrice(r.latestPrice)}
+                          <span className="block text-[11px] font-semibold text-slate-400">{r.latestDate}</span>
+                        </td>
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           {r.variance > 0 ? (
                             <span className="inline-flex items-center gap-1 font-black text-red-500"><ArrowUpRight className="w-4 h-4" />{FormatPurchasePrice(r.variance)} <span className="text-xs font-bold">({r.pct.toFixed(1)}%)</span></span>

@@ -1,8 +1,14 @@
-import { useState, useMemo } from 'react';
+'use client';
+
+// Supplier Comparison: pick two suppliers (searchable lists) and see every product either of them sold us,
+// A→Z, with each supplier's latest purchase price side by side. The cheaper one is green.
+
+import { useMemo, useState } from 'react';
+import { ArrowLeftRight, Search } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
+import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { PurchaseRecord, Product, Supplier } from '../page';
-import { Search, Users, TrendingDown, TrendingUp, ArrowLeft, Award, AlertTriangle } from 'lucide-react';
-import { FormatPurchasePrice, FormatPurchasePriceAed } from '../Utils/PriceFormat';
+import { FormatPurchasePrice, SamePurchasePrice } from '../Utils/PriceFormat';
 
 interface Props {
   purchases: PurchaseRecord[];
@@ -10,401 +16,245 @@ interface Props {
   suppliers: Supplier[];
 }
 
-export default function SupplierComparison({ purchases, products, suppliers }: Props) {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
-  const [supplierFilterTab, setSupplierFilterTab] = useState<'multi' | 'single'>('multi');
+type Latest = { price: number; date: string };
+type View = 'all' | 'both';
 
-  const getSupplierName = (id: string) => {
-    return suppliers.find(s => s.id === id)?.name || id;
+export default function SupplierComparison({ purchases, products, suppliers }: Props) {
+  const [supplierA, setSupplierA] = useState('');
+  const [supplierB, setSupplierB] = useState('');
+  const [search, setSearch] = useState('');
+  const [view, setView] = useState<View>('all');
+
+  // only suppliers that have purchases in the current filters
+  const supplierOptions = useMemo(() => {
+    const used = new Set(purchases.map((p) => p.supplierId));
+    return suppliers
+      .filter((s) => used.has(s.id))
+      .map((s) => ({ value: s.id, label: s.name || s.id }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [purchases, suppliers]);
+
+  const nameOf = (id: string) => supplierOptions.find((s) => s.value === id)?.label || suppliers.find((s) => s.id === id)?.name || id;
+
+  // latest purchase price of every product, for each of the two suppliers
+  const rows = useMemo(() => {
+    if (!supplierA || !supplierB) return [];
+    const latest = (supplierId: string) => {
+      const map = new Map<string, Latest>();
+      for (const p of purchases) {
+        if (p.supplierId !== supplierId) continue;
+        const cur = map.get(p.productId);
+        if (!cur || p.date > cur.date) map.set(p.productId, { price: p.unitPrice, date: p.date });
+      }
+      return map;
+    };
+    const a = latest(supplierA);
+    const b = latest(supplierB);
+    const byId = new Map(products.map((p) => [p.id, p]));
+    const ids = new Set([...a.keys(), ...b.keys()]);
+    return Array.from(ids)
+      .map((id) => {
+        const prod = byId.get(id);
+        return { id, name: prod?.name || id, barcode: prod?.barcode || '', a: a.get(id) || null, b: b.get(id) || null };
+      })
+      .sort((x, y) => x.name.localeCompare(y.name));
+  }, [supplierA, supplierB, purchases, products]);
+
+  const counts = useMemo(() => ({ all: rows.length, both: rows.filter((r) => r.a && r.b).length }), [rows]);
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows
+      .filter((r) => (view === 'both' ? r.a && r.b : true))
+      .filter((r) => !q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || r.barcode.toLowerCase().includes(q));
+  }, [rows, view, search]);
+
+  const summary = useMemo(() => {
+    let aCheaper = 0;
+    let bCheaper = 0;
+    let same = 0;
+    for (const r of rows) {
+      if (!r.a || !r.b) continue;
+      if (SamePurchasePrice(r.a.price, r.b.price)) same++;
+      else if (r.a.price < r.b.price) aCheaper++;
+      else bCheaper++;
+    }
+    return { aCheaper, bCheaper, same };
+  }, [rows]);
+
+  const swap = () => {
+    setSupplierA(supplierB);
+    setSupplierB(supplierA);
   };
 
-  const productSupplierCounts = useMemo(() => {
-    const counts = new Map<string, Set<string>>();
-    purchases.forEach(p => {
-      if (!counts.has(p.productId)) counts.set(p.productId, new Set());
-      counts.get(p.productId)!.add(p.supplierId);
-    });
-    return new Map(Array.from(counts.entries()).map(([productId, supplierSet]) => [productId, supplierSet.size]));
-  }, [purchases]);
+  const ready = !!supplierA && !!supplierB;
 
-  const filteredProducts = useMemo(() => {
-    const productsWithHistory = new Set(purchases.map(p => p.productId));
-    const lower = searchTerm.toLowerCase();
-    
-    return products
-      .filter(p => productsWithHistory.has(p.id))
-      .filter(p => {
-        const supplierCount = productSupplierCounts.get(p.id) || 0;
-        return supplierFilterTab === 'multi' ? supplierCount >= 2 : supplierCount === 1;
-      })
-      .filter(p => 
-        p.name.toLowerCase().includes(lower) || 
-        p.id.toLowerCase().includes(lower) ||
-        (p.barcode && p.barcode.toLowerCase().includes(lower))
-      )
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [searchTerm, products, purchases, productSupplierCounts, supplierFilterTab]);
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div>
+        <h2 className="text-3xl font-black text-slate-900 tracking-tight">Supplier Comparison</h2>
+      </div>
 
-  const tabCounts = useMemo(() => {
-    const productsWithHistory = new Set(purchases.map(p => p.productId));
-    let multi = 0;
-    let single = 0;
-    products.forEach(p => {
-      if (!productsWithHistory.has(p.id)) return;
-      const count = productSupplierCounts.get(p.id) || 0;
-      if (count >= 2) multi += 1;
-      else if (count === 1) single += 1;
-    });
-    return { multi, single };
-  }, [products, purchases, productSupplierCounts]);
-
-  const productPurchases = useMemo(() => {
-    if (!selectedProductId) return [];
-    return purchases.filter(p => p.productId === selectedProductId);
-  }, [selectedProductId, purchases]);
-
-  const supplierStats = useMemo(() => {
-    if (productPurchases.length === 0) return [];
-
-    const stats = new Map<string, {
-      minPrice: number;
-      maxPrice: number;
-      sumPrice: number;
-      count: number;
-      totalQty: number;
-      latestPrice: number;
-      latestDate: string;
-      oldestPrice: number;
-      oldestDate: string;
-    }>();
-
-    productPurchases.forEach(p => {
-      const existing = stats.get(p.supplierId);
-      if (!existing) {
-        stats.set(p.supplierId, {
-          minPrice: p.unitPrice,
-          maxPrice: p.unitPrice,
-          sumPrice: p.unitPrice,
-          count: 1,
-          totalQty: p.qty,
-          latestPrice: p.unitPrice,
-          latestDate: p.date,
-          oldestPrice: p.unitPrice,
-          oldestDate: p.date
-        });
-      } else {
-        existing.minPrice = Math.min(existing.minPrice, p.unitPrice);
-        existing.maxPrice = Math.max(existing.maxPrice, p.unitPrice);
-        existing.sumPrice += p.unitPrice;
-        existing.count += 1;
-        existing.totalQty += p.qty;
-
-        if (new Date(p.date) > new Date(existing.latestDate)) {
-          existing.latestPrice = p.unitPrice;
-          existing.latestDate = p.date;
-        }
-        if (new Date(p.date) < new Date(existing.oldestDate)) {
-          existing.oldestPrice = p.unitPrice;
-          existing.oldestDate = p.date;
-        }
-      }
-    });
-
-    return Array.from(stats.entries()).map(([supplierId, data]) => ({
-      supplierId,
-      supplierName: getSupplierName(supplierId),
-      minPrice: data.minPrice,
-      maxPrice: data.maxPrice,
-      avgPrice: data.sumPrice / data.count,
-      latestPrice: data.latestPrice,
-      latestDate: data.latestDate,
-      oldestPrice: data.oldestPrice,
-      oldestDate: data.oldestDate,
-      purchaseCount: data.count,
-      totalQty: data.totalQty
-    }));
-  }, [productPurchases, suppliers]);
-
-  const rankedSupplierStats = useMemo(() => {
-    if (supplierStats.length === 0) return [];
-    const bestLatest = Math.min(...supplierStats.map(s => s.latestPrice));
-
-    return [...supplierStats]
-      .sort((a, b) => a.supplierName.localeCompare(b.supplierName))
-      .map((stat, index) => ({
-        ...stat,
-        rank: index + 1,
-        isBest: stat.latestPrice === bestLatest
-      }));
-  }, [supplierStats]);
-
-  const comparisonSummary = useMemo(() => {
-    if (supplierStats.length === 0) return null;
-
-    const byPrice = [...supplierStats].sort((a, b) => a.latestPrice - b.latestPrice);
-    const best = byPrice[0];
-    const worst = byPrice[byPrice.length - 1];
-    const priceSpread = worst.latestPrice - best.latestPrice;
-
-    return {
-      bestSupplierName: best.supplierName,
-      bestLatestPrice: best.latestPrice,
-      worstSupplierName: worst.supplierName,
-      worstLatestPrice: worst.latestPrice,
-      priceSpread,
-      spreadPct: best.latestPrice > 0 ? (priceSpread / best.latestPrice) * 100 : 0,
-      supplierCount: supplierStats.length,
-      totalPurchases: supplierStats.reduce((sum, s) => sum + s.purchaseCount, 0)
-    };
-  }, [supplierStats]);
-
-  const selectedProduct = products.find(p => p.id === selectedProductId);
-
-  // If no product is selected, show Grid View
-  if (!selectedProductId) {
-    return (
-      <div className="space-y-8 animate-in fade-in duration-500">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* the two suppliers */}
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-5">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-end">
           <div>
-            <h2 className="text-3xl font-black text-slate-900 tracking-tight">Supplier Comparison</h2>
+            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 mb-2">Supplier 1</p>
+            <NiceSelect
+              value={supplierA}
+              onChange={setSupplierA}
+              searchPlaceholder="Search supplier..."
+              options={[{ value: '', label: 'Select supplier' }, ...supplierOptions.filter((s) => s.value !== supplierB)]}
+            />
           </div>
-          <div className="relative w-full md:w-96">
-            <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search product name or ID..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-white border border-slate-200 pl-12 pr-4 py-3 rounded-2xl outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37] font-medium transition-all shadow-sm"
+          <button
+            type="button"
+            onClick={swap}
+            disabled={!supplierA && !supplierB}
+            className="h-11 w-11 mx-auto rounded-xl border border-slate-200 bg-white text-slate-400 hover:text-black hover:border-black disabled:opacity-40 flex items-center justify-center transition-all"
+            title="Swap the suppliers"
+            aria-label="Swap the suppliers"
+          >
+            <ArrowLeftRight className="w-4 h-4" />
+          </button>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 mb-2">Supplier 2</p>
+            <NiceSelect
+              value={supplierB}
+              onChange={setSupplierB}
+              searchPlaceholder="Search supplier..."
+              options={[{ value: '', label: 'Select supplier' }, ...supplierOptions.filter((s) => s.value !== supplierA)]}
             />
           </div>
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setSupplierFilterTab('multi')}
-            className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
-              supplierFilterTab === 'multi'
-                ? 'bg-[#D4AF37] text-black shadow-sm'
-                : 'bg-white border border-slate-200 text-slate-500 hover:border-[#D4AF37] hover:text-slate-700'
-            }`}
-          >
-            2+ Suppliers ({tabCounts.multi})
-          </button>
-          <button
-            onClick={() => setSupplierFilterTab('single')}
-            className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
-              supplierFilterTab === 'single'
-                ? 'bg-[#D4AF37] text-black shadow-sm'
-                : 'bg-white border border-slate-200 text-slate-500 hover:border-[#D4AF37] hover:text-slate-700'
-            }`}
-          >
-            1 Supplier ({tabCounts.single})
-          </button>
-        </div>
-
-        {filteredProducts.length === 0 ? (
-          <NoData
-            message={
-              searchTerm
-                ? 'No products found matching your search.'
-                : supplierFilterTab === 'multi'
-                  ? 'No products found with 2 or more suppliers.'
-                  : 'No products found with a single supplier.'
-            }
-          />
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-12">
-            {filteredProducts.map(product => (
-              <button
-                key={product.id}
-                onClick={() => setSelectedProductId(product.id)}
-                className="bg-white text-left p-6 rounded-2xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 border-t-4 border-t-[#D4AF37] flex flex-col justify-between h-[160px] group"
-              >
-                <div>
-                  <p className="text-xs font-mono font-bold text-[#D4AF37] mb-2 bg-amber-50 inline-block px-2 py-1 rounded-md">
-                    {product.barcode || product.id}
-                  </p>
-                  <h3 className="font-bold text-slate-800 break-words leading-tight group-hover:text-[#D4AF37] transition-colors text-lg">
-                    {product.name}
-                  </h3>
-                </div>
-                <div className="mt-4 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider group-hover:text-slate-600 transition-colors">
-                    <Users className="w-4 h-4" />
-                    <span>Compare Suppliers</span>
-                  </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-[#D4AF37] bg-amber-50 px-2 py-1 rounded-md">
-                    {productSupplierCounts.get(product.id) || 0} suppliers
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
-    );
-  }
 
-  // Detail View
-  return (
-    <div className="space-y-8 animate-in slide-in-from-right-8 duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <button 
-            onClick={() => setSelectedProductId(null)}
-            className="p-3 bg-white border border-slate-200 hover:border-[#D4AF37] hover:text-[#D4AF37] text-slate-500 rounded-2xl transition-all shadow-sm shrink-0"
-            title="Back to products"
-          >
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <span className="text-xs font-mono font-bold bg-[#D4AF37] text-black px-2 py-1 rounded-md">
-                {selectedProduct?.barcode || selectedProduct?.id}
-              </span>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-none">{selectedProduct?.name}</h2>
+      {!ready ? (
+        <NoData message="Choose two suppliers to compare their prices." />
+      ) : rows.length === 0 ? (
+        <NoData message="Neither supplier has purchases in the current filters." />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+            <Kpi label="Products" value={counts.all} sub={`${counts.both} bought from both`} />
+            <Kpi label={`${nameOf(supplierA)} cheaper`} value={summary.aCheaper} tone="emerald" />
+            <Kpi label={`${nameOf(supplierB)} cheaper`} value={summary.bCheaper} tone="emerald" />
+            <Kpi label="Same price" value={summary.same} />
+          </div>
+
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ['all', `All products (${counts.all})`],
+                  ['both', `Both suppliers (${counts.both})`],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setView(id)}
+                  className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${view === id ? 'bg-[#D4AF37] text-black shadow-sm' : 'bg-white border border-slate-200 text-slate-500 hover:border-[#D4AF37] hover:text-slate-700'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="relative w-full md:w-96">
+              <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search product name, barcode or ID..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-white border border-slate-200 pl-12 pr-4 py-3 rounded-2xl outline-none focus:ring-2 focus:ring-[#D4AF37]/50 focus:border-[#D4AF37] font-medium transition-all shadow-sm"
+              />
             </div>
           </div>
-        </div>
-      </div>
 
-      {rankedSupplierStats.length === 0 ? (
-        <NoData message="No suppliers found for this product." />
-      ) : (
-        <div className="space-y-6">
-          {comparisonSummary && comparisonSummary.supplierCount >= 2 && comparisonSummary.priceSpread > 0 && (
-            <div className="bg-gradient-to-r from-emerald-50 to-amber-50 border border-emerald-100 rounded-[2rem] p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex items-start gap-4">
-                <div className="p-3 bg-white rounded-2xl text-emerald-600 shadow-sm shrink-0">
-                  <Award className="w-6 h-6" />
-                </div>
-                <div>
-                  <p className="text-xs font-black text-emerald-600 uppercase tracking-widest mb-1">Recommended Supplier</p>
-                  <h3 className="text-xl font-black text-slate-900">{comparisonSummary.bestSupplierName}</h3>
-                  <p className="text-sm font-medium text-slate-600 mt-1">
-                    Latest price <span className="font-black text-emerald-700">{FormatPurchasePriceAed(comparisonSummary.bestLatestPrice)}</span>
-                    {' '}— saves{' '}
-                    <span className="font-black text-emerald-700">
-                      {FormatPurchasePriceAed(comparisonSummary.priceSpread)} ({comparisonSummary.spreadPct.toFixed(1)}%)
-                    </span>
-                    {' '}vs {comparisonSummary.worstSupplierName}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-bold text-amber-700 bg-white/80 border border-amber-100 px-4 py-3 rounded-xl shrink-0">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>Compare using latest purchase price per supplier</span>
+          {shown.length === 0 ? (
+            <NoData message={search ? 'No products found matching your search.' : 'No products bought from both suppliers.'} />
+          ) : (
+            <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse min-w-[720px]">
+                  <thead>
+                    <tr className="bg-slate-900 text-white">
+                      <th className="px-4 py-4 text-[11px] font-black uppercase tracking-widest text-center w-14">#</th>
+                      <th className="px-4 py-4 text-[11px] font-black uppercase tracking-widest text-center">Product</th>
+                      <th className="px-4 py-4 text-[11px] font-black uppercase tracking-widest text-center">{nameOf(supplierA)}</th>
+                      <th className="px-4 py-4 text-[11px] font-black uppercase tracking-widest text-center">{nameOf(supplierB)}</th>
+                      <th className="px-4 py-4 text-[11px] font-black uppercase tracking-widest text-center">Difference</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {shown.map((r, i) => {
+                      const both = r.a && r.b;
+                      const same = both && SamePurchasePrice(r.a!.price, r.b!.price);
+                      const aWins = both && !same && r.a!.price < r.b!.price;
+                      const bWins = both && !same && r.b!.price < r.a!.price;
+                      const diff = both ? Math.abs(r.a!.price - r.b!.price) : 0;
+                      const pct = both && !same ? (diff / Math.min(r.a!.price, r.b!.price)) * 100 : 0;
+                      return (
+                        <tr key={r.id} className="hover:bg-slate-50/70 text-center">
+                          <td className="px-4 py-3 text-xs font-black text-slate-400">{i + 1}</td>
+                          <td className="px-4 py-3">
+                            <p className="font-bold text-slate-800" dir="auto">{r.name}</p>
+                            <p className="text-[11px] font-mono font-bold text-[#D4AF37]">{r.barcode || r.id}</p>
+                          </td>
+                          <PriceCell latest={r.a} win={!!aWins} />
+                          <PriceCell latest={r.b} win={!!bWins} />
+                          <td className="px-4 py-3">
+                            {both ? (
+                              same ? (
+                                <span className="text-xs font-black text-slate-400">Same</span>
+                              ) : (
+                                <span className="text-sm font-black text-slate-700">
+                                  {FormatPurchasePrice(diff)}
+                                  <span className="block text-[11px] font-bold text-slate-400">{pct.toFixed(1)}%</span>
+                                </span>
+                              )
+                            ) : (
+                              <span className="text-slate-300 font-black">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm border-t-4 border-t-emerald-500">
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Best Latest Price</p>
-              <p className="text-3xl font-black text-emerald-600">{FormatPurchasePrice(comparisonSummary?.bestLatestPrice ?? 0)}</p>
-              <p className="text-xs font-bold text-slate-400 mt-1 truncate">{comparisonSummary?.bestSupplierName}</p>
-            </div>
-            <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm border-t-4 border-t-red-400">
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Highest Latest Price</p>
-              <p className="text-3xl font-black text-red-500">{FormatPurchasePrice(comparisonSummary?.worstLatestPrice ?? 0)}</p>
-              <p className="text-xs font-bold text-slate-400 mt-1 truncate">{comparisonSummary?.worstSupplierName}</p>
-            </div>
-            <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm border-t-4 border-t-[#D4AF37]">
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Price Spread</p>
-              <p className="text-3xl font-black text-slate-900">{FormatPurchasePrice(comparisonSummary?.priceSpread ?? 0)}</p>
-              <p className="text-xs font-bold text-slate-400 mt-1">
-                {comparisonSummary && comparisonSummary.spreadPct > 0
-                  ? `${comparisonSummary.spreadPct.toFixed(1)}% difference`
-                  : 'No difference'}
-              </p>
-            </div>
-            <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm border-t-4 border-t-slate-400">
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Suppliers / Purchases</p>
-              <p className="text-3xl font-black text-slate-900">
-                {comparisonSummary?.supplierCount}
-                <span className="text-lg text-slate-400 font-bold"> / {comparisonSummary?.totalPurchases}</span>
-              </p>
-              <p className="text-xs font-bold text-slate-400 mt-1">suppliers / invoice lines</p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-slate-100">
-              <h3 className="text-lg font-bold text-slate-800">Side-by-Side Comparison</h3>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[640px]">
-                <thead>
-                  <tr className="bg-slate-50/50">
-                    <th className="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-widest text-center">#</th>
-                    <th className="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-widest text-center">Supplier</th>
-                    <th className="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-widest text-center">Latest Price</th>
-                    <th className="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-widest text-center">Oldest Price</th>
-                    <th className="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-widest text-center">Purchases</th>
-                    <th className="px-5 py-4 text-xs font-black text-slate-400 uppercase tracking-widest text-center">Last Purchase</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {rankedSupplierStats.map(stat => {
-                    const priceTrend = stat.latestPrice > stat.oldestPrice
-                      ? 'up'
-                      : stat.latestPrice < stat.oldestPrice
-                        ? 'down'
-                        : 'flat';
-
-                    return (
-                      <tr
-                        key={stat.supplierId}
-                        className={`transition-colors ${stat.isBest ? 'bg-emerald-50/40 hover:bg-emerald-50/70' : 'hover:bg-slate-50'}`}
-                      >
-                        <td className="px-5 py-4 text-center">
-                          <span className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-black ${
-                            stat.isBest ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
-                          }`}>
-                            {stat.rank}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <div className="flex flex-wrap items-center justify-center gap-2">
-                            <span className="font-bold text-slate-800">{stat.supplierName}</span>
-                            {stat.isBest && (
-                              <span className="text-[10px] font-black uppercase tracking-widest bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md">
-                                Best
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-5 py-4 text-center">
-                          <span className={`font-black text-lg ${stat.isBest ? 'text-emerald-600' : 'text-slate-900'}`}>
-                            {FormatPurchasePrice(stat.latestPrice)}
-                          </span>
-                          <span className="text-xs text-slate-400 ml-1">AED</span>
-                          {priceTrend !== 'flat' && (
-                            <div className={`flex items-center justify-center gap-1 mt-1 text-xs font-bold ${
-                              priceTrend === 'up' ? 'text-red-500' : 'text-emerald-600'
-                            }`}>
-                              {priceTrend === 'up' ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                              <span>{priceTrend === 'up' ? 'Rising' : 'Falling'}</span>
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-5 py-4 text-center font-bold text-slate-600">{FormatPurchasePrice(stat.oldestPrice)}</td>
-                        <td className="px-5 py-4 text-center">
-                          <span className="font-bold text-slate-700">{stat.purchaseCount}</span>
-                          <span className="text-xs text-slate-400 block">({stat.totalQty} qty)</span>
-                        </td>
-                        <td className="px-5 py-4 text-center font-bold text-slate-600 whitespace-nowrap">{stat.latestDate}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        </>
       )}
+    </div>
+  );
+}
+
+function PriceCell({ latest, win }: { latest: Latest | null; win: boolean }) {
+  if (!latest) {
+    return (
+      <td className="px-4 py-3">
+        <span className="text-slate-300 font-black">—</span>
+      </td>
+    );
+  }
+  return (
+    <td className={`px-4 py-3 ${win ? 'bg-emerald-50/60' : ''}`}>
+      <span className={`font-black text-base ${win ? 'text-emerald-600' : 'text-slate-900'}`}>{FormatPurchasePrice(latest.price)}</span>
+      <span className="text-xs text-slate-400 ml-1">AED</span>
+      <span className="block text-[11px] font-semibold text-slate-400">{latest.date}</span>
+    </td>
+  );
+}
+
+function Kpi({ label, value, sub, tone }: { label: string; value: number; sub?: string; tone?: 'emerald' }) {
+  return (
+    <div className={`bg-white p-5 rounded-3xl border border-slate-100 shadow-sm border-t-4 ${tone === 'emerald' ? 'border-t-emerald-500' : 'border-t-[#D4AF37]'}`}>
+      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 truncate" title={label}>{label}</p>
+      <p className={`text-3xl font-black ${tone === 'emerald' ? 'text-emerald-600' : 'text-slate-900'}`}>{value.toLocaleString()}</p>
+      {sub && <p className="text-xs font-bold text-slate-400 mt-1">{sub}</p>}
     </div>
   );
 }
