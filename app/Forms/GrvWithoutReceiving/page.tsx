@@ -3,6 +3,7 @@
 // GRV Without Receiving: customer + salesperson, then per GRV: date, branch no., reference and value.
 // The lines can also come from Excel (template + upload, Excel button beside Clear).
 // Download the PDF (signatures chosen in the signature window) and save it to the archive.
+// Analysis tab: charts / tables of the saved forms (customers, salespeople, branches, months).
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -12,6 +13,7 @@ import FormShell from '../Shared/FormShell';
 import { formatAmount, formatDate, round2, uaeToday } from '../Shared/FormsUtils';
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { GRV_WITHOUT_RECEIVING_FORM_ID, linesTotal, periodText, type GrvWithoutReceiving } from './GrvWithoutReceivingTypes';
+import GrvWithoutReceivingAnalysis from './GrvWithoutReceivingAnalysis';
 
 export default function GrvWithoutReceivingPage() {
   return (
@@ -22,6 +24,7 @@ export default function GrvWithoutReceivingPage() {
       maxWidth="max-w-[1280px]"
       saveLabel="Save & PDF"
       renderNew={(ctx) => <GrvForm ctx={ctx} />}
+      renderAnalysis={(records) => <GrvWithoutReceivingAnalysis records={records} />}
       onDownload={async (r) => {
         const { generateGrvWithoutReceivingPdf } = await import('./GrvWithoutReceivingPdf');
         await generateGrvWithoutReceivingPdf(r.DATA);
