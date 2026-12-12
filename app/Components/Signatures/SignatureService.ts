@@ -15,17 +15,10 @@ async function requireUser(): Promise<SessionUserRecord> {
   return user;
 }
 
-/** admin, or Admin Control → Data Base → action Editor / Admin */
+/** admin, or a Data Base module admin who may edit or delete (Admin Control → Module Admins) */
 async function requireEditor(): Promise<SessionUserRecord> {
   const user = await requireUser();
-  if (isAdminUser(user, 'database')) return user;
-  try {
-    const perms = JSON.parse(String(user.role || '').trim() || '{}');
-    const actions = perms?.['database-actions'];
-    if (Array.isArray(actions) && (actions.includes('edit') || actions.includes('delete'))) return user;
-  } catch {
-    // unparsable role: not an editor
-  }
+  if (isAdminUser(user, 'database', 'edit') || isAdminUser(user, 'database', 'delete')) return user;
   throw new UnauthorizedError("You don't have permission to change the signatories.");
 }
 

@@ -8,7 +8,8 @@ import { downloadInventoryScrapReportPDF, downloadCombinedScrapReportsPDF } from
 import { exportStyledExcel as exportInventoryScrapExcel } from '@/app/Components/Export/ExcelExport';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import { getCurrentUserFromStorage, parseUserPermissions, isUnrestrictedAdminUser } from '@/app/Admin/Tabs/AdminControlTab';
+import { getCurrentUserFromStorage } from '@/app/Admin/Tabs/AdminControlTab';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 
@@ -61,13 +62,9 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
   const [isSavingCosts, setIsSavingCosts] = useState(false);
 
   const currentUser = getCurrentUserFromStorage();
-  const perms = currentUser ? parseUserPermissions(currentUser) : {};
-  const hasDeletePermission =
-    isUnrestrictedAdminUser(currentUser) ||
-    (perms['inventory-scrap-actions'] && perms['inventory-scrap-actions'].includes('delete'));
-  const hasEditPermission =
-    isUnrestrictedAdminUser(currentUser) ||
-    (perms['inventory-scrap-actions'] && (perms['inventory-scrap-actions'].includes('edit') || perms['inventory-scrap-actions'].includes('delete')));
+  // the admin, or a module admin of Inventory Scrap (Admin Control → Module Admins): delete / edit as the admin gave him
+  const hasDeletePermission = isAdminRole(currentUser, 'inventory-scrap', 'delete');
+  const hasEditPermission = isAdminRole(currentUser, 'inventory-scrap', 'edit') || hasDeletePermission;
 
   const fetchSavedReports = async () => {
     setIsLoading(true);

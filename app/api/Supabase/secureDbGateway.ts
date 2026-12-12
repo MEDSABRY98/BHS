@@ -85,14 +85,10 @@ function parsePerms(user: SessionUserRecord): any | null {
   }
 }
 
-/** Same rule as the Database screens (usePermissions): database-actions → edit / delete. */
+/** The admin, or a Database module admin with this right (Admin Control → Module Admins); delete also covers edit. */
 function canWriteDatabase(user: SessionUserRecord, action: 'edit' | 'delete'): boolean {
-  if (isAdminUser(user, 'database', action)) return true; // the admin, or a Database module admin with this right
-  const perms = parsePerms(user);
-  const actions = perms?.['database-actions'];
-  if (!Array.isArray(actions)) return false;
-  if (action === 'delete') return actions.includes('delete');
-  return actions.includes('edit') || actions.includes('delete');
+  if (isAdminUser(user, 'database', action)) return true;
+  return action === 'edit' && isAdminUser(user, 'database', 'delete');
 }
 
 /** Full data access flag, or access to the Database module. */

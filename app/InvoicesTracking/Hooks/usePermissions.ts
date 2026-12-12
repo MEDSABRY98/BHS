@@ -34,22 +34,8 @@ export function usePermissions() {
         return;
       }
 
-      try {
-        const perms = JSON.parse(mainUser.role || '{}');
-        const dbActions = perms['database-actions'] || [];
-        
-        // delete action implies edit, edit implies view
-        const canDelete = dbActions.includes('delete');
-        const canEdit = canDelete || dbActions.includes('edit');
-        
-        setPermissions({
-          canEdit,
-          canDelete,
-          isLoaded: true
-        });
-      } catch (e) {
-        setPermissions({ canEdit: true, canDelete: true, isLoaded: true });
-      }
+      // anyone else: no edit / delete (the rights come from Module Admins only)
+      setPermissions({ canEdit: false, canDelete: false, isLoaded: true });
     } else if (lpoUserStr) {
       const lpoUser = JSON.parse(lpoUserStr);
       if (isAdminRole(lpoUser)) {

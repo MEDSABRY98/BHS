@@ -133,7 +133,7 @@ export async function listInvoiceCancellations(): Promise<{ ok: true; rows: Canc
   }
 }
 
-/** Same rule as the Invoices Tracking screens: admin / module admin, or database-actions edit / delete in the role. */
+/** Same rule as the Invoices Tracking screens: admin, or a module admin of Invoices Tracking with this right (Admin Control → Module Admins). */
 async function requireCancelRight(action: 'edit' | 'delete') {
   const user = await getSessionUser();
   if (!user) throw new UnauthorizedError('Your session has expired. Please log in again.');
@@ -141,16 +141,7 @@ async function requireCancelRight(action: 'edit' | 'delete') {
     action === 'delete'
       ? isAdminUser(user, 'lpo-management', 'delete')
       : isAdminUser(user, 'lpo-management', 'edit') || isAdminUser(user, 'lpo-management', 'delete');
-  if (moduleOk) return user;
-  let actions: unknown = null;
-  try {
-    actions = JSON.parse(String(user.role || '').trim() || 'null')?.['database-actions'];
-  } catch {
-    actions = null;
-  }
-  const list = Array.isArray(actions) ? (actions as string[]) : [];
-  const allowed = action === 'delete' ? list.includes('delete') : list.includes('edit') || list.includes('delete');
-  if (!allowed) throw new UnauthorizedError(`You don't have permission to ${action} cancellation forms.`);
+  if (!moduleOk) throw new UnauthorizedError(`You don't have permission to ${action} cancellation forms.`);
   return user;
 }
 

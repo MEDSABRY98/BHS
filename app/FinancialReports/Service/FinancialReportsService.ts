@@ -44,8 +44,7 @@ function permissionsOf(user: SessionUserRecord): FinReportsPermissions {
   if (Array.isArray(perms.systems) && !perms.systems.includes(SYSTEM_ID)) return { tabs: [], canEdit: false };
   const list = perms[SYSTEM_ID];
   const tabs = Array.isArray(list) ? ALL_TABS.filter((t) => list.includes(t)) : [...ALL_TABS];
-  const actions = perms[`${SYSTEM_ID}-actions`];
-  return { tabs, canEdit: Array.isArray(actions) && actions.includes('edit') };
+  return { tabs, canEdit: false }; // editing comes from Module Admins only
 }
 
 async function requireUser(tab: FinReportsTabId | FinReportsTabId[], needEdit: boolean): Promise<SessionUserRecord> {

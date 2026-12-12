@@ -4,22 +4,12 @@ import { inSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
 import { requireSession, getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 import { after } from 'next/server';
 
-/** Deleting sales needs the same right as the Delete button in DataBase (database-actions: delete). */
+/** Deleting sales: the admin, a Sales module admin, or a Database module admin with the Delete right (Admin Control → Module Admins). */
 async function requireSalesDeleteRight() {
   const user = await getSessionUser();
   if (!user) throw new UnauthorizedError('Your session has expired. Please log in again.');
-  if (isAdminUser(user, 'sales')) return user;
-  let perms: any = null;
-  try {
-    perms = JSON.parse(String(user.role || '').trim() || 'null');
-  } catch {
-    perms = null;
-  }
-  const actions = perms?.['database-actions'];
-  if (!perms || !Array.isArray(actions) || !actions.includes('delete')) {
-    throw new UnauthorizedError("You don't have permission to delete sales data.");
-  }
-  return user;
+  if (isAdminUser(user, 'sales') || isAdminUser(user, 'database', 'delete')) return user;
+  throw new UnauthorizedError("You don't have permission to delete sales data.");
 }
 
 import { getMappingServer, getFilteredSalesData, invalidateMappingCache } from '@/app/SalesAnalysis/Cache/SalesMappingCache';

@@ -474,31 +474,15 @@ const SYSTEM_ACTIONS: Record<string, { id: string; label: string; icon: string; 
     'sales': [
         { id: 'view-costs', label: 'View Cost Columns', icon: '💰' }
     ],
+    // Edit / Delete rights of a module come from Admin Control → Module Admins, so only the special actions are listed here
     'lpo-management': [
-        { id: 'view', label: 'Viewer (Read Only)', icon: '👁️' },
-        { id: 'edit', label: 'Editor (Add/Edit)', icon: '✏️' },
-        { id: 'delete', label: 'Admin (Add/Edit/Delete)', icon: '🗑️' },
         // Create Orders → Pull from Sales button (app/InvoicesTracking/Utils/PullPermission.ts)
         { id: 'pull-sales', label: 'Pull Invoices from Sales', icon: '☁️', optIn: true },
         // sees every user's orders (read only) — app/InvoicesTracking/Utils/PullPermission.ts
         { id: 'view-all-orders', label: 'View All Orders', icon: '📋', optIn: true },
     ],
-    'database': [
-        { id: 'view', label: 'Viewer (Read Only)', icon: '👁️' },
-        { id: 'edit', label: 'Editor (Add/Edit)', icon: '✏️' },
-        { id: 'delete', label: 'Admin (Add/Edit/Delete)', icon: '🗑️' }
-    ],
     'purchase-price-tracking': [
         { id: 'edit-price', label: 'Edit Purchase Line Price', icon: '✏️' },
-    ],
-    'inventory-scrap': [
-        { id: 'delete', label: 'Delete Reports', icon: '🗑️' }
-    ],
-    'inventory-transfer': [
-        { id: 'delete', label: 'Delete Transfers', icon: '🗑️' }
-    ],
-    'financial-reports': [
-        { id: 'edit', label: 'Edit Data', icon: '✏️' }
     ],
 };
 
@@ -958,11 +942,9 @@ export default function AdminControlTab() {
                             <h1 className="text-3xl font-normal text-black tracking-tighter truncate">
                                 {view === 'users' ? 'Admin Control' : selectedUser?.name}
                             </h1>
-                            <p className="text-sm font-semibold text-slate-400">
-                                {view === 'users'
-                                    ? `${users.length} user${users.length === 1 ? '' : 's'}`
-                                    : 'Enable modules and configure tabs'}
-                            </p>
+                            {view === 'users' && (
+                                <p className="text-sm font-semibold text-slate-400">{`${users.length} user${users.length === 1 ? '' : 's'}`}</p>
+                            )}
                         </div>
                     </div>
 

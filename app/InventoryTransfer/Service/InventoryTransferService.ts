@@ -34,8 +34,7 @@ function permissionsOf(user: SessionUserRecord): TransferPermissions {
   if (Array.isArray(perms.systems) && !perms.systems.includes(SYSTEM_ID)) return { tabs: [], canDelete: false };
   const list = perms[SYSTEM_ID];
   const tabs = Array.isArray(list) ? ALL_TABS.filter((t) => list.includes(t)) : [...ALL_TABS];
-  const actions = perms[`${SYSTEM_ID}-actions`];
-  return { tabs, canDelete: Array.isArray(actions) && actions.includes('delete') };
+  return { tabs, canDelete: false }; // deleting comes from Module Admins only
 }
 
 async function requireTab(tab: InventoryTransferTabId): Promise<{ user: SessionUserRecord; perms: TransferPermissions }> {
