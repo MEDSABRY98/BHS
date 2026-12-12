@@ -144,3 +144,97 @@ body {
     letter-spacing: 6px;
   }
 }
+/* ───────────────────────────────────────────────────────────────────────────
+   Customers Analysis — one look for every table of the module (all tabs, all views).
+   Switched on by the class `ca-tables` on the module root (app/CustomersAnalysis/page.tsx).
+   Navy header with gold text, soft gold hover, light gold total rows. Sizes of dense (text-xs) grids and
+   the width / alignment classes of each table are left alone.
+   ─────────────────────────────────────────────────────────────────────────── */
+.ca-tables table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* header */
+.ca-tables table thead,
+.ca-tables table thead tr {
+  background: #182e56;
+  border: 0;
+  box-shadow: none;
+}
+.ca-tables table thead th {
+  background: #182e56;
+  color: #c4a052;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  vertical-align: middle;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 2px solid #c4a052;
+  white-space: normal;
+}
+.ca-tables table thead th:last-child {
+  border-right: 0;
+}
+.ca-tables table thead th * {
+  color: inherit;
+}
+.ca-tables table thead th:hover {
+  background: #223a6b;
+}
+
+/* body */
+.ca-tables table tbody td {
+  vertical-align: middle;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-right: 0;
+  border-bottom: 1px solid #eef1f6;
+}
+.ca-tables table tbody td:not([class*='text-xs']) {
+  font-size: 13px;
+}
+.ca-tables table tbody tr {
+  transition: background-color 0.15s;
+}
+.ca-tables table tbody tr:hover {
+  background-color: rgba(196, 160, 82, 0.08);
+}
+
+/* total rows (the tfoot, or a bold row with a thick top border) */
+.ca-tables table tfoot tr,
+.ca-tables table tbody tr[class*='border-t-2'],
+.ca-tables table tbody tr[class*='border-t-4'] {
+  background-color: #f6f0e0;
+  border-top: 2px solid #c4a052;
+  font-weight: 900;
+}
+.ca-tables table tfoot td,
+.ca-tables table tbody tr[class*='border-t-2'] td,
+.ca-tables table tbody tr[class*='border-t-4'] td {
+  border-bottom: 0;
+  border-top: 2px solid #c4a052;
+  font-weight: 900;
+}
+/* the dark total rows of some tables: same light gold, dark text */
+.ca-tables table tbody tr[class*='bg-slate-800'],
+.ca-tables table tbody tr[class*='bg-slate-900'] {
+  background-color: #f6f0e0;
+}
+.ca-tables table tbody tr[class*='bg-slate-800'] td,
+.ca-tables table tbody tr[class*='bg-slate-800'] td *,
+.ca-tables table tbody tr[class*='bg-slate-900'] td,
+.ca-tables table tbody tr[class*='bg-slate-900'] td * {
+  color: #182e56;
+}
+.ca-tables table tfoot tr:hover,
+.ca-tables table tbody tr[class*='border-t-2']:hover,
+.ca-tables table tbody tr[class*='border-t-4']:hover {
+  background-color: #f6f0e0;
+}

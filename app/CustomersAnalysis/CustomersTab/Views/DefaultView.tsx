@@ -37,7 +37,7 @@ const DefaultView: React.FC<DefaultViewProps> = ({
 }) => {
   return (
     <>
-      <div className="mb-4 bg-black p-4 rounded-xl border border-gray-800">
+      <div className="mb-3 bg-[#182E56] px-4 py-3 rounded-2xl border-b-[3px] border-[#C4A052] shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
           {table.getHeaderGroups().map((headerGroup) => (
             <div key={headerGroup.id} className="contents">
@@ -48,8 +48,8 @@ const DefaultView: React.FC<DefaultViewProps> = ({
                 return (
                   <div
                     key={header.id}
-                    className={`flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-semibold text-sm uppercase tracking-wider text-white ${isName ? 'md:col-span-3' : 'md:col-span-1'
-                      } ${isCity ? 'hidden md:flex' : ''} hover:bg-gray-800 cursor-pointer`}
+                    className={`flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-black text-[11px] uppercase tracking-[0.1em] text-[#C4A052] ${isName ? 'md:col-span-3' : 'md:col-span-1'
+                      } ${isCity ? 'hidden md:flex' : ''} hover:bg-[#223a6b] cursor-pointer`}
                   >
                     <div className="flex items-center justify-center gap-2 w-full">
                       {isName && (
@@ -62,15 +62,15 @@ const DefaultView: React.FC<DefaultViewProps> = ({
                       )}
                       <button
                         onClick={header.column.getToggleSortingHandler()}
-                        className="flex items-center justify-center gap-2 text-white"
+                        className="flex items-center justify-center gap-2 text-[#C4A052]"
                       >
                         {flexRender(header.column.columnDef.header, header.getContext())}
-                        <span className="text-white">
+                        <span className="text-[#C4A052]">
                           {{
                             asc: '↑',
                             desc: '↓',
                           }[header.column.getIsSorted() as string] ?? (
-                              <span className="text-gray-400">↕</span>
+                              <span className="text-[#C4A052]/50">↕</span>
                             )}
                         </span>
                       </button>
@@ -105,7 +105,7 @@ const DefaultView: React.FC<DefaultViewProps> = ({
               return (
                 <div
                   key={row.id}
-                  className="bg-white rounded-xl border-2 border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-all duration-300 hover:border-blue-300 overflow-hidden group"
+                  className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-[#C4A052]/60 hover:bg-[#C4A052]/[0.04] transition-all duration-200 overflow-hidden group"
                 >
                   <div className="py-3 px-4">
                     <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
@@ -121,7 +121,7 @@ const DefaultView: React.FC<DefaultViewProps> = ({
                           />
                           <button
                             onClick={() => setSelectedCustomer(customer.customerName)}
-                            className="text-lg font-bold text-gray-900 hover:text-blue-600 transition-colors text-left flex-1 group-hover:underline"
+                            className="text-[15px] font-black text-slate-900 hover:text-[#182E56] transition-colors text-left flex-1 group-hover:underline"
                           >
                             {customer.customerName}
                           </button>
@@ -162,7 +162,7 @@ const DefaultView: React.FC<DefaultViewProps> = ({
                       <div className="md:col-span-1">
                         <button
                           onClick={() => setSelectedCustomerForMonths(customer.customerName)}
-                          className={`text-xl font-bold transition-colors w-full text-center ${netDebt > 0 ? 'text-red-600 hover:text-red-700' : netDebt < 0 ? 'text-green-600 hover:text-green-700' : 'text-gray-600 hover:text-gray-700'}`}
+                          className={`text-base font-black transition-colors w-full text-center ${netDebt > 0 ? 'text-red-600 hover:text-red-700' : netDebt < 0 ? 'text-green-600 hover:text-green-700' : 'text-gray-600 hover:text-gray-700'}`}
                           title="Click to view monthly debt breakdown"
                         >
                           {netDebt.toLocaleString('en-US')}
@@ -173,7 +173,7 @@ const DefaultView: React.FC<DefaultViewProps> = ({
 
                       <div className="md:col-span-1 flex items-center justify-center">
                         <div className="text-center">
-                          <span className="text-lg font-bold text-gray-700">
+                          <span className="text-sm font-bold text-slate-700">
                             {customer.avgPaymentInterval ? `${customer.avgPaymentInterval.toFixed(1)} days` : '-'}
                           </span>
                         </div>
@@ -202,19 +202,19 @@ const DefaultView: React.FC<DefaultViewProps> = ({
             })}
           </div>
 
-          <div className="bg-white rounded-xl border-2 border-gray-200 shadow-[0_4px_12px_rgba(0,0,0,0.08)] mt-6 overflow-hidden">
+          <div className="bg-[#F6F0E0] rounded-2xl border-2 border-[#C4A052] shadow-sm mt-6 overflow-hidden">
             <div className="py-3 px-4">
               <div className="grid grid-cols-1 md:grid-cols-7 gap-4 items-center">
                 <div className="md:col-span-3"></div>
                 <div className="md:col-span-1 hidden md:block"></div>
                 <div className="md:col-span-1">
-                  <p className={`text-xl font-bold text-center ${filteredData.reduce((sum, c) => sum + c.netDebt, 0) > 0 ? 'text-red-600' : filteredData.reduce((sum, c) => sum + c.netDebt, 0) < 0 ? 'text-green-600' : 'text-gray-600'}`}>
+                  <p className={`text-base font-black text-center ${filteredData.reduce((sum, c) => sum + c.netDebt, 0) > 0 ? 'text-red-600' : filteredData.reduce((sum, c) => sum + c.netDebt, 0) < 0 ? 'text-green-600' : 'text-gray-600'}`}>
                     {filteredData.reduce((sum, c) => sum + c.netDebt, 0).toLocaleString('en-US')}
                   </p>
                 </div>
                 <div className="md:col-span-1 flex items-center justify-center">
                   <div className="text-center">
-                    <span className="text-lg font-bold text-gray-700">
+                    <span className="text-sm font-bold text-slate-700">
                       {(() => {
                         const c = filteredData.filter(d => d.avgPaymentInterval);
                         if (!c.length) return '-';
@@ -224,7 +224,7 @@ const DefaultView: React.FC<DefaultViewProps> = ({
                     </span>
                   </div>
                 </div>
-                <div className="md:col-span-1"><p className="text-xl font-bold text-blue-600 text-center" title="Total Customers Count">{filteredData.length}</p></div>
+                <div className="md:col-span-1"><p className="text-base font-black text-[#182E56] text-center" title="Total Customers Count">{filteredData.length}</p></div>
               </div>
             </div>
           </div>
