@@ -537,12 +537,13 @@ const getSystemIcon = (id: string) => {
 };
 
 const getUserInitials = (name: string) => {
-    if (!name) return 'U';
-    const parts = name.split(' ');
+    // split on any run of spaces (a double space gave an empty word → "undefined" on the card)
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'U';
     if (parts.length >= 2) {
-        return (parts[0][0] + parts[1][0]).toUpperCase();
+        return (Array.from(parts[0])[0] + Array.from(parts[1])[0]).toUpperCase();
     }
-    return name.slice(0, 2).toUpperCase();
+    return Array.from(parts[0]).slice(0, 2).join('').toUpperCase();
 };
 
 const getAvatarGradient = (name: string) => {

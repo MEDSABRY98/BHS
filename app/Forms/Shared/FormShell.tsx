@@ -22,6 +22,9 @@ import { withPreparedBy } from '@/app/Components/Signatures/SignaturePicker';
 import { getFormAccess, listFormRecords, saveFormRecord } from './FormsArchiveService';
 import type { FormAccess, FormEditorContext, FormRecord, FormSavePayload, FormTabId } from './FormsArchiveTypes';
 
+/** one width for every tab (New / Archive / Analysis) of every form, so the page does not jump when the tab changes */
+const FORM_PAGE_WIDTH = 'max-w-[1280px]';
+
 interface FormShellProps<T> {
   formId: string;
   title: string;
@@ -259,7 +262,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
   const heading = activeTab === 'archive' ? `${title} · Archive` : activeTab === 'analysis' ? `${title} · Analysis` : editing ? `${title} · ${editing.REF_NO}` : title;
 
   const main = (
-        <div className={embedded ? `${usesRecords ? 'max-w-[1500px]' : maxWidth} mx-auto w-full flex flex-col space-y-5` : `${usesRecords ? 'max-w-[1500px]' : maxWidth} mx-auto px-4 sm:px-6 pt-6 pb-12 flex-1 w-full flex flex-col space-y-5`}>
+        <div className={embedded ? `${usesRecords ? 'max-w-[1500px]' : maxWidth} mx-auto w-full flex flex-col space-y-5` : `${FORM_PAGE_WIDTH} mx-auto px-4 sm:px-6 pt-6 pb-12 flex-1 w-full flex flex-col space-y-5`}>
           {!access ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
