@@ -47,9 +47,10 @@ export default function MoneyTrackingPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   useSyncLiveUser(setCurrentUser);
   const [canEdit, setCanEdit] = useState(false);
+  const [permsReady, setPermsReady] = useState(false); // the tabs wait for this so nothing pops in after the loader
   useEffect(() => {
     if (!isAuthenticated) return;
-    getFinancialReportsPermissions().then((p) => setCanEdit(p.canEdit)).catch(() => setCanEdit(false));
+    getFinancialReportsPermissions().then((p) => setCanEdit(p.canEdit)).catch(() => setCanEdit(false)).finally(() => setPermsReady(true));
   }, [isAuthenticated]);
   const [activeSubTab, setActiveSubTab] = useState<FinancialReportsTabId>('upload');
   useFinancialReportsTabAudit(activeSubTab);
@@ -399,12 +400,12 @@ export default function MoneyTrackingPage() {
           <div className="max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
             {visited.has('upload') && (
               <div className={activeSubTab === 'upload' ? '' : 'hidden'}>
-                <UploadTab canEdit={canEdit} reloadKey={reloadKey} onChanged={onChanged} />
+                <UploadTab canEdit={canEdit} permsReady={permsReady} reloadKey={reloadKey} onChanged={onChanged} />
               </div>
             )}
             {visited.has('manage') && (
               <div className={activeSubTab === 'manage' ? '' : 'hidden'}>
-                <ManageTab canEdit={canEdit} reloadKey={reloadKey} onChanged={onChanged} />
+                <ManageTab canEdit={canEdit} permsReady={permsReady} reloadKey={reloadKey} onChanged={onChanged} />
               </div>
             )}
             {visited.has('comparison') && (

@@ -145,7 +145,7 @@ async function readFile(file: File): Promise<UploadRow[]> {
   throw new Error(`No sheet with the columns ${HEADERS.slice(0, 2).join(' and ')} was found`);
 }
 
-export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: boolean; reloadKey: number; onChanged: () => void }) {
+export default function UploadTab({ canEdit, permsReady, reloadKey, onChanged }: { canEdit: boolean; permsReady: boolean; reloadKey: number; onChanged: () => void }) {
   const [cards, setCards] = useState<MonthCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
@@ -244,7 +244,7 @@ export default function UploadTab({ canEdit, reloadKey, onChanged }: { canEdit: 
 
   if (openId !== null && cards?.some((c) => c.id === openId)) return <MonthAccounts monthId={openId} canEdit={canEdit} onBack={() => setOpenId(null)} onChanged={onChanged} />;
   if (error && !cards) return <TabFetchError message={error} onRetry={() => void load()} />;
-  if (!cards) return <TabLoader />;
+  if (!cards || !permsReady) return <TabLoader />;
 
   return (
     <div className="space-y-6">

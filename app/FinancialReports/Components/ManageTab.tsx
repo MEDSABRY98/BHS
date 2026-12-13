@@ -20,9 +20,9 @@ const SIGN_OPTIONS: NiceOption[] = [
 const inputCls = 'w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-[#D4AF37]';
 const th = 'px-4 py-3.5 text-center font-bold';
 
-type Props = { canEdit: boolean; reloadKey: number; onChanged: () => void };
+type Props = { canEdit: boolean; permsReady: boolean; reloadKey: number; onChanged: () => void };
 
-export default function ManageTab({ canEdit, reloadKey, onChanged }: Props) {
+export default function ManageTab({ canEdit, permsReady, reloadKey, onChanged }: Props) {
   const [data, setData] = useState<MappingData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<'sections' | 'accounts' | 'mapping'>('sections');
@@ -44,7 +44,7 @@ export default function ManageTab({ canEdit, reloadKey, onChanged }: Props) {
   }, [load, reloadKey]);
 
   if (error && !data) return <TabFetchError message={error} onRetry={() => void load()} />;
-  if (!data) return <TabLoader />;
+  if (!data || !permsReady) return <TabLoader />;
 
   return (
     <div className="space-y-6">
