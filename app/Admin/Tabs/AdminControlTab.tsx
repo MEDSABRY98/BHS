@@ -396,6 +396,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'mair-group-discounts', label: 'Mair Group Discounts' },
         { id: 'product-balance', label: 'Product Balance' },
         { id: 'negative-movements', label: 'Negative Movements' },
+        { id: 'payroll-journal', label: 'Payroll Journal' },
     ],
     // To Do List: add tasks, and the day cards (history is part of them)
     'todo-list': [

@@ -24,6 +24,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
   { id: 'suppliers', title: 'Suppliers' },
   { id: 'reconcile', title: 'Reconcile' },
   { id: 'inventory', title: 'Inventory' },
+  { id: 'payroll', title: 'Payroll' },
 ];
 
 export const TOOLS: ToolDefinition[] = [
@@ -38,6 +39,7 @@ export const TOOLS: ToolDefinition[] = [
   { id: 'mair-group-discounts', title: 'Mair Group Discounts', group: 'reconcile', path: '/Templates/Reconcile/MairGroupDiscounts' },
   { id: 'product-balance', title: 'Product Balance', group: 'inventory', path: '/Templates/Inventory/ProductBalance' },
   { id: 'negative-movements', title: 'Negative Movements', group: 'inventory', path: '/Templates/Inventory/NegativeMovements' },
+  { id: 'payroll-journal', title: 'Payroll Journal', group: 'payroll', path: '/Templates/Payroll/PayrollJournal' },
 ];
 
 export const toolById = (id: string) => TOOLS.find((t) => t.id === id);
