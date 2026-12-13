@@ -55,6 +55,7 @@ const PATH_SYSTEMS: { prefix: string; ids: string[] }[] = [
   { prefix: '/DataUpdate', ids: ['data-update'] },
   { prefix: '/MailCenter', ids: ['mail-center'] },
   { prefix: '/Forms', ids: ['forms'] },
+  { prefix: '/Templates', ids: ['templates'] },
   { prefix: '/Reports', ids: ['reports'] },
   { prefix: '/Notes', ids: ['notes'] },
   { prefix: '/ToDoList', ids: ['todo-list'] },

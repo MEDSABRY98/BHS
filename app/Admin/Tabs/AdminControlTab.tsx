@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import {
     Shield, Check, X, Search, Settings, Save, AlertCircle, ChevronRight, Layers,
     CreditCard, Wallet, BarChart3, TrendingUp, Truck, FileCheck,
-    ClipboardList, ShoppingCart, Database, Users, Sparkles, Trash2, ListChecks, FileSpreadsheet, ArrowLeft, CheckCheck, Ban, Hash, Mail
+    ClipboardList, ShoppingCart, Database, Users, Sparkles, Trash2, ListChecks, FileSpreadsheet, ArrowLeft, CheckCheck, Ban, Hash, Mail, Wrench
 } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
@@ -217,6 +217,7 @@ export const SYSTEMS = [
     { id: 'credit-notes', label: 'Credit Notes' },
     { id: 'analytic-allocation', label: 'Analytic Allocation' },
     { id: 'forms', label: 'Forms' },
+    { id: 'templates', label: 'Templates' },
     { id: 'reports', label: 'Reports' },
     { id: 'todo-list', label: 'To Do List' },
     { id: 'database', label: 'Database' },
@@ -382,6 +383,20 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'inventory-adjustment', label: 'Inventory Adjustment' },
         { id: 'inventory-adjustment-archive', label: 'Inventory Adjustment · Archive' },
     ],
+    // Templates: each id opens its page (app/Templates/ToolsRegistry.ts)
+    'templates': [
+        { id: 'purchase-summary', label: 'Purchase Summary' },
+        { id: 'sales-summary', label: 'Sales Summary' },
+        { id: 'cost-price', label: 'Cost & Price' },
+        { id: 'invoice-driver-name', label: 'Invoice Driver Name' },
+        { id: 'debit-converter', label: 'Debit Converter' },
+        { id: 'cheques', label: 'Cheques' },
+        { id: 'supplier-converter', label: 'Supplier Converter' },
+        { id: 'ajman-reconciliation', label: 'Ajman Reconciliation' },
+        { id: 'mair-group-discounts', label: 'Mair Group Discounts' },
+        { id: 'product-balance', label: 'Product Balance' },
+        { id: 'negative-movements', label: 'Negative Movements' },
+    ],
     // To Do List: add tasks, and the day cards (history is part of them)
     'todo-list': [
         { id: 'add', label: 'Add Tasks' },
@@ -513,6 +528,7 @@ const getSystemIcon = (id: string) => {
         case 'credit-notes': return <FileCheck className="w-5 h-5 text-emerald-500" />;
         case 'analytic-allocation': return <BarChart3 className="w-5 h-5 text-amber-500" />;
         case 'forms': return <ClipboardList className="w-5 h-5 text-violet-500" />;
+        case 'templates': return <Wrench className="w-5 h-5 text-cyan-600" />;
         case 'database': return <Database className="w-5 h-5 text-slate-500" />;
         case 'data-update': return <Database className="w-5 h-5 text-sky-500" />;
         case 'mail-center': return <Mail className="w-5 h-5 text-indigo-500" />;

@@ -7,6 +7,7 @@ const MODULE_ROUTES: { prefix: string; name: string }[] = [
   { prefix: '/CreditNotes', name: 'Credit Notes' },
   { prefix: '/AnalyticAllocation', name: 'Analytic Allocation' },
   { prefix: '/Forms', name: 'Forms' },
+  { prefix: '/Templates', name: 'Templates' },
   { prefix: '/DocumentsTracking', name: 'Documents Tracking' },
   { prefix: '/CustomersAnalysis', name: 'Customers Analysis' },
   { prefix: '/SuppliersAnalysis', name: 'Suppliers Analysis' },

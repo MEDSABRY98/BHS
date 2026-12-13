@@ -234,6 +234,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'credit-notes', title: 'Credit Notes', path: '/CreditNotes', color: 'emerald' },
     { id: 'analytic-allocation', title: 'Analytic Allocation', path: '/AnalyticAllocation', color: 'yellow' },
     { id: 'forms', title: 'Forms', path: '/Forms', color: 'violet' },
+    { id: 'templates', title: 'Templates', path: '/Templates', color: 'cyan' },
     { id: 'reports', title: 'Reports', path: '/Reports', color: 'sky' },
     { id: 'todo-list', title: 'To Do List', path: '/ToDoList', color: 'emerald' },
   ];
