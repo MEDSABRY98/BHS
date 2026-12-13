@@ -61,7 +61,8 @@ export type MappingAccount = {
   account: string;
   line: string | null; // section key
   order: number;
-  amounts: Record<number, number>; // month id → amount
+  amounts: Record<number, number>; // month id → amount (a share of Net Sales is already worked out into an amount)
+  pcts: Record<number, number>; // month id → % of that month's Net Sales, for the months where the account is a share
 };
 export type MappingData = {
   months: { id: number; name: string }[];
@@ -96,5 +97,5 @@ export function sortByMonth<T extends { id: number; name: string }>(list: T[]): 
 }
 
 /** One account row of one month card (Upload tab → open a card). */
-export type MonthEntry = { account: string; amount: number; line: string | null; order: number };
+export type MonthEntry = { account: string; amount: number; pct: number | null; line: string | null; order: number };
 export type MonthDetail = { id: number; name: string; sections: Section[]; entries: MonthEntry[] };

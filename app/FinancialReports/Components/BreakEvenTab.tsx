@@ -36,6 +36,7 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
   const [monthIds, setMonthIds] = useState<number[]>([]); // one or more months, shown side by side
   const [picked, setPicked] = useState<string[] | null>(null); // null = the default variable costs
   const [exporting, setExporting] = useState(false);
+  const [extraText, setExtraText] = useState(''); // free scenario box: an amount added to the net fixed costs
 
   const load = useCallback(async () => {
     try {
@@ -60,10 +61,14 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
     const keys = picked ?? defaultVariableKeys(data.sections);
     return keys.filter((k) => expenses.some((s) => s.key === k));
   }, [data, picked, expenses]);
+  const extra = useMemo(() => {
+    const n = Number(extraText.replace(/,/g, '').trim());
+    return extraText.trim() !== '' && Number.isFinite(n) ? n : 0;
+  }, [extraText]);
   // the chosen months in calendar order (data.months is sorted)
   const calcs = useMemo(
-    () => (data ? data.months.filter((m) => monthIds.includes(m.id)).map((m) => calcBreakEven(data.accounts, m.id, m.name, data.sections, variableKeys)) : []),
-    [data, monthIds, variableKeys],
+    () => (data ? data.months.filter((m) => monthIds.includes(m.id)).map((m) => calcBreakEven(data.accounts, m.id, m.name, data.sections, variableKeys, extra)) : []),
+    [data, monthIds, variableKeys, extra],
   );
   const unmapped = data ? data.accounts.filter((a) => !a.line && monthIds.some((id) => a.amounts[id] !== undefined)).length : 0;
 
@@ -71,8 +76,10 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
   if (!data) return <TabLoader />;
   if (data.months.length === 0) return <NoData title="NO MONTHS" message="Add a month card and upload its accounts first." />;
 
+  const hasData = !!data && data.accounts.some((a) => monthIds.some((id) => a.amounts[id] !== undefined));
+
   const downloadPdf = async () => {
-    if (!calcs.length || exporting) return;
+    if (!calcs.length || !hasData || exporting) return;
     setExporting(true);
     try {
       // one PDF with every selected month (calculation + chart pages of each)
@@ -117,7 +124,7 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
         <button
           type="button"
           onClick={() => void downloadPdf()}
-          disabled={!calcs.length || exporting}
+          disabled={!calcs.length || !hasData || exporting}
           className="flex items-center justify-center w-10 h-10 shrink-0 text-[#991b1b] bg-[#fee2e2] hover:bg-[#fecaca] border border-[#fca5a5] rounded-xl transition-all duration-200 shadow-sm hover:shadow active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           title="Download PDF"
           aria-label="Download PDF"
@@ -126,20 +133,22 @@ export default function BreakEvenTab({ reloadKey }: { reloadKey: number }) {
         </button>
       </div>
 
-      {unmapped > 0 && (
+      {unmapped > 0 && hasData && (
         <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 text-sm font-semibold">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           Some accounts are not mapped yet and are not included. Map them in the Mapping tab.
         </div>
       )}
 
-      {calcs.length === 1 && (
+      {!hasData && <NoData title="NO DATA FOUND" message="The selected months have no accounts yet." />}
+
+      {hasData && calcs.length === 1 && (
         <>
-          <Calculation c={calcs[0]} variableNames={calcs[0].variable.map((l) => shortName(l.name)).join(' and ')} />
+          <Calculation c={calcs[0]} variableNames={calcs[0].variable.map((l) => shortName(l.name)).join(' and ')} extraText={extraText} onExtra={setExtraText} />
           <ChartSection c={calcs[0]} />
         </>
       )}
-      {calcs.length > 1 && <CompareView cs={calcs} />}
+      {hasData && calcs.length > 1 && <CompareView cs={calcs} extraText={extraText} onExtra={setExtraText} />}
     </div>
   );
 }
@@ -164,7 +173,21 @@ function Heading({ children }: { children: ReactNode }) {
   );
 }
 
-function Calculation({ c, variableNames }: { c: BreakEvenCalc; variableNames: string }) {
+/** The free box under Net fixed costs: whatever is typed is added to them, to try a scenario. */
+function ExtraFixedInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <input
+      value={value}
+      inputMode="decimal"
+      onChange={(e) => onChange(e.target.value.replace(/[^\d.,-]/g, ''))}
+      placeholder="0.00"
+      aria-label="Extra fixed costs (scenario)"
+      className="w-full max-w-[200px] mx-auto block px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-center text-sm font-bold tabular-nums outline-none focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20"
+    />
+  );
+}
+
+function Calculation({ c, variableNames, extraText, onExtra }: { c: BreakEvenCalc; variableNames: string; extraText: string; onExtra: (v: string) => void }) {
   const reachable = c.breakEven !== null;
   const barMax = Math.max(c.revenue, c.breakEven ?? 0, 1);
   const rows: { cells: string[]; strong?: boolean }[] = [
@@ -175,7 +198,7 @@ function Calculation({ c, variableNames }: { c: BreakEvenCalc; variableNames: st
     { cells: [`Contribution margin = 1 − ${fmtPct2(c.variablePct)}`, fmt2(c.contributionMargin), fmtPct2(c.contributionPct)], strong: true },
     { cells: [`Fixed costs (${fmt2(c.totalExpenses)} − ${fmt2(c.variableTotal)})`, fmt2(c.fixedCosts), ''] },
     { cells: ['Less: other operating income', fmt2(-c.otherIncome), ''] },
-    { cells: ['Net fixed costs', fmt2(c.netFixedCosts), ''], strong: true },
+    { cells: ['Net fixed costs', fmt2(c.baseNetFixed), ''], strong: true },
   ];
   return (
     <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6 space-y-5">
@@ -209,6 +232,20 @@ function Calculation({ c, variableNames }: { c: BreakEvenCalc; variableNames: st
                 ))}
               </tr>
             ))}
+            <tr className="text-slate-800">
+              <td className="px-4 py-2.5 text-center border border-slate-200">Extra fixed costs (scenario)</td>
+              <td className="px-4 py-2 text-center border border-slate-200">
+                <ExtraFixedInput value={extraText} onChange={onExtra} />
+              </td>
+              <td className="px-4 py-2.5 border border-slate-200" />
+            </tr>
+            {c.extraFixed !== 0 && (
+              <tr className="bg-[#faf7eb] font-bold text-slate-900">
+                <td className="px-4 py-2.5 text-center border border-slate-200 tabular-nums">Net fixed costs incl. scenario</td>
+                <td className="px-4 py-2.5 text-center border border-slate-200 tabular-nums">{fmt2(c.netFixedCosts)}</td>
+                <td className="px-4 py-2.5 border border-slate-200" />
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -477,7 +514,7 @@ function KpiMulti({ label, rows }: { label: string; rows: { name: string; value:
   );
 }
 
-function CompareView({ cs }: { cs: BreakEvenCalc[] }) {
+function CompareView({ cs, extraText, onExtra }: { cs: BreakEvenCalc[]; extraText: string; onExtra: (v: string) => void }) {
   const names = cs.map((c) => c.monthName);
   const gapText = (c: BreakEvenCalc) => (c.gap === null ? 'n/a' : `${fmtSignedInt(c.gap)} (${fmtSignedPct1(c.gapPct as number)})`);
 
@@ -493,7 +530,7 @@ function CompareView({ cs }: { cs: BreakEvenCalc[] }) {
     { cells: ['Contribution margin (1 − variable %)', ...pair((c) => [fmt2(c.contributionMargin), fmtPct2(c.contributionPct)])], strong: true },
     { cells: ['Fixed costs (total expenses − variable)', ...pair((c) => [fmt2(c.fixedCosts), ''])] },
     { cells: ['Less: other operating income', ...pair((c) => [fmt2(-c.otherIncome), ''])] },
-    { cells: ['Net fixed costs', ...pair((c) => [fmt2(c.netFixedCosts), ''])], strong: true },
+    { cells: ['Net fixed costs', ...pair((c) => [fmt2(c.baseNetFixed), ''])], strong: true },
   ];
 
   return (
@@ -542,6 +579,22 @@ function CompareView({ cs }: { cs: BreakEvenCalc[] }) {
                   ))}
                 </tr>
               ))}
+              <tr className="text-slate-800">
+                <td className="px-4 py-2.5 text-center border border-slate-200">Extra fixed costs (scenario, added to every month)</td>
+                <td colSpan={cs.length * 2} className="px-4 py-2 text-center border border-slate-200">
+                  <ExtraFixedInput value={extraText} onChange={onExtra} />
+                </td>
+              </tr>
+              {cs.some((c) => c.extraFixed !== 0) && (
+                <tr className="bg-[#faf7eb] font-bold text-slate-900">
+                  <td className="px-4 py-2.5 text-center border border-slate-200">Net fixed costs incl. scenario</td>
+                  {cs.map((c) => (
+                    <td key={c.monthName} colSpan={2} className="px-4 py-2.5 text-center border border-slate-200 tabular-nums">
+                      {fmt2(c.netFixedCosts)}
+                    </td>
+                  ))}
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

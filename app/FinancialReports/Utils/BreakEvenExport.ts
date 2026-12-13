@@ -155,7 +155,13 @@ function drawCompareCalcPage(doc: Doc, autoTable: any, items: { c: BreakEvenCalc
     { cells: ['Contribution margin (1 - variable %)', ...pair((c) => [fmt2(c.contributionMargin), fmtPct2(c.contributionPct)])], bold: true },
     { cells: ['Fixed costs (total expenses - variable)', ...pair((c) => [fmt2(c.fixedCosts), ''])] },
     { cells: ['Less: other operating income', ...pair((c) => [fmt2(-c.otherIncome), ''])] },
-    { cells: ['Net fixed costs', ...pair((c) => [fmt2(c.netFixedCosts), ''])], bold: true },
+    { cells: ['Net fixed costs', ...pair((c) => [fmt2(c.baseNetFixed), ''])], bold: true },
+    ...(cs.some((c) => c.extraFixed)
+      ? [
+          { cells: ['Extra fixed costs (scenario)', ...pair((c) => [fmt2(c.extraFixed), ''])] },
+          { cells: ['Net fixed costs incl. scenario', ...pair((c) => [fmt2(c.netFixedCosts), ''])], bold: true },
+        ]
+      : []),
   ];
   const tblStyle = {
     theme: 'grid' as const,
@@ -279,7 +285,13 @@ function drawCalcPage(doc: Doc, autoTable: any, c: BreakEvenCalc, variableNames:
     { cells: [`Contribution margin = 1 - ${fmtPct2(c.variablePct)}`, fmt2(c.contributionMargin), fmtPct2(c.contributionPct)], bold: true },
     { cells: [`Fixed costs (${fmt2(c.totalExpenses)} - ${fmt2(c.variableTotal)})`, fmt2(c.fixedCosts), ''] },
     { cells: ['Less: other operating income', fmt2(-c.otherIncome), ''] },
-    { cells: ['Net fixed costs', fmt2(c.netFixedCosts), ''], bold: true },
+    { cells: ['Net fixed costs', fmt2(c.baseNetFixed), ''], bold: true },
+    ...(c.extraFixed
+      ? [
+          { cells: ['Extra fixed costs (scenario)', fmt2(c.extraFixed), ''] },
+          { cells: ['Net fixed costs incl. scenario', fmt2(c.netFixedCosts), ''], bold: true },
+        ]
+      : []),
   ];
   const tblStyle = {
     theme: 'grid' as const,

@@ -3,7 +3,7 @@
 //   variable costs        = the sections marked as variable (COGS and Trade Spend by default)
 //   contribution margin   = 1 − variable costs ÷ revenue
 //   fixed costs           = total expenses − variable costs
-//   net fixed costs       = fixed costs − other operating income
+//   net fixed costs       = fixed costs − other operating income (+ an extra amount typed in the tab, to try a scenario)
 //   break-even revenue    = net fixed costs ÷ contribution margin
 //
 // "Other operating income" is every income section except Net Sales. Amounts keep the sign of the uploaded file,
@@ -26,7 +26,9 @@ export type BreakEvenCalc = {
   otherIncome: number;
   expensesNetOfOther: number;
   fixedCosts: number;
-  netFixedCosts: number;
+  baseNetFixed: number; // net fixed costs from the data, before the extra amount
+  extraFixed: number; // the extra fixed cost typed in the tab (0 = none)
+  netFixedCosts: number; // base + extra: what the break-even uses
   result: number; // revenue − expenses net of other income (negative = loss)
   /** null when it can't be reached (no revenue, or the contribution margin is zero or negative) */
   breakEven: number | null;
@@ -49,7 +51,7 @@ export function expenseSections(sections: Section[]): Section[] {
   return sections.filter((s) => s.sign === 'expense');
 }
 
-function compute(accounts: MappingAccount[], monthId: number, monthName: string, sections: Section[], variableKeys: string[]): BreakEvenCalc {
+function compute(accounts: MappingAccount[], monthId: number, monthName: string, sections: Section[], variableKeys: string[], extraFixed: number): BreakEvenCalc {
   const t = lineTotals(accounts, monthId);
   const v = (key: string) => t[key] || 0;
   const revenue = v(NET_SALES_KEY);
@@ -63,11 +65,12 @@ function compute(accounts: MappingAccount[], monthId: number, monthName: string,
   const totalExpenses = r2(expenses.reduce((sum, s) => sum + v(s.key), 0));
   const otherIncome = r2(sections.filter((s) => s.sign === 'income' && s.key !== NET_SALES_KEY).reduce((sum, s) => sum + v(s.key), 0));
   const fixedCosts = r2(totalExpenses - variableTotal);
-  const netFixedCosts = r2(fixedCosts - otherIncome);
+  const baseNetFixed = r2(fixedCosts - otherIncome);
+  const netFixedCosts = r2(baseNetFixed + extraFixed);
   const variablePct = pct(variableTotal);
   const contributionPct = 1 - variablePct;
   const contributionMargin = r2(revenue - variableTotal);
-  const expensesNetOfOther = r2(totalExpenses - otherIncome);
+  const expensesNetOfOther = r2(totalExpenses - otherIncome + extraFixed); // the scenario amount counts as an extra expense, so the result moves with it
 
   let breakEven: number | null = null;
   if (revenue > 0 && contributionPct > 1e-9) breakEven = Math.max(0, netFixedCosts / contributionPct);
@@ -85,6 +88,8 @@ function compute(accounts: MappingAccount[], monthId: number, monthName: string,
     otherIncome,
     expensesNetOfOther,
     fixedCosts,
+    baseNetFixed,
+    extraFixed,
     netFixedCosts,
     result: r2(revenue - expensesNetOfOther),
     breakEven,
@@ -99,14 +104,14 @@ function compute(accounts: MappingAccount[], monthId: number, monthName: string,
  * Break-even for one month. When the picked variable costs are 100% of revenue or more there is no break-even, so the
  * smallest of them (never cost of goods first) are treated as fixed costs, one by one, until a contribution margin is left.
  */
-export function calcBreakEven(accounts: MappingAccount[], monthId: number, monthName: string, sections: Section[], variableKeys: string[]): BreakEvenCalc {
-  const first = compute(accounts, monthId, monthName, sections, variableKeys);
+export function calcBreakEven(accounts: MappingAccount[], monthId: number, monthName: string, sections: Section[], variableKeys: string[], extraFixed = 0): BreakEvenCalc {
+  const first = compute(accounts, monthId, monthName, sections, variableKeys, extraFixed);
   if (first.breakEven !== null || first.revenue <= 0 || first.variable.length < 2) return first;
   const cogs = (n: string) => /cost of goods|\bcogs\b/i.test(n);
   // keep order: cost of goods first, then the biggest; the tail is moved to fixed first
   const ranked = [...first.variable].sort((a, b) => Number(cogs(b.name)) - Number(cogs(a.name)) || b.amount - a.amount);
   for (let keep = ranked.length - 1; keep >= 1; keep--) {
-    const next = compute(accounts, monthId, monthName, sections, ranked.slice(0, keep).map((l) => l.key));
+    const next = compute(accounts, monthId, monthName, sections, ranked.slice(0, keep).map((l) => l.key), extraFixed);
     if (next.breakEven !== null) return { ...next, treatedAsFixed: ranked.slice(keep), requestedVariablePct: first.variablePct };
   }
   return first;

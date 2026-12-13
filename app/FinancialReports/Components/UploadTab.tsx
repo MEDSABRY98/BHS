@@ -378,10 +378,11 @@ export default function UploadTab({ canEdit, permsReady, reloadKey, onChanged }:
                         type="button"
                         onClick={() => pickFile(c.id)}
                         disabled={loading}
+                        title={c.accounts ? 'Replace accounts (Excel)' : 'Upload accounts (Excel)'}
+                        aria-label={c.accounts ? 'Replace accounts (Excel)' : 'Upload accounts (Excel)'}
                         className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-slate-200 text-slate-600 hover:border-[#D4AF37] hover:bg-amber-50/40 text-sm font-bold transition-all disabled:opacity-50"
                       >
-                        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileUp className="w-4 h-4" />}
-                        {c.accounts ? 'Replace accounts (Excel)' : 'Upload accounts (Excel)'}
+                        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileUp className="w-5 h-5" />}
                       </button>
                     )}
                     {c.accounts > 0 && (
@@ -391,9 +392,9 @@ export default function UploadTab({ canEdit, permsReady, reloadKey, onChanged }:
                         disabled={downloading === c.id}
                         title="Download this month's data (Excel)"
                         aria-label="Download this month's data (Excel)"
-                        className="h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-40"
+                        className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-sm font-bold transition-all shadow-sm disabled:opacity-40"
                       >
-                        {downloading === c.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileSpreadsheet className="h-5 w-5 transition-transform group-hover:scale-110" />}
+                        {downloading === c.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileSpreadsheet className="w-5 h-5" />}
                       </button>
                     )}
                   </div>

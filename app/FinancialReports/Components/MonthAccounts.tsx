@@ -5,9 +5,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
+import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { deleteMonthEntry, getMonthDetail, saveMonthEntry } from '../Service/FinancialReportsService';
+import { amountInputText, parseAmountInput } from '../Utils/AmountInput';
 import type { MonthDetail } from '../Utils/FinancialReportsTypes';
 
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -66,11 +68,11 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
   };
 
   const add = () => {
-    const amount = Number(draft.amount.replace(/,/g, ''));
+    const parsed = parseAmountInput(draft.amount);
     if (!draft.account.trim()) return toast.error('Please enter the account name');
-    if (!draft.amount.trim() || !Number.isFinite(amount)) return toast.error('Please enter a valid amount');
+    if (!parsed) return toast.error('Please enter a valid amount');
     void run(
-      () => saveMonthEntry(monthId, null, draft.account, amount, draft.line || null),
+      () => saveMonthEntry(monthId, null, draft.account, parsed.kind === 'amount' ? parsed.value : 0, draft.line || null, parsed.kind === 'pct' ? parsed.value : null),
       () => {
         setDraft(EMPTY);
         setTimeout(() => accountRef.current?.focus(), 0);
@@ -80,11 +82,11 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
 
   const saveEdit = () => {
     if (!editing) return;
-    const amount = Number(editing.d.amount.replace(/,/g, ''));
+    const parsed = parseAmountInput(editing.d.amount);
     if (!editing.d.account.trim()) return toast.error('Please enter the account name');
-    if (!editing.d.amount.trim() || !Number.isFinite(amount)) return toast.error('Please enter a valid amount');
+    if (!parsed) return toast.error('Please enter a valid amount');
     void run(
-      () => saveMonthEntry(monthId, editing.account, editing.d.account, amount, editing.d.line || null),
+      () => saveMonthEntry(monthId, editing.account, editing.d.account, parsed.kind === 'amount' ? parsed.value : 0, editing.d.line || null, parsed.kind === 'pct' ? parsed.value : null),
       () => setEditing(null),
     );
   };
@@ -157,7 +159,7 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
                     />
                   </td>
                   <td className={cell}>
-                    <input value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="0.00" inputMode="decimal" className={input} />
+                    <input value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="0.00 or 2.5%" className={input} />
                   </td>
                   <td className={cell}>
                     <LineSelect value={draft.line} onChange={(v) => setDraft({ ...draft, line: v })} />
@@ -170,11 +172,7 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
                 </tr>
               )}
               {shown.length === 0 && (
-                <tr>
-                  <td colSpan={canEdit ? 5 : 4} className="py-10 text-center text-sm font-bold text-slate-400">
-                    {data.entries.length === 0 ? 'No accounts in this month yet' : 'No accounts match your search'}
-                  </td>
-                </tr>
+                <NoData isTable colSpan={canEdit ? 5 : 4} message={data.entries.length === 0 ? 'No accounts in this month yet' : 'No accounts match your search'} />
               )}
               {shown.map(({ e, idx: i }) => {
                 const isEdit = editing?.account === e.account;
@@ -187,7 +185,7 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
                           <input autoFocus value={editing.d.account} onChange={(ev) => setEditing({ ...editing, d: { ...editing.d, account: ev.target.value } })} onKeyDown={(ev) => ev.key === 'Enter' && saveEdit()} dir="auto" className={input} />
                         </td>
                         <td className={cell}>
-                          <input value={editing.d.amount} onChange={(ev) => setEditing({ ...editing, d: { ...editing.d, amount: ev.target.value } })} onKeyDown={(ev) => ev.key === 'Enter' && saveEdit()} inputMode="decimal" className={input} />
+                          <input value={editing.d.amount} onChange={(ev) => setEditing({ ...editing, d: { ...editing.d, amount: ev.target.value } })} onKeyDown={(ev) => ev.key === 'Enter' && saveEdit()} placeholder="0.00 or 2.5%" className={input} />
                         </td>
                         <td className={cell}>
                           <LineSelect value={editing.d.line} onChange={(v) => setEditing({ ...editing, d: { ...editing.d, line: v } })} />
@@ -208,7 +206,10 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
                         <td className={`${cell} font-bold text-slate-800`} dir="auto">
                           {e.account}
                         </td>
-                        <td className={`${cell} font-black tabular-nums ${e.amount < 0 ? 'text-red-600' : 'text-slate-900'}`}>{fmt(e.amount)}</td>
+                        <td className={`${cell} font-black tabular-nums ${e.amount < 0 ? 'text-red-600' : 'text-slate-900'}`}>
+                          {fmt(e.amount)}
+                          {e.pct !== null && <span className="ml-2 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-black text-slate-500">{e.pct}% of Net Sales</span>}
+                        </td>
                         <td className={cell}>
                           {e.line ? (
                             <span className="text-slate-600 font-semibold">{sectionName.get(e.line) || e.line}</span>
@@ -234,7 +235,7 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
                               </div>
                             ) : (
                               <div className="flex items-center justify-center gap-1">
-                                <button type="button" onClick={() => setEditing({ account: e.account, d: { account: e.account, amount: String(e.amount), line: e.line || '' } })} className="p-2 rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
+                                <button type="button" onClick={() => setEditing({ account: e.account, d: { account: e.account, amount: amountInputText(e.amount, e.pct), line: e.line || '' } })} className="p-2 rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
                                   <Pencil className="w-4 h-4" />
                                 </button>
                                 <button type="button" onClick={() => setConfirmDel(e.account)} className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">

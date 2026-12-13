@@ -117,6 +117,7 @@ export default function MappingTab({ canEdit, reloadKey, onChanged, embedded = f
               </tr>
             </thead>
             <tbody>
+              {groups.length === 0 && <NoData isTable colSpan={3} message="No accounts match your filter" />}
               {groups.map((g) => (
                 <GroupRows key={g.key || g.name} g={g} lineOptions={lineOptions} canEdit={canEdit} busy={busy} onLine={(a, line) => run(a, () => setAccountLine(a, line))} onMove={(a, d) => run(a, () => moveAccount(a, d))} onRename={(a, n) => run(a, () => renameAccount(a, n))} onMoveLine={(d) => run(g.key, () => moveLine(g.key, d))} lineBusy={busy === g.key} />
               ))}

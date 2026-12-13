@@ -3,7 +3,8 @@
 // P&L tab: the Income Statement of the month you pick (lines, AED, % of net sales). Click a line to see its accounts.
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronRight, FileSpreadsheet } from 'lucide-react';
+import { AlertTriangle, BarChart3, ChevronDown, ChevronRight, FileSpreadsheet } from 'lucide-react';
+import RowChartModal from './RowChartModal';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -27,6 +28,7 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
   const [error, setError] = useState<string | null>(null);
   const [monthId, setMonthId] = useState<number | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [chartRow, setChartRow] = useState<number | null>(null); // index of the row whose chart is open
 
   const load = useCallback(async () => {
     try {
@@ -43,6 +45,9 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
   }, [load, reloadKey]);
 
   const statement = useMemo(() => (data && monthId !== null ? buildStatement(data.accounts, monthId, data.sections) : null), [data, monthId]);
+
+  // every month's statement, for the line charts
+  const statements = useMemo(() => (data ? data.months.map((m) => ({ month: m, st: buildStatement(data.accounts, m.id, data.sections) })) : []), [data]);
 
   const accountsOf = (line: string) => {
     if (!data || monthId === null) return [];
@@ -64,6 +69,7 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
   if (data.months.length === 0) return <NoData title="NO MONTHS" message="Add a month card and upload its accounts first." />;
 
   const monthName = data.months.find((m) => m.id === monthId)?.name || '';
+  const hasData = monthId !== null && data.accounts.some((a) => a.amounts[monthId] !== undefined);
 
   return (
     <div className="space-y-6">
@@ -79,7 +85,7 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
           </div>
           <button
             type="button"
-            disabled={!statement}
+            disabled={!statement || !hasData}
             onClick={() => statement && monthId !== null && void exportPnlExcel(statement, data.accounts, monthId, monthName)}
             className="h-10 w-10 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group disabled:opacity-40"
             title="Export to Excel (closed + with accounts)"
@@ -89,14 +95,16 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
         </div>
       </div>
 
-      {statement && statement.unmappedAccounts > 0 && (
+      {statement && hasData && statement.unmappedAccounts > 0 && (
         <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 text-sm font-semibold">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           {statement.unmappedAccounts} account{statement.unmappedAccounts > 1 ? 's are' : ' is'} not mapped yet and not included. Map {statement.unmappedAccounts > 1 ? 'them' : 'it'} in the Mapping tab.
         </div>
       )}
 
-      {statement && (
+      {statement && !hasData && <NoData title="NO DATA FOUND" message={`${monthName} has no accounts yet.`} />}
+
+      {statement && hasData && (
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 text-center">
             <div className="text-lg font-black text-slate-900">Income Statement - {monthName}</div>
@@ -110,7 +118,7 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
               </tr>
             </thead>
             <tbody>
-              {statement.rows.filter((r) => r.kind === 'total' || hasBalance(r.amount)).map((r) => {
+              {statement.rows.map((r, ri) => ({ r, ri })).filter(({ r }) => r.kind === 'total' || hasBalance(r.amount)).map(({ r, ri }) => {
                 const isTotal = r.kind === 'total';
                 const accounts = r.kind === 'line' && open.has(r.key) ? accountsOf(r.line!) : [];
                 const expandable = r.kind === 'line' && accountsOf(r.line!).length > 0;
@@ -124,6 +132,17 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
                         <span className="inline-flex items-center justify-center gap-1.5">
                           {expandable && (open.has(r.key) ? <ChevronDown className="w-3.5 h-3.5 text-slate-400" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-400" />)}
                           {r.label}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setChartRow(ri);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#B8932F] hover:bg-amber-50 transition-colors"
+                            title={`Chart: ${r.label}`}
+                          >
+                            <BarChart3 className="w-4 h-4" />
+                          </button>
                         </span>
                       </td>
                       <td className={`px-5 py-3 text-center tabular-nums ${r.amount < 0 ? 'text-red-600' : ''}`}>{fmt(r.amount)}</td>
@@ -142,6 +161,15 @@ export default function PnlTab({ reloadKey }: { reloadKey: number }) {
             </tbody>
           </table>
         </div>
+      )}
+
+      {chartRow !== null && statement && (
+        <RowChartModal
+          label={statement.rows[chartRow].label}
+          expense={data.sections.find((x) => x.key === statement.rows[chartRow].line)?.sign === 'expense'}
+          points={statements.map(({ month, st }) => ({ name: month.name, aed: st.rows[chartRow].amount, pct: st.rows[chartRow].pct * 100 }))}
+          onClose={() => setChartRow(null)}
+        />
       )}
     </div>
   );

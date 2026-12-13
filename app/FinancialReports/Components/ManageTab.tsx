@@ -3,13 +3,16 @@
 // Manage tab: add / edit / delete the sections of the Income Statement and the accounts inside them.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Check, FileSpreadsheet, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
+import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NiceSelect, { type NiceOption } from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { toast } from '@/app/Components/Notification';
 import MappingTab from '@/app/FinancialReports/Components/MappingTab';
 import { createAccount, createSection, deleteAccount, deleteSection, getManageData, updateAccount, updateSection } from '../Service/FinancialReportsService';
+import { amountInputText, parseAmountInput } from '../Utils/AmountInput';
+import { exportManageWorkbook } from '../Utils/ManageExport';
 import { BLOCK_LABELS, BLOCK_ORDER, NET_SALES_KEY, type MappingAccount, type MappingData, type Section, type SectionBlock, type SectionSign } from '../Utils/FinancialReportsTypes';
 
 const BLOCK_OPTIONS: NiceOption[] = BLOCK_ORDER.map((b) => ({ value: b, label: BLOCK_LABELS[b] }));
@@ -66,6 +69,15 @@ export default function ManageTab({ canEdit, permsReady, reloadKey, onChanged }:
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => void exportManageWorkbook(data).catch((e: any) => toast.error(e?.message || 'Download failed'))}
+          className="ml-auto h-10 w-10 shrink-0 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm group"
+          title="Download Excel (Sections, Accounts, Mapping)"
+          aria-label="Download Excel (Sections, Accounts, Mapping)"
+        >
+          <FileSpreadsheet className="h-5 w-5 transition-transform group-hover:scale-110" />
+        </button>
       </div>
       {visitedViews.has('sections') && (
         <div className={view === 'sections' ? '' : 'hidden'}>
@@ -169,6 +181,7 @@ function SectionsPanel({ data, canEdit, onChanged }: { data: MappingData; canEdi
             </tr>
           </thead>
           <tbody>
+            {shownSections.length === 0 && <NoData isTable colSpan={canEdit ? 5 : 4} message="No sections match your search" />}
             {shownSections.map((s) => {
               const isEditing = editing?.key === s.key;
               const locked = s.key === NET_SALES_KEY;
@@ -317,7 +330,7 @@ function AccountsPanel({ data, canEdit, onChanged }: { data: MappingData; canEdi
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={4} className="px-4 py-10 text-center text-slate-400">No accounts</td></tr>
+              <NoData isTable colSpan={canEdit ? 4 : 3} message={data.accounts.length === 0 ? 'No accounts yet' : 'No accounts match your search'} />
             ) : (
               rows.map((a) => (
                 <tr key={a.account} className="border-t border-slate-100 hover:bg-slate-50/60">
@@ -369,7 +382,7 @@ function AccountModal({ account, data, lineOptions, onClose, onSaved }: { accoun
   const [line, setLine] = useState(account.line || '');
   const [amounts, setAmounts] = useState<Record<number, string>>(() => {
     const o: Record<number, string> = {};
-    for (const m of data.months) o[m.id] = account.amounts[m.id] === undefined ? '' : String(account.amounts[m.id]);
+    for (const m of data.months) o[m.id] = account.amounts[m.id] === undefined ? '' : amountInputText(account.amounts[m.id], account.pcts?.[m.id]);
     return o;
   });
   const [saving, setSaving] = useState(false);
@@ -378,16 +391,18 @@ function AccountModal({ account, data, lineOptions, onClose, onSaved }: { accoun
     setSaving(true);
     try {
       const out: Record<number, number | null> = {};
+      const pcts: Record<number, number> = {};
       for (const m of data.months) {
         const raw = (amounts[m.id] ?? '').trim();
         if (raw === '') out[m.id] = null;
         else {
-          const n = Number(raw.replace(/,/g, ''));
-          if (!Number.isFinite(n)) throw new Error(`Invalid amount in ${m.name}`);
-          out[m.id] = n;
+          const p = parseAmountInput(raw);
+          if (!p) throw new Error(`Invalid amount in ${m.name}`);
+          if (p.kind === 'pct') pcts[m.id] = p.value;
+          else out[m.id] = p.value;
         }
       }
-      await updateAccount(account.account, { name, line: line || null, amounts: out });
+      await updateAccount(account.account, { name, line: line || null, amounts: out, pcts });
       onSaved();
     } catch (e: any) {
       toast.error(e?.message || 'Could not save');
@@ -413,12 +428,12 @@ function AccountModal({ account, data, lineOptions, onClose, onSaved }: { accoun
           </div>
           {data.months.length > 0 && (
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Amount per month (empty = none)</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Amount per month (empty = none, 2.5% = share of Net Sales)</span>
               <div className="mt-1 space-y-2">
                 {data.months.map((m) => (
                   <div key={m.id} className="flex items-center gap-3">
                     <span className="w-40 shrink-0 text-sm font-semibold text-slate-700 truncate">{m.name}</span>
-                    <input value={amounts[m.id] ?? ''} onChange={(e) => setAmounts({ ...amounts, [m.id]: e.target.value })} inputMode="decimal" className={`${inputCls} text-center`} />
+                    <input value={amounts[m.id] ?? ''} onChange={(e) => setAmounts({ ...amounts, [m.id]: e.target.value })} className={`${inputCls} text-center`} />
                   </div>
                 ))}
               </div>

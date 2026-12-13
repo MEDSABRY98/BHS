@@ -77,6 +77,45 @@ async function readAll(table: string, select: string, order: string): Promise<an
   return out;
 }
 
+// ── Shares of Net Sales ──────────────────────────────────────
+// An entry can hold a PCT (its % of the month's Net Sales) instead of a fixed AMOUNT. The amount is worked out here, so
+// every tab (P&L, Comparison, Break-Even) simply gets amounts. PCT is a nullable column of web_FINREP_ENTRIES
+// (financial_reports_pct.sql); until it exists everything works with fixed amounts only.
+
+type EntryRow = { MONTH_ID: number; ACCOUNT: string; AMOUNT: number; PCT: number | null };
+
+async function readEntryRows(): Promise<EntryRow[]> {
+  let rows: any[];
+  try {
+    rows = await readAll(ENTRIES, 'MONTH_ID, ACCOUNT, AMOUNT, PCT', 'MONTH_ID');
+  } catch {
+    rows = await readAll(ENTRIES, 'MONTH_ID, ACCOUNT, AMOUNT', 'MONTH_ID');
+  }
+  return rows.map((e: any) => ({ MONTH_ID: Number(e.MONTH_ID), ACCOUNT: String(e.ACCOUNT), AMOUNT: Number(e.AMOUNT) || 0, PCT: e.PCT === null || e.PCT === undefined ? null : Number(e.PCT) }));
+}
+
+/** Net Sales of each month: the fixed amounts of the accounts in the Net Sales section. */
+function netSalesByMonth(entries: EntryRow[], lineOf: (account: string) => string | null): Map<number, number> {
+  const m = new Map<number, number>();
+  for (const e of entries) if (e.PCT === null && lineOf(e.ACCOUNT) === NET_SALES_KEY) m.set(e.MONTH_ID, (m.get(e.MONTH_ID) || 0) + e.AMOUNT);
+  return m;
+}
+
+const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const amountOfEntry = (e: EntryRow, net: Map<number, number>) => (e.PCT === null ? e.AMOUNT : round2(((net.get(e.MONTH_ID) || 0) * e.PCT) / 100));
+
+/** Saves one entry: a fixed amount (pct = null) or a share of Net Sales. */
+async function writeEntry(monthId: number, account: string, amount: number, pct: number | null): Promise<void> {
+  const db = getSupabaseAdmin();
+  const row = { MONTH_ID: monthId, ACCOUNT: account, AMOUNT: pct === null ? amount : 0 };
+  const r = await db.from(ENTRIES).upsert({ ...row, PCT: pct }, { onConflict: 'MONTH_ID,ACCOUNT' });
+  if (!r.error) return;
+  if (pct !== null) throw new Error(/PCT/i.test(r.error.message) ? 'Run financial_reports_pct.sql first (the % of Net Sales column is missing)' : r.error.message);
+  if (!/PCT/i.test(r.error.message)) throw new Error(r.error.message);
+  const r2 = await db.from(ENTRIES).upsert(row, { onConflict: 'MONTH_ID,ACCOUNT' }); // the column does not exist yet: fixed amounts only
+  if (r2.error) throw new Error(r2.error.message);
+}
+
 // ── Sections ─────────────────────────────────────────────────
 
 /** The sections as saved (defaults when the table is missing / empty), sorted like the statement. */
@@ -245,12 +284,15 @@ export async function uploadMonthAccounts(id: number, rows: UploadRow[]): Promis
     const { error } = await db.from(ACCOUNTS).update({ LINE: f.line }).eq('ACCOUNT', f.account);
     if (error) throw new Error(error.message);
   }
+  // the accounts that are a share of Net Sales stay (unless the file brings the same account with an amount)
+  const keptShares = (await readEntryRows()).filter((e) => e.MONTH_ID === id && e.PCT !== null && !entryRows.some((r) => r.ACCOUNT.toLowerCase() === e.ACCOUNT.toLowerCase()));
   const del = await db.from(ENTRIES).delete().eq('MONTH_ID', id);
   if (del.error) throw new Error(del.error.message);
   for (const part of chunk(entryRows)) {
     const { error } = await db.from(ENTRIES).insert(part);
     if (error) throw new Error(error.message);
   }
+  for (const k of keptShares) await writeEntry(id, k.ACCOUNT, 0, k.PCT);
   await db.from(MONTHS).update({ UPDATED_BY: user.name || String(user.id), UPDATED_AT: new Date().toISOString() }).eq('ID', id);
 
   const lines = await readAll(ACCOUNTS, 'ACCOUNT, LINE', 'ACCOUNT');
@@ -269,35 +311,25 @@ export async function getMonthDetail(monthId: number): Promise<MonthDetail> {
   const db = getSupabaseAdmin();
   const { data: month } = await db.from(MONTHS).select('ID, NAME').eq('ID', monthId).maybeSingle();
   if (!month) throw new Error('This card no longer exists');
-  const [entries, accounts, sections] = await Promise.all([
-    (async () => {
-      const out: any[] = [];
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await db.from(ENTRIES).select('ACCOUNT, AMOUNT').eq('MONTH_ID', monthId).order('ACCOUNT', { ascending: true }).range(from, from + 999);
-        if (error) throw new Error(error.message);
-        out.push(...(data || []));
-        if (!data || data.length < 1000) break;
-      }
-      return out;
-    })(),
-    readAll(ACCOUNTS, 'ACCOUNT, LINE, ORDER_INDEX', 'ORDER_INDEX'),
-    readSections(),
-  ]);
+  const [allEntries, accounts, sections] = await Promise.all([readEntryRows(), readAll(ACCOUNTS, 'ACCOUNT, LINE, ORDER_INDEX', 'ORDER_INDEX'), readSections()]);
+  const entries = allEntries.filter((e) => e.MONTH_ID === monthId);
   const info = new Map<string, { line: string | null; order: number }>(accounts.map((a: any) => [String(a.ACCOUNT), { line: a.LINE || null, order: Number(a.ORDER_INDEX) || 0 }]));
+  const net = netSalesByMonth(entries, (a) => info.get(a)?.line || null);
   const secIdx = new Map(sections.map((x, i) => [x.key, i]));
   const rows = entries
-    .map((e: any) => ({ account: String(e.ACCOUNT), amount: Number(e.AMOUNT) || 0, line: info.get(String(e.ACCOUNT))?.line || null, order: info.get(String(e.ACCOUNT))?.order || 0 }))
+    .map((e) => ({ account: e.ACCOUNT, amount: amountOfEntry(e, net), pct: e.PCT, line: info.get(e.ACCOUNT)?.line || null, order: info.get(e.ACCOUNT)?.order || 0 }))
     .sort((a, b) => (a.line ? secIdx.get(a.line) ?? 999 : -1) - (b.line ? secIdx.get(b.line) ?? 999 : -1) || a.order - b.order || a.account.localeCompare(b.account));
   return { id: Number(month.ID), name: String(month.NAME), sections, entries: rows };
 }
 
 /** Adds an account to the card (oldAccount = null) or edits one of its rows. The account's section is the shared mapping. */
-export async function saveMonthEntry(monthId: number, oldAccount: string | null, account: string, amount: number, line: string | null): Promise<{ success: true }> {
+export async function saveMonthEntry(monthId: number, oldAccount: string | null, account: string, amount: number, line: string | null, pct: number | null = null): Promise<{ success: true }> {
   await requireUser('upload', true);
   const n = String(account || '').replace(/\s+/g, ' ').trim();
   const value = Math.round(Number(amount) * 100) / 100;
   if (!n) throw new Error('Please enter the account name');
-  if (!Number.isFinite(value)) throw new Error('Please enter a valid amount');
+  if (pct !== null && !Number.isFinite(Number(pct))) throw new Error('Please enter a valid percentage');
+  if (pct === null && !Number.isFinite(value)) throw new Error('Please enter a valid amount');
   const db = getSupabaseAdmin();
   const { data: month } = await db.from(MONTHS).select('ID').eq('ID', monthId).maybeSingle();
   if (!month) throw new Error('This card no longer exists');
@@ -323,8 +355,7 @@ export async function saveMonthEntry(monthId: number, oldAccount: string | null,
     const d = await db.from(ENTRIES).delete().eq('MONTH_ID', monthId).eq('ACCOUNT', oldAccount);
     if (d.error) throw new Error(d.error.message);
   }
-  const e = await db.from(ENTRIES).upsert({ MONTH_ID: monthId, ACCOUNT: name, AMOUNT: value }, { onConflict: 'MONTH_ID,ACCOUNT' });
-  if (e.error) throw new Error(e.error.message);
+  await writeEntry(monthId, name, value, pct === null ? null : Number(pct));
   return { success: true };
 }
 
@@ -377,15 +408,22 @@ async function buildMapping(): Promise<MappingData> {
   const [months, accounts, entries, sections] = await Promise.all([
     readAll(MONTHS, 'ID, NAME', 'ID'),
     readAll(ACCOUNTS, 'ACCOUNT, LINE, ORDER_INDEX', 'ORDER_INDEX'),
-    readAll(ENTRIES, 'MONTH_ID, ACCOUNT, AMOUNT', 'MONTH_ID'),
+    readEntryRows(),
     readSections(),
   ]);
+  const lines = new Map<string, string | null>(accounts.map((a: any) => [String(a.ACCOUNT), a.LINE || null]));
+  const net = netSalesByMonth(entries, (a) => lines.get(a) || null);
   const amounts = new Map<string, Record<number, number>>();
+  const pcts = new Map<string, Record<number, number>>();
   for (const e of entries) {
-    const k = String(e.ACCOUNT);
-    const o = amounts.get(k) || {};
-    o[Number(e.MONTH_ID)] = Number(e.AMOUNT) || 0;
-    amounts.set(k, o);
+    const o = amounts.get(e.ACCOUNT) || {};
+    o[e.MONTH_ID] = amountOfEntry(e, net);
+    amounts.set(e.ACCOUNT, o);
+    if (e.PCT !== null) {
+      const p = pcts.get(e.ACCOUNT) || {};
+      p[e.MONTH_ID] = e.PCT;
+      pcts.set(e.ACCOUNT, p);
+    }
   }
   return {
     months: sortByMonth(months.map((m: any) => ({ id: Number(m.ID), name: String(m.NAME) }))),
@@ -395,6 +433,7 @@ async function buildMapping(): Promise<MappingData> {
       line: a.LINE || null,
       order: Number(a.ORDER_INDEX) || 0,
       amounts: amounts.get(String(a.ACCOUNT)) || {},
+      pcts: pcts.get(String(a.ACCOUNT)) || {},
     })),
   };
 }
@@ -542,7 +581,7 @@ export async function createAccount(name: string, line: string | null, monthId?:
 /** Edits an account: name, section and the amount in each month (null = no amount in that month). */
 export async function updateAccount(
   oldName: string,
-  patch: { name: string; line: string | null; amounts: Record<number, number | null> },
+  patch: { name: string; line: string | null; amounts: Record<number, number | null>; pcts?: Record<number, number> },
 ): Promise<{ success: true }> {
   await requireUser('manage', true);
   const db = getSupabaseAdmin();
@@ -558,9 +597,12 @@ export async function updateAccount(
       const r = await db.from(ENTRIES).delete().eq('MONTH_ID', monthId).eq('ACCOUNT', name);
       if (r.error) throw new Error(r.error.message);
     } else {
-      const r = await db.from(ENTRIES).upsert({ MONTH_ID: monthId, ACCOUNT: name, AMOUNT: Math.round(Number(val) * 100) / 100 }, { onConflict: 'MONTH_ID,ACCOUNT' });
-      if (r.error) throw new Error(r.error.message);
+      await writeEntry(monthId, name, Math.round(Number(val) * 100) / 100, null);
     }
+  }
+  for (const [mid, p] of Object.entries(patch.pcts || {})) {
+    if (!Number.isFinite(Number(p))) throw new Error('Invalid percentage');
+    await writeEntry(Number(mid), name, 0, Number(p));
   }
   return { success: true };
 }
