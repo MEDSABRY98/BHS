@@ -5,8 +5,11 @@
 // from the right edge of the sidebar (when the page has one) to the right edge of the window, so no parent layout,
 // padding or min-height can move it. `className` is accepted for the old call sites but no longer changes the position.
 
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+
+/** A page that keeps its tabs mounted (the hidden ones too) wraps each tab in this: a loader of a hidden tab must not be drawn. */
+export const TabLoaderActiveContext = createContext(true);
 
 interface TabLoaderProps {
   /** kept so existing call sites compile; the position is the same for everyone */
@@ -65,8 +68,10 @@ export default function TabLoader(_props: TabLoaderProps) {
   const [id] = useState(() => nextId++);
   const [, force] = useState(0);
   const left = useContentLeft();
+  const active = useContext(TabLoaderActiveContext);
 
   useEffect(() => {
+    if (!active) return;
     setMounted(true);
     live.push(id);
     notify();
@@ -78,7 +83,7 @@ export default function TabLoader(_props: TabLoaderProps) {
       if (i >= 0) live.splice(i, 1);
       notify();
     };
-  }, [id]);
+  }, [id, active]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -99,7 +104,7 @@ export default function TabLoader(_props: TabLoaderProps) {
     return () => clearInterval(interval);
   }, []);
 
-  if (!mounted || live[0] !== id) return null;
+  if (!active || !mounted || live[0] !== id) return null;
   const displayProgress = Math.floor(progress);
 
   return createPortal(

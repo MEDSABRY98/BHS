@@ -11,6 +11,7 @@ import { getFinancialReportsPermissions } from '@/app/FinancialReports/Service/F
 import { useFinancialReportsTabAudit } from '@/app/Admin/Audit/Model/FinancialReportsTabAudit';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
+import { TabLoaderActiveContext } from '@/app/Components/Loading/TabLoader';
 import {
   ArrowLeft,
   BarChart3,
@@ -400,27 +401,37 @@ export default function MoneyTrackingPage() {
           <div className="max-w-7xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
             {visited.has('upload') && (
               <div className={activeSubTab === 'upload' ? '' : 'hidden'}>
-                <UploadTab canEdit={canEdit} permsReady={permsReady} reloadKey={reloadKey} onChanged={onChanged} />
+                <TabLoaderActiveContext.Provider value={activeSubTab === 'upload'}>
+                  <UploadTab canEdit={canEdit} permsReady={permsReady} reloadKey={reloadKey} onChanged={onChanged} />
+                </TabLoaderActiveContext.Provider>
               </div>
             )}
             {visited.has('manage') && (
               <div className={activeSubTab === 'manage' ? '' : 'hidden'}>
-                <ManageTab canEdit={canEdit} permsReady={permsReady} reloadKey={reloadKey} onChanged={onChanged} />
+                <TabLoaderActiveContext.Provider value={activeSubTab === 'manage'}>
+                  <ManageTab canEdit={canEdit} permsReady={permsReady} reloadKey={reloadKey} onChanged={onChanged} />
+                </TabLoaderActiveContext.Provider>
               </div>
             )}
             {visited.has('comparison') && (
               <div className={activeSubTab === 'comparison' ? '' : 'hidden'}>
-                <ComparisonTab reloadKey={reloadKey} />
+                <TabLoaderActiveContext.Provider value={activeSubTab === 'comparison'}>
+                  <ComparisonTab reloadKey={reloadKey} />
+                </TabLoaderActiveContext.Provider>
               </div>
             )}
             {visited.has('breakeven') && (
               <div className={activeSubTab === 'breakeven' ? '' : 'hidden'}>
-                <BreakEvenTab reloadKey={reloadKey} />
+                <TabLoaderActiveContext.Provider value={activeSubTab === 'breakeven'}>
+                  <BreakEvenTab reloadKey={reloadKey} />
+                </TabLoaderActiveContext.Provider>
               </div>
             )}
             {visited.has('pnl') && (
               <div className={activeSubTab === 'pnl' ? '' : 'hidden'}>
-                <PnlTab reloadKey={reloadKey} />
+                <TabLoaderActiveContext.Provider value={activeSubTab === 'pnl'}>
+                  <PnlTab reloadKey={reloadKey} />
+                </TabLoaderActiveContext.Provider>
               </div>
             )}
           </div>
