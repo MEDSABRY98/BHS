@@ -1,8 +1,8 @@
 'use client';
 
-// Invoice Cancel → Archive: edit a saved cancellation form (reason, notes, invoice numbers / amounts, remove lines).
+// Invoice Cancel → Archive: edit a saved cancellation form (notes, and each invoice's number / amount / reason, remove lines).
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, X, XCircle } from 'lucide-react';
 import { updateInvoiceCancellation } from '../Service/invoice_cancel_service';
@@ -10,9 +10,8 @@ import { toast } from '@/app/Components/Notification';
 
 export interface EditableCancelForm {
   formId: string;
-  reason: string;
   notes: string;
-  lines: { id: string; invoiceId: string; customerName: string; amount: number }[];
+  lines: { id: string; invoiceId: string; customerName: string; amount: number; reason: string }[];
 }
 
 interface Props {
@@ -22,7 +21,6 @@ interface Props {
 }
 
 export default function EditCancelModal({ form, onClose, onSaved }: Props) {
-  const [reason, setReason] = useState(form.reason);
   const [notes, setNotes] = useState(form.notes);
   const [lines, setLines] = useState(form.lines.map((l) => ({ ...l, amountText: String(l.amount) })));
   const [saving, setSaving] = useState(false);
@@ -30,16 +28,15 @@ export default function EditCancelModal({ form, onClose, onSaved }: Props) {
   const total = lines.reduce((sum, l) => sum + (parseFloat(l.amountText) || 0), 0);
 
   const save = async () => {
-    if (!reason.trim()) return toast.error('The cancellation reason is required.');
     if (lines.length === 0) return toast.error('A form needs at least one invoice.');
     if (lines.some((l) => !l.invoiceId.trim())) return toast.error('Every invoice needs a number.');
+    if (lines.some((l) => !l.reason.trim())) return toast.error('Every invoice needs a cancellation reason.');
     if (lines.some((l) => !(parseFloat(l.amountText) > 0))) return toast.error('Every amount must be greater than zero.');
 
     setSaving(true);
     const res = await updateInvoiceCancellation(form.formId, {
-      reason: reason.trim(),
       notes: notes.trim(),
-      lines: lines.map((l) => ({ id: l.id, invoiceId: l.invoiceId.trim(), amount: parseFloat(l.amountText) })),
+      lines: lines.map((l) => ({ id: l.id, invoiceId: l.invoiceId.trim(), amount: parseFloat(l.amountText), reason: l.reason.trim() })),
     });
     setSaving(false);
     if (!res.ok) return toast.error(res.error);
@@ -73,7 +70,8 @@ export default function EditCancelModal({ form, onClose, onSaved }: Props) {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {lines.map((l) => (
-                  <tr key={l.id}>
+                  <Fragment key={l.id}>
+                  <tr>
                     <td className="px-3 py-3">
                       <input
                         value={l.invoiceId}
@@ -104,6 +102,18 @@ export default function EditCancelModal({ form, onClose, onSaved }: Props) {
                       </button>
                     </td>
                   </tr>
+                  <tr>
+                    <td colSpan={4} className="px-3 pb-3 pt-0">
+                      <input
+                        value={l.reason}
+                        onChange={(e) => setLines((prev) => prev.map((x) => (x.id === l.id ? { ...x, reason: e.target.value } : x)))}
+                        dir="auto"
+                        placeholder="Reason for cancelling this invoice"
+                        className="w-full px-3 py-2 bg-gray-50 border border-gray-100 rounded-xl text-sm font-medium text-black focus:outline-none focus:border-black focus:bg-white"
+                      />
+                    </td>
+                  </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -112,18 +122,6 @@ export default function EditCancelModal({ form, onClose, onSaved }: Props) {
             Total: AED {total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
 
-          <div>
-            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1 mb-2 block">
-              Reason for Cancellation <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              dir="auto"
-              rows={3}
-              className="w-full px-5 py-4 bg-gray-50/50 border-2 border-gray-50 rounded-[1.5rem] focus:outline-none focus:border-black/10 focus:bg-white transition-all text-sm font-medium text-black resize-y"
-            />
-          </div>
           <div>
             <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1 mb-2 block">Notes</label>
             <textarea

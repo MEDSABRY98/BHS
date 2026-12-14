@@ -19,9 +19,8 @@ interface CancelForm {
   formId: string;
   createdAt: string;
   createdById: string;
-  reason: string;
   notes: string;
-  lines: { id: string; invoiceId: string; customerId: string; customerName: string; amount: number }[];
+  lines: { id: string; invoiceId: string; customerId: string; customerName: string; amount: number; reason: string }[];
   total: number;
 }
 
@@ -78,10 +77,10 @@ export default function InvoiceCancelArchiveTab() {
     for (const r of rows) {
       let f = map.get(r.FORM_ID);
       if (!f) {
-        f = { formId: r.FORM_ID, createdAt: r.CREATED_AT, createdById: r.CREATED_BY_ID || '', reason: r.REASON || '', notes: r.NOTES || '', lines: [], total: 0 };
+        f = { formId: r.FORM_ID, createdAt: r.CREATED_AT, createdById: r.CREATED_BY_ID || '', notes: r.NOTES || '', lines: [], total: 0 };
         map.set(r.FORM_ID, f);
       }
-      f.lines.push({ id: r.ID, invoiceId: r.INVOICE_ID, customerId: r.CUSTOMER_ID || '', customerName: customerName(r.CUSTOMER_ID), amount: r.AMOUNT });
+      f.lines.push({ id: r.ID, invoiceId: r.INVOICE_ID, customerId: r.CUSTOMER_ID || '', customerName: customerName(r.CUSTOMER_ID), amount: r.AMOUNT, reason: r.REASON || '' });
       f.total += r.AMOUNT;
     }
     return Array.from(map.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -93,7 +92,7 @@ export default function InvoiceCancelArchiveTab() {
     return forms.filter(
       (f) =>
         f.formId.toLowerCase().includes(q) ||
-        f.reason.toLowerCase().includes(q) ||
+        f.lines.some((l) => l.reason.toLowerCase().includes(q)) ||
         f.notes.toLowerCase().includes(q) ||
         userName(f.createdById).toLowerCase().includes(q) ||
         f.lines.some((l) => l.invoiceId.toLowerCase().includes(q) || l.customerName.toLowerCase().includes(q)),
@@ -120,10 +119,9 @@ export default function InvoiceCancelArchiveTab() {
     try {
       await generateCancelInvoicePDF({
         formId: f.formId,
-        invoices: f.lines.map((l) => ({ invoiceId: l.invoiceId, customerName: l.customerName, amount: l.amount })),
+        invoices: f.lines.map((l) => ({ invoiceId: l.invoiceId, customerName: l.customerName, amount: l.amount, reason: l.reason })),
         cancelDate: f.createdAt,
         notes: f.notes || undefined,
-        reason: f.reason || undefined,
         printedBy: userName(f.createdById) || undefined,
         action: 'download',
       });
@@ -200,7 +198,7 @@ export default function InvoiceCancelArchiveTab() {
                       {canEdit && (
                         <button
                           type="button"
-                          onClick={() => setEditing({ formId: f.formId, reason: f.reason, notes: f.notes, lines: f.lines })}
+                          onClick={() => setEditing({ formId: f.formId, notes: f.notes, lines: f.lines })}
                           className="w-8 h-8 rounded-lg text-slate-400 hover:bg-blue-50 hover:text-blue-600 transition-colors flex items-center justify-center"
                           title="Edit"
                         >

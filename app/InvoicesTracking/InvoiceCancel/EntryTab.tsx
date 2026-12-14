@@ -1,8 +1,8 @@
-// Invoice Cancel → Entry: build the cancellation form (invoices + reason + notes), save it and download the PDF.
+// Invoice Cancel → Entry: build the cancellation form (invoices, each with its own reason, + notes), save it and download the PDF.
 
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
 import { useInvoicesTrackingData } from '../Context/InvoicesTrackingDataContext';
 import {
   FileX2,
@@ -44,6 +44,7 @@ interface CancelFormEntry {
   customerId: string;
   customerName: string;
   amount: number;
+  reason: string;
   orderDate?: string;
 }
 
@@ -61,12 +62,12 @@ export default function InvoiceCancelEntryTab() {
   const { customers, orders, loading: isLoading } = useInvoicesTrackingData();
   const [entries, setEntries] = useState<CancelFormEntry[]>([]);
   const [notes, setNotes] = useState('');
-  const [reason, setReason] = useState('');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   const [formCustomerId, setFormCustomerId] = useState('');
   const [formInvoiceId, setFormInvoiceId] = useState('');
   const [formAmount, setFormAmount] = useState('');
+  const [formReason, setFormReason] = useState(''); // kept after adding, so the same reason can be used for the next invoice
 
   const [invoiceSuggestions, setInvoiceSuggestions] = useState<OrderSuggestion[]>([]);
   const [isSearchingInvoices, setIsSearchingInvoices] = useState(false);
@@ -171,6 +172,7 @@ export default function InvoiceCancelEntryTab() {
     const invoiceId = formInvoiceId.trim();
     const customerName = getCustomerName(formCustomerId);
     const amount = parseFloat(formAmount);
+    const reason = formReason.replace(/\s+/g, ' ').trim();
 
     if (!customerName) {
       toast.error('Please select a customer.');
@@ -182,6 +184,10 @@ export default function InvoiceCancelEntryTab() {
     }
     if (!Number.isFinite(amount) || amount <= 0) {
       toast.error('Please enter a valid amount.');
+      return;
+    }
+    if (!reason) {
+      toast.error('Please write the reason for cancelling this invoice.');
       return;
     }
     if (entries.some((e) => e.invoiceId.toLowerCase() === invoiceId.toLowerCase())) {
@@ -197,6 +203,7 @@ export default function InvoiceCancelEntryTab() {
         customerId: formCustomerId,
         customerName,
         amount,
+        reason,
       },
     ]);
     resetForm();
@@ -204,16 +211,17 @@ export default function InvoiceCancelEntryTab() {
 
   // edit a row in its place
   const [editingId, setEditingId] = useState('');
-  const [draft, setDraft] = useState({ invoiceId: '', amount: '' });
+  const [draft, setDraft] = useState({ invoiceId: '', amount: '', reason: '' });
 
   const startEdit = (entry: CancelFormEntry) => {
     setEditingId(entry.tempId);
-    setDraft({ invoiceId: entry.invoiceId, amount: String(entry.amount) });
+    setDraft({ invoiceId: entry.invoiceId, amount: String(entry.amount), reason: entry.reason });
   };
 
   const saveEdit = () => {
     const invoiceId = draft.invoiceId.trim();
     const amount = parseFloat(draft.amount);
+    const reason = draft.reason.replace(/\s+/g, ' ').trim();
     if (!invoiceId) {
       toast.error('Please enter an invoice number.');
       return;
@@ -222,11 +230,15 @@ export default function InvoiceCancelEntryTab() {
       toast.error('Please enter a valid amount.');
       return;
     }
+    if (!reason) {
+      toast.error('Please write the reason for cancelling this invoice.');
+      return;
+    }
     if (entries.some((e) => e.tempId !== editingId && e.invoiceId.toLowerCase() === invoiceId.toLowerCase())) {
       toast.error('This invoice is already in the list.');
       return;
     }
-    setEntries((prev) => prev.map((e) => (e.tempId === editingId ? { ...e, invoiceId, amount } : e)));
+    setEntries((prev) => prev.map((e) => (e.tempId === editingId ? { ...e, invoiceId, amount, reason } : e)));
     setEditingId('');
   };
 
@@ -241,6 +253,7 @@ export default function InvoiceCancelEntryTab() {
       customerName: e.customerName,
       amount: e.amount,
       orderDate: e.orderDate,
+      reason: e.reason,
     }));
 
   const handleCancelFormPdf = async () => {
@@ -254,11 +267,6 @@ export default function InvoiceCancelEntryTab() {
       return;
     }
 
-    if (!reason.trim()) {
-      toast.error('Please write the reason for the cancellation.');
-      return;
-    }
-
     // who signs — asked before saving, so cancelling the window saves nothing
     const signers = await pickCancelSignatures(getCurrentUserName());
     if (!signers) return;
@@ -266,13 +274,12 @@ export default function InvoiceCancelEntryTab() {
     setIsGeneratingPdf(true);
     try {
       // every cancellation form is kept in the database before the PDF is made
-      const key = JSON.stringify([entries.map((e) => [e.invoiceId, e.customerId, e.amount]), notes.trim(), reason.trim()]);
+      const key = JSON.stringify([entries.map((e) => [e.invoiceId, e.customerId, e.amount, e.reason]), notes.trim()]);
       let formId = savedRef.current?.key === key ? savedRef.current.formId : '';
       if (!formId) {
         const saved = await saveInvoiceCancellation(
-          entries.map((e) => ({ invoiceId: e.invoiceId, customerId: e.customerId, customerName: e.customerName, amount: e.amount })),
+          entries.map((e) => ({ invoiceId: e.invoiceId, customerId: e.customerId, customerName: e.customerName, amount: e.amount, reason: e.reason })),
           notes.trim() || undefined,
-          reason.trim(),
         );
         if (!saved.ok) {
           toast.error(saved.error);
@@ -286,7 +293,6 @@ export default function InvoiceCancelEntryTab() {
         invoices: rows,
         cancelDate: new Date().toISOString(),
         notes: notes.trim() || undefined,
-        reason: reason.trim(),
         printedBy: getCurrentUserName() || undefined,
         action: 'download',
         signers,
@@ -294,7 +300,7 @@ export default function InvoiceCancelEntryTab() {
       // saved and downloaded: start a clean form
       setEntries([]);
       setEditingId('');
-      setReason('');
+      setFormReason('');
       setNotes('');
       resetForm();
       savedRef.current = null;
@@ -324,7 +330,7 @@ export default function InvoiceCancelEntryTab() {
           <button
             type="button"
             onClick={() => handleCancelFormPdf()}
-            disabled={isGeneratingPdf || entries.length === 0 || !reason.trim()}
+            disabled={isGeneratingPdf || entries.length === 0}
             title="Save & Download PDF"
             className="px-5 h-11 bg-slate-900 text-[#D4AF37] rounded-xl font-semibold text-sm shadow-sm hover:bg-black hover:shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:shadow-sm"
           >
@@ -423,6 +429,20 @@ export default function InvoiceCancelEntryTab() {
             <Plus className="w-6 h-6" />
           </button>
         </div>
+        <div className="mt-4">
+          <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-2 mb-2 block">
+            Reason for cancellation <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={formReason}
+            onChange={(e) => setFormReason(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && addEntry()}
+            dir="auto"
+            placeholder="Why is this invoice being cancelled?"
+            className="w-full px-6 h-[56px] bg-gray-50/50 border-2 border-gray-50 rounded-[1.5rem] focus:outline-none focus:border-black/10 focus:bg-white transition-all text-sm font-medium text-black placeholder:text-gray-300"
+          />
+        </div>
       </div>
 
       {entries.length > 0 ? (
@@ -452,7 +472,8 @@ export default function InvoiceCancelEntryTab() {
                   const isEditing = editingId === entry.tempId;
                   const cellInput = 'w-full max-w-[200px] px-3 py-1.5 bg-white border border-[#D4AF37]/50 rounded-lg text-center text-sm font-semibold text-slate-900 focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/10';
                   return (
-                    <tr key={entry.tempId} className={`transition-colors ${isEditing ? 'bg-amber-50/40' : 'hover:bg-slate-50/60'}`}>
+                    <Fragment key={entry.tempId}>
+                    <tr className={`transition-colors ${isEditing ? 'bg-amber-50/40' : 'hover:bg-slate-50/60'}`}>
                       <td className="px-5 py-3.5 text-slate-400 tabular-nums">{index + 1}</td>
                       <td className="px-5 py-3.5">
                         {isEditing ? (
@@ -509,6 +530,24 @@ export default function InvoiceCancelEntryTab() {
                         </div>
                       </td>
                     </tr>
+                    <tr className={isEditing ? 'bg-amber-50/40' : ''}>
+                      <td />
+                      <td colSpan={4} className="px-5 pb-3.5 pt-0 text-left" dir="auto">
+                        {isEditing ? (
+                          <input
+                            value={draft.reason}
+                            onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
+                            onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') setEditingId(''); }}
+                            dir="auto"
+                            placeholder="Reason"
+                            className="w-full px-3 py-1.5 bg-white border border-[#D4AF37]/50 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/10"
+                          />
+                        ) : (
+                          <span className="text-xs text-slate-500"><span className="font-bold uppercase tracking-wider text-red-500 text-[10px] mr-1.5">Reason</span>{entry.reason}</span>
+                        )}
+                      </td>
+                    </tr>
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -518,20 +557,6 @@ export default function InvoiceCancelEntryTab() {
       ) : (
         null
       )}
-
-      <div className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-6">
-        <h2 className="text-sm font-semibold text-slate-900 mb-3">
-          Reason for cancellation <span className="text-red-500">*</span>
-        </h2>
-        <textarea
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          dir="auto"
-          rows={3}
-          placeholder="Why are these invoices being cancelled? (required)"
-          className="w-full px-6 py-4 bg-gray-50/50 border-2 border-gray-50 rounded-[1.5rem] focus:outline-none focus:border-black/10 focus:bg-white transition-all text-sm font-medium text-black placeholder:text-gray-300 resize-y min-h-[80px]"
-        />
-      </div>
 
       <div className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-6">
         <div className="flex items-center gap-2 mb-4">

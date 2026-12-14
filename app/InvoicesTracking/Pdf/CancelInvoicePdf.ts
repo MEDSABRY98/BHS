@@ -12,13 +12,14 @@ export interface CancelInvoicePdfRow {
   customerName: string;
   amount: number;
   orderDate?: string;
+  /** why this invoice is cancelled: printed in a line under the invoice */
+  reason?: string;
 }
 
 export interface CancelInvoicePdfOptions {
   invoices: CancelInvoicePdfRow[];
   cancelDate?: string;
   notes?: string;
-  reason?: string;
   printedBy?: string;
   formId?: string;
   action?: 'download' | 'print';
@@ -120,7 +121,6 @@ export async function generateCancelInvoicePDF({
   invoices,
   cancelDate,
   notes,
-  reason,
   printedBy,
   formId,
   action = 'download',
@@ -145,12 +145,22 @@ export async function generateCancelInvoicePDF({
 
   const totalAmount = invoices.reduce((sum, inv) => sum + (inv.amount || 0), 0);
 
-  const tableData = invoices.map((inv, index) => [
-    String(index + 1),
-    inv.invoiceId || '-',
-    inv.customerName || '-',
-    formatAmount(inv.amount || 0),
-  ]);
+  // each invoice is followed by a line with its own reason (same shading, so the two rows read as one)
+  const tableData: any[][] = [];
+  invoices.forEach((inv, index) => {
+    const fill = index % 2 === 1 ? C.soft : ([255, 255, 255] as RGB);
+    const reasonText = (inv.reason || '').trim();
+    const main = (v: string) => ({ content: v, styles: { fillColor: fill, ...(reasonText ? { lineWidth: { top: 0, bottom: 0, left: 0, right: 0 } } : {}) } });
+    tableData.push([main(String(index + 1)), main(inv.invoiceId || '-'), main(inv.customerName || '-'), main(formatAmount(inv.amount || 0))]);
+    if (reasonText) {
+      const ar = hasArabic(reasonText);
+      tableData.push([
+        { content: '', styles: { fillColor: fill } },
+        { content: 'REASON', styles: { fillColor: fill, font: 'helvetica', fontStyle: 'bold', fontSize: 6.5, textColor: C.red, cellPadding: { top: 0.5, bottom: 3.2, left: 2, right: 2 } } },
+        { content: reasonText, colSpan: 2, styles: { fillColor: fill, font: 'Amiri', fontStyle: 'normal', fontSize: 9, textColor: C.ink, halign: ar ? 'right' : 'left', cellPadding: { top: 0.5, bottom: 3.2, left: 3, right: 3 } } },
+      ]);
+    }
+  });
 
   // Header band: dark with a red edge (cancellation)
   const bandH = 26;
@@ -232,7 +242,6 @@ export async function generateCancelInvoicePDF({
       cellPadding: 4,
       lineWidth: 0,
     },
-    alternateRowStyles: { fillColor: C.soft },
     footStyles: {
       fillColor: C.redSoft,
       textColor: C.red,
@@ -256,10 +265,6 @@ export async function generateCancelInvoicePDF({
   const finalY = (doc as any).lastAutoTable?.finalY || y + 40;
   const contentWidth = pageWidth - margin * 2;
   let sectionY = finalY + 9;
-
-  if (reason?.trim()) {
-    sectionY = drawNotesBox(doc, sectionY, margin, contentWidth, reason, 'Reason for Cancellation', '', C.red) + 6;
-  }
 
   if (notes?.trim()) {
     sectionY = drawNotesBox(doc, sectionY, margin, contentWidth, notes) + 6;

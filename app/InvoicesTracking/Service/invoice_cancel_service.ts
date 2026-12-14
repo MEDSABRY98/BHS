@@ -2,6 +2,7 @@
 
 // Invoice cancellation forms: every form that is printed / downloaded is kept in
 // web_INVOICE_CANCELLATIONS (one row per invoice, rows of one form share FORM_ID).
+// Each invoice has its own reason (the REASON of its row); forms saved before that carry the same reason on every row.
 //
 // create table if not exists "web_INVOICE_CANCELLATIONS" (
 //   "ID" uuid primary key default gen_random_uuid(),
@@ -27,20 +28,17 @@ export interface CancelFormLineInput {
   customerId?: string;
   customerName: string;
   amount: number;
+  reason: string;
 }
 
 /** Saves one cancellation form; returns its number (FORM_ID). Errors are returned as values. */
 export async function saveInvoiceCancellation(
   lines: CancelFormLineInput[],
   notes?: string,
-  reason?: string,
 ): Promise<{ ok: true; formId: string } | { ok: false; error: string }> {
   try {
     const user = await getSessionUser();
     if (!user) throw new UnauthorizedError('Your session has expired. Please log in again.');
-
-    const why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 1000);
-    if (!why) return { ok: false, error: 'The cancellation reason is required.' };
 
     const clean = (Array.isArray(lines) ? lines : [])
       .slice(0, 500)
@@ -48,9 +46,12 @@ export async function saveInvoiceCancellation(
         invoiceId: String(l?.invoiceId || '').trim().slice(0, 120),
         customerId: String(l?.customerId || '').trim().slice(0, 120),
         amount: Math.round((Number(l?.amount) || 0) * 100) / 100,
+        reason: String(l?.reason || '').replace(/\s+/g, ' ').trim().slice(0, 1000),
       }))
       .filter((l) => l.invoiceId);
     if (!clean.length) return { ok: false, error: 'No invoices to save.' };
+    const missing = clean.find((l) => !l.reason);
+    if (missing) return { ok: false, error: `The cancellation reason of invoice ${missing.invoiceId} is required.` };
 
     // form number: IC-<year>-<month>-<4 digit running number of that month>, e.g. IC-2026-12-0001
     const ym = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit' }).format(new Date()); // 2026-12
@@ -72,7 +73,7 @@ export async function saveInvoiceCancellation(
       INVOICE_ID: l.invoiceId,
       CUSTOMER_ID: l.customerId || null,
       AMOUNT: l.amount,
-      REASON: why,
+      REASON: l.reason,
       NOTES: String(notes || '').trim().slice(0, 2000) || null,
       CREATED_BY_ID: String(user.id),
       CREATED_AT: createdAt,
@@ -146,29 +147,28 @@ async function requireCancelRight(action: 'edit' | 'delete') {
 }
 
 export interface CancelFormEditInput {
-  reason: string;
   notes?: string;
   /** the lines that stay (ID of the saved row); a saved line that is missing here is removed */
-  lines: { id: string; invoiceId: string; amount: number }[];
+  lines: { id: string; invoiceId: string; amount: number; reason: string }[];
 }
 
-/** Edits a saved form: reason, notes, and each invoice's number / amount; lines left out are removed. */
+/** Edits a saved form: notes, and each invoice's number / amount / reason; lines left out are removed. */
 export async function updateInvoiceCancellation(formId: string, input: CancelFormEditInput): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     await requireCancelRight('edit');
     const id = String(formId || '').trim();
     if (!id) return { ok: false, error: 'Missing form number.' };
-    const why = String(input?.reason || '').replace(/\s+/g, ' ').trim().slice(0, 1000);
-    if (!why) return { ok: false, error: 'The cancellation reason is required.' };
     const notes = String(input?.notes || '').trim().slice(0, 2000) || null;
 
     const keep = (Array.isArray(input?.lines) ? input.lines : []).slice(0, 500).map((l) => ({
       id: String(l?.id || ''),
       invoiceId: String(l?.invoiceId || '').trim().slice(0, 120),
       amount: Math.round((Number(l?.amount) || 0) * 100) / 100,
+      reason: String(l?.reason || '').replace(/\s+/g, ' ').trim().slice(0, 1000),
     }));
     if (!keep.length) return { ok: false, error: 'A form needs at least one invoice. Delete the form instead.' };
     if (keep.some((l) => !l.invoiceId)) return { ok: false, error: 'Every invoice needs a number.' };
+    if (keep.some((l) => !l.reason)) return { ok: false, error: 'Every invoice needs a cancellation reason.' };
 
     const db = getSupabaseAdmin();
     const { data: existing, error: readErr } = await db.from(TABLE).select('ID').eq('FORM_ID', id);
@@ -184,7 +184,7 @@ export async function updateInvoiceCancellation(formId: string, input: CancelFor
       if (error) return { ok: false, error: error.message };
     }
     for (const l of keep) {
-      const { error } = await db.from(TABLE).update({ INVOICE_ID: l.invoiceId, AMOUNT: l.amount, REASON: why, NOTES: notes }).eq('ID', l.id);
+      const { error } = await db.from(TABLE).update({ INVOICE_ID: l.invoiceId, AMOUNT: l.amount, REASON: l.reason, NOTES: notes }).eq('ID', l.id);
       if (error) return { ok: false, error: error.message };
     }
     return { ok: true };
