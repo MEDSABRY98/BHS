@@ -8,7 +8,7 @@ import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import { useInvoicesTrackingRouteAudit } from '@/app/Admin/Audit/Model/InvoicesTrackingTabAudit';
 import { InvoicesTrackingDataProvider, useInvoicesTrackingData } from './Context/InvoicesTrackingDataContext';
-import { LayoutDashboard, ShoppingCart, Menu, X, ReceiptText, ChevronRight, FileText, ArrowLeft, FileX2 } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, Menu, X, ReceiptText, ChevronRight, FileText, ArrowLeft, FileX2, UserCog } from 'lucide-react';
 import InvoicesTrackingFilterModal from './Components/InvoicesTrackingFilterModal';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
@@ -106,6 +106,7 @@ const ALL_NAV_ITEMS = [
   { id: 'lpo-dashboard', href: '/InvoicesTracking', icon: LayoutDashboard, label: 'Dashboard' },
   { id: 'lpo-orders', href: '/InvoicesTracking/Orders', icon: ShoppingCart, label: 'Orders' },
   { id: 'lpo-create-orders', href: '/InvoicesTracking/CreateOrders', icon: ReceiptText, label: 'Create Orders' },
+  { id: 'lpo-assign-drivers', href: '/InvoicesTracking/AssignDrivers', icon: UserCog, label: 'Assign Drivers' },
   { id: 'lpo-reports', href: '/InvoicesTracking/Reports', icon: FileText, label: 'Reports' },
   { id: 'lpo-invoice-cancel', href: '/InvoicesTracking/InvoiceCancel', icon: FileX2, label: 'Invoice Cancel' },
 ];
@@ -116,6 +117,7 @@ function getInvoicesTrackingNavIdFromPath(pathname: string): string | null {
   if (pathname.startsWith('/InvoicesTracking/CreateOrders')) return 'lpo-create-orders';
   if (pathname.startsWith('/InvoicesTracking/Reports')) return 'lpo-reports';
   if (pathname.startsWith('/InvoicesTracking/InvoiceCancel')) return 'lpo-invoice-cancel';
+  if (pathname.startsWith('/InvoicesTracking/AssignDrivers')) return 'lpo-assign-drivers';
   return null;
 }
 

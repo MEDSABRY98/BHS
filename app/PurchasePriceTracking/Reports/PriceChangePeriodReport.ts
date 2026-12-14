@@ -15,6 +15,8 @@ type ProductPriceChangeRow = {
   category: string;
   previousDate: string;
   previousPrice: number;
+  previousSupplierId: string;
+  latestSupplierId: string;
   latestDate: string;
   latestPrice: number;
   variance: number;
@@ -93,6 +95,8 @@ export function buildPriceChangePeriodRows(
       category: product?.category || '-',
       previousDate: baseline.date,
       previousPrice,
+      previousSupplierId: baseline.supplierId,
+      latestSupplierId: latest.supplierId,
       latestDate: latest.date,
       latestPrice,
       variance,

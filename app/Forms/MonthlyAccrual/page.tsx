@@ -4,11 +4,12 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, ChevronDown, ChevronUp, Plus, RotateCcw, Trash2, CalendarClock } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronUp, Copy, Loader2, Plus, RotateCcw, Trash2, CalendarClock } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import FormShell from '../Shared/FormShell';
 import { formatAmount, round2, uaeToday } from '../Shared/FormsUtils';
-import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
+import type { FormEditorContext, FormRecord } from '../Shared/FormsArchiveTypes';
+import { listFormRecords } from '../Shared/FormsArchiveService';
 import { MONTHLY_ACCRUAL_FORM_ID, monthLabel, rowsTotal, type MonthlyAccrual } from './MonthlyAccrualTypes';
 
 export default function MonthlyAccrualPage() {
@@ -58,6 +59,35 @@ function MonthlyAccrualForm({ ctx }: { ctx: FormEditorContext<MonthlyAccrual> })
       : [newRow(), newRow(), newRow()],
   );
   const [errors, setErrors] = useState<Record<string, boolean>>({});
+  // copy the lines of the month before the selected one (then edit)
+  const [copyLoading, setCopyLoading] = useState(false);
+  const prevMonth = (ym: string) => {
+    const [y, m] = ym.split('-').map(Number);
+    return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  };
+  const copyPrevious = async () => {
+    if (!/^\d{4}-\d{2}$/.test(month)) {
+      setErrors((p) => ({ ...p, month: true }));
+      return;
+    }
+    const prev = prevMonth(month);
+    setCopyLoading(true);
+    try {
+      const list = (await listFormRecords(MONTHLY_ACCRUAL_FORM_ID)) as FormRecord<MonthlyAccrual>[];
+      const rec = list.filter((x) => x.DATA?.MONTH === prev && x.DATA?.ROWS?.length).sort((x, y) => String(y.CREATED_AT).localeCompare(String(x.CREATED_AT)))[0];
+      if (!rec) {
+        toast.error(`No saved form for ${monthLabel(prev)}`);
+        return;
+      }
+      setRows(rec.DATA.ROWS.map((x) => ({ key: ++rowKey, category: x.CATEGORY, expense: x.EXPENSE, amount: x.AMOUNT ? formatAmount(x.AMOUNT) : '' })));
+      setErrors({});
+      toast.success(`Copied from ${monthLabel(prev)}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not load the saved forms');
+    } finally {
+      setCopyLoading(false);
+    }
+  };
 
   const total = round2(rows.reduce((s, r) => s + parseAmount(r.amount), 0));
   const clearErr = (k: string) => setErrors((p) => ({ ...p, [k]: false }));
@@ -127,12 +157,17 @@ function MonthlyAccrualForm({ ctx }: { ctx: FormEditorContext<MonthlyAccrual> })
         <div className="h-1.5 bg-[#182E56]" />
         <div className="h-[2px] bg-[#C4A052]" />
         <div className="p-5 sm:p-7 space-y-6">
-          <label className={`rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3 block max-w-xs cursor-pointer focus-within:border-[#C4A052] focus-within:ring-4 focus-within:ring-[#C4A052]/15 transition-all ${err('month')}`}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+          <label className={`rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3 block cursor-pointer focus-within:border-[#C4A052] focus-within:ring-4 focus-within:ring-[#C4A052]/15 transition-all ${err('month')}`}>
             <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 flex items-center gap-1.5">
               <CalendarDays className="w-3 h-3" /> Month
             </span>
             <input type="month" value={month} onChange={(e) => { setMonth(e.target.value); clearErr('month'); }} className="mt-1 w-full bg-transparent text-base font-black text-slate-900 focus:outline-none" />
           </label>
+          <button type="button" onClick={() => void copyPrevious()} disabled={copyLoading} className="min-h-[62px] w-full justify-center px-4 rounded-2xl border border-slate-200 bg-white text-sm font-black text-slate-600 hover:bg-slate-50 disabled:opacity-60 inline-flex items-center gap-2">
+            {copyLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Copy className="w-4 h-4" />} From previous month
+          </button>
+          </div>
 
           <div>
             <div className="flex items-center justify-between mb-2">

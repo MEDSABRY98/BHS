@@ -12,7 +12,7 @@ import { toast } from '@/app/Components/Notification';
 import FormShell from '../Shared/FormShell';
 import { formatAmount, formatDate, round2, uaeToday } from '../Shared/FormsUtils';
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
-import { GRV_WITHOUT_RECEIVING_FORM_ID, linesTotal, periodText, type GrvWithoutReceiving } from './GrvWithoutReceivingTypes';
+import { GRV_WITHOUT_RECEIVING_FORM_ID, linesTotal, periodText, sortByDate, type GrvWithoutReceiving } from './GrvWithoutReceivingTypes';
 import GrvWithoutReceivingAnalysis from './GrvWithoutReceivingAnalysis';
 
 export default function GrvWithoutReceivingPage() {
@@ -62,7 +62,7 @@ function GrvForm({ ctx }: { ctx: FormEditorContext<GrvWithoutReceiving> }) {
   const [salesperson, setSalesperson] = useState(init?.SALESPERSON_NAME || '');
   const [rows, setRows] = useState<RowState[]>(() =>
     init?.LINES?.length
-      ? init.LINES.map((l) => ({ key: ++rowKey, date: l.DATE, branch: l.BRANCH_NO, branchName: l.BRANCH_NAME || '', reference: l.REFERENCE, value: l.VALUE ? formatAmount(l.VALUE) : '' }))
+      ? sortByDate(init.LINES).map((l) => ({ key: ++rowKey, date: l.DATE, branch: l.BRANCH_NO, branchName: l.BRANCH_NAME || '', reference: l.REFERENCE, value: l.VALUE ? formatAmount(l.VALUE) : '' }))
       : [newRow(), newRow(), newRow()],
   );
   const [errors, setErrors] = useState<Record<string, boolean>>({});
@@ -111,10 +111,12 @@ function GrvForm({ ctx }: { ctx: FormEditorContext<GrvWithoutReceiving> }) {
       const { readGrvFile } = await import('./GrvWithoutReceivingExcel');
       const { lines, errors: bad } = await readGrvFile(file);
       if (lines.length) {
-        setRows((prev) => [
-          ...prev.filter((r) => r.date || r.branch.trim() || r.branchName.trim() || r.reference.trim() || r.value.trim()),
-          ...lines.map((l) => ({ key: ++rowKey, date: l.DATE, branch: l.BRANCH_NO, branchName: l.BRANCH_NAME || '', reference: l.REFERENCE, value: l.VALUE ? formatAmount(l.VALUE) : '' })),
-        ]);
+        setRows((prev) =>
+          sortByDate([
+            ...prev.filter((r) => r.date || r.branch.trim() || r.branchName.trim() || r.reference.trim() || r.value.trim()),
+            ...lines.map((l) => ({ key: ++rowKey, date: l.DATE, branch: l.BRANCH_NO, branchName: l.BRANCH_NAME || '', reference: l.REFERENCE, value: l.VALUE ? formatAmount(l.VALUE) : '' })),
+          ]),
+        );
         clearErr('rows');
       }
       if (bad.length) {
@@ -164,7 +166,7 @@ function GrvForm({ ctx }: { ctx: FormEditorContext<GrvWithoutReceiving> }) {
       PERIOD: period.trim(),
       CUSTOMER_NAME: customer.trim(),
       SALESPERSON_NAME: salesperson.trim(),
-      LINES: used.map((r) => ({ DATE: r.date, BRANCH_NO: r.branch.trim(), BRANCH_NAME: r.branchName.trim(), REFERENCE: r.reference.trim(), VALUE: parseAmount(r.value) })),
+      LINES: sortByDate(used.map((r) => ({ r, DATE: r.date }))).map(({ r }) => ({ DATE: r.date, BRANCH_NO: r.branch.trim(), BRANCH_NAME: r.branchName.trim(), REFERENCE: r.reference.trim(), VALUE: parseAmount(r.value) })),
     };
   };
 
@@ -276,7 +278,7 @@ function GrvForm({ ctx }: { ctx: FormEditorContext<GrvWithoutReceiving> }) {
                       </button>
                     </div>
                     <span className="text-xs font-black text-slate-400 text-center">{i + 1}</span>
-                    <input type="date" value={r.date} onChange={(e) => { patch(r.key, { date: e.target.value }); clearErr(`d${r.key}`); clearErr('rows'); }} className={`${field} h-10 px-2 text-center ${err(`d${r.key}`)}`} />
+                    <input type="date" value={r.date} onChange={(e) => { patch(r.key, { date: e.target.value }); clearErr(`d${r.key}`); clearErr('rows'); }} onBlur={() => setRows((prev) => sortByDate(prev))} className={`${field} h-10 px-2 text-center ${err(`d${r.key}`)}`} />
                     <input value={r.branch} onChange={(e) => { patch(r.key, { branch: e.target.value }); clearErr(`b${r.key}`); clearErr('rows'); }} dir="auto" maxLength={40} placeholder="Branch" className={`${field} h-10 px-3 text-center ${err(`b${r.key}`)}`} />
                     <input value={r.branchName} onChange={(e) => patch(r.key, { branchName: e.target.value })} dir="auto" maxLength={80} placeholder="Branch name" className={`${field} h-10 px-3 text-center`} />
                     <input value={r.reference} onChange={(e) => { patch(r.key, { reference: e.target.value }); clearErr(`r${r.key}`); clearErr('rows'); }} dir="auto" maxLength={80} placeholder="Reference" className={`${field} h-10 px-3 text-center ${err(`r${r.key}`)}`} />

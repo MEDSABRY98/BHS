@@ -123,8 +123,12 @@ export default function DebitDatabasePage() {
           ]);
         };
 
+        // timings are printed in the browser console (F12) so a slow step can be told apart: checking or inserting
+        const t0 = performance.now();
+        const secs = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
         setProgress('Checking...');
         const ctx = await getDebitUploadContext();
+        console.info(`[Debit upload] check: ${secs(t0)}s (${ctx.success ? ctx.customers.length : 0} customers)`);
         if (!ctx.success) {
           reportFailure(ctx.error || 'Failed to prepare the upload');
           return;
@@ -153,7 +157,9 @@ export default function DebitDatabasePage() {
           const WAVE = 3;
           for (let w = 0; w < batches.length; w += WAVE) {
             setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
+            const tw = performance.now();
             const results = await Promise.allSettled(batches.slice(w, w + WAVE).map((b, i) => insertDebitChunk(JSON.stringify(b), starts[w + i], stamp)));
+            console.info(`[Debit upload] ${Math.min(w + WAVE, batches.length)}/${batches.length} batches: ${secs(tw)}s for this wave, ${secs(t0)}s in total`);
             let failure = '';
             results.forEach((r, i) => {
               if (r.status === 'fulfilled' && r.value.success) done += batches[w + i].length;

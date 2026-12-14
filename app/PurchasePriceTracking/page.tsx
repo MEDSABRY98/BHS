@@ -66,7 +66,7 @@ function PurchasePriceTrackingContent({
         />
       );
     case 'price-changes':
-      return <PriceChanges purchases={filteredPurchases} products={products} />;
+      return <PriceChanges purchases={filteredPurchases} products={products} suppliers={suppliers} />;
     case 'supplier-comparison':
       return (
         <SupplierComparison purchases={filteredPurchases} suppliers={suppliers} products={products} />

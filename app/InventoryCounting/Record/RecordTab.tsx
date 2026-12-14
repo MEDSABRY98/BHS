@@ -10,6 +10,7 @@ import { useICSession, useICTabRefresh } from '../Sessions/ICSessionContext';
 import type { ICEntryRow, ICLotRow } from '../Sessions/ICSessionsService';
 import { DeleteCountEntryModal, EditCountEntryModal } from './EditCountEntryModal';
 import SessionBar, { ExcelIconButton, ModernSelect, formatICDate, formatQty } from '../Sessions/SessionBar';
+import { LotCell, PagerBar, usePaged } from '../Sessions/ICTableParts';
 
 /** Every count saved in the session (newest first). */
 export default function RecordTab() {
@@ -32,6 +33,8 @@ export default function RecordTab() {
     const q = search.trim().toLowerCase();
     return entries
       .filter((e) => !user || e.userName === user)
+      .slice()
+      .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')) || b.id - a.id) // newest first
       .map((e) => ({ e, lot: lotById.get(e.lotId) }))
       .filter(({ e, lot }) => {
         if (!q) return true;
@@ -41,6 +44,7 @@ export default function RecordTab() {
       });
   }, [entries, lotById, search, user]);
 
+  const paged = usePaged(rows, `${search}|${user}|${data?.session.id ?? ''}`);
   const totalQty = useMemo(() => rows.reduce((sum, { e }) => sum + e.qty, 0), [rows]);
 
   const exportExcel = () =>
@@ -87,7 +91,8 @@ export default function RecordTab() {
         <NoData title="No open count" message="Start a count from the BHS mobile app. Closed counts are in the Archive tab." />
       ) : (
         <>
-          <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-x-auto">
+          <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-hidden">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead>
                 <tr className="text-xs font-bold text-white uppercase tracking-[0.1em] bg-slate-900">
@@ -106,17 +111,14 @@ export default function RecordTab() {
                 {rows.length === 0 ? (
                   <NoData isTable colSpan={9} title="No records" message="Nothing was counted yet." />
                 ) : (
-                  rows.map(({ e, lot }) => (
+                  paged.pageRows.map(({ e, lot }) => (
                     <tr key={e.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
                       <td className="px-5 py-3 text-slate-500 font-semibold whitespace-nowrap">{formatICDate(e.createdAt)}</td>
                       <td className="px-4 py-3 font-bold text-slate-700 whitespace-nowrap">{e.userName}</td>
                       <td className="px-4 py-3 font-mono font-semibold text-slate-500 whitespace-nowrap">{lot?.productId || '-'}</td>
                       <td className="px-4 py-3 font-mono font-semibold text-slate-500 whitespace-nowrap">{lot?.barcode || '-'}</td>
                       <td className="px-4 py-3 font-bold text-slate-800">{lot?.productName ?? `Lot #${e.lotId}`}</td>
-                      <td className="px-4 py-3">
-                        <div className="font-bold text-slate-700">{lot?.lotNumber}</div>
-                        {lot?.expiryDate && <div className="text-xs text-slate-400 font-semibold">{lot.expiryDate}</div>}
-                      </td>
+                      <td className="px-4 py-3"><LotCell lot={lot?.lotNumber} expiry={lot?.expiryDate} /></td>
                       <td className="px-4 py-3 text-slate-500 font-semibold">{e.details || '-'}</td>
                       <td className="px-4 py-3 text-center font-black text-[#B8860B]">{formatQty(e.qty)}</td>
                       <td className="px-5 py-3">
@@ -159,6 +161,8 @@ export default function RecordTab() {
                 </tfoot>
               )}
             </table>
+            </div>
+            <PagerBar {...paged} noun="records" />
           </div>
         </>
       )}

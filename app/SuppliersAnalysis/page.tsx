@@ -9,6 +9,7 @@ import SupplierClearanceTab from './SupplierClearance/SupplierClearanceTab';
 import SupplierPaymentTab from './SupplierPayment/SupplierPaymentTab';
 import SupplierReconcileTab from './SupplierReconcile/SupplierReconcileTab';
 import MonthsTab from './MonthsTab/MonthsTab';
+import MakeStatementTab from './MakeStatementTab/MakeStatementTab';
 import { SuppliersDataProvider, useSuppliersData } from './Context/SuppliersDataContext';
 import TabLoader from '../Components/Loading/TabLoader';
 import MainLoader from '../Components/Loading/MainLoader';
@@ -18,7 +19,7 @@ import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
 
 // Admin Control → 'suppliers-analysis': the tabs this user may open.
-const SUPPLIERS_TAB_IDS = ['suppliers', 'months', 'aging', 'supplier-clearance', 'supplier-clearance-archive', 'supplier-payment', 'supplier-payment-archive', 'supplier-reconcile', 'supplier-reconcile-archive'] as const;
+const SUPPLIERS_TAB_IDS = ['suppliers', 'months', 'aging', 'supplier-clearance', 'supplier-clearance-archive', 'supplier-payment', 'supplier-payment-archive', 'supplier-reconcile', 'supplier-reconcile-archive', 'make-statement'] as const;
 // the tabs that are forms: they don't need the suppliers data
 const FORM_TABS = SUPPLIERS_TAB_IDS.filter((id) => id.startsWith('supplier-')) as string[];
 // 'supplier-payment-archive' → the form 'supplier-payment', its Archive tab
@@ -51,6 +52,15 @@ function SuppliersPageShell({
       return (
         <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full flex items-center justify-center min-h-[70vh]">
           <NoData title="NO ACCESS" message="You don't have access to any tab in this module. Please contact your admin." />
+        </div>
+      );
+    }
+
+    // works from an uploaded file only: no suppliers data needed
+    if (activeTab === 'make-statement' && allowedTabs.includes(activeTab)) {
+      return (
+        <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full relative">
+          <MakeStatementTab />
         </div>
       );
     }

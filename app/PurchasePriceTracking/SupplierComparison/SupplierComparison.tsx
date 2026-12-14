@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeftRight, Search } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
+import NiceSelect, { type NiceOption } from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { PurchaseRecord, Product, Supplier } from '../page';
 import { FormatPurchasePrice, SamePurchasePrice } from '../Utils/PriceFormat';
 
@@ -33,6 +33,35 @@ export default function SupplierComparison({ purchases, products, suppliers }: P
       .map((s) => ({ value: s.id, label: s.name || s.id }))
       .sort((a, b) => a.label.localeCompare(b.label));
   }, [purchases, suppliers]);
+
+  // products each supplier has sold us
+  const productsOf = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    for (const p of purchases) {
+      if (!m.has(p.supplierId)) m.set(p.supplierId, new Set());
+      m.get(p.supplierId)!.add(p.productId);
+    }
+    return m;
+  }, [purchases]);
+
+  // the list of the other supplier: once one is chosen, split into suppliers with common products and the rest
+  const optionsFor = (other: string): NiceOption[] => {
+    const base = supplierOptions.filter((s) => s.value !== other);
+    const head: NiceOption = { value: '', label: 'Select supplier' };
+    if (!other) return [head, ...base];
+    const mine = productsOf.get(other) || new Set<string>();
+    const common = (id: string) => {
+      let n = 0;
+      productsOf.get(id)?.forEach((p) => { if (mine.has(p)) n++; });
+      return n;
+    };
+    const withCount = base.map((s) => ({ s, n: common(s.value) }));
+    return [
+      head,
+      ...withCount.filter((x) => x.n > 0).map((x) => ({ ...x.s, group: 'Same products', hint: `${x.n} common product${x.n === 1 ? '' : 's'}` })),
+      ...withCount.filter((x) => x.n === 0).map((x) => ({ ...x.s, group: 'Different products' })),
+    ];
+  };
 
   const nameOf = (id: string) => supplierOptions.find((s) => s.value === id)?.label || suppliers.find((s) => s.id === id)?.name || id;
 
@@ -104,7 +133,7 @@ export default function SupplierComparison({ purchases, products, suppliers }: P
               value={supplierA}
               onChange={setSupplierA}
               searchPlaceholder="Search supplier..."
-              options={[{ value: '', label: 'Select supplier' }, ...supplierOptions.filter((s) => s.value !== supplierB)]}
+              options={optionsFor(supplierB)}
             />
           </div>
           <button
@@ -123,7 +152,7 @@ export default function SupplierComparison({ purchases, products, suppliers }: P
               value={supplierB}
               onChange={setSupplierB}
               searchPlaceholder="Search supplier..."
-              options={[{ value: '', label: 'Select supplier' }, ...supplierOptions.filter((s) => s.value !== supplierA)]}
+              options={optionsFor(supplierA)}
             />
           </div>
         </div>

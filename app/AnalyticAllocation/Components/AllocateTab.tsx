@@ -1,7 +1,8 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, FileSpreadsheet, FileText, Layers, Loader2, Pencil, Plus, RotateCcw, Save, Search, Trash2, X } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { ChevronDown, FileSpreadsheet, FileText, FileUp, Layers, Loader2, Pencil, Plus, RotateCcw, Save, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import Modal from './Modal';
@@ -28,6 +29,67 @@ const typing = (raw: string) => {
   const intFmt = (int.replace(/^0+(?=\d)/, '') || (dec !== undefined ? '0' : '')).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return dec !== undefined ? `${intFmt}.${dec}` : intFmt;
 };
+
+/** Name box of a row that is not in People: type to rename, or search People and pick one (a list under the box). */
+function NameBox({ value, options, onCommit }: { value: string; options: string[]; onCommit: (name: string) => void }) {
+  const [text, setText] = useState(value);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const ref = useRef<HTMLInputElement>(null);
+  const q = text.trim().toLowerCase();
+  const list = options.filter((n) => !q || n.toLowerCase().includes(q)).slice(0, 50);
+  const close = () => setRect(null);
+  useEffect(() => {
+    if (!rect) return;
+    const off = () => setRect(null);
+    window.addEventListener('scroll', off, true);
+    window.addEventListener('resize', off);
+    return () => {
+      window.removeEventListener('scroll', off, true);
+      window.removeEventListener('resize', off);
+    };
+  }, [rect]);
+  const commit = (name: string) => {
+    close();
+    onCommit(name);
+  };
+  return (
+    <>
+      <input
+        ref={ref}
+        value={text}
+        dir="auto"
+        onChange={(e) => {
+          setText(e.target.value);
+          setRect(ref.current?.getBoundingClientRect() ?? null);
+        }}
+        onFocus={(e) => setRect(e.currentTarget.getBoundingClientRect())}
+        onBlur={() => commit(text)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setText(value);
+            close();
+          }
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (list.length === 1 && q) commit(list[0]);
+            else ref.current?.blur();
+          }
+        }}
+        placeholder="Search or rename…"
+        className="w-full min-w-[220px] h-9 px-3 rounded-lg border border-red-200 bg-red-50/40 text-center font-bold focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]"
+      />
+      {rect && list.length > 0 && (
+        <div className="fixed z-[80] bg-white rounded-xl border border-slate-200 shadow-xl p-1.5 max-h-[260px] overflow-y-auto" style={{ top: rect.bottom + 4, left: rect.left, width: Math.max(rect.width, 240) }}>
+          {list.map((n) => (
+            <button key={n} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => commit(n)} dir="auto" className="w-full px-3 py-2 rounded-lg text-left text-[13px] font-bold text-slate-800 hover:bg-slate-50 truncate">
+              {n}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function AllocateTab({ people, accountNames, projectNames, editAllocation, onSaved, onCancelEdit }: AllocateTabProps) {
   const [title, setTitle] = useState(editAllocation?.TITLE || '');
@@ -67,6 +129,11 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
   const byId = useMemo(() => new Map(people.map((p) => [p.ID, p])), [people]);
   const personOf = (c: AllocationPerson) => (c.PERSON_ID ? byId.get(c.PERSON_ID) : byName.get(c.NAME));
   const isChosen = (p: AnalyticPerson) => chosen.some((c) => (c.PERSON_ID ? c.PERSON_ID === p.ID : c.NAME === p.NAME));
+  // a name from an uploaded file that is not in People: it stays in the list (to rename it) but nothing can be saved or exported until it is
+  const isUnlinked = (c: AllocationPerson) => !personOf(c) && c.SPLIT.length === 0;
+  const nameKey = (v: string) => v.replace(/\s+/g, ' ').trim().toLowerCase();
+  const activeByKey = useMemo(() => new Map(people.filter((p) => p.IS_ACTIVE).map((p) => [nameKey(p.NAME), p])), [people]);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -87,12 +154,96 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
 
   const sortChosen = (list: AllocationPerson[]) => [...list].sort((a, b) => a.NAME.localeCompare(b.NAME, 'en', { sensitivity: 'base' }));
   /** Adds the people right away (a click on a name; Enter adds the only match). */
-  const addNames = (names: string[]) => {
-    const add = people.filter((p) => names.includes(p.NAME) && !isChosen(p)).map((p) => ({ PERSON_ID: p.ID, NAME: p.NAME, PCT: null, AMOUNT: null, SPLIT: p.ACCOUNTS }));
+  const addNames = (names: string[], amountText = '') => {
+    const n = amountText === '' ? null : round2(Number(amountText.replace(/,/g, '')) || 0);
+    const add = people.filter((p) => names.includes(p.NAME) && !isChosen(p)).map((p) => ({ PERSON_ID: p.ID, NAME: p.NAME, PCT: null, AMOUNT: n, SPLIT: p.ACCOUNTS }));
     if (!add.length) return;
     setChosen((prev) => sortChosen([...prev, ...add]));
+    if (n !== null) setAmountTexts((prev) => ({ ...prev, ...Object.fromEntries(add.map((x) => [x.NAME, typing(String(n))])) }));
     setSearch('');
   };
+  // the add row: pick a person, type his amount, then Add
+  const [picked, setPicked] = useState('');
+  const [addAmount, setAddAmount] = useState('');
+  const pick = (name: string) => {
+    setPicked(name);
+    setSearch(name);
+    setPickerOpen(false);
+  };
+  const addPicked = () => {
+    if (!picked) return;
+    addNames([picked], addAmount);
+    setPicked('');
+    setAddAmount('');
+  };
+  /** Excel: a Name column and an Amount column. Known people are linked; the other names are added too, to be renamed. */
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: true }) as any[][];
+      if (!grid.length) return void toast.error('The file is empty');
+      const head = (grid[0] || []).map((h: unknown) => String(h ?? '').trim().toLowerCase());
+      const isHead = head.some((h: string) => /name|person|amount|value|employee/.test(h));
+      let nameCol = head.findIndex((h: string) => /name|person|employee/.test(h));
+      let amountCol = head.findIndex((h: string) => /amount|value/.test(h));
+      if (nameCol < 0) nameCol = 0;
+      if (amountCol < 0) amountCol = nameCol === 0 ? 1 : 0;
+      const sums = new Map<string, { name: string; amount: number | null }>();
+      for (const row of grid.slice(isHead ? 1 : 0)) {
+        const name = String(row[nameCol] ?? '').replace(/\s+/g, ' ').trim();
+        if (!name) continue;
+        const raw = row[amountCol];
+        const n = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(/,/g, '').trim());
+        const amountVal = raw === '' || !Number.isFinite(n) ? null : round2(n);
+        const key = nameKey(name);
+        const prev = sums.get(key);
+        // the same name twice in the file: the amounts are added
+        sums.set(key, { name: prev?.name ?? name, amount: amountVal === null ? (prev?.amount ?? null) : round2((prev?.amount ?? 0) + amountVal) });
+      }
+      if (!sums.size) return void toast.error('No names were found in the file');
+
+      let unknown = 0;
+      const incoming: AllocationPerson[] = [];
+      sums.forEach(({ name, amount: amt }, key) => {
+        const person = activeByKey.get(key);
+        if (!person) unknown++;
+        incoming.push({ PERSON_ID: person?.ID ?? null, NAME: person?.NAME ?? name, PCT: null, AMOUNT: amt, SPLIT: person ? person.ACCOUNTS : [] });
+      });
+      // a person who is already in the list gets the new amount; the others are added
+      const merged = chosen.map((c) => incoming.find((i) => (i.PERSON_ID && c.PERSON_ID ? i.PERSON_ID === c.PERSON_ID : nameKey(i.NAME) === nameKey(c.NAME))) ? { ...c, AMOUNT: incoming.find((i) => (i.PERSON_ID && c.PERSON_ID ? i.PERSON_ID === c.PERSON_ID : nameKey(i.NAME) === nameKey(c.NAME)))!.AMOUNT ?? null } : c);
+      const fresh = incoming.filter((i) => !chosen.some((c) => (i.PERSON_ID && c.PERSON_ID ? i.PERSON_ID === c.PERSON_ID : nameKey(i.NAME) === nameKey(c.NAME))));
+      const next = sortChosen([...merged, ...fresh]);
+      setChosen(next);
+      setAmountTexts(Object.fromEntries(next.map((c) => [c.NAME, c.AMOUNT ? typing(String(c.AMOUNT)) : ''])));
+      toast.success(`${incoming.length} from the file${unknown ? `, ${unknown} not in People (rename them)` : ''}`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not read the file');
+    }
+  };
+
+  /** Renames a row (used for the names that are not in People); a name that matches a person links to him. */
+  const renameRow = (oldName: string, raw: string) => {
+    const name = raw.replace(/\s+/g, ' ').trim();
+    if (!name || name === oldName) return;
+    if (chosen.some((c) => c.NAME !== oldName && nameKey(c.NAME) === nameKey(name))) return void toast.error(`${name} is already in the list`);
+    const person = activeByKey.get(nameKey(name));
+    setChosen((prev) => sortChosen(prev.map((c) => (c.NAME === oldName ? { ...c, NAME: person?.NAME ?? name, PERSON_ID: person?.ID ?? null, SPLIT: person ? person.ACCOUNTS : c.SPLIT } : c))));
+    setAmountTexts((prev) => {
+      const { [oldName]: val, ...rest } = prev;
+      return { ...rest, [person?.NAME ?? name]: val ?? '' };
+    });
+    setOpenAccounts((prev) => {
+      if (!prev.has(oldName)) return prev;
+      const next = new Set(prev);
+      next.delete(oldName);
+      next.add(person?.NAME ?? name);
+      return next;
+    });
+  };
+
   const setAmount = (name: string, raw: string) => {
     const text = typing(raw);
     const n = text === '' ? null : round2(Number(text.replace(/,/g, '')) || 0);
@@ -102,8 +253,11 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
 
   const source = () => ({ TITLE: title.trim() || 'Analytic Allocation', ALLOC_DATE: date, AMOUNT: amount, NOTES: notes, PEOPLE: chosen });
   // a missing amount is already shown by the red input, so it is not listed in the warning box
-  const shownProblems = calc.problems.filter((p) => !p.endsWith(': enter the amount'));
-  const canUse = amount > 0 && chosen.length > 0 && !calc.problems.length;
+  const unlinked = chosen.filter(isUnlinked).map((c) => c.NAME);
+  const shownProblems = [
+    ...calc.problems.filter((p) => !p.endsWith(': enter the amount') && !unlinked.some((n) => p.startsWith(`${n}: no analytic accounts`))),
+  ];
+  const canUse = amount > 0 && chosen.length > 0 && !calc.problems.length && !unlinked.length;
 
   const save = async () => {
     setBusy('save');
@@ -143,6 +297,10 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{editAllocation ? `Edit Allocation #${shortId(editAllocation.ID)}` : 'Allocate'}</h1>
         <div className="flex flex-wrap gap-2">
+          <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => void onFile(e)} />
+          <button onClick={() => fileRef.current?.click()} disabled={!!busy} className="h-10 w-32 px-3 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5 disabled:opacity-40" title="Upload Excel: Name and Amount">
+            <FileUp className="w-4 h-4" /> Upload
+          </button>
           <button onClick={() => void run('excel')} disabled={!canUse || !!busy} className="h-10 w-32 px-3 rounded-xl border border-slate-200 bg-white text-sm font-bold text-emerald-700 hover:bg-emerald-50 flex items-center justify-center gap-1.5 disabled:opacity-40">
             {busy === 'excel' ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />} Excel
           </button>
@@ -190,19 +348,20 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
       </div>
 
       {/* Search + Add */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex flex-col sm:flex-row gap-3">
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="relative flex-1" ref={pickerRef}>
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
+              setPicked('');
               setPickerOpen(true);
             }}
             onFocus={() => setPickerOpen(true)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') setPickerOpen(false);
-              if (e.key === 'Enter' && pickable.length === 1) addNames([pickable[0].NAME]);
+              if (e.key === 'Enter' && pickable.length === 1) pick(pickable[0].NAME);
             }}
             placeholder="Search people to add…"
             dir="auto"
@@ -212,7 +371,7 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
             <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 bg-white rounded-2xl border border-slate-200 shadow-xl p-2">
               <div className="max-h-[320px] overflow-y-auto space-y-0.5">
                 {pickable.map((p) => (
-                  <button key={p.ID} type="button" onClick={() => addNames([p.NAME])} className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left hover:bg-slate-50">
+                  <button key={p.ID} type="button" onClick={() => pick(p.NAME)} className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left hover:bg-slate-50">
                     <span className="w-7 h-7 rounded-lg bg-black text-[#C4A052] flex items-center justify-center shrink-0">
                       <Plus className="w-3.5 h-3.5" />
                     </span>
@@ -226,12 +385,24 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
               </div>
               {pickable.length > 1 && (
                 <div className="flex justify-end pt-2 mt-1 border-t border-slate-100 text-xs font-bold">
-                  <button type="button" onClick={() => addNames(pickable.map((p) => p.NAME))} className="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-50">Add all ({pickable.length})</button>
+                  <button type="button" onClick={() => { addNames(pickable.map((p) => p.NAME)); setPickerOpen(false); }} className="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-50">Add all ({pickable.length})</button>
                 </div>
               )}
             </div>
           )}
         </div>
+        <input
+          value={addAmount}
+          onChange={(e) => setAddAmount(typing(e.target.value))}
+          onKeyDown={(e) => e.key === 'Enter' && addPicked()}
+          inputMode="decimal"
+          placeholder="Amount (AED)"
+          aria-label="Amount"
+          className="w-full sm:w-[180px] h-11 px-4 rounded-xl border border-slate-200 text-center text-sm font-black tabular-nums placeholder:font-semibold placeholder:text-slate-300 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]"
+        />
+        <button type="button" onClick={addPicked} disabled={!picked} className="h-11 w-full sm:w-32 px-4 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-40">
+          <Plus className="w-4 h-4" /> Add
+        </button>
       </div>
 
       {/* Chosen people */}
@@ -260,7 +431,13 @@ export default function AllocateTab({ people, accountNames, projectNames, editAl
                   <Fragment key={c.NAME}>
                   <tr className="text-center align-middle">
                     <td className="py-3 px-3 text-xs font-bold text-slate-400 tabular-nums">{i + 1}</td>
-                    <td className="py-3 px-3 font-bold text-slate-800" dir="auto">{c.NAME}</td>
+                    <td className="py-3 px-3 font-bold text-slate-800" dir="auto">
+                      {isUnlinked(c) ? (
+                        <NameBox value={c.NAME} options={pickable.map((p) => p.NAME)} onCommit={(n) => renameRow(c.NAME, n)} />
+                      ) : (
+                        c.NAME
+                      )}
+                    </td>
                     <td className="py-3 px-3">
                       <input
                         value={amountTexts[c.NAME] ?? ''}

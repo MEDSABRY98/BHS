@@ -2,8 +2,9 @@
 
 import React, { useState, useRef } from 'react';
 import * as XLSX from 'xlsx';
-import { Download, Upload, FileText, X } from 'lucide-react';
+import { Download, Upload, FileText, Loader2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
+import NoData from '@/app/Components/DataState/NoDataTab';
 import { generateStatementPDF } from './Pdf/SummaryUtils';
 
 
@@ -27,6 +28,7 @@ interface CustomerGroup {
 
 export default function MakeStatementTab() {
   const [isUploading, setIsUploading] = useState(false);
+  const [busy, setBusy] = useState('');
   const [customerGroups, setCustomerGroups] = useState<CustomerGroup[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -129,6 +131,7 @@ export default function MakeStatementTab() {
   };
 
   const handleDownloadPDF = async (group: CustomerGroup) => {
+    setBusy(group.customerName);
     try {
       const blob = await generateStatementPDF(group.customerName, group.rows);
       if (blob) {
@@ -144,16 +147,15 @@ export default function MakeStatementTab() {
     } catch (err) {
       console.error(err);
       toast.error('Failed to generate PDF.');
+    } finally {
+      setBusy('');
     }
   };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-        <div>
-          <h2 className="text-xl font-black text-black">Make Manual Statement</h2>
-
-        </div>
+      <div className="flex items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+        <h2 className="text-xl font-black text-black">Make Statement</h2>
         <div className="flex items-center gap-3">
           <button
             onClick={handleDownloadTemplate}
@@ -176,21 +178,15 @@ export default function MakeStatementTab() {
             className="flex items-center justify-center w-10 h-10 bg-[#D4AF37] hover:bg-[#C5A030] text-white rounded-xl transition-all disabled:opacity-50 shadow-md"
             title="Upload Excel"
           >
-            <Upload className="w-5 h-5" />
+            {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
       {customerGroups.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm min-h-[400px]">
-          <div className="relative flex h-8 w-8 mb-4">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-8 w-8 bg-blue-500"></span>
-          </div>
-          <p className="text-gray-500 font-bold text-lg">Waiting for uploaded data...</p>
-        </div>
+        <NoData title="NO STATEMENTS YET" message="Upload an Excel file to make the statements." />
       ) : (
-        <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-6">
+        <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="text-sm font-black text-gray-600 uppercase tracking-widest">
               Found {customerGroups.length} Customers
@@ -205,8 +201,8 @@ export default function MakeStatementTab() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {customerGroups.map((group, idx) => (
-              <div key={idx} className="border border-gray-100 rounded-2xl p-5 hover:border-[#D4AF37] hover:shadow-md transition-all group flex flex-col justify-between">
+            {customerGroups.map((group) => (
+              <div key={group.customerName} className="bg-white border border-gray-100 shadow-sm rounded-2xl p-5 hover:border-[#D4AF37] hover:shadow-md transition-all flex flex-col justify-between">
                 <div>
                   <h3 className="font-black text-lg text-black truncate" title={group.customerName}>
                     {group.customerName}
@@ -235,10 +231,11 @@ export default function MakeStatementTab() {
 
                 <div className="mt-6 pt-4 border-t border-gray-50">
                   <button
-                    onClick={() => handleDownloadPDF(group)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-black hover:bg-gray-800 text-white rounded-xl font-bold text-xs transition-all"
+                    onClick={() => void handleDownloadPDF(group)}
+                    disabled={busy === group.customerName}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-black hover:bg-gray-800 text-white rounded-xl font-bold text-xs transition-all disabled:opacity-50"
                   >
-                    <FileText className="w-3.5 h-3.5" />
+                    {busy === group.customerName ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
                     Download PDF
                   </button>
                 </div>

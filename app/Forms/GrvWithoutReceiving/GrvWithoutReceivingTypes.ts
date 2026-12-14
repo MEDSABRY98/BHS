@@ -35,4 +35,10 @@ export function periodLabel(from?: string, to?: string): string {
 export const periodText = (f: { PERIOD?: string; PERIOD_FROM?: string; PERIOD_TO?: string }) =>
   (f.PERIOD || '').trim() || periodLabel(f.PERIOD_FROM, f.PERIOD_TO);
 
+/** The GRV lines in date order (oldest first, same date keeps its order, lines without a date last). */
+export const sortByDate = <T extends { DATE?: string; date?: string }>(lines: T[]): T[] => {
+  const d = (l: T) => (l.DATE ?? l.date ?? '') || '9999-99-99';
+  return lines.map((l, i) => ({ l, i })).sort((a, b) => d(a.l).localeCompare(d(b.l)) || a.i - b.i).map((x) => x.l);
+};
+
 export const linesTotal = (lines: { VALUE: number }[]) => Math.round(lines.reduce((s, l) => s + (Number(l.VALUE) || 0), 0) * 100) / 100;

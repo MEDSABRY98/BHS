@@ -3,11 +3,11 @@
 // Dropdown used in the Scheduled Reports popup (period, who gets the report).
 // The list opens in a portal with fixed positioning so the popup's scroll area never cuts it.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
 
-export type NiceOption = { value: string; label: string; hint?: string; icon?: React.ReactNode };
+export type NiceOption = { value: string; label: string; hint?: string; icon?: React.ReactNode; /** options with the same group sit under one small heading (keep them next to each other) */ group?: string };
 
 interface Props {
   value: string;
@@ -155,9 +155,11 @@ export default function NiceSelect({ value, options, onChange, disabled, size = 
           <div className="max-h-64 overflow-y-auto p-1.5">
             {filtered.map((o, i) => {
               const sel = o.value === value;
+              const heading = o.group && o.group !== filtered[i - 1]?.group ? o.group : null;
               return (
+                <React.Fragment key={o.value || '__all'}>
+                {heading && <p className="px-2.5 pt-2 pb-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">{heading}</p>}
                 <button
-                  key={o.value || '__all'}
                   type="button"
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(o.value)}
@@ -174,6 +176,7 @@ export default function NiceSelect({ value, options, onChange, disabled, size = 
                   </span>
                   {sel && <Check className="w-4 h-4 text-[#B8860B] shrink-0" />}
                 </button>
+                </React.Fragment>
               );
             })}
             {filtered.length === 0 && <p className="px-3 py-5 text-center text-xs font-bold text-slate-400">No matches</p>}

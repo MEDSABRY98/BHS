@@ -56,7 +56,6 @@ export default function CreateOrderPage() {
       setCanPullSales(false);
     }
   }, []);
-  const [excelActionType, setExcelActionType] = useState<'import' | 'update'>('import');
 
   // Form State
   const [pendingOrders, setPendingOrders] = useState<any[]>([]);
@@ -617,166 +616,6 @@ export default function CreateOrderPage() {
     reader.readAsBinaryString(file);
   };
 
-  const downloadUpdateTemplate = async () => {
-    await exportInvoicesTrackingExcel(
-      [
-        {
-          "Order Date": "2026-05-18",
-          "Invoice ID": "INV-001",
-          "LPO ID": "LPO-100",
-          "Customer Name": "Example Customer",
-          "Amount": 1500.50
-        }
-      ],
-      'Orders_Update_Template',
-      {
-        sheetName: 'Update Template',
-        numericColumns: ['Amount'],
-      }
-    );
-  };
-
-  const handleUpdateFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const bstr = evt.target?.result;
-        const wb = XLSX.read(bstr, { type: 'binary' });
-        const wsname = wb.SheetNames[0];
-        const ws = wb.Sheets[wsname];
-        const data: any[] = XLSX.utils.sheet_to_json(ws);
-
-        let updatedCount = 0;
-        const errors: string[] = [];
-
-        for (let index = 0; index < data.length; index++) {
-          const row = data[index];
-          const invoiceId = row["Invoice ID"]?.toString().trim();
-          const lpoId = row["LPO ID"]?.toString().trim();
-          const customerName = row["Customer Name"]?.toString().trim();
-          const amount = row["Amount"];
-
-          if (!invoiceId) {
-            errors.push(`Row ${index + 2}: Invoice ID is required`);
-            continue;
-          }
-
-          // Check if this invoice ID exists in database
-          const { data: dbOrders, error: findError } = await bhs_supabas
-            .from(TRACKING_TABLE)
-            .select('ORDER_ID')
-            .eq('INVOICE_ID', invoiceId)
-            .limit(1);
-
-          if (findError || !dbOrders || dbOrders.length === 0) {
-            errors.push(`Row ${index + 2}: Invoice ID "${invoiceId}" not found in database`);
-            continue;
-          }
-
-          const orderId = dbOrders[0].ORDER_ID;
-          const updatePayload: any = {};
-
-          // Validate and parse Order Date if provided
-          const rawDate = row["Order Date"] || row["Date"];
-          if (rawDate !== undefined && rawDate !== null && rawDate !== '') {
-            try {
-              let parsedOrderDate = '';
-              if (typeof rawDate === 'number') {
-                const dateObj = new Date((rawDate - 25569) * 86400 * 1000);
-                parsedOrderDate = dateObj.toISOString();
-              } else {
-                const dateObj = new Date(rawDate.toString().trim());
-                if (!isNaN(dateObj.getTime())) {
-                  parsedOrderDate = dateObj.toISOString();
-                }
-              }
-              if (parsedOrderDate) {
-                updatePayload.ORDER_DATE = parsedOrderDate;
-              } else {
-                errors.push(`Row ${index + 2}: Invalid date "${rawDate}"`);
-                continue;
-              }
-            } catch (e) {
-              errors.push(`Row ${index + 2}: Error parsing date "${rawDate}"`);
-              continue;
-            }
-          }
-
-          // Validate and parse amount if provided
-          if (amount !== undefined && amount !== null && amount !== '') {
-            const parsedAmount = parseFloat(amount);
-            if (!isNaN(parsedAmount) && parsedAmount >= 0) {
-              updatePayload.AMOUNT = parsedAmount;
-            } else {
-              errors.push(`Row ${index + 2}: Invalid amount "${amount}"`);
-              continue;
-            }
-          }
-
-          // LPO ID if provided
-          if (lpoId !== undefined && lpoId !== null) {
-            updatePayload.LPO_ID = lpoId || null;
-          }
-
-          // Validate and match Customer Name if provided
-          if (customerName) {
-            const matchedCustomer = customers.find(c =>
-              c["CUSTOMER NAME"]?.toLowerCase() === customerName.toLowerCase()
-            );
-            if (matchedCustomer) {
-              updatePayload.CUSTOMER_ID = matchedCustomer['CUSTOMER ID'];
-            } else {
-              errors.push(`Row ${index + 2}: Customer "${customerName}" not found in customers list`);
-              continue;
-            }
-          }
-
-          // Perform database update
-          if (Object.keys(updatePayload).length > 0) {
-            const { error: updateErr } = await bhs_supabas
-              .from(TRACKING_TABLE)
-              .update(updatePayload)
-              .eq('ORDER_ID', orderId);
-
-            if (updateErr) {
-              errors.push(`Row ${index + 2}: Failed to update Order ${orderId}: ${updateErr.message}`);
-            } else {
-              updatedCount++;
-            }
-          } else {
-            errors.push(`Row ${index + 2}: Nothing to update`);
-          }
-        }
-
-        if (updatedCount > 0) {
-          void refresh();
-          if (errors.length > 0) {
-            downloadUploadErrorsReport(errors, 'update');
-            toast.warning(`Successfully updated ${updatedCount} orders. ${errors.length} row(s) failed — error report downloaded.`);
-          } else {
-            toast.success(`Successfully updated ${updatedCount} orders.`);
-          }
-        } else if (errors.length > 0) {
-          downloadUploadErrorsReport(errors, 'update');
-          toast.error(`Update failed: ${errors.length} issue(s) found — error report downloaded.`);
-        }
-
-        setIsExcelModalOpen(false);
-      } catch (err) {
-        console.error('Update Error:', err);
-        toast.error('Failed to update via Excel');
-      } finally {
-        setIsUploading(false);
-        if (e.target) e.target.value = '';
-      }
-    };
-    reader.readAsBinaryString(file);
-  };
-
   if (isLoading) {
     return <TabLoader />;
   }
@@ -1102,33 +941,7 @@ export default function CreateOrderPage() {
               </div>
               <h3 className="text-2xl font-black text-black">Excel Actions</h3>
             </div>
-            {/* Tab Bar Selector */}
-            {/* Tab Bar Selector (Segmented Pill Switcher) */}
-            <div className="flex w-full bg-gray-50 border border-gray-100 p-1.5 rounded-[1.5rem] mb-8">
-              <button
-                type="button"
-                onClick={() => setExcelActionType('import')}
-                className={`flex-1 text-center py-3.5 text-[10px] font-black uppercase tracking-[0.2em] transition-all rounded-[1.25rem] ${excelActionType === 'import'
-                  ? 'bg-white text-black shadow-lg shadow-black/5 border border-gray-100/50'
-                  : 'text-gray-400 hover:text-black'
-                  }`}
-              >
-                Import New Orders
-              </button>
-              <button
-                type="button"
-                onClick={() => setExcelActionType('update')}
-                className={`flex-1 text-center py-3.5 text-[10px] font-black uppercase tracking-[0.2em] transition-all rounded-[1.25rem] ${excelActionType === 'update'
-                  ? 'bg-white text-black shadow-lg shadow-black/5 border border-gray-100/50'
-                  : 'text-gray-400 hover:text-black'
-                  }`}
-              >
-                Update Details
-              </button>
-            </div>
-
-            {excelActionType === 'import' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in fade-in duration-300">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in fade-in duration-300">
                 <button
                   type="button"
                   onClick={downloadTemplate}
@@ -1158,38 +971,6 @@ export default function CreateOrderPage() {
                   </div>
                 </label>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in fade-in duration-300">
-                <button
-                  type="button"
-                  onClick={downloadUpdateTemplate}
-                  className="flex flex-col items-center justify-center p-8 bg-gray-50 border border-gray-100 rounded-[2.5rem] hover:bg-white hover:border-black hover:shadow-xl hover:shadow-black/5 transition-all group gap-4"
-                >
-                  <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm group-hover:bg-black group-hover:text-white transition-all">
-                    <Download className="w-6 h-6" />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-xs font-black text-black uppercase tracking-widest">Update Template</p>
-                  </div>
-                </button>
-
-                <label className="flex flex-col items-center justify-center p-8 bg-gray-50 border border-gray-100 rounded-[2.5rem] hover:bg-white hover:border-black hover:shadow-xl hover:shadow-black/5 transition-all group gap-4 cursor-pointer relative overflow-hidden">
-                  <input
-                    type="file"
-                    accept=".xlsx, .xls"
-                    onChange={handleUpdateFileUpload}
-                    disabled={isUploading}
-                    className="absolute inset-0 opacity-0 cursor-pointer"
-                  />
-                  <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm group-hover:bg-[#D4AF37] group-hover:text-black transition-all">
-                    {isUploading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Upload className="w-6 h-6" />}
-                  </div>
-                  <div className="text-center">
-                    <p className="text-xs font-black text-black uppercase tracking-widest">{isUploading ? 'Updating...' : 'Update Data'}</p>
-                  </div>
-                </label>
-              </div>
-            )}
           </div>
         </div>
       )}

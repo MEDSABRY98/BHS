@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, FileSpreadsheet, Search, TrendingDown, TrendingUp, Package } from 'lucide-react';
-import type { PurchaseRecord, Product } from '../page';
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, FileSpreadsheet, FileText, Search, TrendingDown, TrendingUp, Package } from 'lucide-react';
+import type { PurchaseRecord, Product, Supplier } from '../page';
 import { buildPriceChangePeriodRows } from '../Reports/PriceChangePeriodReport';
 import { exportStyledExcel as exportPurchasePriceTrackingExcel } from '@/app/Components/Export/ExcelExport';
 import { FormatPurchasePrice, RoundPurchasePrice, PurchasePriceDecimals } from '../Utils/PriceFormat';
@@ -11,6 +11,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 interface Props {
   purchases: PurchaseRecord[];
   products: Product[];
+  suppliers: Supplier[];
 }
 
 type Dir = 'all' | 'increased' | 'decreased';
@@ -20,7 +21,11 @@ const catOf = (c?: string) => (c && c !== '-' ? c : UNCAT);
 
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export default function PriceChanges({ purchases, products }: Props) {
+export default function PriceChanges({ purchases, products, suppliers }: Props) {
+  const supplierName = useMemo(() => {
+    const m = new Map(suppliers.map((s) => [s.id, s.name]));
+    return (id: string) => m.get(id) || '-';
+  }, [suppliers]);
   // default period: 1 Sep 2026 -> today (you can change both dates)
   const [fromDate, setFromDate] = useState('2026-09-01');
   const [toDate, setToDate] = useState(() => toIso(new Date()));
@@ -70,7 +75,9 @@ export default function PriceChanges({ purchases, products }: Props) {
       Barcode: r.barcode,
       'Product Name': r.productName,
       'Old Price (AED)': RoundPurchasePrice(r.previousPrice),
+      'Old Supplier': supplierName(r.previousSupplierId),
       'New Price (AED)': RoundPurchasePrice(r.latestPrice),
+      'New Supplier': supplierName(r.latestSupplierId),
       'Increase (AED)': r.variance > 0 ? RoundPurchasePrice(r.variance) : '',
       'Increase %': r.variance > 0 ? Number(r.pct.toFixed(2)) : '',
       'Decrease (AED)': r.variance < 0 ? RoundPurchasePrice(Math.abs(r.variance)) : '',
@@ -82,6 +89,15 @@ export default function PriceChanges({ purchases, products }: Props) {
       columnWidth: 20,
       numericColumns: ['Old Price (AED)', 'New Price (AED)', 'Increase (AED)', 'Increase %', 'Decrease (AED)', 'Decrease %'],
     });
+  };
+
+  const exportPdf = async () => {
+    if (shown.length === 0) return;
+    const { generatePriceChangesPdf } = await import('./PriceChangesPdf');
+    await generatePriceChangesPdf(
+      shown.map((r) => ({ category: catOf(r.category), barcode: r.barcode, productName: r.productName, previousPrice: r.previousPrice, previousDate: r.previousDate, previousSupplier: supplierName(r.previousSupplierId), latestPrice: r.latestPrice, latestDate: r.latestDate, latestSupplier: supplierName(r.latestSupplierId), variance: r.variance, pct: r.pct })),
+      { fromDate, toDate, mode: direction },
+    );
   };
 
   const pill = (id: Dir, label: string) => (
@@ -123,6 +139,14 @@ export default function PriceChanges({ purchases, products }: Props) {
             className="h-10 w-10 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm disabled:opacity-40"
           >
             <FileSpreadsheet className="h-5 w-5" />
+          </button>
+          <button
+            onClick={() => void exportPdf()}
+            disabled={shown.length === 0}
+            title="Export to PDF"
+            className="h-10 w-10 flex items-center justify-center bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm disabled:opacity-40"
+          >
+            <FileText className="h-5 w-5" />
           </button>
         </div>
       </div>
@@ -167,7 +191,7 @@ export default function PriceChanges({ purchases, products }: Props) {
                 <table className="w-full">
                   <thead className="bg-slate-900">
                     <tr className="border-b border-slate-800">
-                      {['#', 'Barcode', 'Product Name', 'Old Price', 'New Price', 'Increase', 'Decrease'].map((h) => (
+                      {['#', 'Barcode', 'Product Name', 'Old Price', 'Old Supplier', 'New Price', 'New Supplier', 'Increase', 'Decrease'].map((h) => (
                         <th key={h} className="py-4 px-4 text-xs font-bold text-slate-100 uppercase tracking-wider text-center">{h}</th>
                       ))}
                     </tr>
@@ -177,7 +201,7 @@ export default function PriceChanges({ purchases, products }: Props) {
                       <React.Fragment key={r.productId}>
                       {(i === 0 || catOf(pageRows[i - 1].category) !== catOf(r.category)) && (
                         <tr className="bg-slate-100/80">
-                          <td colSpan={7} className="py-2.5 px-4 text-xs font-black text-slate-700 uppercase tracking-widest text-left">
+                          <td colSpan={9} className="py-2.5 px-4 text-xs font-black text-slate-700 uppercase tracking-widest text-left">
                             {catOf(r.category)}
                             <span className="ml-2 text-[11px] font-bold text-slate-400 normal-case tracking-normal">
                               ({shown.filter((x) => catOf(x.category) === catOf(r.category)).length} products)
@@ -195,10 +219,12 @@ export default function PriceChanges({ purchases, products }: Props) {
                           {FormatPurchasePrice(r.previousPrice)}
                           <span className="block text-[11px] font-semibold text-slate-400">{r.previousDate}</span>
                         </td>
+                        <td className="py-3.5 px-4 text-center text-xs font-bold text-slate-600 max-w-[200px]">{supplierName(r.previousSupplierId)}</td>
                         <td className="py-3.5 px-4 text-center whitespace-nowrap text-slate-800 font-black" title={r.latestDate}>
                           {FormatPurchasePrice(r.latestPrice)}
                           <span className="block text-[11px] font-semibold text-slate-400">{r.latestDate}</span>
                         </td>
+                        <td className="py-3.5 px-4 text-center text-xs font-bold text-slate-600 max-w-[200px]">{supplierName(r.latestSupplierId)}</td>
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           {r.variance > 0 ? (
                             <span className="inline-flex items-center gap-1 font-black text-red-500"><ArrowUpRight className="w-4 h-4" />{FormatPurchasePrice(r.variance)} <span className="text-xs font-bold">({r.pct.toFixed(1)}%)</span></span>

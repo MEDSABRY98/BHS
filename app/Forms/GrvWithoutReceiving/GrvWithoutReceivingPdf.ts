@@ -10,7 +10,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount, formatDate } from '../Shared/FormsUtils';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
-import { linesTotal, periodText, type GrvWithoutReceiving } from './GrvWithoutReceivingTypes';
+import { linesTotal, periodText, sortByDate, type GrvWithoutReceiving } from './GrvWithoutReceivingTypes';
 
 type RGB = [number, number, number];
 const C = {
@@ -104,7 +104,7 @@ export async function generateGrvWithoutReceivingPdf(form: GrvWithoutReceiving) 
     startY: y + 15 + 7,
     margin: { left: M, right: M, bottom: 16 },
     head: [['#', 'DATE', 'BRANCH NO.', 'BRANCH NAME', 'REFERENCE', 'VALUE (AED)']],
-    body: form.LINES.map((l, i) => [String(i + 1), formatDate(l.DATE), l.BRANCH_NO || '-', l.BRANCH_NAME || '-', l.REFERENCE || '-', formatAmount(l.VALUE)]),
+    body: sortByDate(form.LINES).map((l, i) => [String(i + 1), formatDate(l.DATE), l.BRANCH_NO || '-', l.BRANCH_NAME || '-', l.REFERENCE || '-', formatAmount(l.VALUE)]),
     foot: [[{ content: '', colSpan: 5 }, formatAmount(total)]],
     showFoot: 'lastPage',
     theme: 'plain',

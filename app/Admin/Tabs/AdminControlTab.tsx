@@ -424,6 +424,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'supplier-payment-archive', label: 'Supplier Payment · Archive' },
         { id: 'supplier-reconcile', label: 'Supplier Reconciliation' },
         { id: 'supplier-reconcile-archive', label: 'Supplier Reconciliation · Archive' },
+        { id: 'make-statement', label: 'Make Statement' },
     ],
     // same ids as app/CashFlow/Utils/CashFlowTabs.ts (permission id stays 'expected-cash')
     'expected-cash': [
@@ -450,6 +451,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'lpo-dashboard', label: 'Dashboard' },
         { id: 'lpo-orders', label: 'Orders' },
         { id: 'lpo-create-orders', label: 'Create Orders' },
+        { id: 'lpo-assign-drivers', label: 'Assign Drivers' },
         { id: 'lpo-reports', label: 'Reports' },
         { id: 'lpo-invoice-cancel', label: 'Invoice Cancel' }
     ],

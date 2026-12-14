@@ -261,6 +261,14 @@ export default function TasksTab({ ctx, reloadKey }: { ctx: TodoContext; reloadK
           </button>
         </div>
 
+        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-4 flex flex-col lg:flex-row gap-2">
+          <input data-day={openDay} value={newTitles[openDay] || ''} onChange={(e) => setNewTitles((p) => ({ ...p, [openDay]: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') void addTask(openDay); }} dir="auto" placeholder="Add a task to this card…" className={`${input} flex-1`} />
+          <input value={newNotes} onChange={(e) => setNewNotes(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void addTask(openDay); }} dir="auto" placeholder="Notes (optional)" className={`${input} lg:w-72`} />
+          <button onClick={() => void addTask(openDay)} disabled={!title || addingDate === openDay} className="h-11 px-5 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer">
+            {addingDate === openDay ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Add
+          </button>
+        </div>
+
         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
             <span>{done} of {dayTasks.length} done</span>
@@ -310,13 +318,6 @@ export default function TasksTab({ ctx, reloadKey }: { ctx: TodoContext; reloadK
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-4 flex flex-col lg:flex-row gap-2">
-          <input data-day={openDay} value={newTitles[openDay] || ''} onChange={(e) => setNewTitles((p) => ({ ...p, [openDay]: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') void addTask(openDay); }} dir="auto" placeholder="Add a task to this card…" className={`${input} flex-1`} />
-          <input value={newNotes} onChange={(e) => setNewNotes(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void addTask(openDay); }} dir="auto" placeholder="Notes (optional)" className={`${input} lg:w-72`} />
-          <button onClick={() => void addTask(openDay)} disabled={!title || addingDate === openDay} className="h-11 px-5 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer">
-            {addingDate === openDay ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Add
-          </button>
-        </div>
         {confirmDialog}
       </div>
     );

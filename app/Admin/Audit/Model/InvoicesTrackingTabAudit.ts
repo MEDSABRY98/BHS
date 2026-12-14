@@ -12,6 +12,7 @@ export const INVOICES_TRACKING_ROUTE_LABELS: Record<string, string> = {
   '/InvoicesTracking/CreateOrders': 'Create Orders',
   '/InvoicesTracking/Reports': 'Reports',
   '/InvoicesTracking/InvoiceCancel': 'Invoice Cancel',
+  '/InvoicesTracking/AssignDrivers': 'Assign Drivers',
   '/InvoicesTracking/OrderDetails': 'Order Details',
 };
 

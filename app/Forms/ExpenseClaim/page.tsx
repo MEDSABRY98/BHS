@@ -52,6 +52,18 @@ const GRID = 'grid grid-cols-[4.5rem_2rem_9.5rem_9rem_1fr_2.5rem] gap-2';
 // beneficiary: not asked any more; an old claim keeps its value when the admin edits it
 type RowState = { key: number; date: string; amount: string; beneficiary: string; account: string };
 let rowKey = 0;
+/** Rows grouped by account (A→Z, same as the PDF), invoice date inside each account; rows without an account stay last, undated rows last in their account. */
+const sortRows = (rows: RowState[]): RowState[] => {
+  const acc = (r: RowState) => r.account.trim().replace(/\s+/g, ' ').toLowerCase();
+  return rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => {
+      const x = acc(a.r), y = acc(b.r);
+      if (!x !== !y) return x ? -1 : 1;
+      return x.localeCompare(y) || (a.r.date || '9999-99-99').localeCompare(b.r.date || '9999-99-99') || a.i - b.i;
+    })
+    .map((x) => x.r);
+};
 const newRow = (): RowState => ({ key: ++rowKey, date: '', amount: '', beneficiary: '', account: '' });
 
 function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
@@ -62,7 +74,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
   const [note, setNote] = useState(init?.NOTE || '');
   const [rows, setRows] = useState<RowState[]>(() =>
     init?.LINES?.length
-      ? init.LINES.map((l) => ({ key: ++rowKey, date: l.INVOICE_DATE, amount: l.AMOUNT ? formatAmount(l.AMOUNT) : '', beneficiary: l.BENEFICIARY || '', account: l.ACCOUNT }))
+      ? sortRows(init.LINES.map((l) => ({ key: ++rowKey, date: l.INVOICE_DATE, amount: l.AMOUNT ? formatAmount(l.AMOUNT) : '', beneficiary: l.BENEFICIARY || '', account: l.ACCOUNT })))
       : [newRow(), newRow(), newRow()],
   );
   const [errors, setErrors] = useState<Record<string, boolean>>({});
@@ -110,7 +122,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
       DATE: date,
       EMPLOYEE_NAME: employee.trim(),
       NOTE: note.trim(),
-      LINES: used.map((r) => ({ INVOICE_DATE: r.date, AMOUNT: parseAmount(r.amount), ACCOUNT: r.account.trim(), ...(r.beneficiary.trim() ? { BENEFICIARY: r.beneficiary.trim() } : {}) })),
+      LINES: sortRows(used).map((r) => ({ INVOICE_DATE: r.date, AMOUNT: parseAmount(r.amount), ACCOUNT: r.account.trim(), ...(r.beneficiary.trim() ? { BENEFICIARY: r.beneficiary.trim() } : {}) })),
     };
   };
 
@@ -195,7 +207,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
                       </button>
                     </div>
                     <span className="text-xs font-black text-slate-400 text-center">{i + 1}</span>
-                    <input type="date" value={r.date} onChange={(e) => { patch(r.key, { date: e.target.value }); clearErr(`d${r.key}`); clearErr('rows'); }} className={`${field} h-10 px-2 text-center ${err(`d${r.key}`)}`} />
+                    <input type="date" value={r.date} onChange={(e) => { patch(r.key, { date: e.target.value }); clearErr(`d${r.key}`); clearErr('rows'); }} onBlur={() => r.account.trim() && setRows((p) => sortRows(p))} className={`${field} h-10 px-2 text-center ${err(`d${r.key}`)}`} />
                     <input
                       value={r.amount}
                       onChange={(e) => { patch(r.key, { amount: formatTyping(e.target.value) }); clearErr(`a${r.key}`); clearErr('rows'); }}
@@ -204,7 +216,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
                       placeholder="0.00"
                       className={`${field} h-10 px-3 text-center font-black ${err(`a${r.key}`)}`}
                     />
-                    <input list="claim-accounts" value={r.account} onChange={(e) => { patch(r.key, { account: e.target.value }); clearErr(`c${r.key}`); clearErr('rows'); }} dir="auto" maxLength={120} placeholder="Account" className={`${field} h-10 px-3 text-center ${err(`c${r.key}`)}`} />
+                    <input list="claim-accounts" value={r.account} onBlur={() => setRows((p) => sortRows(p))} onChange={(e) => { patch(r.key, { account: e.target.value }); clearErr(`c${r.key}`); clearErr('rows'); }} dir="auto" maxLength={120} placeholder="Account" className={`${field} h-10 px-3 text-center ${err(`c${r.key}`)}`} />
                     <button type="button" onClick={() => setRows((p) => (p.length > 1 ? p.filter((x) => x.key !== r.key) : [newRow()]))} className="w-9 h-9 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center" title="Delete" aria-label="Delete">
                       <Trash2 className="w-4 h-4" />
                     </button>

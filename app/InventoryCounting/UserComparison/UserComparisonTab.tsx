@@ -8,6 +8,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportStyledExcelTable as exportInventoryCountingExcelTable } from '@/app/Components/Export/ExcelExport';
 import { useICSession, useICTabRefresh } from '../Sessions/ICSessionContext';
 import SessionBar, { ExcelIconButton, ModernSelect, formatQty } from '../Sessions/SessionBar';
+import { LotCell, PagerBar, usePaged } from '../Sessions/ICTableParts';
 
 /** What each user counted per lot, side by side, with the expected and counted qty. */
 export default function UserComparisonTab() {
@@ -39,6 +40,8 @@ export default function UserComparisonTab() {
       return [lot.productName, lot.barcode, lot.productId, lot.lotNumber].some((v) => v.toLowerCase().includes(q));
     });
   }, [matrix, search, user]);
+
+  const paged = usePaged(rows, `${search}|${user}|${data?.session.id ?? ''}`);
 
   const tableTotals = useMemo(() => {
     const userTotals = new Map<string, number>();
@@ -111,7 +114,8 @@ export default function UserComparisonTab() {
         <NoData title="No open count" message="Start a count from the BHS mobile app. Closed counts are in the Archive tab." />
       ) : (
         <>
-          <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-x-auto">
+          <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-hidden">
+            <div className="overflow-x-auto">
             <table className="w-full text-sm text-center">
               <thead>
                 <tr className="text-xs font-bold text-white uppercase tracking-[0.1em] bg-slate-900">
@@ -143,15 +147,12 @@ export default function UserComparisonTab() {
                     message={user ? `No lots match the filters for ${user}.` : 'Nobody counted in this session yet.'}
                   />
                 ) : (
-                  rows.map(({ lot, perUser }) => (
+                  paged.pageRows.map(({ lot, perUser }) => (
                     <tr key={lot.lotId} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
                       <td className="px-5 py-3 font-mono font-semibold text-slate-500 whitespace-nowrap">{lot.productId || '-'}</td>
                       <td className="px-4 py-3 font-mono font-semibold text-slate-500 whitespace-nowrap">{lot.barcode || '-'}</td>
                       <td className="px-4 py-3 font-bold text-slate-800">{lot.productName}</td>
-                      <td className="px-4 py-3">
-                        <div className="font-bold text-slate-700">{lot.lotNumber}</div>
-                        {lot.expiryDate && <div className="text-xs text-slate-400 font-semibold">{lot.expiryDate}</div>}
-                      </td>
+                      <td className="px-4 py-3"><LotCell lot={lot.lotNumber} expiry={lot.expiryDate} /></td>
                       {users.map((u) => {
                         const q = perUser.get(u);
                         const isSelected = user === u;
@@ -224,6 +225,8 @@ export default function UserComparisonTab() {
                 </tfoot>
               )}
             </table>
+            </div>
+            <PagerBar {...paged} noun="lots" />
           </div>
         </>
       )}
