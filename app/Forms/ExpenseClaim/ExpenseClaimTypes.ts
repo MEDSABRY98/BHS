@@ -7,6 +7,7 @@ export interface ExpenseClaimLine {
   AMOUNT: number; // invoice amount (AED)
   BENEFICIARY?: string; // who was paid — no longer asked; kept on old claims
   ACCOUNT: string; // account name (the PDF groups by it)
+  MEMO?: string; // what the expense was for — the PDF shows the column only when at least one line has it
 }
 
 export interface ExpenseClaim {

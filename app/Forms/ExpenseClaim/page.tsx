@@ -47,10 +47,10 @@ function formatTyping(raw: string): string {
 const field =
   'w-full rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052] transition-all';
 const labelCls = 'block text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 mb-2';
-const GRID = 'grid grid-cols-[4.5rem_2rem_9.5rem_9rem_1fr_2.5rem] gap-2';
+const GRID = 'grid grid-cols-[4.5rem_2rem_9.5rem_9rem_1fr_1.4fr_2.5rem] gap-2';
 
 // beneficiary: not asked any more; an old claim keeps its value when the admin edits it
-type RowState = { key: number; date: string; amount: string; beneficiary: string; account: string };
+type RowState = { key: number; date: string; amount: string; beneficiary: string; account: string; memo: string };
 let rowKey = 0;
 /** Rows grouped by account (A→Z, same as the PDF), invoice date inside each account; rows without an account stay last, undated rows last in their account. */
 const sortRows = (rows: RowState[]): RowState[] => {
@@ -64,7 +64,7 @@ const sortRows = (rows: RowState[]): RowState[] => {
     })
     .map((x) => x.r);
 };
-const newRow = (): RowState => ({ key: ++rowKey, date: '', amount: '', beneficiary: '', account: '' });
+const newRow = (): RowState => ({ key: ++rowKey, date: '', amount: '', beneficiary: '', account: '', memo: '' });
 
 function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
   const { actionsEl } = ctx;
@@ -74,7 +74,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
   const [note, setNote] = useState(init?.NOTE || '');
   const [rows, setRows] = useState<RowState[]>(() =>
     init?.LINES?.length
-      ? sortRows(init.LINES.map((l) => ({ key: ++rowKey, date: l.INVOICE_DATE, amount: l.AMOUNT ? formatAmount(l.AMOUNT) : '', beneficiary: l.BENEFICIARY || '', account: l.ACCOUNT })))
+      ? sortRows(init.LINES.map((l) => ({ key: ++rowKey, date: l.INVOICE_DATE, amount: l.AMOUNT ? formatAmount(l.AMOUNT) : '', beneficiary: l.BENEFICIARY || '', account: l.ACCOUNT, memo: l.MEMO || '' })))
       : [newRow(), newRow(), newRow()],
   );
   const [errors, setErrors] = useState<Record<string, boolean>>({});
@@ -106,7 +106,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
     const errs: Record<string, boolean> = {};
     if (!date) errs.date = true;
     if (!employee.trim()) errs.employee = true;
-    const used = rows.filter((r) => r.date || r.amount.trim() || r.account.trim());
+    const used = rows.filter((r) => r.date || r.amount.trim() || r.account.trim() || r.memo.trim());
     if (!used.length) errs.rows = true;
     used.forEach((r) => {
       if (!r.date) errs[`d${r.key}`] = true;
@@ -122,7 +122,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
       DATE: date,
       EMPLOYEE_NAME: employee.trim(),
       NOTE: note.trim(),
-      LINES: sortRows(used).map((r) => ({ INVOICE_DATE: r.date, AMOUNT: parseAmount(r.amount), ACCOUNT: r.account.trim(), ...(r.beneficiary.trim() ? { BENEFICIARY: r.beneficiary.trim() } : {}) })),
+      LINES: sortRows(used).map((r) => ({ INVOICE_DATE: r.date, AMOUNT: parseAmount(r.amount), ACCOUNT: r.account.trim(), ...(r.memo.trim() ? { MEMO: r.memo.trim() } : {}), ...(r.beneficiary.trim() ? { BENEFICIARY: r.beneficiary.trim() } : {}) })),
     };
   };
 
@@ -187,13 +187,14 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
               </button>
             </div>
             <div className={`rounded-2xl border border-slate-100 overflow-x-auto ${errors.rows ? 'ring-2 ring-red-300' : ''}`}>
-              <div className="min-w-[700px]">
+              <div className="min-w-[900px]">
                 <div className={`${GRID} bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
                   <span>Move</span>
                   <span>#</span>
                   <span>Invoice Date</span>
                   <span>Amount (AED)</span>
                   <span>Account</span>
+                  <span>Memo</span>
                   <span />
                 </div>
                 {rows.map((r, i) => (
@@ -217,6 +218,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
                       className={`${field} h-10 px-3 text-center font-black ${err(`a${r.key}`)}`}
                     />
                     <input list="claim-accounts" value={r.account} onBlur={() => setRows((p) => sortRows(p))} onChange={(e) => { patch(r.key, { account: e.target.value }); clearErr(`c${r.key}`); clearErr('rows'); }} dir="auto" maxLength={120} placeholder="Account" className={`${field} h-10 px-3 text-center ${err(`c${r.key}`)}`} />
+                    <input value={r.memo} onChange={(e) => patch(r.key, { memo: e.target.value })} dir="auto" maxLength={200} placeholder="Memo" className={`${field} h-10 px-3 text-center`} />
                     <button type="button" onClick={() => setRows((p) => (p.length > 1 ? p.filter((x) => x.key !== r.key) : [newRow()]))} className="w-9 h-9 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center" title="Delete" aria-label="Delete">
                       <Trash2 className="w-4 h-4" />
                     </button>
