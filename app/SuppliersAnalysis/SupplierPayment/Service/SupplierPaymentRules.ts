@@ -1,5 +1,5 @@
 // Supplier Payment rules (server side, plain module — NOT a server action file).
-// 1) One form per supplier per due month (PERIOD_FROM = first day of the month).
+// 1) A supplier may have several forms in the same due month (PERIOD_FROM = first day of the month); the form just warns that it is the 2nd, 3rd… payment.
 // 2) Open value owed to a supplier = −(sum of RESIDUAL AMOUNT) from web_SUPPLIERS_ANALYSIS
 //    (same rule as Suppliers Analysis / Suppliers Payables).
 
@@ -13,34 +13,38 @@ export const periodText = (periodFrom: string) => {
   return `${MONTHS[Number(m) - 1] || m} ${y}`;
 };
 
-/** The saved form that already covers this supplier + month, or null. `excludeId` = the form being edited. */
-export async function findDuplicatePayment(
+/** The saved forms that already cover this supplier + month (oldest first). `excludeId` = the form being edited. */
+export async function findMonthPayments(
   db: SupabaseClient,
   formId: string,
   supplier: { id?: string | null; name: string },
   periodFrom: string,
   excludeId?: string | null,
-): Promise<{ id: string; refNo: string } | null> {
+): Promise<{ id: string; refNo: string }[]> {
   const { data, error } = await db
     .from('web_FORMS_ARCHIVE')
     .select('ID, REF_NO, DATA')
     .eq('FORM_ID', formId)
-    .eq('DATA->>PERIOD_FROM', periodFrom);
+    .eq('DATA->>PERIOD_FROM', periodFrom)
+    .order('CREATED_AT', { ascending: true });
   if (error) throw new Error(error.message);
   const name = norm(supplier.name);
   const sid = norm(supplier.id);
+  const out: { id: string; refNo: string }[] = [];
   for (const r of (data || []) as any[]) {
     if (excludeId && String(r.ID) === String(excludeId)) continue;
     const d = r.DATA || {};
     if ((sid && norm(d.SUPPLIER_ID) === sid) || (name && norm(d.SUPPLIER_NAME) === name)) {
-      return { id: String(r.ID), refNo: String(r.REF_NO || '') };
+      out.push({ id: String(r.ID), refNo: String(r.REF_NO || '') });
     }
   }
-  return null;
+  return out;
 }
 
-export const duplicateMessage = (name: string, periodFrom: string, refNo: string) =>
-  `A payment form for ${name} — ${periodText(periodFrom)} already exists (${refNo}). Only one form per supplier per month is allowed.`;
+const ORDINALS = ['', '1st', '2nd', '3rd'];
+/** Notice shown on the form: `existing` = how many forms this supplier already has in that month. */
+export const extraPaymentMessage = (name: string, periodFrom: string, existing: number, refNos: string[]) =>
+  `Note: ${name} already has ${existing} payment form${existing > 1 ? 's' : ''} for ${periodText(periodFrom)} (${refNos.join(', ')}). This will be the ${ORDINALS[existing + 1] || `${existing + 1}th`} payment of the month.`;
 
 /**
  * Open value owed to the supplier (AED) for ONE month, from Suppliers Analysis: only the open lines dated inside that month.

@@ -150,25 +150,38 @@ export default function DebitDatabasePage() {
         let nextNumber = ctx.maxId + 1;
         let done = 0;
         try {
-          // 3 batches at a time (every batch has its own fixed R-numbers, so the order does not matter)
+          // every batch has its own fixed R-numbers
           const starts: number[] = [];
           batches.forEach((b) => {
             starts.push(nextNumber);
             nextNumber += b.length;
           });
-          const WAVE = 3;
-          for (let w = 0; w < batches.length; w += WAVE) {
-            setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
-            const tw = performance.now();
-            const results = await Promise.allSettled(batches.slice(w, w + WAVE).map((b, i) => insertDebitChunk(JSON.stringify(b), starts[w + i], stamp)));
-            console.info(`[Debit upload] ${Math.min(w + WAVE, batches.length)}/${batches.length} batches: ${secs(tw)}s for this wave, ${secs(t0)}s in total`);
-            let failure = '';
-            results.forEach((r, i) => {
-              if (r.status === 'fulfilled' && r.value.success) done += batches[w + i].length;
-              else if (!failure) failure = r.status === 'fulfilled' ? (r.value as any).error || 'Insert failed' : r.reason?.message || 'Insert failed';
-            });
-            if (failure) throw new Error(failure);
-          }
+          // one 1500-row batch at a time (parallel batches fight over the same table), progress moves after every batch
+          const WORKERS = 1;
+          let cursor = 0;
+          let failure = '';
+          setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
+          const worker = async () => {
+            while (!failure && cursor < batches.length) {
+              const idx = cursor++;
+              const tb = performance.now();
+              try {
+                const r = await insertDebitChunk(JSON.stringify(batches[idx]), starts[idx], stamp);
+                if (!r.success) {
+                  if (!failure) failure = (r as any).error || 'Insert failed';
+                  return;
+                }
+                done += batches[idx].length;
+                setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
+                console.info(`[Debit upload] batch ${idx + 1}/${batches.length}: ${secs(tb)}s, ${secs(t0)}s in total`);
+              } catch (e: any) {
+                if (!failure) failure = e?.message || 'Insert failed';
+                return;
+              }
+            }
+          };
+          await Promise.all(Array.from({ length: Math.min(WORKERS, batches.length) }, worker));
+          if (failure) throw new Error(failure);
           toast.success(`${data.length} rows inserted successfully.`);
           fetchCount();
         } catch (err: any) {

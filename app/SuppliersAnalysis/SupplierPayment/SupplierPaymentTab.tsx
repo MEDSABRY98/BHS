@@ -181,13 +181,13 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
     };
   }, [supplierId, periodFrom]);
 
-  // one form per supplier per month: warn as soon as supplier + month are chosen (the save re-checks on the server)
+  // several forms per supplier per month are allowed: just tell the user this is the 2nd, 3rd… payment
   useEffect(() => {
     setDupMsg('');
     if (!supplier || !periodFrom) return;
     let live = true;
     checkPaymentDuplicate(supplierId, supplier, periodFrom, ctx.editing?.ID)
-      .then((r) => live && setDupMsg(r.exists ? r.message || 'A form already exists for this supplier and month.' : ''))
+      .then((r) => live && setDupMsg(r.exists ? r.message || 'This supplier already has a form for this month.' : ''))
       .catch(() => {});
     return () => {
       live = false;
@@ -228,10 +228,6 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
     setErrors(errs);
     if (Object.keys(errs).length) {
       toast.error('Fill the highlighted fields');
-      return null;
-    }
-    if (dupMsg) {
-      toast.error(dupMsg);
       return null;
     }
     return {
@@ -380,7 +376,7 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
               )}
             </p>
           )}
-          {dupMsg && <p className="-mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600">{dupMsg}</p>}
+          {dupMsg && <p className="-mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-700">{dupMsg}</p>}
 
           {/* Period · Payment term · Due date */}
           <div className={`grid grid-cols-1 gap-4 ${isCheque ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>

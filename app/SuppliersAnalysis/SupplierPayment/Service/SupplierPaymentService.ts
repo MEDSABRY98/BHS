@@ -6,7 +6,7 @@ import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { formsOf } from '@/app/Forms/Shared/FormsPermissions';
 import { SUPPLIER_PAYMENT_FORM_ID } from '../SupplierPaymentTypes';
-import { duplicateMessage, findDuplicatePayment, openValueOf } from './SupplierPaymentRules';
+import { extraPaymentMessage, findMonthPayments, openValueOf } from './SupplierPaymentRules';
 
 export type PaymentSupplier = { id: string; name: string; paymentTerm: number };
 
@@ -48,15 +48,17 @@ export async function getSupplierOpenValue(supplierId: string, periodFrom: strin
   return openValueOf(getSupabaseAdmin(), supplierId, periodFrom);
 }
 
-/** Early warning for the form: is there already a saved form for this supplier + month? (the save itself re-checks) */
+/** Notice for the form: does this supplier already have saved forms in this month? (several are allowed — it is only a heads-up) */
 export async function checkPaymentDuplicate(
   supplierId: string,
   supplierName: string,
   periodFrom: string,
   excludeId?: string | null,
-): Promise<{ exists: boolean; refNo?: string; message?: string }> {
+): Promise<{ exists: boolean; count?: number; refNo?: string; message?: string }> {
   await requireFormUser();
   if (!supplierName || !/^\d{4}-\d{2}-01$/.test(periodFrom)) return { exists: false };
-  const dup = await findDuplicatePayment(getSupabaseAdmin(), SUPPLIER_PAYMENT_FORM_ID, { id: supplierId, name: supplierName }, periodFrom, excludeId);
-  return dup ? { exists: true, refNo: dup.refNo, message: duplicateMessage(supplierName, periodFrom, dup.refNo) } : { exists: false };
+  const list = await findMonthPayments(getSupabaseAdmin(), SUPPLIER_PAYMENT_FORM_ID, { id: supplierId, name: supplierName }, periodFrom, excludeId);
+  if (!list.length) return { exists: false };
+  const refs = list.map((x) => x.refNo);
+  return { exists: true, count: list.length, refNo: refs[0], message: extraPaymentMessage(supplierName, periodFrom, list.length, refs) };
 }
