@@ -11,6 +11,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { canEditSignatories, deleteSignatory, listSignatories, saveSignatory } from '@/app/Components/Signatures/SignatureService';
 import type { Signatory } from '@/app/Components/Signatures/SignatureTypes';
+import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
 
 /** Alphabetical by name (people without a name last, by position) — same as the server list */
 const byNameThenTitle = (a: Signatory, b: Signatory) => {
@@ -25,6 +26,7 @@ type Draft = { ID?: string; TITLE: string; NAME: string; IS_ACTIVE: boolean };
 const field = 'w-full h-11 px-4 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]';
 
 export default function SignatoriesPage() {
+  const rights = useDatabaseRights();
   const [rows, setRows] = useState<Signatory[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [canEdit, setCanEdit] = useState(false);
@@ -113,7 +115,7 @@ export default function SignatoriesPage() {
                 <th className="py-4 px-3">Position</th>
                 <th className="py-4 px-3">Name</th>
                 <th className="py-4 px-3">Status</th>
-                {canEdit && <th className="py-4 px-3">Actions</th>}
+                {canEdit && (rights.canEdit || rights.canDelete) && <th className="py-4 px-3">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
@@ -127,15 +129,19 @@ export default function SignatoriesPage() {
                     <td className="py-3 px-3">
                       <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${r.IS_ACTIVE ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{r.IS_ACTIVE ? 'Active' : 'Inactive'}</span>
                     </td>
-                    {canEdit && (
+                    {canEdit && (rights.canEdit || rights.canDelete) && (
                       <td className="py-3 px-3">
                         <div className="flex items-center justify-center gap-1">
-                          <button onClick={() => setDraft({ ID: r.ID, TITLE: r.TITLE, NAME: r.NAME, IS_ACTIVE: r.IS_ACTIVE })} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => setDeleting(r)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {rights.canEdit && (
+                            <button onClick={() => setDraft({ ID: r.ID, TITLE: r.TITLE, NAME: r.NAME, IS_ACTIVE: r.IS_ACTIVE })} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+                          {rights.canDelete && (
+                            <button onClick={() => setDeleting(r)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     )}

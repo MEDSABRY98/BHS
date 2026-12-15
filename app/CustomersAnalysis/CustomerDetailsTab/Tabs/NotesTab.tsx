@@ -2,12 +2,14 @@ import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { Check, Clock, Pencil, Plus, StickyNote, Trash2, X } from 'lucide-react';
 import { SharedTabProps } from '../Types';
 import { renderNoteWithLinks, autoResizeTextarea } from '../Utils';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 const CARD = 'bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden';
 const textareaCls =
   'w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052] transition-all resize-y min-h-24 max-h-[360px]';
 
 export default function NotesTab(props: SharedTabProps) {
+  const rights = useModuleRights('debit');
   const {
     newNoteRef,
     newNote,
@@ -111,25 +113,29 @@ export default function NotesTab(props: SharedTabProps) {
 
                       {canManageNotes && !editing && (
                         <>
-                          <button
-                            onClick={() => {
-                              setEditingNoteId(note.rowIndex);
-                              setEditingNoteContent(note.content);
-                            }}
-                            className="w-8 h-8 rounded-lg text-slate-400 hover:text-[#182E56] hover:bg-slate-100 flex items-center justify-center transition-colors"
-                            title="Edit"
-                            aria-label="Edit"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteNote(note.rowIndex)}
-                            className="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors"
-                            title="Delete"
-                            aria-label="Delete"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {rights.canEdit && (
+                            <button
+                              onClick={() => {
+                                setEditingNoteId(note.rowIndex);
+                                setEditingNoteContent(note.content);
+                              }}
+                              className="w-8 h-8 rounded-lg text-slate-400 hover:text-[#182E56] hover:bg-slate-100 flex items-center justify-center transition-colors"
+                              title="Edit"
+                              aria-label="Edit"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+                          {rights.canDelete && (
+                            <button
+                              onClick={() => handleDeleteNote(note.rowIndex)}
+                              className="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors"
+                              title="Delete"
+                              aria-label="Delete"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </>
                       )}
                     </div>

@@ -9,6 +9,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 import { useDebitNotesTabAudit } from '@/app/Admin/Audit/Model/DebitNotesTabAudit';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import DebitNoteForm from './Components/DebitNoteForm';
@@ -28,6 +29,7 @@ export default function DebitNotesPage() {
   const [, setCurrentUser] = useState<any>(null);
   useSyncLiveUser(setCurrentUser);
 
+  const rights = useModuleRights('debit-notes');
   const [permissions, setPermissions] = useState<DebitNotePermissions | null>(null);
   const [activeTab, setActiveTab] = useState<DebitNotesTabId>('new');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
@@ -199,7 +201,8 @@ export default function DebitNotesPage() {
                     filtersOpen={filtersOpen}
                     onCloseFilters={() => setFiltersOpen(false)}
                     admin={permissions.admin}
-                    canEdit={permissions.admin && visibleTabs.includes('new')} // edit: admin only
+                    canEdit={rights.canEdit && visibleTabs.includes('new')}
+                    canDelete={rights.canDelete}
                     onEdit={(n) => {
                       setEditNote(n);
                       setActiveTab('new');

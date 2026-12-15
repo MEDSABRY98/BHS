@@ -9,6 +9,7 @@ import BankModal from './BankModal';
 import BeneficiaryModal from './BeneficiaryModal';
 import { deleteTransferBank, deleteTransferBeneficiary } from '../Service/TransferService';
 import { formatIban, type TransferBank, type TransferBeneficiary } from '../Utils/TransferTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 interface BeneficiariesTabProps {
   banks: TransferBank[];
@@ -22,6 +23,7 @@ interface BeneficiariesTabProps {
 type DeleteTarget = { kind: 'bank'; item: TransferBank } | { kind: 'beneficiary'; item: TransferBeneficiary };
 
 export default function BeneficiariesTab({ banks, beneficiaries, onBankSaved, onBankDeleted, onBeneficiarySaved, onBeneficiaryDeleted }: BeneficiariesTabProps) {
+  const rights = useModuleRights('transfer-requests');
   const [view, setView] = useState<'beneficiaries' | 'banks'>('beneficiaries');
   const [search, setSearch] = useState('');
   const [showInactive, setShowInactive] = useState(false);
@@ -167,16 +169,20 @@ export default function BeneficiariesTab({ banks, beneficiaries, onBankSaved, on
                       <td className="py-3 px-3 text-slate-700 font-semibold whitespace-nowrap">{b.ACCOUNT_NO || '—'}</td>
                       <td className="py-3 px-3">
                         <div className="flex items-center justify-center gap-1">
-                          <button onClick={() => setEditBeneficiary(b)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50" title="Edit">
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteTarget({ kind: 'beneficiary', item: b })}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-red-600 hover:bg-red-50"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {rights.canEdit && (
+                            <button onClick={() => setEditBeneficiary(b)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50" title="Edit">
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+                          {rights.canDelete && (
+                            <button
+                              onClick={() => setDeleteTarget({ kind: 'beneficiary', item: b })}
+                              className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-red-600 hover:bg-red-50"
+                              title="Delete"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -237,16 +243,20 @@ export default function BeneficiariesTab({ banks, beneficiaries, onBankSaved, on
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex items-center justify-center gap-1">
-                          <button onClick={() => setEditBank(b)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50" title="Edit">
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteTarget({ kind: 'bank', item: b })}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-red-600 hover:bg-red-50"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {rights.canEdit && (
+                            <button onClick={() => setEditBank(b)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50" title="Edit">
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+                          {rights.canDelete && (
+                            <button
+                              onClick={() => setDeleteTarget({ kind: 'bank', item: b })}
+                              className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-red-600 hover:bg-red-50"
+                              title="Delete"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

@@ -13,6 +13,7 @@ import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import EmployeeChargeForm from './NewCharge/EmployeeChargeForm';
 import EmployeeChargesList from './Charges/EmployeeChargesList';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 import { getEmployeeChargePermissions, listEmployeeCharges } from './Service/EmployeeChargeService';
 import type { EmployeeCharge, EmployeeChargePermissions, EmployeeChargeTabId } from './Utils/EmployeeChargeTypes';
 
@@ -27,6 +28,7 @@ export default function EmployeeChargePage() {
   const [, setCurrentUser] = useState<any>(null);
   useSyncLiveUser(setCurrentUser);
 
+  const rights = useModuleRights('forms');
   const [permissions, setPermissions] = useState<EmployeeChargePermissions | null>(null);
   const [activeTab, setActiveTab] = useState<EmployeeChargeTabId>('new');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
@@ -189,7 +191,8 @@ export default function EmployeeChargePage() {
                   <EmployeeChargesList
                     notes={notes}
                     admin={permissions.admin}
-                    canEdit={permissions.admin && visibleTabs.includes('new')} // edit: admin only
+                    canEdit={rights.canEdit && visibleTabs.includes('new')}
+                    canDelete={rights.canDelete}
                     onEdit={(n) => {
                       setEditNote(n);
                       setActiveTab('new');

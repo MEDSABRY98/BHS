@@ -9,8 +9,10 @@ import { chunkRows, resolveReferences } from '../Utils/UploadBatch';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '../Utils/ExcelUploadUtils';
+import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
 
 export default function DebitDatabasePage() {
+  const rights = useDatabaseRights();
   const [loading, setLoading] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -228,53 +230,57 @@ export default function DebitDatabasePage() {
         </div>
 
         {/* Upload Excel Card */}
-        <div className="group bg-white border border-gray-100 rounded-[2.5rem] p-8 transition-all duration-300 hover:shadow-2xl hover:shadow-[#D4AF37]/10 hover:border-[#D4AF37]/30 flex flex-col items-center text-center relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-[#D4AF37]/10 to-transparent rounded-bl-full -z-0 transition-transform group-hover:scale-110" />
-          <div className="w-20 h-20 bg-[#D4AF37]/10 text-[#D4AF37] rounded-3xl flex items-center justify-center mb-6 shadow-inner relative z-10 transition-transform group-hover:-translate-y-1">
-            <Upload className="w-10 h-10" />
-          </div>
-          <div className="flex-1 relative z-10">
-            <h3 className="text-xl font-black text-gray-900 tracking-tight">Upload Data</h3>
-            <p className="text-sm font-medium text-gray-400 mt-3 leading-relaxed">
-              Upload the populated template. Your data will be validated and appended to the database.
-            </p>
-          </div>
-          <div className="relative w-full mt-8 z-10">
-            <input
-              type="file"
-              accept=".xlsx, .xls"
-              onChange={handleFileUpload}
-              disabled={loading}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed z-20"
-            />
-            <div className="w-full py-4 bg-black text-[#D4AF37] hover:bg-gray-900 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-black/20 hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 pointer-events-none">
-              <Upload className="w-4 h-4" />
-              {progress || 'Select File'}
+        {rights.canEdit && (
+          <div className="group bg-white border border-gray-100 rounded-[2.5rem] p-8 transition-all duration-300 hover:shadow-2xl hover:shadow-[#D4AF37]/10 hover:border-[#D4AF37]/30 flex flex-col items-center text-center relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-[#D4AF37]/10 to-transparent rounded-bl-full -z-0 transition-transform group-hover:scale-110" />
+            <div className="w-20 h-20 bg-[#D4AF37]/10 text-[#D4AF37] rounded-3xl flex items-center justify-center mb-6 shadow-inner relative z-10 transition-transform group-hover:-translate-y-1">
+              <Upload className="w-10 h-10" />
+            </div>
+            <div className="flex-1 relative z-10">
+              <h3 className="text-xl font-black text-gray-900 tracking-tight">Upload Data</h3>
+              <p className="text-sm font-medium text-gray-400 mt-3 leading-relaxed">
+                Upload the populated template. Your data will be validated and appended to the database.
+              </p>
+            </div>
+            <div className="relative w-full mt-8 z-10">
+              <input
+                type="file"
+                accept=".xlsx, .xls"
+                onChange={handleFileUpload}
+                disabled={loading}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed z-20"
+              />
+              <div className="w-full py-4 bg-black text-[#D4AF37] hover:bg-gray-900 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-black/20 hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 pointer-events-none">
+                <Upload className="w-4 h-4" />
+                {progress || 'Select File'}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Delete Data Card */}
-        <div className="group bg-white border border-gray-100 rounded-[2.5rem] p-8 transition-all duration-300 hover:shadow-2xl hover:shadow-red-500/10 hover:border-red-100 flex flex-col items-center text-center relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-red-50 to-transparent rounded-bl-full -z-0 transition-transform group-hover:scale-110" />
-          <div className="w-20 h-20 bg-red-50 text-red-500 rounded-3xl flex items-center justify-center mb-6 shadow-inner relative z-10 transition-transform group-hover:-translate-y-1">
-            <Trash2 className="w-10 h-10" />
+        {rights.canDelete && (
+          <div className="group bg-white border border-gray-100 rounded-[2.5rem] p-8 transition-all duration-300 hover:shadow-2xl hover:shadow-red-500/10 hover:border-red-100 flex flex-col items-center text-center relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-red-50 to-transparent rounded-bl-full -z-0 transition-transform group-hover:scale-110" />
+            <div className="w-20 h-20 bg-red-50 text-red-500 rounded-3xl flex items-center justify-center mb-6 shadow-inner relative z-10 transition-transform group-hover:-translate-y-1">
+              <Trash2 className="w-10 h-10" />
+            </div>
+            <div className="flex-1 relative z-10">
+              <h3 className="text-xl font-black text-gray-900 tracking-tight">Wipe Database</h3>
+              <p className="text-sm font-medium text-gray-400 mt-3 leading-relaxed">
+                Permanently delete all records in the Debit table. This action cannot be undone.
+              </p>
+            </div>
+            <button
+              onClick={() => setIsDeleteModalOpen(true)}
+              disabled={loading}
+              className="mt-8 w-full py-4 bg-white text-red-500 border-2 border-red-50 hover:bg-red-50 rounded-2xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 relative z-10"
+            >
+              <AlertTriangle className="w-4 h-4" />
+              Wipe Data
+            </button>
           </div>
-          <div className="flex-1 relative z-10">
-            <h3 className="text-xl font-black text-gray-900 tracking-tight">Wipe Database</h3>
-            <p className="text-sm font-medium text-gray-400 mt-3 leading-relaxed">
-              Permanently delete all records in the Debit table. This action cannot be undone.
-            </p>
-          </div>
-          <button
-            onClick={() => setIsDeleteModalOpen(true)}
-            disabled={loading}
-            className="mt-8 w-full py-4 bg-white text-red-500 border-2 border-red-50 hover:bg-red-50 rounded-2xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 relative z-10"
-          >
-            <AlertTriangle className="w-4 h-4" />
-            Wipe Data
-          </button>
-        </div>
+        )}
 
       </div>
 

@@ -7,7 +7,7 @@ import { adminListUsers, adminSaveUser, adminDeleteUser, adminRevealPassword, ad
 import { Search, Plus, Trash2, X, Save, Key, Loader2, Check, FilePenLine, MapPin, Eye, Copy, ChevronDown, Power } from 'lucide-react';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { usePermissions } from '../../InvoicesTracking/Hooks/usePermissions';
+import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/useDatabaseRights';
 import SignatureModal from './components/SignatureModal';
 import { toast } from '@/app/Components/Notification';
 import TabLoader from '@/app/Components/Loading/TabLoader';

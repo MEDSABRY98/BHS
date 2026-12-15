@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Edit2, Trash2, Smartphone } from 'lucide-react';
 import { bhs_supabase } from '@/app/api/Supabase/secureDb';
 import { ConfirmModal } from '@/app/InvoicesTracking/Components/ConfirmModal';
-import { usePermissions } from '@/app/InvoicesTracking/Hooks/usePermissions';
+import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/useDatabaseRights';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import AppVersionModal, { type AppVersionFormValues, type AppVersionRow } from './Components/AppVersionModal';

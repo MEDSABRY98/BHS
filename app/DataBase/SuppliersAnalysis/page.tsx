@@ -14,8 +14,10 @@ import { chunkRows, resolveReferences } from '../Utils/UploadBatch';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '@/app/DataBase/Utils/ExcelUploadUtils';
+import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
 
 export default function SuppliersAnalysisDBPage() {
+  const rights = useDatabaseRights();
   const [loading, setLoading] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -210,50 +212,54 @@ export default function SuppliersAnalysisDBPage() {
           </button>
         </div>
 
-        <div className="group bg-white border border-slate-200/60 rounded-[2.5rem] p-8 transition-all duration-300 hover:shadow-2xl hover:shadow-[#D4AF37]/10 flex flex-col items-center text-center relative overflow-hidden">
-          <div className="w-20 h-20 bg-[#D4AF37]/10 text-[#D4AF37] rounded-3xl flex items-center justify-center mb-6 shadow-inner relative z-10 transition-transform group-hover:-translate-y-1">
-            <Upload className="w-10 h-10" />
-          </div>
-          <div className="flex-1 relative z-10">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">Upload Data</h3>
-            <p className="text-sm font-medium text-slate-400 mt-3 leading-relaxed">
-              Upload the populated template. Data will be appended to the DB.
-            </p>
-          </div>
-          <div className="relative w-full mt-8 z-10">
-            <input
-              type="file"
-              accept=".xlsx, .xls"
-              onChange={handleFileUpload}
-              disabled={loading}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed z-20"
-            />
-            <div className="w-full py-4 bg-black text-[#D4AF37] hover:bg-slate-900 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-black/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 pointer-events-none">
-              <Upload className="w-4 h-4" />
-              {progress || 'Select File'}
+        {rights.canEdit && (
+          <div className="group bg-white border border-slate-200/60 rounded-[2.5rem] p-8 transition-all duration-300 hover:shadow-2xl hover:shadow-[#D4AF37]/10 flex flex-col items-center text-center relative overflow-hidden">
+            <div className="w-20 h-20 bg-[#D4AF37]/10 text-[#D4AF37] rounded-3xl flex items-center justify-center mb-6 shadow-inner relative z-10 transition-transform group-hover:-translate-y-1">
+              <Upload className="w-10 h-10" />
+            </div>
+            <div className="flex-1 relative z-10">
+              <h3 className="text-xl font-black text-slate-900 tracking-tight">Upload Data</h3>
+              <p className="text-sm font-medium text-slate-400 mt-3 leading-relaxed">
+                Upload the populated template. Data will be appended to the DB.
+              </p>
+            </div>
+            <div className="relative w-full mt-8 z-10">
+              <input
+                type="file"
+                accept=".xlsx, .xls"
+                onChange={handleFileUpload}
+                disabled={loading}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed z-20"
+              />
+              <div className="w-full py-4 bg-black text-[#D4AF37] hover:bg-slate-900 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-black/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 pointer-events-none">
+                <Upload className="w-4 h-4" />
+                {progress || 'Select File'}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
-        <div className="group bg-white border border-slate-200/60 rounded-[2.5rem] p-8 transition-all duration-300 hover:shadow-2xl hover:shadow-red-500/10 flex flex-col items-center text-center relative overflow-hidden">
-          <div className="w-20 h-20 bg-red-50 text-red-500 rounded-3xl flex items-center justify-center mb-6 shadow-inner relative z-10 transition-transform group-hover:-translate-y-1">
-            <Trash2 className="w-10 h-10" />
+        {rights.canDelete && (
+          <div className="group bg-white border border-slate-200/60 rounded-[2.5rem] p-8 transition-all duration-300 hover:shadow-2xl hover:shadow-red-500/10 flex flex-col items-center text-center relative overflow-hidden">
+            <div className="w-20 h-20 bg-red-50 text-red-500 rounded-3xl flex items-center justify-center mb-6 shadow-inner relative z-10 transition-transform group-hover:-translate-y-1">
+              <Trash2 className="w-10 h-10" />
+            </div>
+            <div className="flex-1 relative z-10">
+              <h3 className="text-xl font-black text-slate-900 tracking-tight">Wipe Database</h3>
+              <p className="text-sm font-medium text-slate-400 mt-3 leading-relaxed">
+                Permanently delete all records in the Transactions table.
+              </p>
+            </div>
+            <button
+              onClick={() => setIsDeleteModalOpen(true)}
+              disabled={loading}
+              className="mt-8 w-full py-4 bg-white text-red-500 border-2 border-red-50 hover:bg-red-50 rounded-2xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 relative z-10"
+            >
+              <AlertTriangle className="w-4 h-4" />
+              Wipe Data
+            </button>
           </div>
-          <div className="flex-1 relative z-10">
-            <h3 className="text-xl font-black text-slate-900 tracking-tight">Wipe Database</h3>
-            <p className="text-sm font-medium text-slate-400 mt-3 leading-relaxed">
-              Permanently delete all records in the Transactions table.
-            </p>
-          </div>
-          <button
-            onClick={() => setIsDeleteModalOpen(true)}
-            disabled={loading}
-            className="mt-8 w-full py-4 bg-white text-red-500 border-2 border-red-50 hover:bg-red-50 rounded-2xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 relative z-10"
-          >
-            <AlertTriangle className="w-4 h-4" />
-            Wipe Data
-          </button>
-        </div>
+        )}
       </div>
 
       {isDeleteModalOpen && (

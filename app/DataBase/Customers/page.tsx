@@ -8,7 +8,7 @@ import { toast } from '@/app/Components/Notification';
 import * as XLSX from 'xlsx';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { usePermissions } from '../../InvoicesTracking/Hooks/usePermissions';
+import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/useDatabaseRights';
 import { useMergeCustomers } from './Hooks/UseMergeCustomers';
 import MergeCustomersModal from './Components/MergeCustomersModal';
 import { exportStyledExcel as exportDatabaseExcel } from '@/app/Components/Export/ExcelExport';

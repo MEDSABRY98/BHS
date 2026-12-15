@@ -9,6 +9,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 import { useCreditNotesTabAudit } from '@/app/Admin/Audit/Model/CreditNotesTabAudit';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import CreditNoteForm from './Components/CreditNoteForm';
@@ -28,6 +29,7 @@ export default function CreditNotesPage() {
   const [, setCurrentUser] = useState<any>(null);
   useSyncLiveUser(setCurrentUser);
 
+  const rights = useModuleRights('credit-notes');
   const [permissions, setPermissions] = useState<CreditNotePermissions | null>(null);
   const [activeTab, setActiveTab] = useState<CreditNotesTabId>('new');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
@@ -199,7 +201,8 @@ export default function CreditNotesPage() {
                     filtersOpen={filtersOpen}
                     onCloseFilters={() => setFiltersOpen(false)}
                     admin={permissions.admin}
-                    canEdit={permissions.admin && visibleTabs.includes('new')} // edit: admin only
+                    canEdit={rights.canEdit && visibleTabs.includes('new')}
+                    canDelete={rights.canDelete}
                     onEdit={(n) => {
                       setEditNote(n);
                       setActiveTab('new');

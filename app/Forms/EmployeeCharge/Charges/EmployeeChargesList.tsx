@@ -13,13 +13,14 @@ const PAGE_SIZE = 50;
 
 interface EmployeeChargesListProps {
   notes: EmployeeCharge[];
-  admin: boolean; // sees all, edits & deletes
+  admin: boolean; // sees all
   canEdit: boolean;
+  canDelete: boolean;
   onEdit: (n: EmployeeCharge) => void;
   onDeleted: (id: string) => void;
 }
 
-export default function EmployeeChargesList({ notes, admin, canEdit, onEdit, onDeleted }: EmployeeChargesListProps) {
+export default function EmployeeChargesList({ notes, admin, canEdit, canDelete, onEdit, onDeleted }: EmployeeChargesListProps) {
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -171,7 +172,7 @@ export default function EmployeeChargesList({ notes, admin, canEdit, onEdit, onD
                             <Pencil className="w-4 h-4" />
                           </button>
                         )}
-                        {admin && (
+                        {canDelete && (
                           <button onClick={() => setDeleteTarget(n)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
                             <Trash2 className="w-4 h-4" />
                           </button>

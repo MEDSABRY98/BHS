@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AlertCircle, Edit2, Tag } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 interface CustomerTermsTagsViewProps {
   filteredCustomers: any[];
@@ -17,6 +18,7 @@ export default function CustomerTermsTagsView({
   setSelectedCustomerForAging,
   openEditModal
 }: CustomerTermsTagsViewProps) {
+  const rights = useModuleRights('debit');
   
   const groupedTags = useMemo(() => {
     const taggedCustomers = filteredCustomers.filter(c => c.customerTags && c.customerTags.size > 0);
@@ -185,13 +187,15 @@ export default function CustomerTermsTagsView({
                       )}
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <button 
-                        onClick={() => openEditModal(c)}
-                        className="p-2 bg-gray-50 text-gray-400 hover:text-black hover:bg-gray-100 rounded-lg transition-all"
-                        title="Edit Terms"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
+                      {rights.canEdit && (
+                        <button 
+                          onClick={() => openEditModal(c)}
+                          className="p-2 bg-gray-50 text-gray-400 hover:text-black hover:bg-gray-100 rounded-lg transition-all"
+                          title="Edit Terms"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

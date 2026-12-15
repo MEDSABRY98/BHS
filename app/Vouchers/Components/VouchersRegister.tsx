@@ -13,6 +13,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 
 type Props = {
   canEdit: { IN: boolean; OUT: boolean };
+  canDelete: { IN: boolean; OUT: boolean };
   currentUserName: string;
   onEdit: (v: CashVoucher) => void;
   refreshTrigger: number;
@@ -28,7 +29,7 @@ function fmtDate(d: string) {
   return Number.isNaN(p.getTime()) ? d : p.toLocaleDateString('en-GB');
 }
 
-export default function VouchersRegister({ canEdit, currentUserName, onEdit, refreshTrigger }: Props) {
+export default function VouchersRegister({ canEdit, canDelete, currentUserName, onEdit, refreshTrigger }: Props) {
   const [rows, setRows] = useState<CashVoucher[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -233,10 +234,10 @@ export default function VouchersRegister({ canEdit, currentUserName, onEdit, ref
                           {busyId === v.ID ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
                         </button>
                         {editable && (
-                          <>
-                            <button onClick={() => onEdit(v)} title="Edit" className="rounded-lg p-2 text-slate-400 hover:bg-amber-50 hover:text-amber-600"><Edit2 className="h-4 w-4" /></button>
-                            <button onClick={() => setToDelete(v)} title="Delete" className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button>
-                          </>
+                          <button onClick={() => onEdit(v)} title="Edit" className="rounded-lg p-2 text-slate-400 hover:bg-amber-50 hover:text-amber-600"><Edit2 className="h-4 w-4" /></button>
+                        )}
+                        {canDelete[v.TYPE] && (
+                          <button onClick={() => setToDelete(v)} title="Delete" className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button>
                         )}
                       </div>
                     </td>

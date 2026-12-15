@@ -26,6 +26,7 @@ import {
   type PettyCash,
   type PettyCashStatus,
 } from '../Utils/PettyCashTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 const PAGE_SIZE = 50;
 
@@ -46,6 +47,7 @@ type Kind = 'pdf' | 'xlsx' | 'analysis';
 type Busy = { id: string; kind: Kind } | null;
 
 export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, currentUserName, onDeleted, onChanged }: PettyCashCardsProps) {
+  const rights = useModuleRights('petty-cash');
   const [linkPopup, setLinkPopup] = useState<{ p: PettyCash; kind: PettyCashLinkKind } | null>(null);
   const [pdfBusy, setPdfBusy] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -67,8 +69,8 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
 
   // per card: the employee works on his OPEN one, the admin on everything
   const isOwnOpen = (p: PettyCash) => p.MINE && p.STATUS === 'OPEN';
-  const canEditCard = (p: PettyCash) => canEditTab && (viewAll || isOwnOpen(p));
-  const canDeleteCard = (p: PettyCash) => viewAll || isOwnOpen(p);
+  const canEditCard = (p: PettyCash) => canEditTab && (viewAll ? rights.canEdit : isOwnOpen(p));
+  const canDeleteCard = (p: PettyCash) => (viewAll ? rights.canDelete : isOwnOpen(p));
 
   const confirmStatus = async () => {
     if (!statusAction) return;

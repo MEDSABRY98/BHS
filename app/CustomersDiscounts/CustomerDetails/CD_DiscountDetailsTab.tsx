@@ -1,5 +1,6 @@
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { X, Edit2, Trash2, Loader2, Save } from "lucide-react";
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 type Discount = {
   id: string;
@@ -51,6 +52,7 @@ export default function CD_DiscountDetailsTab({
   isSubmitting,
   startEditDiscount
 }: CD_DiscountDetailsTabProps) {
+  const rights = useModuleRights('customers-discounts');
   const customerSettlementType = selectedCustomer.discounts.length > 0
     ? (selectedCustomer.discounts[0].settlementType || "monthly")
     : "monthly";
@@ -162,12 +164,16 @@ export default function CD_DiscountDetailsTab({
                     </div>
                     
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => startEditDiscount(d)} className="p-2 text-gray-400 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 rounded-lg transition-colors">
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button onClick={() => handleDeleteDiscount(d.id)} className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {rights.canEdit && (
+                        <button onClick={() => startEditDiscount(d)} className="p-2 text-gray-400 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 rounded-lg transition-colors">
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      {rights.canDelete && (
+                        <button onClick={() => handleDeleteDiscount(d.id)} className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
 

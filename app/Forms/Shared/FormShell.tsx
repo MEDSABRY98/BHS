@@ -18,6 +18,8 @@ import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import { SidebarActionButton } from '@/app/Components/Layout/SidebarFooter';
 import FormArchiveList from './FormArchiveList';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { formSystemId } from './FormsRegistry';
 import { withPreparedBy } from '@/app/Components/Signatures/SignaturePicker';
 import { getFormAccess, listFormRecords, saveFormRecord } from './FormsArchiveService';
 import type { FormAccess, FormEditorContext, FormRecord, FormSavePayload, FormTabId } from './FormsArchiveTypes';
@@ -68,6 +70,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
   useSyncLiveUser(setCurrentUser);
 
   const [access, setAccess] = useState<FormAccess | null>(null);
+  const rights = useModuleRights(formSystemId(formId));
   const [activeTab, setActiveTab] = useState<FormTabId>(embeddedTab || 'new');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -319,7 +322,8 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
                     formId={formId}
                     records={records}
                     admin={access.admin}
-                    canEdit={access.admin && access.use}
+                    canEdit={rights.canEdit && access.use}
+                    canDelete={rights.canDelete}
                     onEdit={(r) => {
                       setEditing(r as FormRecord<T>);
                       setActiveTab('new');

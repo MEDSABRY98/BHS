@@ -14,11 +14,12 @@ interface ArchiveTabProps {
   allocations: Allocation[];
   admin: boolean;
   canEdit: boolean;
+  canDelete: boolean;
   onEdit: (a: Allocation) => void;
   onDeleted: (id: string) => void;
 }
 
-export default function ArchiveTab({ allocations, admin, canEdit, onEdit, onDeleted }: ArchiveTabProps) {
+export default function ArchiveTab({ allocations, admin, canEdit, canDelete, onEdit, onDeleted }: ArchiveTabProps) {
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -170,7 +171,7 @@ export default function ArchiveTab({ allocations, admin, canEdit, onEdit, onDele
                       <Pencil className="w-4 h-4" />
                     </button>
                   )}
-                  {admin && (
+                  {canDelete && (
                     <button onClick={() => setDeleteTarget(a)} className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
                       <Trash2 className="w-4 h-4" />
                     </button>

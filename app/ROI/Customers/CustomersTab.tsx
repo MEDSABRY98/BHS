@@ -12,8 +12,10 @@ import ToneBadge from '../Utils/ToneBadge';
 import ConfirmDialog from '../Utils/ConfirmDialog';
 import AddSupportModal from '../Utils/AddSupportModal';
 import { PdfIconButton, Stat, money, shortMoney } from '../Utils/Mini';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 export default function CustomersTab() {
+  const rights = useModuleRights('roi');
   const { results, months, refresh } = UseRoi();
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState('');
@@ -101,7 +103,7 @@ export default function CustomersTab() {
                   title={`Download PDF - ${FullMonthLabel(r.support.startMonth)}`}
                 />
                 {(r.months[0]?.entries || []).map((e) => (
-                  <button
+                  rights.canEdit && <button
                     key={e.id}
                     type="button"
                     title={`Edit ${money(e.amount)}`}
@@ -111,15 +113,17 @@ export default function CustomersTab() {
                     <Pencil className="w-4 h-4" />
                   </button>
                 ))}
-                <button
-                  type="button"
-                  title="Delete this month's support"
-                  disabled={busyKey === r.support.id}
-                  onClick={() => setConfirming(r)}
-                  className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 text-red-500 hover:bg-red-50 hover:border-red-200 disabled:opacity-40 shrink-0 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {rights.canDelete && (
+                  <button
+                    type="button"
+                    title="Delete this month's support"
+                    disabled={busyKey === r.support.id}
+                    onClick={() => setConfirming(r)}
+                    className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 text-red-500 hover:bg-red-50 hover:border-red-200 disabled:opacity-40 shrink-0 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100">
                 <Stat label="Support" value={money(r.totalSupport)} />

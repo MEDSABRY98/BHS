@@ -10,6 +10,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { deleteAnalyticExpense, deleteAnalyticExpenseItem, deleteAnalyticExpenseMonth, importAnalyticExpenses, saveAnalyticExpense } from '../Service/AnalyticService';
 import { downloadAnalyticExpensesTemplate, readAnalyticExpensesExcel, type ParsedExpenseRow } from '../Utils/AnalyticExpensesImport';
 import { byName, formatAmount, monthTitle, nameKey, round2, type AnalyticAccount, type AnalyticProject, type ExpenseEntry } from '../Utils/AnalyticTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 const BTN = 'h-10 w-10 inline-flex items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-all disabled:opacity-50';
 const FIELD = 'h-11 px-4 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]';
@@ -37,6 +38,7 @@ const KindBadge = ({ kind }: { kind: Kind }) =>
   );
 
 export default function ExpensesTab({ expenses, accounts, projects, onChange, reload }: Props) {
+  const rights = useModuleRights('analytic-allocation');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string | null>(null); // nameKey
   // add / edit one month
@@ -215,7 +217,9 @@ export default function ExpensesTab({ expenses, accounts, projects, onChange, re
 
   const toolbar = (
     <div className="flex items-center gap-2">
-      <button onClick={() => { setMonthPick(''); setMonthOpen(true); }} disabled={!months.length} className={BTN} title="Delete a whole month" aria-label="Delete a whole month"><Trash2 className="h-4 w-4" /></button>
+      {rights.canDelete && (
+        <button onClick={() => { setMonthPick(''); setMonthOpen(true); }} disabled={!months.length} className={BTN} title="Delete a whole month" aria-label="Delete a whole month"><Trash2 className="h-4 w-4" /></button>
+      )}
       <button onClick={() => void downloadAnalyticExpensesTemplate()} className={BTN} title="Download the template" aria-label="Download the template"><Download className="h-4 w-4" /></button>
       <button onClick={() => fileRef.current?.click()} disabled={reading} className={BTN} title="Upload an Excel" aria-label="Upload an Excel">
         {reading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
@@ -257,7 +261,7 @@ export default function ExpensesTab({ expenses, accounts, projects, onChange, re
                     {it.entries.length > 0 && <span className={`text-lg font-black tabular-nums ${amountClass(it.total)}`}>{formatAmount(it.total)}</span>}
                   </div>
                 </button>
-                {it.entries.length > 0 && (
+                {it.entries.length > 0 && rights.canDelete && (
                   <button onClick={() => setItemDelete(it)} className="absolute top-3 right-3 h-8 w-8 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer" title="Delete all its amounts" aria-label="Delete all its amounts">
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -281,7 +285,9 @@ export default function ExpensesTab({ expenses, accounts, projects, onChange, re
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => setForm({ month: '', amount: '', editing: false })} className={BTN} title="Add a month" aria-label="Add a month"><Plus className="h-4 w-4" /></button>
-              <button onClick={() => setItemDelete(current)} disabled={!current.entries.length} className={BTN} title="Delete all its amounts" aria-label="Delete all its amounts"><Trash2 className="h-4 w-4" /></button>
+              {rights.canDelete && (
+                <button onClick={() => setItemDelete(current)} disabled={!current.entries.length} className={BTN} title="Delete all its amounts" aria-label="Delete all its amounts"><Trash2 className="h-4 w-4" /></button>
+              )}
               {toolbar}
             </div>
           </div>
@@ -323,7 +329,7 @@ export default function ExpensesTab({ expenses, accounts, projects, onChange, re
               />
             </div>
             <div className="mt-5 flex items-center justify-end gap-2">
-              {form.editing && (
+              {form.editing && rights.canDelete && (
                 <button onClick={() => setConfirmDelete(current.entries.find((x) => x.MONTH === form.month) || null)} className="h-10 w-10 mr-auto rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 inline-flex items-center justify-center" title="Delete this month" aria-label="Delete this month">
                   <Trash2 className="h-4 w-4" />
                 </button>

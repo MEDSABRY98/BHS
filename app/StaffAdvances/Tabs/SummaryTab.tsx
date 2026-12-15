@@ -9,6 +9,7 @@ import { toast } from '@/app/Components/Notification';
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { deleteStaffAdvanceLine, deleteStaffAdvancePayment, renameStaffAdvanceEmployee, updateStaffAdvanceLine, updateStaffAdvancePayment } from '../Service/StaffAdvancesService';
 import { CATEGORIES, fmtDate, isZero, money, round2, type AdvData, type AdvLine, type AdvPayment } from '../Utils/StaffAdvancesTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 const CARD = 'bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
 const TH = 'px-4 py-3 text-center text-[11px] font-black uppercase tracking-wider';
@@ -132,6 +133,7 @@ function EditField({ label, children }: { label: string; children?: ReactNode })
 
 /** An employee's own page inside the Summary tab: two sub-tabs beside the header — what he owes, and his payments. */
 function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBack, onChanged, onRenamed }: { employee: string; data: AdvData; canDeleteLines: boolean; canDeletePayments: boolean; onBack: () => void; onChanged: () => void; onRenamed: (name: string) => void }) {
+  const rights = useModuleRights('staff-advances');
   const [view, setView] = useState<EmpView>('open');
   const [showAll, setShowAll] = useState(false);
   const [editing, setEditing] = useState<EditDraft | null>(null);
@@ -255,7 +257,7 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
             {renaming === null ? (
               <div className="flex items-center gap-2 min-w-0">
                 <h2 className="text-2xl font-black text-slate-900 tracking-tight truncate">{employee}</h2>
-                {canDeleteLines && (
+                {canDeleteLines && rights.canEdit && (
                   <button onClick={() => setRenaming(employee)} className="p-1.5 rounded-lg text-slate-300 hover:text-[#B8860B] hover:bg-amber-50 shrink-0" title="Edit employee name">
                     <Pencil className="w-4 h-4" />
                   </button>
@@ -327,7 +329,7 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
                     <th className={TH}>Amount</th>
                     <th className={TH}>Paid</th>
                     <th className={TH}>Open</th>
-                    {canDeleteLines && <th className={`${TH} w-20`} />}
+                    {canDeleteLines && (rights.canEdit || rights.canDelete) && <th className={`${TH} w-20`} />}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 text-center">
@@ -340,12 +342,14 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
                       <td className="px-3 py-4 font-mono tabular-nums">{money(l.amount)}</td>
                       <td className="px-3 py-4 font-mono tabular-nums text-emerald-600">{isZero(l.paid) ? '-' : money(l.paid)}</td>
                       <td className={`px-3 py-4 font-mono font-bold tabular-nums ${l.open < 0 ? 'text-emerald-600' : 'text-[#B8860B]'}`}>{money(l.open)}</td>
-                      {canDeleteLines && (
+                      {canDeleteLines && (rights.canEdit || rights.canDelete) && (
                         <td className="px-2 py-4 whitespace-nowrap">
-                          <button onClick={() => startEdit(l)} className="p-1.5 rounded-lg text-slate-300 hover:text-[#B8860B] hover:bg-amber-50" title="Edit line">
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          {isZero(l.paid) && (
+                          {rights.canEdit && (
+                            <button onClick={() => startEdit(l)} className="p-1.5 rounded-lg text-slate-300 hover:text-[#B8860B] hover:bg-amber-50" title="Edit line">
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+                          {isZero(l.paid) && rights.canDelete && (
                             <button onClick={() => void removeLine(l)} className="p-1.5 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50" title="Delete line">
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -431,7 +435,7 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
                 <p className="text-sm font-bold text-slate-400">You do not have permission to edit payments.</p>
               )}
             </div>
-            {canDeletePayments && (
+            {canDeletePayments && rights.canDelete && (
               <div className="flex items-center justify-between gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
                 <button onClick={() => void removePayment(payEdit.id)} className="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100">
                   <Trash2 className="w-4 h-4" /> Delete

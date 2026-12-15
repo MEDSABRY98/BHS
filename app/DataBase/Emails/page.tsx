@@ -9,8 +9,10 @@ import { toast } from '@/app/Components/Notification';
 import { fetchNormalEmails, addNormalEmail, updateNormalEmail, deleteNormalEmail } from '../Service/database_service';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
+import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
 
 export default function EmailsDatabasePage() {
+  const rights = useDatabaseRights();
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -196,18 +198,22 @@ export default function EmailsDatabasePage() {
                     <td className="px-6 py-4 text-sm text-gray-500 text-center">{item['EMAIL_NAME']}</td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-center gap-2">
-                        <button
-                          onClick={() => handleOpenModal(item)}
-                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(item)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {rights.canEdit && (
+                          <button
+                            onClick={() => handleOpenModal(item)}
+                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                        )}
+                        {rights.canDelete && (
+                          <button
+                            onClick={() => handleDelete(item)}
+                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -11,9 +11,11 @@ import type { ICEntryRow, ICLotRow } from '../Sessions/ICSessionsService';
 import { DeleteCountEntryModal, EditCountEntryModal } from './EditCountEntryModal';
 import SessionBar, { ExcelIconButton, ModernSelect, formatICDate, formatQty } from '../Sessions/SessionBar';
 import { LotCell, PagerBar, usePaged } from '../Sessions/ICTableParts';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 /** Every count saved in the session (newest first). */
 export default function RecordTab() {
+  const rights = useModuleRights('inventory-counting');
   useICTabRefresh('record');
   const { data, loading, error, refresh } = useICSession();
   const [search, setSearch] = useState('');
@@ -128,22 +130,26 @@ export default function RecordTab() {
                           </span>
                         ) : (
                           <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setEditing(e)}
-                              title="Edit record"
-                              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 border border-slate-200 hover:text-[#B8860B] hover:border-[#D4AF37] hover:bg-amber-50 transition-all"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleting(e)}
-                              title="Delete record"
-                              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 border border-slate-200 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-all"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            {rights.canEdit && (
+                              <button
+                                type="button"
+                                onClick={() => setEditing(e)}
+                                title="Edit record"
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 border border-slate-200 hover:text-[#B8860B] hover:border-[#D4AF37] hover:bg-amber-50 transition-all"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                            )}
+                            {rights.canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleting(e)}
+                                title="Delete record"
+                                className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 border border-slate-200 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-all"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
                           </div>
                         )}
                       </td>

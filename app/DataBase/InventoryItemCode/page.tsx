@@ -5,7 +5,7 @@ import { searchOrFilters } from '@/app/DataBase/Utils/SearchUtils';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import { Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ConfirmModal } from '@/app/InvoicesTracking/Components/ConfirmModal';
-import { usePermissions } from '@/app/InvoicesTracking/Hooks/usePermissions';
+import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/useDatabaseRights';
 import { toast } from '@/app/Components/Notification';
 import { getNextInventoryRecordId } from '@/app/DataBase/Utils/InventoryRecordIds';
 import InventoryItemCodeTable, { InventoryItemCodeRow } from './Components/InventoryItemCodeTable';

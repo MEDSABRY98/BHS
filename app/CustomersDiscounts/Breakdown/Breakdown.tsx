@@ -4,6 +4,7 @@ import { FileSpreadsheet, Loader2, Pencil, Plus, Search, Table2, Trash2 } from '
 import { exportBreakdownExcel } from './ExportExcel';
 import type { CustomerView } from '../page';
 import EditConfigsModal, { type BreakdownConfigEdit } from './EditConfigsModal';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 interface BreakdownProps {
   customers: CustomerView[];
@@ -16,6 +17,7 @@ const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 
 
 /** Customer name · discount % · monthly rent amount (percentage configs = discount, fixed-amount configs = rent). */
 export default function Breakdown({ customers, onAdd, onSaveEdits, onDeleteCustomer }: BreakdownProps) {
+  const rights = useModuleRights('customers-discounts');
   const [query, setQuery] = useState('');
   const [exporting, setExporting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -112,22 +114,26 @@ export default function Breakdown({ customers, onAdd, onSaveEdits, onDeleteCusto
                     <td className="px-5 py-3 text-center tabular-nums">{r.rent > 0 ? money(r.rent) : '-'}</td>
                     <td className="px-5 py-3">
                       <div className="flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(r.id)}
-                          className="p-2 rounded-xl text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-100 transition-all"
-                          title="Edit"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteCustomer?.(r.name, r.configs.map((d) => d.id))}
-                          className="p-2 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 transition-all"
-                          title="Delete all configs of this customer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {rights.canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(r.id)}
+                            className="p-2 rounded-xl text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-100 transition-all"
+                            title="Edit"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        )}
+                        {rights.canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteCustomer?.(r.name, r.configs.map((d) => d.id))}
+                            className="p-2 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 transition-all"
+                            title="Delete all configs of this customer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

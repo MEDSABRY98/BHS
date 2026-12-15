@@ -88,8 +88,9 @@ const SORT_OPTIONS: { value: string; label: string }[] = [
 
 interface CreditNotesListProps {
   notes: CreditNote[];
-  admin: boolean; // sees all, edits & deletes
+  admin: boolean; // sees all
   canEdit: boolean;
+  canDelete: boolean;
   onEdit: (n: CreditNote) => void;
   onDeleted: (id: string) => void;
   filters: ListFilters;
@@ -98,7 +99,7 @@ interface CreditNotesListProps {
   onCloseFilters: () => void;
 }
 
-export default function CreditNotesList({ notes, admin, canEdit, onEdit, onDeleted, filters, onFiltersChange, filtersOpen, onCloseFilters }: CreditNotesListProps) {
+export default function CreditNotesList({ notes, admin, canEdit, canDelete, onEdit, onDeleted, filters, onFiltersChange, filtersOpen, onCloseFilters }: CreditNotesListProps) {
   const { search, dateFrom, dateTo, user } = filters;
   const sort = filters.sort || '';
   const [draft, setDraft] = useState<ListFilters>(filters);
@@ -364,7 +365,7 @@ export default function CreditNotesList({ notes, admin, canEdit, onEdit, onDelet
                                 <Pencil className="w-4 h-4" />
                               </button>
                             )}
-                            {admin && (
+                            {canDelete && (
                               <button onClick={() => setDeleteTarget(n)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
                                 <Trash2 className="w-4 h-4" />
                               </button>

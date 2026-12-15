@@ -11,11 +11,13 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { listBeneficiariesSummary, mergeBeneficiaries, type BeneficiarySummary } from '../Service/PettyCashService';
 import { formatAmount } from '../Utils/PettyCashTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 export default function PettyCashBeneficiariesTab() {
+  const rights = useModuleRights('petty-cash');
   const [accounts, setAccounts] = useState<BeneficiarySummary[]>([]);
   const [without, setWithout] = useState({ lines: 0, total: 0 });
   const [loading, setLoading] = useState(true);
@@ -112,14 +114,16 @@ export default function PettyCashBeneficiariesTab() {
             <span className="text-slate-400 mr-1">{accounts.length} beneficiaries ·</span>
             {without.lines} rows without beneficiary
           </span>
-          <button
-            onClick={() => openMerge(Array.from(selected))}
-            disabled={selected.size < 1}
-            className="flex items-center gap-2 h-10 px-4 rounded-xl bg-[#1F3864] hover:bg-[#182E56] text-white text-sm font-bold shadow-sm disabled:opacity-40"
-          >
-            <Layers className="w-4 h-4" />
-            Merge{selected.size ? ` (${selected.size})` : ''}
-          </button>
+          {rights.canEdit && (
+            <button
+              onClick={() => openMerge(Array.from(selected))}
+              disabled={selected.size < 1}
+              className="flex items-center gap-2 h-10 px-4 rounded-xl bg-[#1F3864] hover:bg-[#182E56] text-white text-sm font-bold shadow-sm disabled:opacity-40"
+            >
+              <Layers className="w-4 h-4" />
+              Merge{selected.size ? ` (${selected.size})` : ''}
+            </button>
+          )}
         </div>
       </div>
 
@@ -178,14 +182,16 @@ export default function PettyCashBeneficiariesTab() {
                   <td className="py-3 px-4 text-center font-bold text-slate-800">{formatAmount(a.total)}</td>
                   <td className="py-3 px-4 text-center">
                     <div className="inline-flex items-center gap-1">
-                      {similar && (
+                      {similar && rights.canEdit && (
                         <button onClick={() => selectSimilar(a)} className="px-2.5 h-8 rounded-lg text-xs font-bold text-amber-700 hover:bg-amber-50">
                           Select similar
                         </button>
                       )}
-                      <button onClick={() => openMerge([a.name])} title="Rename" className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
-                        <Pencil className="w-4 h-4" />
-                      </button>
+                      {rights.canEdit && (
+                        <button onClick={() => openMerge([a.name])} title="Rename" className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

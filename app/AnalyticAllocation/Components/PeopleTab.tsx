@@ -10,6 +10,7 @@ import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import MergeDialog from './MergeDialog';
 import { deleteAnalyticPerson, mergeAnalyticPeople, saveAnalyticPerson } from '../Service/AnalyticService';
 import { byName, formatPct, isFull, resolvePcts, type AnalyticPerson, type SplitItem } from '../Utils/AnalyticTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 interface PeopleTabProps {
   people: AnalyticPerson[];
@@ -23,6 +24,7 @@ type Draft = { ID?: string; NAME: string; NOTES: string; ACCOUNTS: SplitItem[]; 
 const EMPTY: Draft = { NAME: '', NOTES: '', ACCOUNTS: [], IS_ACTIVE: true };
 
 export default function PeopleTab({ people, accountNames, projectNames, onChange, onMerged }: PeopleTabProps) {
+  const rights = useModuleRights('analytic-allocation');
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
@@ -173,15 +175,21 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
                           <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
                         ) : (
                           <>
-                            <button onClick={() => open(p)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button onClick={() => setMergeTarget(p)} disabled={people.length < 2} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-[#C4A052] hover:bg-slate-100 disabled:opacity-30" title="Merge into another">
-                              <GitMerge className="w-4 h-4" />
-                            </button>
-                            <button onClick={() => setDeleteTarget(p)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            {rights.canEdit && (
+                              <button onClick={() => open(p)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                            )}
+                            {rights.canDelete && (
+                              <button onClick={() => setMergeTarget(p)} disabled={people.length < 2} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-[#C4A052] hover:bg-slate-100 disabled:opacity-30" title="Merge into another">
+                                <GitMerge className="w-4 h-4" />
+                              </button>
+                            )}
+                            {rights.canDelete && (
+                              <button onClick={() => setDeleteTarget(p)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
                           </>
                         )}
                       </div>
@@ -203,7 +211,7 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
         footer={
           draft && (
             <>
-              {draft.ID && (
+              {draft.ID && rights.canDelete && (
                 <button onClick={() => setDeleteTarget(people.find((p) => p.ID === draft.ID) || null)} disabled={saving} className="mr-auto h-11 px-4 rounded-xl text-red-600 hover:bg-red-50 text-sm font-bold flex items-center gap-1.5">
                   <Trash2 className="w-4 h-4" /> Delete
                 </button>

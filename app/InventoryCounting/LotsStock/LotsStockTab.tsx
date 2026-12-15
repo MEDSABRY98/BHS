@@ -10,12 +10,14 @@ import {
 } from './LotsStockService';
 import { downloadLotStockTemplate, parseLotStockExcel } from './LotsStockExcel';
 import { useICTabInitialLoading } from '../Utils/ICPageLoading';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 type Busy = '' | 'template' | 'upload' | 'delete';
 
 const MAX_ERRORS_SHOWN = 30;
 
 export default function LotsStockTab({ active = true }: { active?: boolean }) {
+  const rights = useModuleRights('inventory-counting');
   const [summary, setSummary] = useState<LotStockSummary | null>(null);
   const [busy, setBusy] = useState<Busy>('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -173,14 +175,16 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
           >
             <Upload className="w-4 h-4" /> {busy === 'upload' ? 'Uploading...' : 'Upload Excel'}
           </button>
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            disabled={busy !== '' || !summary?.lots}
-            className={`${btnCls} w-44 justify-center bg-red-600 text-white hover:bg-red-700`}
-          >
-            <Trash2 className="w-4 h-4" /> {busy === 'delete' ? 'Deleting...' : 'Delete Data'}
-          </button>
+          {rights.canDelete && (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              disabled={busy !== '' || !summary?.lots}
+              className={`${btnCls} w-44 justify-center bg-red-600 text-white hover:bg-red-700`}
+            >
+              <Trash2 className="w-4 h-4" /> {busy === 'delete' ? 'Deleting...' : 'Delete Data'}
+            </button>
+          )}
         </div>
 
       </div>

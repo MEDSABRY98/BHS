@@ -1,5 +1,6 @@
 import { AlertCircle, Edit2 } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 interface CustomerTermsNoTagsViewProps {
   filteredCustomers: any[];
@@ -20,6 +21,7 @@ export default function CustomerTermsNoTagsView({
   setSelectedCustomerForAging,
   openEditModal
 }: CustomerTermsNoTagsViewProps) {
+  const rights = useModuleRights('debit');
   if (filteredCustomers.length === 0) {
     return <NoData title="NO CUSTOMERS FOUND" />;
   }
@@ -128,13 +130,15 @@ export default function CustomerTermsNoTagsView({
                 )}
               </td>
               <td className="py-3 px-4 text-center">
-                <button 
-                  onClick={() => openEditModal(c)}
-                  className="p-2 bg-gray-50 text-gray-400 hover:text-black hover:bg-gray-100 rounded-lg transition-all"
-                  title="Edit Terms"
-                >
-                  <Edit2 className="w-4 h-4" />
-                </button>
+                {rights.canEdit && (
+                  <button 
+                    onClick={() => openEditModal(c)}
+                    className="p-2 bg-gray-50 text-gray-400 hover:text-black hover:bg-gray-100 rounded-lg transition-all"
+                    title="Edit Terms"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                )}
               </td>
             </tr>
           ))}

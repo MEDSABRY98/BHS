@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Trash2, Calendar, Loader2, FileSpreadsheet, Download, Upload, X, AlertTriangle, RefreshCw } from 'lucide-react';
-import { usePermissions } from '../../InvoicesTracking/Hooks/usePermissions';
+import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/useDatabaseRights';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';

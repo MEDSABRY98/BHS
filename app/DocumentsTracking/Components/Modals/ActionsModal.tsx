@@ -2,6 +2,7 @@
 
 import { Eye, Edit, Trash2 } from 'lucide-react';
 import { Check } from '../types';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 interface ActionsModalProps {
     isOpen: boolean;
@@ -20,6 +21,7 @@ export default function ActionsModal({
     onEdit,
     onDelete
 }: ActionsModalProps) {
+    const rights = useModuleRights('documents-tracking');
     if (!isOpen || !check) return null;
 
     return (
@@ -52,38 +54,42 @@ export default function ActionsModal({
                             </div>
                         </button>
 
-                        <button
-                            className="action-btn-large"
-                            onClick={() => {
-                                onEdit(check);
-                                onClose();
-                            }}
-                        >
-                            <div
-                                className="btn-icon-circle"
-                                style={{ backgroundColor: '#fff8eb', color: 'var(--gold-dark)' }}
-                            >
-                                <Edit size={20} />
-                            </div>
-                            <div className="btn-text">
-                                <h4>تعديل الشيك</h4>
-                            </div>
-                        </button>
+                        {rights.canEdit && (
+                          <button
+                              className="action-btn-large"
+                              onClick={() => {
+                                  onEdit(check);
+                                  onClose();
+                              }}
+                          >
+                              <div
+                                  className="btn-icon-circle"
+                                  style={{ backgroundColor: '#fff8eb', color: 'var(--gold-dark)' }}
+                              >
+                                  <Edit size={20} />
+                              </div>
+                              <div className="btn-text">
+                                  <h4>تعديل الشيك</h4>
+                              </div>
+                          </button>
+                        )}
 
-                        <button
-                            className="action-btn-large delete"
-                            onClick={() => {
-                                onDelete(check.id);
-                                onClose();
-                            }}
-                        >
-                            <div className="btn-icon-circle red">
-                                <Trash2 size={20} />
-                            </div>
-                            <div className="btn-text">
-                                <h4>حذف الشيك</h4>
-                            </div>
-                        </button>
+                        {rights.canDelete && (
+                          <button
+                              className="action-btn-large delete"
+                              onClick={() => {
+                                  onDelete(check.id);
+                                  onClose();
+                              }}
+                          >
+                              <div className="btn-icon-circle red">
+                                  <Trash2 size={20} />
+                              </div>
+                              <div className="btn-text">
+                                  <h4>حذف الشيك</h4>
+                              </div>
+                          </button>
+                        )}
                     </div>
                 </div>
             </div>

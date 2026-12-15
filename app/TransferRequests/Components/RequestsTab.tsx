@@ -19,6 +19,7 @@ import {
   type TransferRequest,
   type TransferType,
 } from '../Utils/TransferTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 const PAGE_SIZE = 50;
 type TypeFilter = 'ALL' | 'INTERNAL' | 'IC';
@@ -40,6 +41,7 @@ const TYPE_BADGE: Record<TransferType, string> = {
 };
 
 export default function RequestsTab({ requests, banks, beneficiaries, viewAll, canEdit, onEdit, onDeleted }: RequestsTabProps) {
+  const rights = useModuleRights('transfer-requests');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
   const [dateFrom, setDateFrom] = useState('');
@@ -275,12 +277,12 @@ export default function RequestsTab({ requests, banks, beneficiaries, viewAll, c
                               <FileText className="w-4 h-4" />
                             )}
                           </button>
-                          {canEdit && (
+                          {canEdit && rights.canEdit && (
                             <button onClick={() => onEdit(r)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50" title="Edit">
                               <Pencil className="w-4 h-4" />
                             </button>
                           )}
-                          {canEdit && (
+                          {canEdit && rights.canDelete && (
                             <button onClick={() => setDeleteTarget(r)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-red-600 hover:bg-red-50" title="Delete">
                               <Trash2 className="w-4 h-4" />
                             </button>

@@ -22,6 +22,7 @@ import {
   type MailTemplate,
   type TemplateAttachment,
 } from '../Utils/MailTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 interface TemplatesTabProps {
   templates: MailTemplate[];
@@ -43,6 +44,7 @@ const attachmentText = (a: TemplateAttachment | null) =>
     : 'No attachment';
 
 export default function TemplatesTab({ templates, onChange, headerEl, active }: TemplatesTabProps) {
+  const rights = useModuleRights('mail-center');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<MailTemplate | null>(null);
@@ -98,12 +100,16 @@ export default function TemplatesTab({ templates, onChange, headerEl, active }: 
             <div className="flex items-start justify-between gap-2">
               <p className="font-black text-slate-900" dir="auto">{t.NAME}</p>
               <div className="flex items-center gap-1 shrink-0">
-                <button onClick={() => setDraft({ ID: t.ID, NAME: t.NAME, SUBJECT: t.SUBJECT, BODY: t.BODY, ATTACHMENT: t.ATTACHMENT })} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
-                  <Pencil className="w-4 h-4" />
-                </button>
-                <button onClick={() => setDeleting(t)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {rights.canEdit && (
+                  <button onClick={() => setDraft({ ID: t.ID, NAME: t.NAME, SUBJECT: t.SUBJECT, BODY: t.BODY, ATTACHMENT: t.ATTACHMENT })} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-black hover:bg-slate-100" title="Edit">
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                )}
+                {rights.canDelete && (
+                  <button onClick={() => setDeleting(t)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
             <p className="text-sm font-semibold text-slate-600 truncate" dir="auto">{t.SUBJECT}</p>

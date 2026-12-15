@@ -13,6 +13,21 @@ function attrsOf(raw: string): Record<string, string> {
   return out;
 }
 
+/** The browser un-bolds part of a bold text with <span style="font-weight: normal">: keep that (and italic / underline / strike), nothing else. */
+const STYLE_TAGS = new Set(['span', 'b', 'strong', 'i', 'em', 'u', 's', 'strike']);
+function safeStyle(raw: string): string {
+  const keep: string[] = [];
+  for (const part of String(raw || '').split(';')) {
+    const [k, ...rest] = part.split(':');
+    const prop = (k || '').trim().toLowerCase();
+    const val = rest.join(':').trim().toLowerCase();
+    if (prop === 'font-weight' && /^(normal|bold|bolder|lighter|[1-9]00)$/.test(val)) keep.push(`font-weight: ${val}`);
+    else if (prop === 'font-style' && /^(normal|italic)$/.test(val)) keep.push(`font-style: ${val}`);
+    else if ((prop === 'text-decoration' || prop === 'text-decoration-line') && /^(none|underline|line-through)$/.test(val)) keep.push(`${prop}: ${val}`);
+  }
+  return keep.join('; ');
+}
+
 export function sanitizeNoteHtml(html: string): string {
   const input = String(html ?? '')
     .replace(/<!--[\s\S]*?-->/g, '')
@@ -33,6 +48,10 @@ export function sanitizeNoteHtml(html: string): string {
     const a = attrsOf(m[3]);
     let attrs = '';
     if (a.dir === 'rtl' || a.dir === 'ltr' || a.dir === 'auto') attrs += ` dir="${a.dir}"`;
+    if (STYLE_TAGS.has(name) && a.style) {
+      const st = safeStyle(a.style);
+      if (st) attrs += ` style="${st}"`;
+    }
     if (name === 'li' && a['data-todo'] === '1') attrs += ` data-todo="1" data-done="${a['data-done'] === '1' ? '1' : '0'}"`;
     if (name === 'a') {
       const href = (a.href || '').trim();

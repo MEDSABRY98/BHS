@@ -9,6 +9,7 @@ type VouchersTabId = 'new' | 'saved';
 import { Menu } from 'lucide-react';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 import { useCashReceiptTabAudit } from '@/app/Admin/Audit/Model/CashReceiptTabAudit';
 
@@ -31,6 +32,8 @@ export default function VouchersPage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
+  const inRights = useModuleRights('cash-receipt');
+  const outRights = useModuleRights('cash-handover');
   const [permissions, setPermissions] = useState<VoucherPermissions | null>(null);
   const [editVoucher, setEditVoucher] = useState<CashVoucher | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -192,7 +195,8 @@ export default function VouchersPage() {
               <div className={activeTab === 'saved' ? 'block' : 'hidden'}>
                 {visibleTabs.includes('saved') && (
                   <VouchersRegister
-                    canEdit={{ IN: permissions.admin, OUT: permissions.admin }}
+                    canEdit={{ IN: inRights.canEdit, OUT: outRights.canEdit }}
+                    canDelete={{ IN: inRights.canDelete, OUT: outRights.canDelete }}
                     currentUserName={currentUser?.name || ''}
                     onEdit={(v) => {
                       setEditVoucher(v);

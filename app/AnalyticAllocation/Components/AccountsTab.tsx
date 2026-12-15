@@ -8,6 +8,7 @@ import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import MergeDialog from './MergeDialog';
 import { deleteAnalyticAccount, mergeAnalyticAccounts, saveAnalyticAccount } from '../Service/AnalyticService';
 import { byName, type AnalyticAccount, type AnalyticPerson } from '../Utils/AnalyticTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 interface AccountsTabProps {
   accounts: AnalyticAccount[];
@@ -18,6 +19,7 @@ interface AccountsTabProps {
 }
 
 export default function AccountsTab({ accounts, people, onChange, onRenamed, onMerged }: AccountsTabProps) {
+  const rights = useModuleRights('analytic-allocation');
   const [search, setSearch] = useState('');
   const [newName, setNewName] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
@@ -182,22 +184,28 @@ export default function AccountsTab({ accounts, people, onChange, onRenamed, onM
                         <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
                       ) : (
                         <>
-                          <button
-                            onClick={() => {
-                              setEditId(a.ID);
-                              setEditName(a.NAME);
-                            }}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-black hover:bg-slate-100"
-                            title="Rename"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => setMergeTarget(a)} disabled={accounts.length < 2} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-[#C4A052] hover:bg-slate-100 disabled:opacity-30" title="Merge into another">
-                            <GitMerge className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => setDeleteTarget(a)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {rights.canEdit && (
+                            <button
+                              onClick={() => {
+                                setEditId(a.ID);
+                                setEditName(a.NAME);
+                              }}
+                              className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-black hover:bg-slate-100"
+                              title="Rename"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+                          {rights.canDelete && (
+                            <button onClick={() => setMergeTarget(a)} disabled={accounts.length < 2} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-[#C4A052] hover:bg-slate-100 disabled:opacity-30" title="Merge into another">
+                              <GitMerge className="w-4 h-4" />
+                            </button>
+                          )}
+                          {rights.canDelete && (
+                            <button onClick={() => setDeleteTarget(a)} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </>
                       )}
                     </div>

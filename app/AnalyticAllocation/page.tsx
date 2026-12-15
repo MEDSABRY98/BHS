@@ -19,11 +19,13 @@ import ArchiveTab from './Components/ArchiveTab';
 import ExpensesTab from './Components/ExpensesTab';
 import { getAnalyticPermissions, listAllocations, listAnalyticAccounts, listAnalyticExpenses, listAnalyticPeople, listAnalyticProjects } from './Service/AnalyticService';
 import type { Allocation, AnalyticAccount, AnalyticPermissions, AnalyticPerson, AnalyticProject, AnalyticTabId, ExpenseEntry } from './Utils/AnalyticTypes';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 const NO_ACCESS: AnalyticPermissions = { tabs: [], admin: false };
 const newestFirst = (a: Allocation, b: Allocation) => (a.ALLOC_DATE !== b.ALLOC_DATE ? (a.ALLOC_DATE < b.ALLOC_DATE ? 1 : -1) : String(b.CREATED_AT).localeCompare(String(a.CREATED_AT)));
 
 export default function AnalyticAllocationPage() {
+  const rights = useModuleRights('analytic-allocation');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const [, setCurrentUser] = useState<any>(null);
@@ -230,7 +232,8 @@ export default function AnalyticAllocationPage() {
                 <ArchiveTab
                   allocations={allocations}
                   admin={permissions.admin}
-                  canEdit={permissions.admin && visibleTabs.includes('allocate')} // edit: admin only
+                  canEdit={rights.canEdit && visibleTabs.includes('allocate')}
+                  canDelete={rights.canDelete}
                   onEdit={(a) => {
                     setEditAllocation(a);
                     setActiveTab('allocate');
