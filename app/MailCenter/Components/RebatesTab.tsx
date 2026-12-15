@@ -52,7 +52,7 @@ export default function RebatesTab({ status, items, onSent, headerEl, active }: 
   const [sent, setSent] = useState<Record<string, 'ok' | 'failed'>>({});
 
   const split = useMemo(() => {
-    const list = items || [];
+    const list = (items || []).filter((i) => i.emails.length > 0); // only customers with an email
     return {
       normal: list.filter((i) => !i.tag && !i.lulu),
       tags: list.filter((i) => !!i.tag),

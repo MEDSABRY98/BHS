@@ -24,7 +24,7 @@ import SettingsTab from './Components/SettingsTab';
 import { getMailPermissions, getMailStatus, listMailCustomers, listMailLog, listRebateItems, listSupplierRequestItems, listMailSuppliers, listMailTemplates } from './Service/MailService';
 import type { MailCustomer, MailLogRow, MailPermissions, RebateItem, SupplierRequestItem, MailStatus, MailSupplier, MailTabId, MailTemplate } from './Utils/MailTypes';
 
-const TITLES: Record<MailTabId, string> = { compose: 'Compose', statements: 'Customer Statement', rebates: 'Tax Rebate Requests', 'supplier-requests': 'Supplier Statement', bulk: 'Bulk Send', templates: 'Templates', sent: 'Sent', settings: 'Settings' };
+const TITLES: Record<MailTabId, string> = { compose: 'Compose', statements: 'Customer Statement', rebates: 'Tax Rebate', 'supplier-requests': 'Supplier Statement', bulk: 'Bulk Send', templates: 'Templates', sent: 'Sent', settings: 'Settings' };
 const NO_ACCESS: MailPermissions = { tabs: [], admin: false };
 
 export default function MailCenterPage() {

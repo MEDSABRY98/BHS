@@ -223,9 +223,9 @@ export default function ComposeTab({ status, customers, suppliers, templates, on
 
         {/* attachments */}
         <section className={`${card} ${section === 'attachments' ? '' : 'hidden'}`}>
-          <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="p-6 flex flex-col gap-6">
             <AttachmentForm customers={customers} suppliers={suppliers} defaults={defaults} onAdd={addAttachment} />
-            <div className="space-y-2 lg:border-l lg:border-slate-100 lg:pl-8">
+            <div className="space-y-2 border-t border-slate-100 pt-6">
               <span className={label}>Attached ({attachments.length})</span>
               {attachments.length ? (
                 attachments.map((a, i) => (

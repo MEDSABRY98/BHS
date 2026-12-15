@@ -50,19 +50,19 @@ export default function SettingsTab({ status, onChange }: { status: MailStatus |
             <p className="text-lg font-black text-slate-900 mt-1">{status?.connected ? status.from : 'Not connected'}</p>
           </div>
           {status?.connected ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-black">
-              <CheckCircle2 className="w-4 h-4" /> Connected
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-black">
+                <CheckCircle2 className="w-4 h-4" /> Connected
+              </span>
+              <button onClick={() => setConfirmOff(true)} disabled={busy} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-red-200 bg-white text-red-600 hover:bg-red-50 text-xs font-black disabled:opacity-50">
+                <Unlink className="w-4 h-4" /> Disconnect
+              </button>
+            </div>
           ) : (
             <span className="px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 text-xs font-black">Not connected</span>
           )}
         </div>
         {status?.problem && <p className="rounded-xl bg-red-50 text-red-700 text-sm font-semibold px-4 py-3">{status.problem}</p>}
-        {status?.connected && (
-          <button onClick={() => setConfirmOff(true)} disabled={busy} className="h-10 px-4 rounded-xl border border-red-200 text-sm font-bold text-red-600 hover:bg-red-50 flex items-center gap-1.5">
-            <Unlink className="w-4 h-4" /> Disconnect
-          </button>
-        )}
       </div>
 
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4">

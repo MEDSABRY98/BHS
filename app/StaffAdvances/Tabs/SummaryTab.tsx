@@ -9,6 +9,7 @@ import { toast } from '@/app/Components/Notification';
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { deleteStaffAdvanceLine, deleteStaffAdvancePayment, renameStaffAdvanceEmployee, updateStaffAdvanceLine, updateStaffAdvancePayment } from '../Service/StaffAdvancesService';
 import { CATEGORIES, fmtDate, isZero, money, round2, type AdvData, type AdvLine, type AdvPayment } from '../Utils/StaffAdvancesTypes';
+import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 const CARD = 'bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
@@ -140,6 +141,8 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
   const [savingEdit, setSavingEdit] = useState(false);
   const [exporting, setExporting] = useState<'pdf' | 'xlsx' | null>(null);
   const [pdfAsk, setPdfAsk] = useState(false); // the "what should the PDF hold" popup
+  const [delAsk, setDelAsk] = useState<{ kind: 'line'; line: AdvLine } | { kind: 'payment'; id: string; no: string | number } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null); // the name being typed (null = not renaming)
   const [savingName, setSavingName] = useState(false);
   const [payEdit, setPayEdit] = useState<PayDraft | null>(null);
@@ -198,14 +201,20 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
     onChanged();
   };
 
-  const removeLine = async (l: AdvLine) => {
-    if (!window.confirm('Delete this line?')) return;
-    const res = await deleteStaffAdvanceLine(l.id);
+  const removeLine = (l: AdvLine) => setDelAsk({ kind: 'line', line: l });
+
+  const confirmDelete = async () => {
+    if (!delAsk) return;
+    setDeleting(true);
+    const res = delAsk.kind === 'line' ? await deleteStaffAdvanceLine(delAsk.line.id) : await deleteStaffAdvancePayment(delAsk.id);
+    setDeleting(false);
     if (!res.success) {
       toast.error(res.error);
       return;
     }
-    toast.success('Line deleted.');
+    toast.success(delAsk.kind === 'line' ? 'Line deleted.' : 'Payment deleted.');
+    if (delAsk.kind === 'payment') setPayEdit(null);
+    setDelAsk(null);
     onChanged();
   };
 
@@ -225,17 +234,7 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
     onChanged();
   };
 
-  const removePayment = async (id: string) => {
-    if (!window.confirm('Delete this payment? Its amounts go back to the lines as open.')) return;
-    const res = await deleteStaffAdvancePayment(id);
-    if (!res.success) {
-      toast.error(res.error);
-      return;
-    }
-    toast.success('Payment deleted.');
-    setPayEdit(null);
-    onChanged();
-  };
+  const removePayment = (id: string) => setDelAsk({ kind: 'payment', id, no: payEdit?.no ?? '' });
 
   const tabBtn = (id: EmpView, label: string, count: number) => (
     <button
@@ -467,8 +466,8 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
             <div className="p-6 space-y-3">
               <p className="text-sm font-semibold text-slate-500">What should the statement show?</p>
               {([
-                { scope: 'open' as const, title: 'Open lines only' },
                 { scope: 'all' as const, title: 'All transactions' },
+                { scope: 'open' as const, title: 'Open lines only' },
               ]).map((o) => (
                 <button
                   key={o.scope}
@@ -524,6 +523,19 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
           </div>
         </div>
       )}
+   
+    <ConfirmDialog
+      open={!!delAsk}
+      title={delAsk?.kind === 'payment' ? 'Delete payment' : 'Delete line'}
+      message={
+        delAsk?.kind === 'line'
+          ? `${delAsk.line.reference || delAsk.line.description || 'This line'} · ${fmtDate(delAsk.line.date)} · AED ${money(delAsk.line.amount)} will be removed from ${employee}'s advances. This cannot be undone.`
+          : `${delAsk?.kind === 'payment' && delAsk.no ? `Payment ${delAsk.no}` : 'This payment'} will be removed, and its amounts go back to the lines as open. This cannot be undone.`
+      }
+      busy={deleting}
+      onConfirm={() => void confirmDelete()}
+      onCancel={() => setDelAsk(null)}
+    />
     </div>
   );
 }

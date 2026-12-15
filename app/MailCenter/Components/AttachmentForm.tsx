@@ -90,16 +90,23 @@ export default function AttachmentForm({ customers, suppliers, onAdd, defaults }
 
   return (
     <div className="space-y-4">
-      <Choice
-        value={kind}
-        options={ATTACHMENT_KINDS}
-        width="w-48"
-        onChange={(k) => {
-          setKind(k);
-          setParty('');
-        }}
-      />
-      <div>
+      <div className="flex flex-wrap items-end justify-center gap-x-8 gap-y-4">
+        <Choice
+          value={kind}
+          options={ATTACHMENT_KINDS}
+          width="w-48"
+          onChange={(k) => {
+            setKind(k);
+            setParty('');
+          }}
+        />
+        <div className="w-44">
+          <span className={label}>Up To Date</span>
+          <input type="date" title="Empty = every date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]" />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+      <div className="flex-1 min-w-[16rem]">
         <span className={label}>{who}</span>
         <NiceSelect
           value={party}
@@ -110,18 +117,14 @@ export default function AttachmentForm({ customers, suppliers, onAdd, defaults }
         />
         {list && !list.length && <p className="mt-1.5 text-xs font-semibold text-slate-400">You don&apos;t have access to this data.</p>}
       </div>
-      <div>
-        <span className={label}>File</span>
-        <Choice value={format} options={FORMATS} onChange={setFormat} />
-      </div>
-      <div>
-        <span className={label}>Transactions</span>
-        <Choice value={scope} options={SCOPES} onChange={setScope} />
-      </div>
-      <div>
-        <span className={label}>Up To Date</span>
-        <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]" />
-        <p className="mt-1 text-[11px] font-semibold text-slate-400">Empty = every date.</p>
+        <div className="text-center">
+          <span className={label}>Transactions</span>
+          <Choice value={scope} options={SCOPES} onChange={setScope} />
+        </div>
+        <div className="text-center">
+          <span className={label}>File</span>
+          <Choice value={format} options={FORMATS} onChange={setFormat} />
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={() => void preview()} disabled={busy || !party} className="h-10 rounded-xl border border-slate-200 text-xs font-black text-slate-600 hover:bg-slate-50 flex items-center justify-center gap-1.5 disabled:opacity-40">

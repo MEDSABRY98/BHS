@@ -8,6 +8,7 @@ import { collectionsByMonth, paymentsByMonth } from '../Utils/MonthlyProjection'
 import { getCashFlowExpenses } from '../Service/CashFlowExpensesService';
 import { ExportExcelButton } from '../Export/ExportExcel';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
+import { loadDiscountValueByMonth } from '@/app/CustomersDiscounts/Values/DiscountValuesMonthly';
 
 const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -40,33 +41,59 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
     };
   }, [active, reloadKey]);
 
+  // To Collect as it is, or without the 5% VAT (the amounts include VAT: ÷ 1.05)
+  const [exVat, setExVat] = useState(false);
+  const collectLabel = 'To Collect (Customers)';
+  const payLabel = 'To Pay (Suppliers)';
+
   const rows = useMemo(() => {
-    const inC = collectionsByMonth(collections.data, { tags: selectedTags, classes: selectedClasses, cities: selectedCities, from: sourceFrom, to: sourceTo });
+    const cf = { tags: selectedTags, classes: selectedClasses, cities: selectedCities, from: sourceFrom, to: sourceTo };
+    const inC = collectionsByMonth(collections.data, cf);
     const outP = paymentsByMonth(payments.suppliers, payments.transactions, sourceFrom, sourceTo);
     const keys = Array.from(new Set([...Object.keys(inC), ...Object.keys(outP), ...Object.keys(other)])).sort();
     return keys
       .map((k) => {
-        const collect = round2(inC[k] || 0);
+        const collect = round2((inC[k] || 0) / (exVat ? 1.05 : 1));
         const pay = round2(outP[k] || 0);
         const exp = round2(other[k] || 0);
         return { key: k, label: monthLabel(k), collect, pay, exp, net: round2(collect - pay - exp) };
       })
       .filter((r) => r.collect > 0.01 || r.pay > 0.01 || r.exp > 0.01);
-  }, [collections.data, payments.suppliers, payments.transactions, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo, other]);
+  }, [collections.data, payments.suppliers, payments.transactions, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo, other, exVat]);
+
+  // Customers discounts per month (Customers Discounts → Values, "Discount Value"). It is taken off Net.
+  // null = not loaded / no access: the column stays hidden.
+  const [disc, setDisc] = useState<Record<string, number> | null>(null);
+  const monthKeysText = rows.map((r) => r.key).join(',');
+  useEffect(() => {
+    if (!active || !monthKeysText) return;
+    let cancelled = false;
+    loadDiscountValueByMonth(monthKeysText.split(','))
+      .then((d) => !cancelled && setDisc(d))
+      .catch(() => !cancelled && setDisc(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [active, reloadKey, monthKeysText]);
+  const discOf = (k: string) => round2(disc?.[k] || 0);
 
   const totals = useMemo(
     () => rows.reduce((a, r) => ({ collect: a.collect + r.collect, pay: a.pay + r.pay, exp: a.exp + r.exp, net: a.net + r.net }), { collect: 0, pay: 0, exp: 0, net: 0 }),
     [rows],
   );
+  const discTotal = round2(rows.reduce((a, r) => a + discOf(r.key), 0));
+  // Net = to collect − customers discounts − to pay − other expenses
+  const netOf = (r: { key: string; net: number }) => round2(r.net - discOf(r.key));
+  const netTotal = round2(totals.net - discTotal);
 
   const exportExcel = async () => {
     if (rows.length === 0) return;
-    const data = rows.map((r) => ({ Month: r.label, 'To Collect (Customers)': r.collect, 'To Pay (Suppliers)': r.pay, 'Other Expenses': r.exp, Net: r.net }));
-    data.push({ Month: 'Total', 'To Collect (Customers)': round2(totals.collect), 'To Pay (Suppliers)': round2(totals.pay), 'Other Expenses': round2(totals.exp), Net: round2(totals.net) });
+    const data: Record<string, string | number>[] = rows.map((r) => ({ Month: r.label, [collectLabel]: r.collect, ...(disc ? { 'Customers Discounts': discOf(r.key) } : {}), [payLabel]: r.pay, 'Other Expenses': r.exp, Net: netOf(r) }));
+    data.push({ Month: 'Total', [collectLabel]: round2(totals.collect), ...(disc ? { 'Customers Discounts': discTotal } : {}), [payLabel]: round2(totals.pay), 'Other Expenses': round2(totals.exp), Net: netTotal });
     await exportStyledExcel(data, `Cash_Flow_Summary_${new Date().toISOString().split('T')[0]}`, {
       sheetName: 'Monthly Summary',
       columnWidth: 22,
-      numericColumns: ['To Collect (Customers)', 'To Pay (Suppliers)', 'Other Expenses', 'Net'],
+      numericColumns: [collectLabel, ...(disc ? ['Customers Discounts'] : []), payLabel, 'Other Expenses', 'Net'],
     });
   };
 
@@ -75,6 +102,13 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
       <div className="flex items-center gap-3 flex-wrap">
         <h2 className="text-2xl font-black text-slate-900 tracking-tight">Monthly Summary</h2>
         <ExportExcelButton onExport={exportExcel} disabled={rows.length === 0} title="Export Monthly Summary to Excel" />
+        <div className="inline-flex gap-1 p-1 rounded-xl bg-slate-100">
+          {([[false, 'Incl. VAT'], [true, 'Excl. 5% VAT']] as const).map(([v, label]) => (
+            <button key={label} type="button" onClick={() => setExVat(v)} className={`h-8 px-2 rounded-lg w-32 text-xs font-black whitespace-nowrap transition-all ${exVat === v ? 'bg-black text-[#C4A052] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {rows.length === 0 ? (
@@ -86,8 +120,9 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
               <thead>
                 <tr className="bg-slate-900 text-white text-xs uppercase tracking-wider">
                   <th className="px-6 py-4 font-bold text-center">Month</th>
-                  <th className="px-6 py-4 font-bold text-center">To Collect (Customers)</th>
-                  <th className="px-6 py-4 font-bold text-center">To Pay (Suppliers)</th>
+                  <th className="px-6 py-4 font-bold text-center">{collectLabel}</th>
+                  {disc && <th className="px-6 py-4 font-bold text-center">Customers Discounts</th>}
+                  <th className="px-6 py-4 font-bold text-center">{payLabel}</th>
                   <th className="px-6 py-4 font-bold text-center">Other Expenses</th>
                   <th className="px-6 py-4 font-bold text-center">Net</th>
                 </tr>
@@ -97,10 +132,11 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
                   <tr key={r.key} className={`${i % 2 ? 'bg-slate-50/70' : 'bg-white'} hover:bg-indigo-50/50 transition-colors border-b border-slate-100`}>
                     <td className="px-6 py-4 text-center font-bold text-slate-800 whitespace-nowrap">{r.label}</td>
                     <td className="px-6 py-4 text-center tabular-nums font-semibold text-emerald-700">{money(r.collect)}</td>
+                    {disc && <td className="px-6 py-4 text-center tabular-nums font-semibold text-rose-700">{money(discOf(r.key))}</td>}
                     <td className="px-6 py-4 text-center tabular-nums font-semibold text-amber-700">{money(r.pay)}</td>
                     <td className="px-6 py-4 text-center tabular-nums font-semibold text-amber-700">{money(r.exp)}</td>
                     <td className="px-6 py-4 text-center">
-                      <span className={`inline-block min-w-[130px] px-3 py-1 rounded-full tabular-nums font-bold ${r.net < 0 ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>{money(r.net)}</span>
+                      <span className={`inline-block min-w-[130px] px-3 py-1 rounded-full tabular-nums font-bold ${netOf(r) < 0 ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>{money(netOf(r))}</span>
                     </td>
                   </tr>
                 ))}
@@ -109,10 +145,11 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
                 <tr className="bg-slate-100 border-t-2 border-slate-300 font-black text-slate-900">
                   <td className="px-6 py-4 text-center">Total</td>
                   <td className="px-6 py-4 text-center tabular-nums">{money(totals.collect)}</td>
+                  {disc && <td className="px-6 py-4 text-center tabular-nums">{money(discTotal)}</td>}
                   <td className="px-6 py-4 text-center tabular-nums">{money(totals.pay)}</td>
                   <td className="px-6 py-4 text-center tabular-nums">{money(totals.exp)}</td>
                   <td className="px-6 py-4 text-center">
-                    <span className={`inline-block min-w-[130px] px-3 py-1 rounded-full tabular-nums ${totals.net < 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>{money(totals.net)}</span>
+                    <span className={`inline-block min-w-[130px] px-3 py-1 rounded-full tabular-nums ${netTotal < 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>{money(netTotal)}</span>
                   </td>
                 </tr>
               </tfoot>
