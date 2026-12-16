@@ -45,6 +45,8 @@ export default function PaymentsTab({ data, onChanged }: { data: AdvData; onChan
   const [reading, setReading] = useState(false);
   const [parsed, setParsed] = useState<ParsedPaymentRow[] | null>(null);
   const [override, setOverride] = useState<Record<number, boolean>>({});
+  // employee picked by hand for a row of the file (when the name in the file is not found)
+  const [renamed, setRenamed] = useState<Record<number, string>>({});
   const [importing, setImporting] = useState(false);
 
   const employees = useMemo(() => {
@@ -83,7 +85,8 @@ export default function PaymentsTab({ data, onChanged }: { data: AdvData; onChan
       .sort(byOldest)
       .forEach((l) => open.set(l.employee, [...(open.get(l.employee) || []), { id: l.id, open: l.open }]));
     const out: PreviewRow[] = [];
-    for (const r of parsed) {
+    for (const parsedRow of parsed) {
+      const r = { ...parsedRow, employee: renamed[parsedRow.row] ?? parsedRow.employee };
       const base = { row: r.row, typed: r.employee, date: r.date || today(), note: r.note, amount: round2(r.amount) };
       const emp = names.get(nameKey(r.employee));
       const fail = (msg: string): PreviewRow => ({ ...base, employee: emp || r.employee, open: 0, lines: 0, status: 'error', msg, include: false });
@@ -116,7 +119,7 @@ export default function PaymentsTab({ data, onChanged }: { data: AdvData; onChan
       }
     }
     return out;
-  }, [parsed, override, data.lines, data.payments]);
+  }, [parsed, override, renamed, data.lines, data.payments]);
   const toImport = preview.filter((r) => r.include);
 
   const onFile = async (f?: File) => {
@@ -127,6 +130,7 @@ export default function PaymentsTab({ data, onChanged }: { data: AdvData; onChan
       if (rows.length === 0) toast.error('The file has no payment rows.');
       else {
         setOverride({});
+        setRenamed({});
         setParsed(rows);
       }
     } catch (e: any) {
@@ -341,7 +345,16 @@ export default function PaymentsTab({ data, onChanged }: { data: AdvData; onChan
                     {preview.map((r) => (
                       <tr key={r.row} className={r.status === 'error' ? 'bg-rose-50/50' : r.status === 'dup' ? 'bg-slate-50' : ''}>
                         <td className="px-3 py-2 font-mono text-xs text-slate-400">{r.row}</td>
-                        <td className="px-3 py-2 font-bold text-slate-800">{r.employee || '-'}</td>
+                        <td className="px-3 py-2 font-bold text-slate-800">
+                          <Dropdown
+                            value={r.employee}
+                            onChange={(v) => setRenamed((p) => ({ ...p, [r.row]: v }))}
+                            options={employees}
+                            placeholder="Choose employee…"
+                            searchable
+                            className="min-w-[240px] normal-case"
+                          />
+                        </td>
                         <td className="px-3 py-2 whitespace-nowrap">{fmtDate(r.date)}</td>
                         <td className="px-3 py-2 font-mono font-bold tabular-nums text-emerald-600">{Number.isFinite(r.amount) ? money(r.amount) : '-'}</td>
                         <td className="px-3 py-2 font-mono tabular-nums text-[#B8860B]">{r.status === 'error' ? '-' : money(r.open)}</td>
