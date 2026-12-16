@@ -2,7 +2,8 @@
 import { requireSession, getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 
-import { bhs_supabase, getSheetData } from '@/app/api/Supabase/supabase';
+import { bhs_supabase, getSheetData, getDebitSourceFor } from '@/app/api/Supabase/supabase';
+import { DEBIT_TABLES } from '@/app/api/Supabase/debitSource';
 import { InvoiceRow } from '@/types';
 import { getManagedReps } from '@/app/Admin/Utils/AreaManagers';
 import { applyDebitScope, buildDebitScope, buildRepAllocation, hasFullDebitAccess, type DebitScope } from './debit_scope';
@@ -135,10 +136,11 @@ function mapDebitRpcRow(row: Record<string, unknown>): InvoiceRow {
   };
 }
 
-export async function getDebitData() {
+/** moduleId: the module asking (its table is chosen in Data Base → Data Source) */
+export async function getDebitData(moduleId: string = 'debit') {
   const scope = await getDebitScope();
   try {
-    const all = await getSheetData();
+    const all = await getSheetData(moduleId);
     const data = scope ? applyDebitScope(all as InvoiceRow[], scope) : all;
     return { data };
   } catch (error) {
@@ -152,7 +154,7 @@ export async function getDebitData() {
  * (row id → [{ rep, share }]). Users without full access see only their own share,
  * so their report puts everything under their own name (mode 'self').
  */
-export async function getPaymentRepAllocation(): Promise<
+export async function getPaymentRepAllocation(moduleId: string = 'debit'): Promise<
   | { mode: 'full'; allocation: Record<string, { rep: string; share: number }[]> }
   | { mode: 'self'; rep: string }
 > {
@@ -163,7 +165,7 @@ export async function getPaymentRepAllocation(): Promise<
     if (!managed.ids.length) return { mode: 'self', rep: user.name };
     // area manager: his own share + his salespersons' shares, split per salesperson
     const scope = await buildDebitScope(user);
-    const mine = applyDebitScope((await getSheetData()) as InvoiceRow[], scope);
+    const mine = applyDebitScope((await getSheetData(moduleId)) as InvoiceRow[], scope);
     const team = new Set<string>([String(user.name || '').trim().toUpperCase(), ...managed.keys]);
     const everyone = await buildRepAllocation(mine);
     const allocation: Record<string, { rep: string; share: number }[]> = {};
@@ -174,14 +176,15 @@ export async function getPaymentRepAllocation(): Promise<
     }
     return { mode: 'full', allocation };
   }
-  const rows = (await getSheetData()) as InvoiceRow[];
+  const rows = (await getSheetData(moduleId)) as InvoiceRow[];
   return { mode: 'full', allocation: await buildRepAllocation(rows) };
 }
 
-export async function getDebitMetadata(): Promise<DebitMetadata> {
+export async function getDebitMetadata(moduleId: string = 'debit'): Promise<DebitMetadata> {
   await requireSession();
+  const source = await getDebitSourceFor(moduleId);
   try {
-    const { data, error } = await bhs_supabase.rpc('get_debit_metadata');
+    const { data, error } = await bhs_supabase.rpc('get_debit_metadata', { p_source: source });
     if (!error && data?.success) {
       return {
         success: true,
@@ -196,7 +199,7 @@ export async function getDebitMetadata(): Promise<DebitMetadata> {
   }
 
   const { data: rows, error: fetchError } = await bhs_supabase
-    .from('mix_DEBIT')
+    .from(DEBIT_TABLES[source])
     .select('DATE, "CUSTOMER ID"')
     .order('DATE', { ascending: false })
     .limit(1);
@@ -204,7 +207,7 @@ export async function getDebitMetadata(): Promise<DebitMetadata> {
   if (fetchError) throw fetchError;
 
   const { count } = await bhs_supabase
-    .from('mix_DEBIT')
+    .from(DEBIT_TABLES[source])
     .select('*', { count: 'exact', head: true });
 
   return {
@@ -226,6 +229,7 @@ export async function getDebitTransactionsPaginated(options?: {
   try {
     if (scope) throw new Error('scoped user: use filtered data');
     const { data, error } = await bhs_supabase.rpc('get_debit_transactions', {
+      p_source: await getDebitSourceFor('debit'),
       p_search: options?.search?.trim() || null,
       p_date_from: options?.dateFrom || null,
       p_date_to: options?.dateTo || null,
@@ -289,6 +293,7 @@ export async function getDebitPaymentsSummary(options?: { dateFrom?: string; dat
   if (scope) return { success: false, totalPayments: 0, totalAmount: 0, data: [] };
   try {
     const { data, error } = await bhs_supabase.rpc('get_debit_payments_summary', {
+      p_source: await getDebitSourceFor('debit'),
       p_date_from: options?.dateFrom || null,
       p_date_to: options?.dateTo || null,
     });

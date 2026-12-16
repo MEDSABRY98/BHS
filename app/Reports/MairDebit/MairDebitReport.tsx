@@ -24,7 +24,7 @@ function MairDebitPopup({ variant, onClose }: { variant: MairVariant; onClose: (
     if (!asOf) return toast.error('Pick the aging date');
     setBusy(true);
     try {
-      const [{ data }, keys] = await Promise.all([getDebitData(), getSalesInvoiceKeys(SPLIT)]);
+      const [{ data }, keys] = await Promise.all([getDebitData('reports'), getSalesInvoiceKeys(SPLIT)]);
       const salesKeys = new Set(keys.map(invoiceKey));
       if (!salesKeys.size) return toast.error(`No invoices dated from ${SPLIT} were found in the Sales module, so the meat invoices can't be told apart — upload the sales first`);
       const rows = data || [];

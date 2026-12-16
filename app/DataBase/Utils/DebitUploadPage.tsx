@@ -10,9 +10,12 @@ import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '../Utils/ExcelUploadUtils';
 import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
+import { DEBIT_SOURCE_LABELS, DEBIT_TABLES, type DebitSource } from '@/app/api/Supabase/debitSource';
 
-export default function DebitDatabasePage() {
+/** Upload / wipe screen of one debit table: source ALL (All Data) or DXB (DXB Data). */
+export default function DebitUploadPage({ source }: { source: DebitSource }) {
   const rights = useDatabaseRights();
+  const label = DEBIT_SOURCE_LABELS[source];
   const [loading, setLoading] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -25,7 +28,7 @@ export default function DebitDatabasePage() {
   const fetchCount = async () => {
     try {
       const { count, error } = await bhs_supabas
-        .from('mix_DEBIT')
+        .from(DEBIT_TABLES[source])
         .select('*', { count: 'exact', head: true });
       if (!error && count !== null) {
         setTotalCount(count);
@@ -40,13 +43,13 @@ export default function DebitDatabasePage() {
 
   const handleDownloadTemplate = async () => {
     const sampleRow = ['2026-06-12', '2026-07-12', '', 'INV-001', 'Sample Customer', 1000, 0, 1000, 'Matched'];
-    await exportDatabaseExcelTable(COLUMNS, [sampleRow], 'mix_DEBIT_Template.xlsx', { columnWidth: 14 });
+    await exportDatabaseExcelTable(COLUMNS, [sampleRow], `${DEBIT_TABLES[source]}_Template.xlsx`, { columnWidth: 14 });
   };
 
   const handleDeleteAll = async () => {
     setLoading(true);
     try {
-      const result = await deleteDebitData();
+      const result = await deleteDebitData(source);
       if (result.success) {
         toast.success(result.message || 'Data deleted successfully');
         setIsDeleteModalOpen(false);
@@ -129,7 +132,7 @@ export default function DebitDatabasePage() {
         const t0 = performance.now();
         const secs = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
         setProgress('Checking...');
-        const ctx = await getDebitUploadContext();
+        const ctx = await getDebitUploadContext(source);
         console.info(`[Debit upload] check: ${secs(t0)}s (${ctx.success ? ctx.customers.length : 0} customers)`);
         if (!ctx.success) {
           reportFailure(ctx.error || 'Failed to prepare the upload');
@@ -166,7 +169,7 @@ export default function DebitDatabasePage() {
               const idx = cursor++;
               const tb = performance.now();
               try {
-                const r = await insertDebitChunk(JSON.stringify(batches[idx]), starts[idx], stamp);
+                const r = await insertDebitChunk(JSON.stringify(batches[idx]), starts[idx], stamp, source);
                 if (!r.success) {
                   if (!failure) failure = (r as any).error || 'Insert failed';
                   return;
@@ -188,7 +191,7 @@ export default function DebitDatabasePage() {
           setProgress('Rolling back...');
           let rolledBack = false;
           try {
-            rolledBack = (await rollbackDebitUpload(stamp)).success;
+            rolledBack = (await rollbackDebitUpload(stamp, source)).success;
           } catch {
             rolledBack = false;
           }
@@ -214,7 +217,7 @@ export default function DebitDatabasePage() {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-normal text-black tracking-tighter flex items-center gap-3">Customers Analysis DB <span className="text-lg font-black text-gray-600 bg-gray-100 px-4 py-1.5 rounded-full border border-gray-200">{totalCount.toLocaleString()}</span></h1>
+          <h1 className="text-4xl font-normal text-black tracking-tighter flex items-center gap-3">{label} DB <span className="text-lg font-black text-gray-600 bg-gray-100 px-4 py-1.5 rounded-full border border-gray-200">{totalCount.toLocaleString()}</span></h1>
         </div>
       </div>
 
@@ -229,7 +232,7 @@ export default function DebitDatabasePage() {
           <div className="flex-1 relative z-10">
             <h3 className="text-xl font-black text-gray-900 tracking-tight">Download Template</h3>
             <p className="text-sm font-medium text-gray-400 mt-3 leading-relaxed">
-              Get an empty Excel file with the exact headers structured for the Debit Database.
+              Get an empty Excel file with the exact headers structured for the {label} table.
             </p>
           </div>
           <button
@@ -281,7 +284,7 @@ export default function DebitDatabasePage() {
             <div className="flex-1 relative z-10">
               <h3 className="text-xl font-black text-gray-900 tracking-tight">Wipe Database</h3>
               <p className="text-sm font-medium text-gray-400 mt-3 leading-relaxed">
-                Permanently delete all records in the Debit table. This action cannot be undone.
+                Permanently delete all records in the {label} table. This action cannot be undone.
               </p>
             </div>
             <button
@@ -307,7 +310,7 @@ export default function DebitDatabasePage() {
               </div>
               <h3 className="text-xl font-bold text-gray-900 mb-2">Wipe Database</h3>
               <p className="text-gray-500 text-sm">
-                Are you sure you want to delete ALL data in the Debit database? This action is permanent and cannot be undone.
+                Are you sure you want to delete ALL the {label} records? This action is permanent and cannot be undone.
               </p>
             </div>
             <div className="p-4 bg-gray-50 border-t border-gray-100 flex gap-3 justify-center w-full">

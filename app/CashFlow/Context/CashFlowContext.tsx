@@ -68,7 +68,7 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
       setCollectionsError(null);
     }
     try {
-      const res = await getDebitData();
+      const res = await getDebitData('expected-cash');
       setCollectionsData(res?.data || []);
       setCollectionsStatus('ready');
       setCollectionsError(null);

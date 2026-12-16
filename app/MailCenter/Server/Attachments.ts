@@ -32,7 +32,7 @@ const fileSafe = (s: string) => String(s || 'Statement').replace(/[\\/:*?"<>|]+/
 let ledgerCache: { at: number; rows: InvoiceRow[] } | null = null;
 async function ledger(): Promise<InvoiceRow[]> {
   if (ledgerCache && Date.now() - ledgerCache.at < 60_000) return ledgerCache.rows;
-  const rows = (await getSheetData()) as InvoiceRow[];
+  const rows = (await getSheetData('mail-center')) as InvoiceRow[];
   ledgerCache = { at: Date.now(), rows };
   return rows;
 }

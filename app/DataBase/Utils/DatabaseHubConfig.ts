@@ -1,4 +1,4 @@
-import { UserCircle, Package, FileSpreadsheet, Building2, Users, Database, Hash, Receipt, Smartphone, PenLine, type LucideIcon } from 'lucide-react';
+import { UserCircle, Package, Shuffle, FileSpreadsheet, Building2, Users, Database, Hash, Receipt, Smartphone, PenLine, type LucideIcon } from 'lucide-react';
 
 export type DatabaseCategoryId =
   | 'CUSTOMERS_DEBT'
@@ -49,7 +49,7 @@ export const DATABASE_CATEGORIES: DatabaseCategory[] = [
     href: '/DataBase/Customers',
     icon: UserCircle,
     color: 'from-blue-500 to-blue-600',
-    tables: ['Customers DB', 'Debit DB', 'Emails DB', 'Lulu Emails DB'],
+    tables: ['Customers DB', 'All Data DB', 'DXB Data DB', 'Data Source', 'Emails DB', 'Lulu Emails DB'],
   },
   {
     id: 'PRODUCTS_INVENTORY',
@@ -104,11 +104,27 @@ export const DATABASE_NAV_ITEMS: DatabaseNavItem[] = [
   },
   {
     id: 'db-debit',
-    href: '/DataBase/CustomersAnalysis',
+    href: '/DataBase/AllData',
     icon: Database,
-    label: 'Customers Analysis DB',
+    label: 'All Data DB',
     category: 'CUSTOMERS_DEBT',
-    source: { table: 'mix_DEBIT', kind: 'transactional', dateColumn: 'DATE', useDebitMetadata: true },
+    source: { table: 'DEBIT_ALL_DATA', kind: 'transactional', dateColumn: 'DATE', useDebitMetadata: true },
+  },
+  {
+    id: 'db-debit-dxb',
+    href: '/DataBase/DxbData',
+    icon: Database,
+    label: 'DXB Data DB',
+    category: 'CUSTOMERS_DEBT',
+    source: { table: 'DEBIT_DXB_DATA', kind: 'transactional', dateColumn: 'DATE', useDebitMetadata: true },
+  },
+  {
+    id: 'db-data-source',
+    href: '/DataBase/DataSource',
+    icon: Shuffle,
+    label: 'Data Source',
+    category: 'CUSTOMERS_DEBT',
+    source: { table: 'web_DATA_SOURCES', kind: 'reference' },
   },
   {
     id: 'db-emails',

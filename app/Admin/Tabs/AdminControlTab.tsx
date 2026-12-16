@@ -362,8 +362,8 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
     // Forms: each form id opens the form, '<id>-archive' its saved forms (app/Forms/Shared/FormsRegistry.ts)
     'forms': [
-        { id: 'letterhead', label: 'Company Letter' },
-        { id: 'letterhead-archive', label: 'Company Letter · Archive' },
+        { id: 'letterhead', label: 'Head Letter' },
+        { id: 'letterhead-archive', label: 'Head Letter · Archive' },
         { id: 'file-labels', label: 'File Labels' },
         { id: 'file-labels-archive', label: 'File Labels · Archive' },
         { id: 'intercompany', label: 'Intercompany Reconciliation' },
@@ -457,7 +457,9 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
     'database': [
         { id: 'db-customers', label: 'Customers DB' },
-        { id: 'db-debit', label: 'Customers Analysis DB' },
+        { id: 'db-debit', label: 'All Data DB' },
+        { id: 'db-debit-dxb', label: 'DXB Data DB' },
+        { id: 'db-data-source', label: 'Data Source' },
         { id: 'db-emails', label: 'Emails DB' },
         { id: 'db-lulu-emails', label: 'Lulu Emails DB' },
         { id: 'db-products', label: 'Products DB' },

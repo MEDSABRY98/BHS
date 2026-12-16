@@ -17,9 +17,9 @@ export interface FormDefinition {
 export const FORMS: FormDefinition[] = [
   {
     id: 'letterhead',
-    title: 'Company Letter',
+    title: 'Head Letter',
     description: 'Write a letter and print it on the company letterhead paper.',
-    path: '/Forms/Letterhead',
+    path: '/Forms/HeadLetter',
     prefix: 'CL',
   },
   {

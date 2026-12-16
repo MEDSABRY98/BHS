@@ -4,6 +4,8 @@
 
 import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getDebitSourceFor } from '@/app/api/Supabase/supabase';
+import { DEBIT_TABLES } from '@/app/api/Supabase/debitSource';
 import { buildOpenBalanceMonthsByCustomer, isPastMonth, monthKey } from '../Utils/OpenBalanceByMonth';
 import { buildSettlementId, parseSettlementId } from '../Utils/settlementUtils';
 
@@ -388,7 +390,7 @@ export async function autoSettleClearedMonths(apply: boolean): Promise<Result<Au
 
     // Read the ledger directly — any error stops the whole operation
     const ledger = await fetchAll(
-      'mix_DEBIT',
+      DEBIT_TABLES[await getDebitSourceFor(SYSTEM_ID)],
       'ID, DATE, "CUSTOMER ID", DEBIT, CREDIT, "RESIDUAL AMOUNT", MATCHING',
       'ID',
     );

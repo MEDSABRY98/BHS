@@ -58,7 +58,7 @@ export default function PaymentSidebar({
         import('@/app/CustomersAnalysis/Service/debit_service'),
       ]);
       // how each payment is split between sales reps (same rules the reps see)
-      const repAllocation = await getPaymentRepAllocation();
+      const repAllocation = await getPaymentRepAllocation('collections-analysis');
       await exportPaymentsReport({ data, dateRange, selectedTags, selectedClasses, selectedCities, repAllocation });
     } catch (err) {
       console.error('Payments report failed:', err);
@@ -80,7 +80,7 @@ export default function PaymentSidebar({
         import('../Pdf/ExportReport'),
         import('@/app/CustomersAnalysis/Service/debit_service'),
       ]);
-      const repAllocation = await getPaymentRepAllocation();
+      const repAllocation = await getPaymentRepAllocation('collections-analysis');
       await exportPaymentsReportExcel({ data, dateRange, selectedTags, selectedClasses, selectedCities, repAllocation });
     } catch (err) {
       console.error('Payments Excel report failed:', err);

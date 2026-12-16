@@ -1,12 +1,13 @@
 'use client';
 
-// Company Letter: write the letter like in Word, then print it on a plain white A4 page
+// Head Letter: write the letter like in Word, then print it on a plain white A4 page
 // that fits the company letterhead paper (top / bottom space left empty on every page).
 // Save puts the letter in the archive (DATA = { HTML, DIR, SIGNATURES, ALIGN }); the draft and
 // the margins also stay in this browser.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import {
   AlignCenter,
   AlignJustify,
@@ -22,14 +23,12 @@ import {
   List,
   ListOrdered,
   Minus,
-  PenLine,
   Redo2,
   Ruler,
   Trash2,
   Type,
   Underline,
   Undo2,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
@@ -41,9 +40,9 @@ import {
   FIXED_TOP_MM,
   LETTER_CONTENT_CSS,
   printLetter,
-  signaturesHtml,
   type LetterMargins,
   type LetterSignature,
+  type LetterPrintOptions,
   type SignatureAlign,
 } from './LetterPrint';
 
@@ -55,7 +54,7 @@ const PAGE_H = 297; // mm (A4)
 const FONT_SIZES = [9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32];
 const FONTS = ['Arial', 'Tahoma', 'Times New Roman', 'Calibri', 'Segoe UI'];
 
-type Draft = { html: string; dir: 'rtl' | 'ltr'; signatures: LetterSignature[]; align: SignatureAlign };
+type Draft = { html: string; dir: 'rtl' | 'ltr' };
 /** what is saved in the archive */
 type LetterData = { HTML: string; DIR: 'rtl' | 'ltr'; SIGNATURES: LetterSignature[]; ALIGN: SignatureAlign };
 
@@ -75,7 +74,12 @@ const writeJson = (key: string, value: unknown) => {
   }
 };
 const clampMm = (v: number, max: number) => (Number.isFinite(v) ? Math.min(Math.max(Math.round(v), 0), max) : 0);
-const newId = () => Math.random().toString(36).slice(2, 10);
+/** asks who signs (like every other form), then prints; cancelled = no print */
+const printWithSignatures = async (opts: Omit<LetterPrintOptions, 'signatures' | 'signatureAlign'>) => {
+  const signers = await pickSignatures('letterhead', { title: 'Head Letter' });
+  if (!signers) return;
+  printLetter({ ...opts, signatures: signers.map((x, i) => ({ id: String(i), name: x.name, title: x.title })), signatureAlign: 'center' });
+};
 
 /** first words of the letter, for the archive list ('' when empty) */
 const letterTitle = (html: string) => {
@@ -90,20 +94,18 @@ export default function CompanyLetterPage() {
   return (
     <FormShell<LetterData>
       formId={LETTERHEAD_FORM_ID}
-      title="Company Letter"
+      title="Head Letter"
       icon={FileSignature}
       renderNew={(ctx) => <LetterEditor ctx={ctx} />}
       saveLabel="Save & Print"
       downloadLabel="Print / Save PDF"
       onDownload={async (r) => {
         const m = readJson<LetterMargins>(MARGINS_KEY); // this browser's paper margins
-        printLetter({
+        await printWithSignatures({
           html: r.DATA.HTML || '',
           dir: r.DATA.DIR === 'ltr' ? 'ltr' : 'rtl',
           margins: m ? { ...DEFAULT_MARGINS, ...m, top: FIXED_TOP_MM } : DEFAULT_MARGINS,
-          signatures: Array.isArray(r.DATA.SIGNATURES) ? r.DATA.SIGNATURES : [],
-          signatureAlign: r.DATA.ALIGN || 'end',
-          title: r.REF_NO || 'Company Letter',
+          title: r.REF_NO || 'Head Letter',
         });
       }}
     />
@@ -115,8 +117,6 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
   const editorRef = useRef<HTMLDivElement>(null);
   const [dir, setDir] = useState<'rtl' | 'ltr'>('rtl');
   const [margins, setMargins] = useState<LetterMargins>(DEFAULT_MARGINS);
-  const [signatures, setSignatures] = useState<LetterSignature[]>([]);
-  const [align, setAlign] = useState<SignatureAlign>('end');
   const [showMargins, setShowMargins] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [ready, setReady] = useState(false);
@@ -130,15 +130,13 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
     if (m) setMargins({ ...DEFAULT_MARGINS, ...m, top: FIXED_TOP_MM });
     if (ctx.startEmpty) writeJson(DRAFT_KEY, null); // just saved: start a new letter
     const d: Draft | null = saved
-      ? { html: saved.HTML || '', dir: saved.DIR, signatures: saved.SIGNATURES || [], align: saved.ALIGN || 'end' }
+      ? { html: saved.HTML || '', dir: saved.DIR }
       : ctx.startEmpty
         ? null
         : readJson<Draft>(DRAFT_KEY);
     if (d) {
       if (editorRef.current) editorRef.current.innerHTML = d.html || '';
       setDir(d.dir === 'ltr' ? 'ltr' : 'rtl');
-      setSignatures(Array.isArray(d.signatures) ? d.signatures : []);
-      setAlign(d.align || 'end');
     }
     try {
       document.execCommand('styleWithCSS', false, 'true');
@@ -152,9 +150,9 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     if (saved) return; // editing a saved letter: keep the browser draft
     saveTimer.current = setTimeout(() => {
-      writeJson(DRAFT_KEY, { html: editorRef.current?.innerHTML ?? '', dir, signatures, align } satisfies Draft);
+      writeJson(DRAFT_KEY, { html: editorRef.current?.innerHTML ?? '', dir } satisfies Draft);
     }, 400);
-  }, [dir, signatures, align, saved]);
+  }, [dir, saved]);
 
   useEffect(() => {
     if (ready) saveDraft();
@@ -188,12 +186,8 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
     saveDraft();
   };
 
-  const updateSignature = (id: string, patch: Partial<LetterSignature>) =>
-    setSignatures((list) => list.map((s) => (s.id === id ? { ...s, ...patch } : s)));
-
   const clearAll = () => {
     if (editorRef.current) editorRef.current.innerHTML = '';
-    setSignatures([]);
     setConfirmClear(false);
     saveDraft();
   };
@@ -211,9 +205,9 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
         TITLE: title,
         DOC_DATE: ctx.editing?.DOC_DATE || uaeToday(),
         AMOUNT: null,
-        DATA: { HTML: html, DIR: dir, SIGNATURES: signatures, ALIGN: align },
+        DATA: { HTML: html, DIR: dir, SIGNATURES: [], ALIGN: 'center' },
         afterSave: (saved) =>
-          printLetter({ html, dir, margins, signatures, signatureAlign: align, title: saved.REF_NO || 'Company Letter' }),
+          printWithSignatures({ html, dir, margins, title: saved.REF_NO || 'Head Letter' }),
       };
     });
   });
@@ -364,7 +358,6 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
               onInput={saveDraft}
               style={{ minHeight: `${contentH}mm` }}
             />
-            <div className="lh-content" dangerouslySetInnerHTML={{ __html: signaturesHtml(signatures, align) }} />
           </div>
           <div
             className="flex items-center justify-center text-[11px] font-black uppercase tracking-[0.2em] text-slate-300 border-t border-dashed border-slate-200"
@@ -378,65 +371,11 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
         </p>
       </div>
 
-      {/* signatures */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] p-5 space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex-1">Signatures</h3>
-          {signatures.length > 0 && (
-            <Dropdown
-              title="Signature position"
-              icon={AlignCenter}
-              width="w-40"
-              value={align}
-              options={[
-                { value: 'start', label: dir === 'rtl' ? 'Right side' : 'Left side' },
-                { value: 'center', label: 'Center' },
-                { value: 'end', label: dir === 'rtl' ? 'Left side' : 'Right side' },
-              ]}
-              onChange={(v) => setAlign(v as SignatureAlign)}
-            />
-          )}
-          <button
-            type="button"
-            onClick={() => setSignatures((list) => [...list, { id: newId(), name: '', title: '' }])}
-            disabled={signatures.length >= 3}
-            className="h-9 px-4 rounded-lg text-xs font-black uppercase tracking-wider bg-[#0f0f0f] text-[#D4AF37] hover:bg-black inline-flex items-center gap-2 disabled:opacity-50"
-          >
-            <PenLine className="w-4 h-4" /> Add signature
-          </button>
-        </div>
-        {signatures.length === 0 ? (
-          <p className="text-xs font-semibold text-slate-400">No signature. Add one to print a signature line with the name and the title at the end of the letter.</p>
-        ) : (
-          signatures.map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center gap-3">
-              <input
-                value={s.name}
-                onChange={(e) => updateSignature(s.id, { name: e.target.value })}
-                placeholder="Name"
-                dir="auto"
-                className="flex-1 min-w-[180px] h-10 px-3 rounded-xl border border-slate-200 text-sm font-bold outline-none focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/15"
-              />
-              <input
-                value={s.title}
-                onChange={(e) => updateSignature(s.id, { title: e.target.value })}
-                placeholder="Title / position"
-                dir="auto"
-                className="flex-1 min-w-[180px] h-10 px-3 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/15"
-              />
-              <button type="button" onClick={() => setSignatures((list) => list.filter((x) => x.id !== s.id))} className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-red-500 hover:bg-red-50" title="Remove">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          ))
-        )}
-      </div>
-
       {confirmClear && (
         <div className="fixed inset-0 z-[200] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-xl space-y-4">
             <h3 className="text-lg font-black text-slate-900">Clear the letter?</h3>
-            <p className="text-sm font-semibold text-slate-500">The text and the signatures will be removed. The margins are kept.</p>
+            <p className="text-sm font-semibold text-slate-500">The text will be removed. The margins are kept.</p>
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => setConfirmClear(false)} className="flex-1 h-11 rounded-xl text-xs font-black uppercase tracking-wider bg-slate-100 text-slate-700 hover:bg-slate-200">Cancel</button>
               <button type="button" onClick={clearAll} className="flex-1 h-11 rounded-xl text-xs font-black uppercase tracking-wider bg-red-600 text-white hover:bg-red-700">Clear</button>

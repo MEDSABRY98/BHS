@@ -1,6 +1,6 @@
 'use client';
 
-// Company Letter: prints the letter on a plain white A4 page.
+// Head Letter: prints the letter on a plain white A4 page.
 // The top / bottom margins stay empty on EVERY page (repeating table header / footer),
 // so the text lands inside the pre-printed letterhead paper.
 // @page margin is 0, so the browser has no room to add its own date / URL lines.
@@ -29,6 +29,9 @@ export const DEFAULT_MARGINS: LetterMargins = { top: FIXED_TOP_MM, bottom: 30, l
 export const LETTER_CONTENT_CSS = `
 .lh-content { font-family: Arial, Tahoma, sans-serif; font-size: 12pt; line-height: 1.5; color: #000; word-wrap: break-word; }
 .lh-content p, .lh-content div { margin: 0; }
+/* each line / paragraph follows the language of its own text: Arabic from the right, English from the left */
+.lh-content p, .lh-content div, .lh-content li, .lh-content h1, .lh-content h2, .lh-content h3 { unicode-bidi: plaintext; }
+.lh-sigs, .lh-sigs div { unicode-bidi: normal; }
 .lh-content ul { list-style: disc; padding-inline-start: 1.6em; margin: 0.3em 0; }
 .lh-content ol { list-style: decimal; padding-inline-start: 1.6em; margin: 0.3em 0; }
 .lh-content b, .lh-content strong { font-weight: bold; }
@@ -37,7 +40,9 @@ export const LETTER_CONTENT_CSS = `
 .lh-content table { border-collapse: collapse; }
 .lh-content td, .lh-content th { border: 1px solid #000; padding: 2px 6px; }
 .lh-content hr { border: 0; border-top: 1px solid #000; margin: 0.6em 0; }
-.lh-sigs { display: flex; flex-wrap: wrap; gap: 14mm; margin-top: 14mm; break-inside: avoid; page-break-inside: avoid; }
+.lh-sigs { display: flex; flex-direction: column; gap: 4mm; margin-top: 14mm; break-inside: avoid; page-break-inside: avoid; }
+.lh-sig-row { display: flex; gap: 8mm; direction: ltr; } /* first chosen = left, whatever the letter's text direction */
+.lh-sig-row.lh-fill .lh-sig { flex: 1 1 0; min-width: 0; }
 .lh-sig { min-width: 55mm; text-align: center; break-inside: avoid; page-break-inside: avoid; }
 .lh-sig-space { height: 16mm; }
 .lh-sig-line { border-top: 1px solid #000; margin-bottom: 2mm; }
@@ -53,15 +58,15 @@ const JUSTIFY: Record<SignatureAlign, string> = { start: 'flex-start', center: '
 export function signaturesHtml(signatures: LetterSignature[], align: SignatureAlign): string {
   const list = signatures.filter((s) => s.name.trim() || s.title.trim());
   if (!list.length) return '';
-  return `<div class="lh-sigs" style="justify-content:${JUSTIFY[align]}">${list
-    .map(
-      (s) =>
-        `<div class="lh-sig"><div class="lh-sig-space"></div><div class="lh-sig-line"></div>` +
-        `<div class="lh-sig-name">${esc(s.name.trim())}</div>` +
-        (s.title.trim() ? `<div class="lh-sig-title">${esc(s.title.trim())}</div>` : '') +
-        `</div>`,
-    )
-    .join('')}</div>`;
+  const card = (s: LetterSignature) =>
+    `<div class="lh-sig"><div class="lh-sig-space"></div><div class="lh-sig-line"></div>` +
+    `<div class="lh-sig-name">${esc(s.name.trim())}</div>` +
+    (s.title.trim() ? `<div class="lh-sig-title">${esc(s.title.trim())}</div>` : '') +
+    `</div>`;
+  // everything in ONE row, like the PDFs: 3 or more share the width equally, 1-2 follow the chosen position
+  const fill = list.length >= 3;
+  const justify = fill ? 'center' : JUSTIFY[align];
+  return `<div class="lh-sigs"><div class="lh-sig-row${fill ? ' lh-fill' : ''}" style="justify-content:${justify}">${list.map(card).join('')}</div></div>`;
 }
 
 export interface LetterPrintOptions {
@@ -82,16 +87,15 @@ export function buildLetterDocument(opts: LetterPrintOptions): string {
 html, body { margin: 0; padding: 0; background: #fff; }
 body { padding: 0 ${margins.right}mm 0 ${margins.left}mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 table.lh-frame { width: 100%; border-collapse: collapse; }
-/* signatures sit at the bottom of the last page, like on screen */
-.lh-page { display: flex; flex-direction: column; }
-.lh-page > .lh-sigs { margin-top: auto; padding-top: 14mm; }
+/* signatures follow the text, a little below it */
+.lh-page > .lh-sigs { margin-top: 14mm; }
 table.lh-frame > thead > tr > td, table.lh-frame > tfoot > tr > td, table.lh-frame > tbody > tr > td { padding: 0; border: 0; }
 ${LETTER_CONTENT_CSS}
 </style></head><body>
 <table class="lh-frame">
 <thead><tr><td><div style="height:${margins.top}mm"></div></td></tr></thead>
 <tfoot><tr><td><div style="height:${margins.bottom}mm"></div></td></tr></tfoot>
-<tbody><tr><td><div class="lh-content lh-page" style="min-height:${Math.max(297 - margins.top - margins.bottom, 20)}mm">
+<tbody><tr><td><div class="lh-content lh-page">
 <div class="lh-text">${html}</div>${signaturesHtml(signatures, signatureAlign)}
 </div></td></tr></tbody>
 </table>
@@ -116,7 +120,6 @@ export function printLetter(opts: LetterPrintOptions): void {
 
   const cleanup = () => setTimeout(() => iframe.remove(), 1000);
   const go = () => {
-    fitToPages(idoc, opts.margins);
     win.focus();
     win.onafterprint = cleanup;
     win.print();
@@ -125,20 +128,4 @@ export function printLetter(opts: LetterPrintOptions): void {
   const fonts = (idoc as Document & { fonts?: FontFaceSet }).fonts;
   if (fonts?.ready) fonts.ready.then(() => setTimeout(go, 50)).catch(go);
   else setTimeout(go, 200);
-}
-
-/**
- * Long letters: stretch the letter to fill whole pages so the signatures land at the bottom
- * of the LAST page. A small allowance per page covers the lines the printer moves to the next page.
- */
-export function fitToPages(doc: Document, margins: LetterMargins): void {
-  const page = doc.querySelector<HTMLElement>('.lh-page');
-  if (!page) return;
-  const pxPerMm = 96 / 25.4;
-  const pageMm = Math.max(297 - margins.top - margins.bottom, 20);
-  page.style.minHeight = '0';
-  const usedMm = page.getBoundingClientRect().height / pxPerMm;
-  const pages = Math.max(1, Math.ceil((usedMm + 8) / pageMm));
-  const allowance = (pages - 1) * 8; // mm lost at each page break
-  page.style.minHeight = `${pages * pageMm - allowance}mm`;
 }

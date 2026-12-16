@@ -28,7 +28,7 @@ export default function AdcoopDebitReport({ onClose }: ReportComponentProps) {
     setBusy(kind);
     try {
       // meat invoices are the Mair ones that are not in the Sales DB: needed only to leave them out
-      const [{ data }, keys] = await Promise.all([getDebitData(), meat ? Promise.resolve<string[]>([]) : getSalesInvoiceKeys(SPLIT)]);
+      const [{ data }, keys] = await Promise.all([getDebitData('reports'), meat ? Promise.resolve<string[]>([]) : getSalesInvoiceKeys(SPLIT)]);
       const salesKeys = new Set(keys.map(invoiceKey));
       if (!meat && !salesKeys.size) return toast.error(`No invoices dated from ${SPLIT} were found in the Sales module, so the meat invoices can't be told apart — upload the sales first`);
       const report = buildAdcoopReport(data || [], from, to, meat ? undefined : salesKeys);

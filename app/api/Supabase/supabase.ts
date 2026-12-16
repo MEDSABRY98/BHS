@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { splitEmails, normalizeCustomerKey } from './supabaseShared';
+import { DATA_SOURCES_TABLE, DEBIT_TABLES, isDebitSource, type DebitSource } from './debitSource';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -194,21 +195,45 @@ const MIX_DEBIT_COLUMNS =
 const MIX_DEBIT_COLUMNS_OLD =
   'ID, DATE, "DUE DATE", NUMBER, "CUSTOMER ID", DEBIT, CREDIT, "RESIDUAL AMOUNT", MATCHING';
 
-export async function getMixDebit() {
-  // Fetch Mix Debit data
+// which debit table each module reads (web_DATA_SOURCES); kept for a few seconds so a screen does not ask on every call
+let sourceCache: { at: number; map: Map<string, DebitSource> } = { at: 0, map: new Map() };
+
+export async function getDebitSourceFor(moduleId: string): Promise<DebitSource> {
+  if (Date.now() - sourceCache.at > 10_000) {
+    const { data, error } = await bhs_supabase.from(DATA_SOURCES_TABLE).select('"MODULE_ID", "SOURCE"');
+    if (error) {
+      // never guess: a wrong table would show the wrong numbers (an older answer is fine for a moment)
+      if (sourceCache.at === 0) throw new Error(`Could not read the data source setting: ${error.message}`);
+    } else {
+      const map = new Map<string, DebitSource>();
+      for (const r of (data || []) as any[]) if (isDebitSource(r.SOURCE)) map.set(String(r.MODULE_ID), r.SOURCE);
+      sourceCache = { at: Date.now(), map };
+    }
+  }
+  return sourceCache.map.get(moduleId) ?? 'ALL';
+}
+
+/** forget the cached choice (after the setting changed) */
+export function resetDebitSourceCache() {
+  sourceCache = { at: 0, map: new Map() };
+}
+
+/** the debit ledger of the module's table (ALL / DXB, set in Data Base → Data Source) */
+export async function getMixDebit(moduleId: string = 'debit') {
+  const table = DEBIT_TABLES[await getDebitSourceFor(moduleId)];
   let debitData: any[] = [];
   let debitError = null;
   try {
-    debitData = await fetchAllData(() => bhs_supabase.from('mix_DEBIT').select(MIX_DEBIT_COLUMNS), 'ID');
+    debitData = await fetchAllData(() => bhs_supabase.from(table).select(MIX_DEBIT_COLUMNS), 'ID');
   } catch {
     try {
-      debitData = await fetchAllData(() => bhs_supabase.from('mix_DEBIT').select(MIX_DEBIT_COLUMNS_OLD), 'ID');
+      debitData = await fetchAllData(() => bhs_supabase.from(table).select(MIX_DEBIT_COLUMNS_OLD), 'ID');
     } catch (err) {
       debitError = err;
     }
   }
   if (debitError) {
-    console.error('Error fetching mix_DEBIT:', debitError);
+    console.error(`Error fetching ${table}:`, debitError);
     return [];
   }
 
@@ -282,6 +307,6 @@ export async function getMixDebit() {
   });
 }
 
-export async function getSheetData() {
-  return getMixDebit();
+export async function getSheetData(moduleId: string = 'debit') {
+  return getMixDebit(moduleId);
 }

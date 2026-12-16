@@ -76,7 +76,7 @@ export function CollectionsAnalysisProvider({ children, enabled = true }: { chil
         setLoading(true);
         setError(null);
       }
-      const res = await getDebitData();
+      const res = await getDebitData('collections-analysis');
       if (res && res.data) {
         setData(res.data);
       }

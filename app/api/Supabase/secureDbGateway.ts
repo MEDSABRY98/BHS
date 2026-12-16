@@ -12,6 +12,7 @@
 import { isAdminUser, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { hasSalesDataAccess } from '@/app/api/Supabase/supabaseShared';
+import { isDebitTable } from '@/app/api/Supabase/debitSource';
 import { hasViewAllOrdersPermission } from '@/app/InvoicesTracking/Utils/PullPermission';
 
 export type SecureStep = [string, unknown[]];
@@ -32,12 +33,14 @@ const ALLOWED_TABLES = new Set([
   'bhs_PRODUCTS_MAX_ID',
   'bhs_SUPPLIERS',
   'bhs_USERS',
-  'mix_DEBIT',
+  'DEBIT_ALL_DATA',
+  'DEBIT_DXB_DATA',
   'mix_INVENTORY_COUNT_DETAILS',
   'mix_INVOICES_TRACKING',
   'mix_INVENTORY_COUNT_TOTALS',
   'web_CUSTOMERS_DISCOUNTS',
   'web_CUSTOMERS_DISCOUNTS_SETTLEMENTS',
+  'web_DATA_SOURCES',
   'web_INVENTORY_ITEM_CODE',
   'web_INVENTORY_LOCATIONS',
   'web_INVENTORY_MOVES',
@@ -53,7 +56,9 @@ const DATABASE_TABLES = new Set([
   'bhs_CUSTOMERS',
   'bhs_PRODUCTS',
   'bhs_SUPPLIERS',
-  'mix_DEBIT',
+  'DEBIT_ALL_DATA',
+  'DEBIT_DXB_DATA',
+  'web_DATA_SOURCES',
   'web_INVENTORY_ITEM_CODE',
   'web_INVENTORY_LOCATIONS',
   'web_SUPPLIERS_ANALYSIS',
@@ -192,7 +197,7 @@ export async function runSecureRequest(user: SessionUserRecord, req: SecureReque
   }
 
   // Customer debts: only users with full data access or the Database screens
-  if (table === 'mix_DEBIT' && !canSeeAllDebit(user)) {
+  if (isDebitTable(table) && !canSeeAllDebit(user)) {
     return fail("You don't have permission to see all customers' balances.", 403, '42501');
   }
 

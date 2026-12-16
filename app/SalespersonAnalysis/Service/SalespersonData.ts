@@ -41,7 +41,7 @@ export async function LoadSalespersonInputs(): Promise<SalespersonInputs> {
     loadUsers(),
     loadCustomers(),
     getSalesDataServer() as Promise<any[]>,
-    getSheetData() as Promise<InvoiceRow[]>,
+    getSheetData('salesperson-analysis') as Promise<InvoiceRow[]>,
   ]);
   return { idByKey, nameById, customers, salesAll, sheet };
 }

@@ -2,6 +2,7 @@
 
 import { bhs_supabase } from '@/app/api/Supabase/supabase';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { debitTableOf, type DebitSource } from '@/app/api/Supabase/debitSource';
 import {
   clearSession,
   createSession,
@@ -533,13 +534,13 @@ export async function deleteLuluEmail(id: string | null, customerId: string | nu
 }
 
 // ------------------------------------------------------------------------------------------------
-// DEBIT DATABASE ACTIONS (mix_DEBIT bulk operations)
+// DEBIT DATABASE ACTIONS (bulk operations on the debit tables: source ALL = DEBIT_ALL_DATA, DXB = DEBIT_DXB_DATA)
 // ------------------------------------------------------------------------------------------------
 
-export async function deleteDebitData() {
+export async function deleteDebitData(source: DebitSource) {
   await requireSession();
   try {
-    const { error } = await bhs_supabase.from('mix_DEBIT').delete().neq('ID', 0); // Delete all rows
+    const { error } = await bhs_supabase.from(debitTableOf(source)).delete().neq('ID', 0); // Delete all rows
     if (error) throw error;
     
     return { success: true, message: 'All data deleted successfully.' };
@@ -557,9 +558,10 @@ export async function deleteDebitData() {
 // ------------------------------------------------------------------------------------------------
 
 /** Everything the browser needs before uploading: known customers + the highest R-#### number. */
-export async function getDebitUploadContext() {
+export async function getDebitUploadContext(source: DebitSource) {
   await requireSession();
   try {
+    const table = debitTableOf(source);
     const pageSize = 1000;
 
     const customers: { id: string; name: string }[] = [];
@@ -583,7 +585,7 @@ export async function getDebitUploadContext() {
     const tops = await Promise.all(
       [1, 2, 3, 4, 5, 6, 7, 8, 9].map(async (digits) => {
         const { data, error } = await bhs_supabase
-          .from('mix_DEBIT')
+          .from(table)
           .select('ID')
           .like('ID', `R-${'_'.repeat(digits)}`)
           .order('ID', { ascending: false })
@@ -605,9 +607,10 @@ export async function getDebitUploadContext() {
 }
 
 /** Inserts one batch. IDs are R-<startNumber>, R-<startNumber+1>, ... */
-export async function insertDebitChunk(payload: string, startNumber: number, uploadTimestamp: string) {
+export async function insertDebitChunk(payload: string, startNumber: number, uploadTimestamp: string, source: DebitSource) {
   await requireSession();
   try {
+    const table = debitTableOf(source);
     const rows = JSON.parse(payload);
     if (!Array.isArray(rows)) throw new Error('Invalid data format');
     let n = startNumber;
@@ -616,7 +619,7 @@ export async function insertDebitChunk(payload: string, startNumber: number, upl
       const newId = `R-${String(n++).padStart(4, '0')}`;
       return { ...rest, ID: newId, CREATED_AT: uploadTimestamp };
     });
-    const { error } = await bhs_supabase.from('mix_DEBIT').insert(chunk);
+    const { error } = await bhs_supabase.from(table).insert(chunk);
     if (error) throw error;
     return { success: true as const, inserted: chunk.length };
   } catch (error: any) {
@@ -626,10 +629,10 @@ export async function insertDebitChunk(payload: string, startNumber: number, upl
 }
 
 /** Undo a failed upload: removes every row written with this upload timestamp. */
-export async function rollbackDebitUpload(uploadTimestamp: string) {
+export async function rollbackDebitUpload(uploadTimestamp: string, source: DebitSource) {
   await requireSession();
   try {
-    const { error } = await bhs_supabase.from('mix_DEBIT').delete().eq('CREATED_AT', uploadTimestamp);
+    const { error } = await bhs_supabase.from(debitTableOf(source)).delete().eq('CREATED_AT', uploadTimestamp);
     if (error) throw error;
     return { success: true as const };
   } catch (error: any) {
