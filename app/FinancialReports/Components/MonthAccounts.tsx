@@ -2,13 +2,14 @@
 
 // Upload tab → one month card opened: its accounts as a table (add / edit / delete a row).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { deleteMonthEntry, getMonthDetail, saveMonthEntry } from '../Service/FinancialReportsService';
+import Dropdown from '@/app/StaffAdvances/Utils/Dropdown';
 import { amountInputText, parseAmountInput } from '../Utils/AmountInput';
 import type { MonthDetail } from '../Utils/FinancialReportsTypes';
 
@@ -27,7 +28,6 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState('');
-  const accountRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -40,9 +40,13 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
   useEffect(() => {
     void load();
   }, [load]);
-  useEffect(() => {
-    if (data && canEdit) accountRef.current?.focus();
-  }, [!!data, canEdit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the add row picks from the existing accounts that are not in this month yet (A-Z)
+  const available = useMemo(() => {
+    const used = new Set((data?.entries || []).map((e) => e.account));
+    return (data?.accounts || []).filter((a) => !used.has(a.account)).sort((a, b) => a.account.localeCompare(b.account));
+  }, [data]);
+  const pickedLine = useMemo(() => (data?.accounts || []).find((a) => a.account === draft.account)?.line || '', [data, draft.account]);
 
   const sectionName = useMemo(() => new Map((data?.sections || []).map((s) => [s.key, s.name])), [data]);
   const total = useMemo(() => (data?.entries || []).reduce((s, e) => s + e.amount, 0), [data]);
@@ -69,14 +73,11 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
 
   const add = () => {
     const parsed = parseAmountInput(draft.amount);
-    if (!draft.account.trim()) return toast.error('Please enter the account name');
+    if (!draft.account) return toast.error('Please choose an account');
     if (!parsed) return toast.error('Please enter a valid amount');
     void run(
-      () => saveMonthEntry(monthId, null, draft.account, parsed.kind === 'amount' ? parsed.value : 0, draft.line || null, parsed.kind === 'pct' ? parsed.value : null),
-      () => {
-        setDraft(EMPTY);
-        setTimeout(() => accountRef.current?.focus(), 0);
-      },
+      () => saveMonthEntry(monthId, null, draft.account, parsed.kind === 'amount' ? parsed.value : 0, pickedLine || null, parsed.kind === 'pct' ? parsed.value : null),
+      () => setDraft(EMPTY),
     );
   };
 
@@ -148,21 +149,21 @@ export default function MonthAccounts({ monthId, canEdit, onBack, onChanged }: {
                     <Plus className="w-4 h-4 mx-auto" />
                   </td>
                   <td className={cell}>
-                    <input
-                      ref={accountRef}
-                      value={draft.account}
-                      onChange={(e) => setDraft({ ...draft, account: e.target.value })}
-                      onKeyDown={(e) => e.key === 'Enter' && add()}
-                      placeholder="Account name"
-                      dir="auto"
-                      className={input}
-                    />
+                    <Dropdown value={draft.account} onChange={(v) => setDraft({ ...draft, account: v })} options={available.map((a) => a.account)} placeholder={available.length ? 'Choose an account…' : 'All accounts are already in this month'} searchable className="normal-case tracking-normal" />
                   </td>
                   <td className={cell}>
                     <input value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="0.00 or 2.5%" className={input} />
                   </td>
                   <td className={cell}>
-                    <LineSelect value={draft.line} onChange={(v) => setDraft({ ...draft, line: v })} />
+                    {draft.account ? (
+                      pickedLine ? (
+                        <span className="text-slate-600 font-semibold">{sectionName.get(pickedLine) || pickedLine}</span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-600 text-xs font-black">Not mapped</span>
+                      )
+                    ) : (
+                      <span className="text-slate-300">—</span>
+                    )}
                   </td>
                   <td className={cell}>
                     <button type="button" onClick={add} disabled={busy} className="w-10 h-10 rounded-xl bg-black text-[#D4AF37] hover:brightness-125 disabled:opacity-40 flex items-center justify-center mx-auto" title="Add">

@@ -98,4 +98,11 @@ export function sortByMonth<T extends { id: number; name: string }>(list: T[]): 
 
 /** One account row of one month card (Upload tab → open a card). */
 export type MonthEntry = { account: string; amount: number; pct: number | null; line: string | null; order: number };
-export type MonthDetail = { id: number; name: string; sections: Section[]; entries: MonthEntry[] };
+export type MonthDetail = {
+  id: number;
+  name: string;
+  sections: Section[];
+  entries: MonthEntry[];
+  /** every existing account (with its shared mapping) - the add row picks from these */
+  accounts: { account: string; line: string | null }[];
+};

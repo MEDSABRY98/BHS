@@ -319,7 +319,13 @@ export async function getMonthDetail(monthId: number): Promise<MonthDetail> {
   const rows = entries
     .map((e) => ({ account: e.ACCOUNT, amount: amountOfEntry(e, net), pct: e.PCT, line: info.get(e.ACCOUNT)?.line || null, order: info.get(e.ACCOUNT)?.order || 0 }))
     .sort((a, b) => (a.line ? secIdx.get(a.line) ?? 999 : -1) - (b.line ? secIdx.get(b.line) ?? 999 : -1) || a.order - b.order || a.account.localeCompare(b.account));
-  return { id: Number(month.ID), name: String(month.NAME), sections, entries: rows };
+  return {
+    id: Number(month.ID),
+    name: String(month.NAME),
+    sections,
+    entries: rows,
+    accounts: accounts.map((a: any) => ({ account: String(a.ACCOUNT), line: a.LINE || null })),
+  };
 }
 
 /** Adds an account to the card (oldAccount = null) or edits one of its rows. The account's section is the shared mapping. */
