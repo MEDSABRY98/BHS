@@ -29,6 +29,7 @@ export default function MonthsTab() {
   const [open, setOpen] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [rowBusy, setRowBusy] = useState<string | null>(null);
+  const [monthPdfBusy, setMonthPdfBusy] = useState(false);
 
   // open amount per month per supplier = sum of the residual amounts of that month's entries
   const months = useMemo<MonthData[]>(() => {
@@ -84,6 +85,20 @@ export default function MonthsTab() {
     }
   };
 
+  // the table on screen (after the search) as one PDF
+  const exportMonthPdf = async () => {
+    if (!current || !rows.length || monthPdfBusy) return;
+    setMonthPdfBusy(true);
+    try {
+      const { generateMonthsPdf } = await import('./MonthsPdf');
+      await generateMonthsPdf(rows, monthName(current.key));
+    } catch {
+      toast.error('Could not create the PDF');
+    } finally {
+      setMonthPdfBusy(false);
+    }
+  };
+
   if (!months.length) return <NoData title="NO DATA FOUND" message="No open amounts for any month." />;
 
   // one month: the suppliers table
@@ -101,6 +116,9 @@ export default function MonthsTab() {
                 {rows.length} suppliers · Total {money(rowsTotal)}
               </p>
             </div>
+            <button type="button" title="PDF" onClick={() => void exportMonthPdf()} disabled={monthPdfBusy || !rows.length} className="flex items-center justify-center w-10 h-10 rounded-xl bg-red-50 text-red-500 border border-red-200 hover:bg-red-500 hover:text-white transition-all disabled:opacity-50 cursor-pointer">
+              {monthPdfBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+            </button>
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">

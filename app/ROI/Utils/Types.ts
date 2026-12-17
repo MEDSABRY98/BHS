@@ -114,6 +114,8 @@ export type RoiResult = {
 
 export type PrevMonthSales = {
   month: string; // YYYY-MM
+  /** set when it covers several months (PDF range choice), e.g. 'Aug 2026 - Oct 2026' */
+  label?: string;
   gross: number;
   returns: number;
   net: number;

@@ -220,7 +220,15 @@ export async function GetRoiData(): Promise<RoiData> {
     // the 3 months window, and also the support months themselves (summary: sales of the SAME month as the support)
     const earliest = supports.reduce((m, s) => (s.month && (!m || s.month < m) ? s.month : m), '');
     const latest = supports.reduce((m, s) => (s.month && s.month > m ? s.month : m), '');
-    const first = earliest && earliest < win[0] ? earliest : win[0];
+    // 2 months before the earliest support too (PDF range: the support month + the two before it)
+    const early2 = earliest
+      ? (() => {
+          const [y, m] = earliest.split('-').map(Number);
+          const d = new Date(y, (m || 1) - 3, 1);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        })()
+      : '';
+    const first = early2 && early2 < win[0] ? early2 : win[0];
     const lastWin = win[win.length - 1];
     const last = latest && latest > lastWin ? latest : lastWin;
     const from = `${first}-01`;

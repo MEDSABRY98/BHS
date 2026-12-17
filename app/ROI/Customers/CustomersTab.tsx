@@ -10,6 +10,7 @@ import { FullMonthLabel } from '../Utils/RoiCalc';
 import type { RoiResult, SupportRecord } from '../Utils/Types';
 import ToneBadge from '../Utils/ToneBadge';
 import ConfirmDialog from '../Utils/ConfirmDialog';
+import DeleteSupportButton from '../Utils/DeleteSupportButton';
 import AddSupportModal from '../Utils/AddSupportModal';
 import { PdfIconButton, Stat, money, shortMoney } from '../Utils/Mini';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
@@ -198,6 +199,7 @@ export default function CustomersTab() {
                   </p>
                 </div>
                 <PdfIconButton results={[r]} title="Download PDF (details)" />
+                <DeleteSupportButton results={[r]} title="Delete all supports of this customer" />
               </div>
             </div>
           ))}

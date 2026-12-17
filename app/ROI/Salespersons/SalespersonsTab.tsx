@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { UseRoi } from '../Context/RoiContext';
 import { FullMonthLabel } from '../Utils/RoiCalc';
+import DeleteSupportButton from '../Utils/DeleteSupportButton';
 import { PdfIconButton, SummaryIconButton, Stat, money, shortMoney, sumOf } from '../Utils/Mini';
 
 export default function SalespersonsTab() {
@@ -69,6 +70,7 @@ export default function SalespersonsTab() {
                     hint={`Summary PDF - ${FullMonthLabel(month)} (one table)`}
                   />
                   <PdfIconButton results={results} fileName={`ROI_${open.name}_${month}`} title={`Download PDF - ${FullMonthLabel(month)} (page per customer)`} />
+                  <DeleteSupportButton results={results} title={`Delete ${open.name}'s supports of ${FullMonthLabel(month)}`} />
                 </div>
                 <div className="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100">
                   <Stat label="Support" value={money(s.support)} />
@@ -105,6 +107,7 @@ export default function SalespersonsTab() {
                   {sp.results.length} customer{sp.results.length > 1 ? 's' : ''}
                 </p>
               </div>
+              <DeleteSupportButton results={sp.results} title="Delete all supports of this salesperson" />
             </div>
             <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
               <Stat label="Total support" value={money(s.support)} />

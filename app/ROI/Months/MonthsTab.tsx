@@ -5,6 +5,7 @@
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { UseRoi } from '../Context/RoiContext';
 import { FullMonthLabel, bySalespersonThenCustomer } from '../Utils/RoiCalc';
+import DeleteSupportButton from '../Utils/DeleteSupportButton';
 import { PdfIconButton, Stat, money, shortMoney, sumOf } from '../Utils/Mini';
 
 export default function MonthsTab() {
@@ -34,6 +35,7 @@ export default function MonthsTab() {
                 </p>
               </div>
               <PdfIconButton results={sorted} fileName={`ROI_${month}`} title={`PDF - ${FullMonthLabel(month)} (by salesperson, then customer)`} />
+              <DeleteSupportButton results={results} title={`Delete all supports of ${FullMonthLabel(month)}`} />
             </div>
             <div className="grid grid-cols-2 gap-3 pt-4 mt-4 border-t border-slate-100">
               <Stat label="Support" value={money(s.support)} />

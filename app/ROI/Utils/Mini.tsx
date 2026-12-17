@@ -4,6 +4,9 @@ import { FileDown, ListChecks, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from '@/app/Components/Notification';
 import type { RoiResult } from './Types';
+import { UseRoi } from '../Context/RoiContext';
+import { RebaseResult, type SalesRange } from './RoiCalc';
+import SalesRangeDialog from './SalesRangeDialog';
 
 export const money = (n: number) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const shortMoney = (n: number) => {
@@ -34,29 +37,39 @@ export function PdfIconButton({
   fileName?: string;
   title?: string;
 }) {
+  const { data } = UseRoi();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const run = async (range: SalesRange) => {
+    setAsking(false);
+    setBusy(true);
+    try {
+      const pages = data ? results.map((r) => RebaseResult(r, data, range)) : results;
+      const { ExportRoiReport } = await import('../Pdf/ExportRoiReport');
+      await ExportRoiReport(pages, { fileName });
+    } catch (err) {
+      console.error('ROI report failed:', err);
+      toast.error('Could not create the PDF report');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <button
-      type="button"
-      title={title}
-      disabled={busy || !results.length}
-      onClick={async (e) => {
-        e.stopPropagation();
-        setBusy(true);
-        try {
-          const { ExportRoiReport } = await import('../Pdf/ExportRoiReport');
-          await ExportRoiReport(results, { fileName });
-        } catch (err) {
-          console.error('ROI report failed:', err);
-          toast.error('Could not create the PDF report');
-        } finally {
-          setBusy(false);
-        }
-      }}
-      className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:text-[#B8860B] hover:border-[#D4AF37] hover:bg-amber-50 disabled:opacity-40 disabled:cursor-not-allowed shrink-0 transition-colors"
-    >
-      {busy ? <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" /> : <FileDown className="w-4 h-4" />}
-    </button>
+    <>
+      <button
+        type="button"
+        title={title}
+        disabled={busy || !results.length}
+        onClick={(e) => {
+          e.stopPropagation();
+          setAsking(true);
+        }}
+        className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:text-[#B8860B] hover:border-[#D4AF37] hover:bg-amber-50 disabled:opacity-40 disabled:cursor-not-allowed shrink-0 transition-colors"
+      >
+        {busy ? <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" /> : <FileDown className="w-4 h-4" />}
+      </button>
+      {asking ? <SalesRangeDialog onPick={run} onCancel={() => setAsking(false)} /> : null}
+    </>
   );
 }
 
@@ -74,29 +87,39 @@ export function SummaryIconButton({
   fileName?: string;
   hint?: string;
 }) {
+  const { data } = UseRoi();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const run = async (range: SalesRange) => {
+    setAsking(false);
+    setBusy(true);
+    try {
+      const rows = data ? results.map((r) => RebaseResult(r, data, range)) : results;
+      const { ExportRoiSummary } = await import('../Pdf/ExportRoiSummary');
+      await ExportRoiSummary(rows, { title, subtitle, fileName });
+    } catch (err) {
+      console.error('ROI summary failed:', err);
+      toast.error('Could not create the summary PDF');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <button
-      type="button"
-      title={hint}
-      disabled={busy || !results.length}
-      onClick={async (e) => {
-        e.stopPropagation();
-        setBusy(true);
-        try {
-          const { ExportRoiSummary } = await import('../Pdf/ExportRoiSummary');
-          await ExportRoiSummary(results, { title, subtitle, fileName });
-        } catch (err) {
-          console.error('ROI summary failed:', err);
-          toast.error('Could not create the summary PDF');
-        } finally {
-          setBusy(false);
-        }
-      }}
-      className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:text-[#B8860B] hover:border-[#D4AF37] hover:bg-amber-50 disabled:opacity-40 disabled:cursor-not-allowed shrink-0 transition-colors"
-    >
-      {busy ? <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" /> : <ListChecks className="w-4 h-4" />}
-    </button>
+    <>
+      <button
+        type="button"
+        title={hint}
+        disabled={busy || !results.length}
+        onClick={(e) => {
+          e.stopPropagation();
+          setAsking(true);
+        }}
+        className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:text-[#B8860B] hover:border-[#D4AF37] hover:bg-amber-50 disabled:opacity-40 disabled:cursor-not-allowed shrink-0 transition-colors"
+      >
+        {busy ? <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" /> : <ListChecks className="w-4 h-4" />}
+      </button>
+      {asking ? <SalesRangeDialog onPick={run} onCancel={() => setAsking(false)} /> : null}
+    </>
   );
 }
 

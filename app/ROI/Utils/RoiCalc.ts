@@ -117,6 +117,8 @@ function computeResult(
   showCosts: boolean,
   windowKeys: string[],
   lastSale?: string,
+  /** PDF range choice: the months the "support month" figures cover (default: the last support month only) */
+  aggKeys?: string[],
 ): RoiResult {
   const monthKeys = Array.from(perMonth.keys()).sort(); // support months
   const byMonth = new Map<string, Bucket>(windowKeys.map((m) => [m, newBucket()]));
@@ -172,11 +174,13 @@ function computeResult(
   // the (last) support month itself: its sales, GRV % and ROI %
   const lastSupportMonth = monthKeys[monthKeys.length - 1] || '';
   const prevKey = lastSupportMonth; // sales of the SAME month as the support
+  const prevKeys = aggKeys && aggKeys.length ? aggKeys : prevKey ? [prevKey] : [];
   const prevB = newBucket();
-  if (prevKey) for (const l of customerLines) if (l.date.slice(0, 7) === prevKey) addLine(prevB, l);
-  const lastSupport = perMonth.get(lastSupportMonth)?.support || 0;
+  if (prevKeys.length) for (const l of customerLines) if (prevKeys.includes(l.date.slice(0, 7))) addLine(prevB, l);
+  const lastSupport = prevKeys.reduce((a, k) => a + (perMonth.get(k)?.support || 0), 0);
   const prevMonth = {
     month: prevKey,
+    label: aggKeys && aggKeys.length > 1 ? `${MonthLabel(aggKeys[0])} - ${MonthLabel(aggKeys[aggKeys.length - 1])}` : undefined,
     gross: prevB.gross,
     returns: prevB.returns,
     net: prevB.gross - prevB.returns,
@@ -239,6 +243,28 @@ function computeResult(
     assessment,
     prevMonth,
   };
+}
+
+export type SalesRange = 'month' | 'three';
+
+const shiftMonth = (ym: string, back: number) => {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, (m || 1) - 1 - back, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+};
+
+/**
+ * Recomputes a result for the PDF with the sales of the support month only ('month')
+ * or of the support month and the two months before it ('three'). Anchor = the last support month.
+ */
+export function RebaseResult(r: RoiResult, data: RoiData, range: SalesRange): RoiResult {
+  const end = r.support.endMonth;
+  if (!end) return r;
+  const keys = range === 'month' ? [end] : [shiftMonth(end, 2), shiftMonth(end, 1), end];
+  const perMonth: PerMonth = new Map(r.months.map((m) => [m.month, { support: m.support, entries: m.entries }]));
+  const lines = data.sales.filter((l) => l.customerId === r.support.customerId);
+  const { monthlySupport: _a, startMonth: _b, endMonth: _c, ...subject } = r.support;
+  return computeResult(subject, perMonth, lines, data.showCosts, keys, data.lastSale?.[r.support.customerId], keys);
 }
 
 /** sales lines grouped by customer (so each result only scans its own customer) */

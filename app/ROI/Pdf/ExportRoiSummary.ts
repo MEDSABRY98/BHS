@@ -76,8 +76,8 @@ export async function ExportRoiSummary(
 
   const sum = (f: (r: RoiResult) => number) => rows.reduce((a, r) => a + f(r), 0);
   // sales of the SAME month as the support (support of October → sales of October), with its GRV % and ROI %
-  const prevMonths = Array.from(new Set(rows.map((r) => r.prevMonth.month).filter(Boolean)));
-  const prevLabel = prevMonths.length === 1 ? MonthLabel(prevMonths[0]) : 'Previous Month';
+  const prevMonths = Array.from(new Set(rows.map((r) => r.prevMonth.label || r.prevMonth.month).filter(Boolean)));
+  const prevLabel = prevMonths.length === 1 ? (rows[0].prevMonth.label || MonthLabel(prevMonths[0])) : 'Previous Month';
   const gross = sum((r) => r.prevMonth.gross);
   const returns = sum((r) => r.prevMonth.returns);
   const salesNet = sum((r) => r.prevMonth.net);
