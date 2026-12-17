@@ -4,6 +4,7 @@
 //    (same rule as Suppliers Analysis / Suppliers Payables).
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getSupplierTableFor } from '@/app/api/Supabase/supabase';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const norm = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -57,11 +58,12 @@ export async function openValueOf(db: SupabaseClient, supplierId: string, period
   const y = Number(m[1]);
   const mo = Number(m[2]);
   const next = mo === 12 ? `${y + 1}-01-01` : `${y}-${String(mo + 1).padStart(2, '0')}-01`;
+  const table = await getSupplierTableFor('suppliers-analysis');
   let sum = 0;
   const size = 1000;
   for (let from = 0; ; from += size) {
     const { data, error } = await db
-      .from('web_SUPPLIERS_ANALYSIS')
+      .from(table)
       .select('"RESIDUAL AMOUNT"')
       .eq('SUPPLIER ID', id)
       .gte('DATE', periodFrom)

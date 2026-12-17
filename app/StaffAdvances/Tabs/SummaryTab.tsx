@@ -143,6 +143,7 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
   const [pdfAsk, setPdfAsk] = useState(false); // the "what should the PDF hold" popup
   const [delAsk, setDelAsk] = useState<{ kind: 'line'; line: AdvLine } | { kind: 'payment'; id: string; no: string | number } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [mergeAsk, setMergeAsk] = useState<string | null>(null); // the existing name the typed one would be merged into
   const [renaming, setRenaming] = useState<string | null>(null); // the name being typed (null = not renaming)
   const [savingName, setSavingName] = useState(false);
   const [payEdit, setPayEdit] = useState<PayDraft | null>(null);
@@ -153,16 +154,20 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
   const payments = data.payments.filter((p) => p.employee === employee);
   const totalOpen = round2(lines.reduce((s, l) => s + l.open, 0));
 
-  const saveName = async () => {
+  const saveName = async (confirmed = false) => {
     const next = (renaming ?? '').replace(/\s+/g, ' ').trim();
     if (!next || next === employee) {
       setRenaming(null);
       return;
     }
-    if (employeeNames.includes(next) && !window.confirm(`"${next}" already exists. Merge this employee's lines into it?`)) return;
+    if (employeeNames.includes(next) && !confirmed) {
+      setMergeAsk(next); // the name exists: ask before merging
+      return;
+    }
     setSavingName(true);
     const res = await renameStaffAdvanceEmployee(employee, next);
     setSavingName(false);
+    setMergeAsk(null);
     if (!res.success) {
       toast.error(res.error);
       return;
@@ -524,6 +529,15 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
         </div>
       )}
    
+    <ConfirmDialog
+      open={mergeAsk !== null}
+      title="Merge employees"
+      message={`"${mergeAsk ?? ''}" already exists. All of ${employee}'s lines and payments will be moved into it.`}
+      confirmLabel="Merge"
+      busy={savingName}
+      onConfirm={() => void saveName(true)}
+      onCancel={() => setMergeAsk(null)}
+    />
     <ConfirmDialog
       open={!!delAsk}
       title={delAsk?.kind === 'payment' ? 'Delete payment' : 'Delete line'}

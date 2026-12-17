@@ -1,4 +1,5 @@
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { DATA_SOURCES_TABLE, SUPPLIER_TABLES, isDebitSource } from '@/app/api/Supabase/debitSource';
 
 export interface SupplierRecord {
   ID: string;
@@ -57,9 +58,18 @@ export async function fetchSuppliersList(): Promise<SupplierRecord[]> {
   }
 }
 
-export async function fetchSupplierTransactions(): Promise<SupplierTransaction[]> {
+/** the suppliers table this module reads (All / DXB, chosen in Data Base → Data Source); never guessed */
+async function supplierTableFor(moduleId: string): Promise<string> {
+  const { data, error } = await bhs_supabas.from(DATA_SOURCES_TABLE).select('"SOURCE"').eq('MODULE_ID', moduleId).limit(1);
+  if (error) throw new Error(`Could not read the data source setting: ${error.message}`);
+  const source = (data as any[])?.[0]?.SOURCE;
+  return SUPPLIER_TABLES[isDebitSource(source) ? source : 'ALL'];
+}
+
+/** moduleId: the module asking (its table is chosen in Data Base → Data Source) */
+export async function fetchSupplierTransactions(moduleId: string = 'suppliers-analysis'): Promise<SupplierTransaction[]> {
   try {
-    const rows = await fetchAllRows<SupplierTransaction>('web_SUPPLIERS_ANALYSIS', 'DATE', false, 'ID');
+    const rows = await fetchAllRows<SupplierTransaction>(await supplierTableFor(moduleId), 'DATE', false, 'ID');
     return rows.map(r => ({
       ...r,
       'SUPPLIER ID': normalizeId(r['SUPPLIER ID']),

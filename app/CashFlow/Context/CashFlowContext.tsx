@@ -90,7 +90,7 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
       setPaymentsError(null);
     }
     try {
-      const [supps, trans] = await Promise.all([fetchSuppliersList(), fetchSupplierTransactions()]);
+      const [supps, trans] = await Promise.all([fetchSuppliersList(), fetchSupplierTransactions('expected-cash')]);
       setSuppliers(supps);
       setTransactions(trans);
       setPaymentsStatus('ready');

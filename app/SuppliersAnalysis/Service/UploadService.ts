@@ -2,11 +2,12 @@
 import { requireSession } from '@/app/Admin/Utils/session';
 
 import { bhs_supabase } from '@/app/api/Supabase/supabase';
+import { supplierTableOf, type DebitSource } from '@/app/api/Supabase/debitSource';
 
-export async function deleteSuppliersTransactionsData() {
+export async function deleteSuppliersTransactionsData(source: DebitSource) {
   await requireSession();
   try {
-    const { error } = await bhs_supabase.from('web_SUPPLIERS_ANALYSIS').delete().neq('ID', 0);
+    const { error } = await bhs_supabase.from(supplierTableOf(source)).delete().neq('ID', 0);
     if (error) throw error;
     
     return { success: true, message: 'All data deleted successfully.' };
@@ -48,7 +49,7 @@ export async function getSuppliersUploadContext() {
 }
 
 /** Inserts one batch and returns the new row IDs (so a failed upload can be rolled back). */
-export async function insertSuppliersChunk(payload: string) {
+export async function insertSuppliersChunk(payload: string, source: DebitSource) {
   await requireSession();
   try {
     const rows = JSON.parse(payload);
@@ -57,7 +58,7 @@ export async function insertSuppliersChunk(payload: string) {
       const { ID, id, ...rest } = row;
       return rest;
     });
-    const { data, error } = await bhs_supabase.from('web_SUPPLIERS_ANALYSIS').insert(chunk).select('ID');
+    const { data, error } = await bhs_supabase.from(supplierTableOf(source)).insert(chunk).select('ID');
     if (error) throw error;
     const ids = ((data as any[]) || []).map((r) => r.ID);
     return { success: true as const, inserted: chunk.length, ids };
@@ -67,11 +68,12 @@ export async function insertSuppliersChunk(payload: string) {
   }
 }
 
-export async function rollbackSuppliersUpload(ids: (string | number)[]) {
+export async function rollbackSuppliersUpload(ids: (string | number)[], source: DebitSource) {
   await requireSession();
   try {
+    const table = supplierTableOf(source);
     for (let i = 0; i < ids.length; i += 200) {
-      const { error } = await bhs_supabase.from('web_SUPPLIERS_ANALYSIS').delete().in('ID', ids.slice(i, i + 200));
+      const { error } = await bhs_supabase.from(table).delete().in('ID', ids.slice(i, i + 200));
       if (error) throw error;
     }
     return { success: true as const };

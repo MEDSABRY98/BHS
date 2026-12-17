@@ -15,9 +15,12 @@ import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '@/app/DataBase/Utils/ExcelUploadUtils';
 import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
+import { DEBIT_SOURCE_LABELS, SUPPLIER_TABLES, type DebitSource } from '@/app/api/Supabase/debitSource';
 
-export default function SuppliersAnalysisDBPage() {
+/** Upload / wipe screen of one suppliers table: source ALL (All Data) or DXB (DXB Data). */
+export default function SuppliersUploadPage({ source }: { source: DebitSource }) {
   const rights = useDatabaseRights();
+  const label = DEBIT_SOURCE_LABELS[source];
   const [loading, setLoading] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -30,7 +33,7 @@ export default function SuppliersAnalysisDBPage() {
   const fetchCount = async () => {
     try {
       const { count, error } = await bhs_supabas
-        .from('web_SUPPLIERS_ANALYSIS')
+        .from(SUPPLIER_TABLES[source])
         .select('*', { count: 'exact', head: true });
       if (!error && count !== null) {
         setTotalCount(count);
@@ -44,13 +47,13 @@ export default function SuppliersAnalysisDBPage() {
 
   const handleDownloadTemplate = async () => {
     const sampleRow = ['2026-06-12', 'INV-001', 'Sample Supplier', 1000, 0, 1000, 'Matched'];
-    await exportDatabaseExcelTable(COLUMNS, [sampleRow], 'Suppliers_Transactions_Template.xlsx', { columnWidth: 14 });
+    await exportDatabaseExcelTable(COLUMNS, [sampleRow], `${SUPPLIER_TABLES[source]}_Template.xlsx`, { columnWidth: 14 });
   };
 
   const handleDeleteAll = async () => {
     setLoading(true);
     try {
-      const result = await deleteSuppliersTransactionsData();
+      const result = await deleteSuppliersTransactionsData(source);
       if (result.success) {
         toast.success(result.message || 'Data deleted successfully');
         setIsDeleteModalOpen(false);
@@ -145,7 +148,7 @@ export default function SuppliersAnalysisDBPage() {
         try {
           for (const batch of batches) {
             setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
-            const res = await insertSuppliersChunk(JSON.stringify(batch));
+            const res = await insertSuppliersChunk(JSON.stringify(batch), source);
             if (!res.success) throw new Error(res.error);
             insertedIds.push(...res.ids);
             done += batch.length;
@@ -156,7 +159,7 @@ export default function SuppliersAnalysisDBPage() {
           setProgress('Rolling back...');
           let rolledBack = false;
           try {
-            rolledBack = (await rollbackSuppliersUpload(insertedIds)).success;
+            rolledBack = (await rollbackSuppliersUpload(insertedIds, source)).success;
           } catch {
             rolledBack = false;
           }
@@ -183,7 +186,7 @@ export default function SuppliersAnalysisDBPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl font-normal text-black tracking-tighter flex items-center gap-3">
-            Suppliers Analysis DB 
+            Suppliers {label} DB
             <span className="text-lg font-black text-gray-600 bg-gray-100 px-4 py-1.5 rounded-full border border-gray-200">
               {totalCount.toLocaleString()}
             </span>
@@ -199,7 +202,7 @@ export default function SuppliersAnalysisDBPage() {
           <div className="flex-1 relative z-10">
             <h3 className="text-xl font-black text-slate-900 tracking-tight">Download Template</h3>
             <p className="text-sm font-medium text-slate-400 mt-3 leading-relaxed">
-              Get an empty Excel file structured for Suppliers Transactions.
+              Get an empty Excel file structured for the Suppliers {label} table.
             </p>
           </div>
           <button
@@ -247,7 +250,7 @@ export default function SuppliersAnalysisDBPage() {
             <div className="flex-1 relative z-10">
               <h3 className="text-xl font-black text-slate-900 tracking-tight">Wipe Database</h3>
               <p className="text-sm font-medium text-slate-400 mt-3 leading-relaxed">
-                Permanently delete all records in the Transactions table.
+                Permanently delete all records in the Suppliers {label} table.
               </p>
             </div>
             <button
@@ -271,7 +274,7 @@ export default function SuppliersAnalysisDBPage() {
               </div>
               <h3 className="text-xl font-bold text-slate-900 mb-2">Wipe Database</h3>
               <p className="text-slate-500 text-sm">
-                Are you sure you want to delete ALL data in the Transactions database? This action is permanent.
+                Are you sure you want to delete ALL the Suppliers {label} records? This action is permanent.
               </p>
             </div>
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex gap-3 justify-center w-full">

@@ -5,6 +5,7 @@
 
 import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/session';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSupplierTableFor } from '@/app/api/Supabase/supabase';
 import { formsOf } from '@/app/Forms/Shared/FormsPermissions';
 
 const FORM_ID = 'supplier-reconcile';
@@ -62,9 +63,10 @@ export async function getOurOpenItems(supplierId: string, from: string, to: stri
   if (!id) return [];
   const out: OpenItem[] = [];
   const size = 1000;
+  const table = await getSupplierTableFor('suppliers-analysis');
   for (let start = 0; ; start += size) {
     const { data, error } = await getSupabaseAdmin()
-      .from('web_SUPPLIERS_ANALYSIS')
+      .from(table)
       .select('*') // REFERENCE / REF are optional columns
       .eq('SUPPLIER ID', id)
       .order('ID', { ascending: true })

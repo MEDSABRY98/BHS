@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { splitEmails, normalizeCustomerKey } from './supabaseShared';
-import { DATA_SOURCES_TABLE, DEBIT_TABLES, isDebitSource, type DebitSource } from './debitSource';
+import { DATA_SOURCES_TABLE, DEBIT_TABLES, SUPPLIER_TABLES, isDebitSource, type DebitSource } from './debitSource';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -211,6 +211,11 @@ export async function getDebitSourceFor(moduleId: string): Promise<DebitSource> 
     }
   }
   return sourceCache.map.get(moduleId) ?? 'ALL';
+}
+
+/** the suppliers transactions table of the module (same choice as its debit ledger) */
+export async function getSupplierTableFor(moduleId: string): Promise<string> {
+  return SUPPLIER_TABLES[await getDebitSourceFor(moduleId)];
 }
 
 /** forget the cached choice (after the setting changed) */

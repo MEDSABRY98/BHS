@@ -44,7 +44,8 @@ const ALLOWED_TABLES = new Set([
   'web_INVENTORY_ITEM_CODE',
   'web_INVENTORY_LOCATIONS',
   'web_INVENTORY_MOVES',
-  'web_SUPPLIERS_ANALYSIS',
+  'SUPPLIERS_ALL_DATA',
+  'SUPPLIERS_DXB_DATA',
   'web_Sales_DB',
   'web_Sales_DB_Cache',
   'web_Suppliers_Purchase',
@@ -61,7 +62,8 @@ const DATABASE_TABLES = new Set([
   'web_DATA_SOURCES',
   'web_INVENTORY_ITEM_CODE',
   'web_INVENTORY_LOCATIONS',
-  'web_SUPPLIERS_ANALYSIS',
+  'SUPPLIERS_ALL_DATA',
+  'SUPPLIERS_DXB_DATA',
   'web_Sales_DB',
 ]);
 

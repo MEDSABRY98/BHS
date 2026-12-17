@@ -5,7 +5,7 @@
 
 import ExcelJS from 'exceljs';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
-import { getSheetData } from '@/app/api/Supabase/supabase';
+import { getSheetData, getSupplierTableFor } from '@/app/api/Supabase/supabase';
 import type { SessionUserRecord } from '@/app/Admin/Utils/session';
 import type { InvoiceRow } from '@/types';
 import { applyDebitScope, buildDebitScope, hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/debit_scope';
@@ -207,9 +207,10 @@ async function groupStatement(spec: Extract<AttachmentSpec, { kind: 'group-state
 
 async function supplierTransactions(supplierId: string): Promise<SupplierTransaction[]> {
   const out: SupplierTransaction[] = [];
+  const table = await getSupplierTableFor('mail-center');
   for (let from = 0; ; from += 1000) {
     const { data, error } = await getSupabaseAdmin()
-      .from('web_SUPPLIERS_ANALYSIS')
+      .from(table)
       .select('*')
       .eq('SUPPLIER ID', supplierId)
       .order('DATE', { ascending: true })

@@ -79,7 +79,7 @@ export const DATABASE_CATEGORIES: DatabaseCategory[] = [
     href: '/DataBase/Suppliers',
     icon: Building2,
     color: 'from-purple-500 to-purple-600',
-    tables: ['Suppliers DB', 'Purchase Price Tracking', 'Suppliers Analysis DB'],
+    tables: ['Suppliers DB', 'Purchase Price Tracking', 'Suppliers All Data DB', 'Suppliers DXB Data DB'],
   },
   {
     id: 'SYSTEM_ADMIN',
@@ -186,12 +186,28 @@ export const DATABASE_NAV_ITEMS: DatabaseNavItem[] = [
   },
   {
     id: 'db-suppliers-analysis',
-    href: '/DataBase/SuppliersAnalysis',
+    href: '/DataBase/SuppliersAllData',
     icon: Database,
-    label: 'Suppliers Analysis DB',
+    label: 'Suppliers All Data DB',
     category: 'SUPPLIERS_PURCHASES',
-    source: { table: 'web_SUPPLIERS_ANALYSIS', kind: 'transactional', dateColumn: 'DATE' },
+    source: { table: 'SUPPLIERS_ALL_DATA', kind: 'transactional', dateColumn: 'DATE' },
   },
+  {
+    id: 'db-suppliers-dxb',
+    href: '/DataBase/SuppliersDxbData',
+    icon: Database,
+    label: 'Suppliers DXB Data DB',
+    category: 'SUPPLIERS_PURCHASES',
+    source: { table: 'SUPPLIERS_DXB_DATA', kind: 'transactional', dateColumn: 'DATE' },
+  },  {
+    id: 'db-data-source-suppliers',
+    href: '/DataBase/DataSource',
+    icon: Shuffle,
+    label: 'Data Source',
+    category: 'SUPPLIERS_PURCHASES',
+    source: { table: 'web_DATA_SOURCES', kind: 'reference' },
+  },
+
   {
     id: 'db-signatories',
     href: '/DataBase/Signatories',

@@ -64,6 +64,6 @@ export function buildPayables(suppliers: SupplierRecord[], transactions: Supplie
 
 /** Several periods at once (one fetch): rows per period, same order as asked. */
 export async function loadPayablesMany(periods: PayablesPeriod[]): Promise<{ period: PayablesPeriod; rows: PayablesRow[] }[]> {
-  const [suppliers, transactions] = await Promise.all([fetchSuppliersList(), fetchSupplierTransactions()]);
+  const [suppliers, transactions] = await Promise.all([fetchSuppliersList(), fetchSupplierTransactions('reports')]);
   return periods.map((period) => ({ period, rows: buildPayables(suppliers, transactions, period) }));
 }

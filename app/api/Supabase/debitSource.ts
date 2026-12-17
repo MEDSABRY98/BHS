@@ -1,4 +1,5 @@
-// The debit ledger lives in two tables: ALL (DEBIT_ALL_DATA) and DXB (DEBIT_DXB_DATA).
+// The debit ledger lives in two tables: ALL (DEBIT_ALL_DATA) and DXB (DEBIT_DXB_DATA);
+// the suppliers transactions too: ALL (SUPPLIERS_ALL_DATA) and DXB (SUPPLIERS_DXB_DATA).
 // Each module reads ONE of them; the choice is kept in web_DATA_SOURCES (Data Base → Data Source).
 // Shared by the server and the browser (plain constants, no imports).
 
@@ -9,12 +10,17 @@ export const DEBIT_TABLES: Record<DebitSource, string> = {
   DXB: 'DEBIT_DXB_DATA',
 };
 
+export const SUPPLIER_TABLES: Record<DebitSource, string> = {
+  ALL: 'SUPPLIERS_ALL_DATA',
+  DXB: 'SUPPLIERS_DXB_DATA',
+};
+
 export const DEBIT_SOURCE_LABELS: Record<DebitSource, string> = { ALL: 'All Data', DXB: 'DXB Data' };
 
 /** where the choice of every module is kept (MODULE_ID, SOURCE) */
 export const DATA_SOURCES_TABLE = 'web_DATA_SOURCES';
 
-/** the modules that read the debit ledger (id = the module id used for permissions) */
+/** the modules that read the debit ledger / the suppliers transactions (id = the module id used for permissions) */
 export const DEBIT_MODULES: { id: string; label: string }[] = [
   { id: 'debit', label: 'Customers Analysis' },
   { id: 'collections-analysis', label: 'Collections Analysis' },
@@ -23,6 +29,7 @@ export const DEBIT_MODULES: { id: string; label: string }[] = [
   { id: 'salesperson-analysis', label: 'Salesperson Analysis' },
   { id: 'mail-center', label: 'Mail Center' },
   { id: 'reports', label: 'Reports' },
+  { id: 'suppliers-analysis', label: 'Suppliers Analysis' },
 ];
 
 export const isDebitSource = (v: unknown): v is DebitSource => v === 'ALL' || v === 'DXB';
@@ -31,6 +38,11 @@ export const isDebitSource = (v: unknown): v is DebitSource => v === 'ALL' || v 
 export function debitTableOf(source: unknown): string {
   if (!isDebitSource(source)) throw new Error('Unknown data source');
   return DEBIT_TABLES[source];
+}
+
+export function supplierTableOf(source: unknown): string {
+  if (!isDebitSource(source)) throw new Error('Unknown data source');
+  return SUPPLIER_TABLES[source];
 }
 
 export const isDebitTable = (table: string) => table === DEBIT_TABLES.ALL || table === DEBIT_TABLES.DXB;
