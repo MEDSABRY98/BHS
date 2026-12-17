@@ -114,7 +114,7 @@ export default function VouchersPage() {
   return (
     <div className="flex min-h-screen bg-[#F8F9FA] text-black">
       {/* Sidebar - Desktop */}
-      <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 shadow-[4px_0_24px_-8px_rgba(0,0,0,0.08)] fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
+      <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 text-slate-800 fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
         <ModuleSidebar module="vouchers" showRefresh
           activeTab={activeTab}
           onTabChange={(tab) => {

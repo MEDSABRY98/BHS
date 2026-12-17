@@ -200,7 +200,7 @@ function DebitPageShell({
   return (
     <div className="ca-tables flex min-h-screen bg-[#F8F9FA] text-black">
       <aside
-        className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 text-slate-800 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}
+        className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 text-slate-800 fixed h-screen left-0 top-0 z-50 transition-all duration-300`}
       >
         <DebitSidebar
           activeTab={activeTab}

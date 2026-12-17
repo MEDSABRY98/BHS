@@ -216,7 +216,7 @@ function InventoryCountingPageContent({
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 text-slate-800 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
+      <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 text-slate-800 fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
         <Sidebar
           activeTab={activeTab}
           onTabChange={setActiveTab}

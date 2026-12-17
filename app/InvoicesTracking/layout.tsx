@@ -223,7 +223,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <InvoicesTrackingDataProvider>
     <div className="flex min-h-screen bg-[#F8F9FA] text-black">
       {/* Sidebar - Desktop */}
-      <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 border-r border-slate-200 shadow-xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
+      <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-20' : 'w-72'} bg-white text-slate-800 border-r border-slate-200 fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
         <div className={`px-4 ${isCollapsed ? 'px-2' : 'px-6'} pt-6 pb-2 shrink-0 transition-all duration-300`}>
           <button
             onClick={handleLogout}

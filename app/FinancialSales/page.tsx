@@ -80,7 +80,7 @@ function Shell({ activeTab, setActiveTab, currentUser, lastUpdated, onRefresh, i
   const sidebarProps = { activeTab, onTabChange: setActiveTab, currentUser, lastUpdated, onRefresh, onExportReport: handleExportReport, exporting };
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 shadow-2xl fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
+      <aside className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 fixed h-screen left-0 top-0 z-50 transition-all duration-300`}>
         <FinSalesSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebar} />
       </aside>
       {isMobileOpen && <div className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm lg:hidden" onClick={() => setIsMobileOpen(false)} />}
