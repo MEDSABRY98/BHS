@@ -833,9 +833,9 @@ export default function CustomersTab({
   }
 
   return (
-    <div className="flex flex-col h-full bg-white">
+    <div className="flex flex-col h-full">
       {/* Header Toolbar */}
-      <div className="p-2 bg-white border-b border-gray-200 flex items-center gap-3 shadow-sm overflow-x-auto no-scrollbar">
+      <div className="py-2 flex items-center gap-3 overflow-x-auto no-scrollbar">
         <div className="w-10 shrink-0">
           {onBack && (
             <button onClick={onBack} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
@@ -922,7 +922,7 @@ export default function CustomersTab({
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-auto p-4 md:p-6">
+      <div className="flex-1 overflow-auto pt-3">
 
         {filteredData.length === 0 ? (
           <NoData />

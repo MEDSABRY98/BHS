@@ -54,9 +54,18 @@ export default function DataSourcePage() {
     const { error } = await bhs_supabas
       .from(DATA_SOURCES_TABLE)
       .upsert(DEBIT_MODULES.map((m) => ({ MODULE_ID: m.id, SOURCE: next, UPDATED_AT: now, UPDATED_BY: by })), { onConflict: 'MODULE_ID' });
-    setSaving(false);
     if (error) {
+      setSaving(false);
       toast.error(`Could not save: ${error.message}`);
+      return;
+    }
+    // read it back: the screen shows what the database really holds
+    const back = await bhs_supabas.from(DATA_SOURCES_TABLE).select('"MODULE_ID", "SOURCE"');
+    setSaving(false);
+    const saved = new Map<string, string>(((back.data || []) as any[]).map((r) => [String(r.MODULE_ID), String(r.SOURCE)]));
+    if (back.error || DEBIT_MODULES.some((m) => saved.get(m.id) !== next)) {
+      toast.error(back.error ? `Saved, but could not verify it: ${back.error.message}` : 'The database did not keep the change. Please check the web_DATA_SOURCES table.');
+      void load();
       return;
     }
     setValues(Object.fromEntries(DEBIT_MODULES.map((m) => [m.id, next])));
