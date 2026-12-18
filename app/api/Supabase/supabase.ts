@@ -195,22 +195,19 @@ const MIX_DEBIT_COLUMNS =
 const MIX_DEBIT_COLUMNS_OLD =
   'ID, DATE, "DUE DATE", NUMBER, "CUSTOMER ID", DEBIT, CREDIT, "RESIDUAL AMOUNT", MATCHING';
 
-// which debit table each module reads (web_DATA_SOURCES); kept for a few seconds so a screen does not ask on every call
-let sourceCache: { at: number; map: Map<string, DebitSource> } = { at: 0, map: new Map() };
-
+// which debit table each module reads (web_DATA_SOURCES).
+// Always read fresh from the database: the choice must stay exactly as saved in Data Base -> Data Source
+// and change only when someone changes it (no per-server memory that can serve an older / default value).
 export async function getDebitSourceFor(moduleId: string): Promise<DebitSource> {
-  if (Date.now() - sourceCache.at > 10_000) {
-    const { data, error } = await bhs_supabase.from(DATA_SOURCES_TABLE).select('"MODULE_ID", "SOURCE"');
-    if (error) {
-      // never guess: a wrong table would show the wrong numbers (an older answer is fine for a moment)
-      if (sourceCache.at === 0) throw new Error(`Could not read the data source setting: ${error.message}`);
-    } else {
-      const map = new Map<string, DebitSource>();
-      for (const r of (data || []) as any[]) if (isDebitSource(r.SOURCE)) map.set(String(r.MODULE_ID), r.SOURCE);
-      sourceCache = { at: Date.now(), map };
-    }
-  }
-  return sourceCache.map.get(moduleId) ?? 'ALL';
+  const { data, error } = await bhs_supabase
+    .from(DATA_SOURCES_TABLE)
+    .select('"SOURCE"')
+    .eq('MODULE_ID', moduleId)
+    .limit(1);
+  // never guess: a wrong table would show the wrong numbers
+  if (error) throw new Error(`Could not read the data source setting: ${error.message}`);
+  const source = (data as any[])?.[0]?.SOURCE;
+  return isDebitSource(source) ? source : 'ALL'; // only a module that was never saved reads All Data
 }
 
 /** the suppliers transactions table of the module (same choice as its debit ledger) */
@@ -218,10 +215,8 @@ export async function getSupplierTableFor(moduleId: string): Promise<string> {
   return SUPPLIER_TABLES[await getDebitSourceFor(moduleId)];
 }
 
-/** forget the cached choice (after the setting changed) */
-export function resetDebitSourceCache() {
-  sourceCache = { at: 0, map: new Map() };
-}
+/** kept for old callers: nothing is cached any more */
+export function resetDebitSourceCache() {}
 
 /** the debit ledger of the module's table (ALL / DXB, set in Data Base → Data Source) */
 export async function getMixDebit(moduleId: string = 'debit') {
