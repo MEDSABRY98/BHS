@@ -18,7 +18,7 @@ import VoucherEntry from './Components/VoucherEntry';
 import VouchersRegister from './Components/VouchersRegister';
 import { getVoucherPermissions } from './Service/cash_voucher_service';
 import type { CashVoucher } from './Utils/voucherTypes';
-import TabLoader from '@/app/Components/Loading/TabLoader';
+import TabLoader, { TabLoaderActiveContext } from '@/app/Components/Loading/TabLoader';
 
 type VoucherPermissions = Awaited<ReturnType<typeof getVoucherPermissions>>;
 
@@ -177,6 +177,8 @@ export default function VouchersPage() {
             <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Vouchers.</div>
           ) : (
             <>
+              {/* both tabs stay mounted: a hidden tab must not draw its DATABASE LOADING over the visible one */}
+              <TabLoaderActiveContext.Provider value={activeTab === 'new'}>
               <div className={activeTab === 'new' ? 'block' : 'hidden'}>
                 {visibleTabs.includes('new') && (
                   <VoucherEntry
@@ -192,6 +194,8 @@ export default function VouchersPage() {
                   />
                 )}
               </div>
+              </TabLoaderActiveContext.Provider>
+              <TabLoaderActiveContext.Provider value={activeTab === 'saved'}>
               <div className={activeTab === 'saved' ? 'block' : 'hidden'}>
                 {visibleTabs.includes('saved') && (
                   <VouchersRegister
@@ -206,6 +210,7 @@ export default function VouchersPage() {
                   />
                 )}
               </div>
+              </TabLoaderActiveContext.Provider>
             </>
           )}
         </div>

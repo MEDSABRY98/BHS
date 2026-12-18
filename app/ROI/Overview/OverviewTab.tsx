@@ -5,17 +5,28 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, Loader2, Plus, Save, Trash2 } from 'lucide-react';
+import { AlertCircle, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import { UseRoi } from '../Context/RoiContext';
-import { AddSupports, ListCustomerOptions } from '../Service/RoiService';
+import { AddSupports, ListCustomerOptions, UpdateSupport } from '../Service/RoiService';
 import { DefaultMonth } from '../Utils/RoiCalc';
 import type { CustomerOption, SalespersonOption } from '../Utils/Types';
 import SearchSelect, { type SelectOption } from '../Utils/SearchSelect';
 import BenefitDialog from '../Utils/BenefitDialog';
 import { money } from '../Utils/Mini';
 
-type Row = { key: number; customerId: string; salespersonId: string; month: string; amount: string; benefit: string };
+type Row = {
+  key: number;
+  customerId: string;
+  salespersonId: string;
+  month: string;
+  amount: string;
+  benefit: string;
+  /** set when the row is an existing support being edited */
+  editId?: string;
+  customerName?: string;
+  salespersonName?: string;
+};
 
 const MONTH_OK = /^\d{4}-(0[1-9]|1[0-2])$/;
 // the customer box is wider; salesperson / month / amount are equal; then the benefit and delete buttons
@@ -26,7 +37,8 @@ const blankRow = (month: string): Row => ({ key: nextKey++, customerId: '', sale
 const LABEL = 'text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400';
 
 export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement | null }) {
-  const { refresh } = UseRoi();
+  const { refresh, editEntries, stopEdit } = UseRoi();
+  const editing = !!editEntries;
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [salespersons, setSalespersons] = useState<SalespersonOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +72,29 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
   const removeRow = (key: number) => setRows((list) => (list.length > 1 ? list.filter((r) => r.key !== key) : [blankRow(list[0].month)]));
 
   // a row is "used" as soon as a customer or an amount is filled; fully empty rows are ignored on save
+  // opened from the pencil of a card: load those supports as rows, in edit mode
+  useEffect(() => {
+    if (!editEntries) return;
+    setRows(
+      editEntries.map((e) => ({
+        key: nextKey++,
+        customerId: e.customerId,
+        salespersonId: e.salespersonId,
+        month: e.month,
+        amount: String(e.amount),
+        benefit: e.notes || '',
+        editId: e.id,
+        customerName: e.customerName,
+        salespersonName: e.salespersonName,
+      })),
+    );
+  }, [editEntries]);
+
+  const cancelEdit = () => {
+    stopEdit();
+    setRows([blankRow(DefaultMonth())]);
+  };
+
   const used = rows.filter((r) => r.customerId || r.amount);
   const rowProblem = (r: Row) =>
     !r.customerId ? 'Choose a customer' : !MONTH_OK.test(r.month) ? 'Choose the month' : !(Number(r.amount) > 0) ? 'Enter the amount' : '';
@@ -70,17 +105,39 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
   const save = async () => {
     if (!canSave) return;
     setSaving(true);
-    const res = await AddSupports(
-      used.map((r) => ({ customerId: r.customerId, salespersonId: r.salespersonId, month: r.month, amount: Number(r.amount), notes: r.benefit })),
-    );
+    const toInput = (r: Row) => ({ customerId: r.customerId, salespersonId: r.salespersonId, month: r.month, amount: Number(r.amount), notes: r.benefit });
+    // existing supports are updated, new rows are added
+    let count = 0;
+    let failure = '';
+    for (const r of used.filter((x) => x.editId)) {
+      const u = await UpdateSupport(r.editId as string, toInput(r));
+      if (!u.success) {
+        failure = u.error;
+        break;
+      }
+      count++;
+    }
+    const fresh = used.filter((x) => !x.editId);
+    if (!failure && fresh.length) {
+      const a = await AddSupports(fresh.map(toInput));
+      if (a.success) count += a.count;
+      else failure = a.error;
+    }
     setSaving(false);
-    if (res.success) {
-      toast.success(`${res.count} customer${res.count > 1 ? 's' : ''} added`);
+    if (!failure) {
+      if (editing) {
+        toast.success(`${count} support${count > 1 ? 's' : ''} updated`);
+        stopEdit();
+        setRows([blankRow(used[used.length - 1].month)]);
+        void refresh();
+        return;
+      }
+      toast.success(`${count} customer${count > 1 ? 's' : ''} added`);
       // keep the last month so the next batch of the same month is quick to enter
       setRows([blankRow(used[used.length - 1].month)]);
       void refresh();
     } else {
-      toast.error(res.error);
+      toast.error(failure);
     }
   };
 
@@ -88,22 +145,35 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
     <div className="w-full">
       {actionsEl &&
         createPortal(
+          <>
+          {editing ? (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              disabled={saving}
+              className="w-10 h-10 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-900 flex items-center justify-center disabled:opacity-40"
+              title="Cancel editing"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => void save()}
             disabled={!canSave}
             className="w-10 h-10 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-white shadow-lg shadow-[#D4AF37]/30 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center"
-            title={`Save ${used.length > 1 ? `${used.length} customers` : 'customer'}`}
+            title={editing ? 'Save changes' : `Save ${used.length > 1 ? `${used.length} customers` : 'customer'}`}
           >
             {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-          </button>,
+          </button>
+          </>,
           actionsEl,
         )}
       <section className="bg-white rounded-2xl border border-slate-200/70 shadow-[0_4px_20px_-6px_rgba(0,0,0,0.06)] overflow-visible">
         <div className="flex items-start gap-2.5 px-6 pt-5">
           <span className="w-1.5 h-5 rounded-full bg-[#D4AF37] mt-0.5 shrink-0" />
           <div>
-            <h3 className="font-black text-slate-900 tracking-tight">Add Customers Support</h3>
+            <h3 className="font-black text-slate-900 tracking-tight">{editing ? 'Edit Customers Support' : 'Add Customers Support'}</h3>
           </div>
         </div>
 
@@ -136,6 +206,7 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
                     searchPlaceholder="Type a customer name, id or city..."
                     emptyText="No customer found"
                     options={customerOptions}
+                    fallbackLabel={r.customerName}
                     onChange={(id) => {
                       // the support is grouped under the customer's salesperson (can be changed in the next box)
                       const c = customers.find((o) => o.id === id);
@@ -152,6 +223,7 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
                     searchPlaceholder="Type a salesperson name..."
                     emptyText="No salesperson found"
                     options={salespersonOptions}
+                    fallbackLabel={r.salespersonName}
                     onChange={(id) => update(r.key, { salespersonId: id })}
                   />
                 </div>
@@ -195,7 +267,7 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
                   </button>
                   <button
                     type="button"
-                    title="Remove row"
+                    title={r.editId ? 'Remove from this screen (the saved support is not deleted)' : 'Remove row'}
                     onClick={() => removeRow(r.key)}
                     className="w-10 h-10 flex items-center justify-center rounded-xl text-red-500 hover:bg-red-50"
                   >

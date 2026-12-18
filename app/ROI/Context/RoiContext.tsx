@@ -5,7 +5,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { GetRoiData } from '../Service/RoiService';
 import { ComputeAll, ComputeMonthly, GroupBySalesperson, type MonthGroup, type SalespersonGroup } from '../Utils/RoiCalc';
-import type { RoiData, RoiResult } from '../Utils/Types';
+import type { RoiData, RoiResult, SupportRecord } from '../Utils/Types';
 
 type RoiContextValue = {
   data: RoiData | null;
@@ -21,6 +21,10 @@ type RoiContextValue = {
   refresh: () => Promise<void>;
   selectedId: string;
   setSelectedId: (id: string) => void;
+  /** supports being edited in the Overview input screen (null = normal add mode) */
+  editEntries: SupportRecord[] | null;
+  startEdit: (entries: SupportRecord[]) => void;
+  stopEdit: () => void;
 };
 
 const RoiContext = createContext<RoiContextValue | null>(null);
@@ -31,6 +35,9 @@ export function RoiProvider({ children }: { children: React.ReactNode }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState('');
+  const [editEntries, setEditEntries] = useState<SupportRecord[] | null>(null);
+  const startEdit = useCallback((entries: SupportRecord[]) => setEditEntries(entries.length ? entries : null), []);
+  const stopEdit = useCallback(() => setEditEntries(null), []);
 
   const load = useCallback(async (silent: boolean) => {
     if (silent) setIsRefreshing(true);
@@ -65,7 +72,7 @@ export function RoiProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <RoiContext.Provider
-      value={{ data, results, salespersons, months, loading, isRefreshing, error, refresh: () => load(true), selectedId, setSelectedId }}
+      value={{ data, results, salespersons, months, loading, isRefreshing, error, refresh: () => load(true), selectedId, setSelectedId, editEntries, startEdit, stopEdit }}
     >
       {children}
     </RoiContext.Provider>

@@ -7,22 +7,21 @@ import { toast } from '@/app/Components/Notification';
 import { UseRoi } from '../Context/RoiContext';
 import { DeleteSupport } from '../Service/RoiService';
 import { FullMonthLabel } from '../Utils/RoiCalc';
-import type { RoiResult, SupportRecord } from '../Utils/Types';
+import type { RoiResult } from '../Utils/Types';
 import ToneBadge from '../Utils/ToneBadge';
 import ConfirmDialog from '../Utils/ConfirmDialog';
 import DeleteSupportButton from '../Utils/DeleteSupportButton';
-import AddSupportModal from '../Utils/AddSupportModal';
+import EditSupportButton from '../Utils/EditSupportButton';
 import { PdfIconButton, Stat, money, shortMoney } from '../Utils/Mini';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 export default function CustomersTab() {
   const rights = useModuleRights('roi');
-  const { results, months, refresh } = UseRoi();
+  const { results, months, refresh, startEdit } = UseRoi();
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState('');
   const [busyKey, setBusyKey] = useState('');
   const [confirming, setConfirming] = useState<RoiResult | null>(null);
-  const [editing, setEditing] = useState<SupportRecord | null>(null);
 
   // results are already A-Z by customer name
   const filtered = useMemo(() => {
@@ -108,7 +107,7 @@ export default function CustomersTab() {
                     key={e.id}
                     type="button"
                     title={`Edit ${money(e.amount)}`}
-                    onClick={() => setEditing(e)}
+                    onClick={() => startEdit([e])}
                     className="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:text-[#B8860B] hover:border-[#D4AF37] hover:bg-amber-50 shrink-0 transition-colors"
                   >
                     <Pencil className="w-4 h-4" />
@@ -143,16 +142,6 @@ export default function CustomersTab() {
           />
         ) : null}
 
-        {editing ? (
-          <AddSupportModal
-            editing={editing}
-            onClose={() => setEditing(null)}
-            onSaved={() => {
-              setEditing(null);
-              void refresh();
-            }}
-          />
-        ) : null}
       </div>
     );
   }
@@ -199,6 +188,7 @@ export default function CustomersTab() {
                   </p>
                 </div>
                 <PdfIconButton results={[r]} title="Download PDF (details)" />
+                <EditSupportButton results={[r]} title="Edit this customer's supports" />
                 <DeleteSupportButton results={[r]} title="Delete all supports of this customer" />
               </div>
             </div>

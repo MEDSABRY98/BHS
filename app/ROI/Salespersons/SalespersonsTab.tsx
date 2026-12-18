@@ -6,6 +6,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { UseRoi } from '../Context/RoiContext';
 import { FullMonthLabel } from '../Utils/RoiCalc';
 import DeleteSupportButton from '../Utils/DeleteSupportButton';
+import EditSupportButton from '../Utils/EditSupportButton';
 import { PdfIconButton, SummaryIconButton, Stat, money, shortMoney, sumOf } from '../Utils/Mini';
 
 export default function SalespersonsTab() {
@@ -70,6 +71,7 @@ export default function SalespersonsTab() {
                     hint={`Summary PDF - ${FullMonthLabel(month)} (one table)`}
                   />
                   <PdfIconButton results={results} fileName={`ROI_${open.name}_${month}`} title={`Download PDF - ${FullMonthLabel(month)} (page per customer)`} />
+                  <EditSupportButton results={results} title={`Edit ${open.name}'s supports of ${FullMonthLabel(month)}`} />
                   <DeleteSupportButton results={results} title={`Delete ${open.name}'s supports of ${FullMonthLabel(month)}`} />
                 </div>
                 <div className="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100">
@@ -107,6 +109,7 @@ export default function SalespersonsTab() {
                   {sp.results.length} customer{sp.results.length > 1 ? 's' : ''}
                 </p>
               </div>
+              <EditSupportButton results={sp.results} title="Edit this salesperson's supports" />
               <DeleteSupportButton results={sp.results} title="Delete all supports of this salesperson" />
             </div>
             <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">

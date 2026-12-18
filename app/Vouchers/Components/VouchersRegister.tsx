@@ -186,7 +186,8 @@ export default function VouchersRegister({ canEdit, canDelete, currentUserName, 
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* a reload (filters / refresh) keeps the table on screen, only dimmed - no DATABASE LOADING over the data */}
+      <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-opacity ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
         <table className="w-full text-sm">
           <thead className="bg-[#0f0f0f] text-[11px] font-black uppercase tracking-wider text-[#D4AF37]">
             <tr>
@@ -199,9 +200,7 @@ export default function VouchersRegister({ canEdit, canDelete, currentUserName, 
             </tr>
           </thead>
           <tbody>
-            {loading ? (
-              <tr><td colSpan={6} className="p-0"><TabLoader className="!min-h-[50vh]" /></td></tr>
-            ) : loadError ? (
+            {loadError ? (
               <TabFetchError isTable colSpan={6} message={loadError} onRetry={() => void load()} />
             ) : filtered.length === 0 ? (
               <NoData isTable={true} colSpan={6} title="NO VOUCHERS FOUND" message="There are no cash vouchers matching your filters in this period." />

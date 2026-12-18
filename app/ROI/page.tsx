@@ -42,13 +42,18 @@ function RoiShell() {
   const [activeTab, setActiveTab] = useState<RoiTabId>(allowedTabs[0]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const { data, loading, error, refresh, isRefreshing } = UseRoi();
+  const { data, loading, error, refresh, isRefreshing, editEntries } = UseRoi();
   // the Overview tab puts its Save icon next to the page title (createPortal into this slot)
   const [actionsEl, setActionsEl] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!allowedTabs.includes(activeTab)) setActiveTab(allowedTabs[0]);
   }, [allowedTabs, activeTab]);
+
+  // the pencil on any card opens its supports in the Overview input screen, in edit mode
+  useEffect(() => {
+    if (editEntries && allowedTabs.includes('overview')) setActiveTab('overview');
+  }, [editEntries, allowedTabs]);
 
   const renderBody = () => {
     if (error && !data) return <TabFetchError message={error} onRetry={() => void refresh()} />;
