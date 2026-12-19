@@ -6,6 +6,7 @@
 import React, { useMemo } from 'react';
 import { Tag } from 'lucide-react';
 import { SimpleTable, type Column } from './Cards';
+import { TagLink } from './CustomerPopup';
 
 export type TagView = 'DEFAULT' | 'NO TAGS' | 'TAGS ONLY';
 
@@ -41,6 +42,7 @@ export function TagViewTable<T>({
   tagsOf,
   totals,
   empty = 'No data',
+  onOpenTag,
 }: {
   view: TagView;
   rows: T[];
@@ -49,6 +51,8 @@ export function TagViewTable<T>({
   tagsOf: (name: string) => string[];
   totals: (list: T[]) => React.ReactNode[];
   empty?: string;
+  /** click on a tag name (popup key of the tag) */
+  onOpenTag?: (key: string) => void;
 }) {
   const noTags = useMemo(() => rows.filter((r) => !tagsOf(nameOf(r)).length), [rows, tagsOf, nameOf]);
   const groups = useMemo(() => {
@@ -84,7 +88,7 @@ export function TagViewTable<T>({
                 <td colSpan={3} className="px-3 py-2.5 text-left border-y border-slate-300">
                   <span className="inline-flex items-center gap-2">
                     <Tag className="w-4 h-4 text-slate-500" />
-                    <span className="font-black">{g.tag}</span>
+                    {onOpenTag ? <TagLink tag={g.tag} onOpen={onOpenTag} /> : <span className="font-black">{g.tag}</span>}
                     <span className="text-xs font-semibold text-slate-500">
                       ({g.list.length} customer{g.list.length === 1 ? '' : 's'})
                     </span>

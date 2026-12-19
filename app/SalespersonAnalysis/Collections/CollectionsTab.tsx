@@ -171,6 +171,7 @@ export default function CollectionsTab() {
             rows={c.customers}
             nameOf={nameOf}
             tagsOf={tagsOf}
+            onOpenTag={setPopup}
             columns={[
               { header: '#', cell: (_, i) => <span className="text-slate-400">{i + 1}</span> },
               { header: 'Customer', cell: (r) => <CustomerLink name={r.name} onOpen={setPopup} /> },
@@ -187,6 +188,7 @@ export default function CollectionsTab() {
             rows={c.unpaid}
             nameOf={nameOf}
             tagsOf={tagsOf}
+            onOpenTag={setPopup}
             empty="Every customer with a balance paid in this period"
             columns={[
               { header: '#', cell: (_, i) => <span className="text-slate-400">{i + 1}</span> },

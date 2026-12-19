@@ -809,8 +809,10 @@ function monthKeyOf(v: string): string {
   return '';
 }
 
-export function CustomerMonthly(data: SalespersonData, customerName: string) {
-  const rows = data.ledger.filter((r) => r.customerName === customerName);
+export function CustomerMonthly(data: SalespersonData, customerName: string | string[]) {
+  // one customer, or all the customers of a tag
+  const names = new Set(Array.isArray(customerName) ? customerName : [customerName]);
+  const rows = data.ledger.filter((r) => names.has(r.customerName));
 
   // open items: same rule as the customer's Overdue tab (unmatched rows + the sheet residual of matched groups)
   const openByMonth = new Map<string, number>();
@@ -839,7 +841,7 @@ export function CustomerMonthly(data: SalespersonData, customerName: string) {
     balance,
     open,
     collected: collected.map(({ month, amount }) => ({ month, amount: Math.round(amount * 100) / 100 })),
-    lastPayment: data.lastPaymentByCustomer[customerName] || '',
-    city: rows.find((r) => r.city)?.city || '',
+    lastPayment: [...names].map((n) => data.lastPaymentByCustomer[n] || '').reduce((a, b) => (b > a ? b : a), ''),
+    city: names.size === 1 ? rows.find((r) => r.city)?.city || '' : '',
   };
 }

@@ -122,12 +122,23 @@ export async function listVouchers(filters: { type?: VoucherType | 'ALL'; from?:
   const types = filters.type && filters.type !== 'ALL' ? allowed.filter((t) => t === filters.type) : allowed;
   if (types.length === 0) return [];
 
-  let query = getSupabaseAdmin().from(TABLE).select('*').in('TYPE', types);
-  if (filters.from) query = query.gte('DATE', filters.from);
-  if (filters.to) query = query.lte('DATE', filters.to);
-  const { data, error } = await query.order('DATE', { ascending: false }).order('CREATED_AT', { ascending: false });
-  if (error) throw new Error(error.message);
-  return (data || []).map(normalizeRow);
+  // read in pages: the database returns at most 1000 rows per request, which silently cut the older vouchers
+  const PAGE = 1000;
+  const all: any[] = [];
+  for (let start = 0; ; start += PAGE) {
+    let query = getSupabaseAdmin().from(TABLE).select('*').in('TYPE', types);
+    if (filters.from) query = query.gte('DATE', filters.from);
+    if (filters.to) query = query.lte('DATE', filters.to);
+    const { data, error } = await query
+      .order('DATE', { ascending: false })
+      .order('CREATED_AT', { ascending: false })
+      .order('ID', { ascending: false })
+      .range(start, start + PAGE - 1);
+    if (error) throw new Error(error.message);
+    all.push(...(data || []));
+    if (!data || data.length < PAGE) break;
+  }
+  return all.map(normalizeRow);
 }
 
 export async function saveVoucher(input: VoucherInput): Promise<CashVoucher> {

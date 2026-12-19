@@ -85,7 +85,7 @@ export async function ExportSalespersonReport(
   opts: { debitCollections?: boolean; minDays?: number; asBlob?: boolean } = {},
 ): Promise<Blob | void> {
   const sales = ComputeSales(data);
-  const debit = ComputeDebit(opts.minDays && opts.minDays > 0 ? { ...data, ledger: LedgerOverdueAbove(data, opts.minDays, agingMode) } : data, agingMode);
+  const debit = ComputeDebit(opts.minDays && opts.minDays > 0 ? { ...data, ledger: LedgerOverdueAbove(data, opts.minDays, agingMode) } : data, agingMode, true);
   const coll = ComputeCollections(data);
   const quality = ComputeCollectionQuality(data);
   const { period } = data;

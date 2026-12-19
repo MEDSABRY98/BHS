@@ -22,6 +22,36 @@ const C = {
   white: [255, 255, 255] as RGB,
 };
 
+// company logo (public/logo-lockup.png), loaded once and reused for every voucher
+let logoCache: Promise<{ data: string; ratio: number } | null> | null = null;
+function loadLogo() {
+  if (!logoCache) {
+    logoCache = (async () => {
+      try {
+        const res = await fetch('/logo-lockup.png');
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        const data = await new Promise<string>((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result));
+          fr.onerror = () => reject(fr.error);
+          fr.readAsDataURL(blob);
+        });
+        const ratio = await new Promise<number>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img.naturalWidth / img.naturalHeight || 1);
+          img.onerror = () => resolve(1);
+          img.src = data;
+        });
+        return { data, ratio };
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return logoCache;
+}
+
 const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const hasArabic = (s: string) => ARABIC.test(s || '');
 
@@ -86,26 +116,20 @@ export async function generateVoucherPdf(v: CashVoucher, opts: VoucherPdfOptions
   const M = 16;
   const CW = W - M * 2;
 
-  // ── Header band ──────────────────────────────────────────
-  doc.setFillColor(...C.ink);
-  doc.rect(0, 0, W, 27, 'F');
+  // ── Header band (white, with the company logo) ───────────
   doc.setFillColor(...C.gold);
   doc.rect(0, 27, W, 1.4, 'F');
 
-  // monogram
-  doc.setDrawColor(...C.gold);
-  doc.setLineWidth(0.6);
-  doc.roundedRect(M, 5, 17, 17, 3, 3, 'S');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(...C.gold);
-  doc.text('AM', M + 8.5, 16.5, { align: 'center' });
-
-  // company block (two lines so it never runs into the title)
-  doc.setTextColor(...C.white);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12.5);
-  doc.text(COMPANY.shortName, M + 22, 15.6, { charSpace: 0.4 });
+  const logo = await loadLogo();
+  if (logo) {
+    const lh = 18;
+    doc.addImage(logo.data, 'PNG', M, 4.5, lh * logo.ratio, lh, undefined, 'FAST');
+  } else {
+    doc.setTextColor(...C.ink);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12.5);
+    doc.text(COMPANY.shortName, M, 15.6, { charSpace: 0.4 });
+  }
 
   // title, right aligned (manual width so letter spacing doesn't overflow)
   const rightText = (text: string, yy: number, size: number, color: RGB, spacing: number) => {
@@ -115,8 +139,8 @@ export async function generateVoucherPdf(v: CashVoucher, opts: VoucherPdfOptions
     const w = doc.getTextWidth(text) + spacing * (text.length - 1);
     doc.text(text, W - M - w, yy, { charSpace: spacing });
   };
-  rightText(L.title, 12, 14, C.gold, 0.9);
-  rightText(v.TYPE === 'IN' ? 'CASH IN' : 'CASH OUT', 18, 7, C.white, 0.8);
+  rightText(L.title, 12, 14, C.ink, 0.9);
+  rightText(v.TYPE === 'IN' ? 'CASH IN' : 'CASH OUT', 18, 7, C.goldDark, 0.8);
 
   // ── Info boxes ───────────────────────────────────────────
   let y = 37;
@@ -257,6 +281,15 @@ export async function generateVoucherPdf(v: CashVoucher, opts: VoucherPdfOptions
     doc.setFontSize(7.5);
     doc.setTextColor(...C.slate500);
     doc.text(`Page ${p} of ${pages}`, W - M, H - 10.5, { align: 'right' });
+    // company name (moved here from the header)
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...C.ink);
+    doc.text(COMPANY.name, M, H - 10.5, { charSpace: 0.4 });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(...C.slate500);
+    doc.text(COMPANY.location, M, H - 6.5);
   }
 
   const fileName = `${v.ID}_${(v.PARTY || '').replace(/[^\w؀-ۿ -]+/g, '').trim().slice(0, 40) || 'voucher'}.pdf`;

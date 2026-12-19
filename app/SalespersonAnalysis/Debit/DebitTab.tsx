@@ -6,7 +6,7 @@ import { Wallet, AlertTriangle, Clock, Users, Search, Tag } from 'lucide-react';
 import { UseSalespersonData } from '../Context/SalespersonDataContext';
 import { AGING_BUCKETS, ComputeDebit, DaysSince, LedgerOverdueAbove } from '../Utils/SalespersonAggregations';
 import { FmtDay, KpiCard, Money, Panel, ShortMoney, SimpleTable, Whole } from '../Utils/Cards';
-import { CustomerLink, CustomerPopup } from '../Utils/CustomerPopup';
+import { CustomerLink, CustomerPopup, TagLink } from '../Utils/CustomerPopup';
 
 const BUCKET_COLORS = ['#059669', '#D4AF37', '#F59E0B', '#F97316', '#EF4444', '#991B1B'];
 
@@ -18,7 +18,7 @@ export default function DebitTab() {
     if (!allData || !(minDays > 0)) return allData;
     return { ...allData, ledger: LedgerOverdueAbove(allData, minDays, agingMode) };
   }, [allData, minDays, agingMode]);
-  const d = useMemo(() => (data ? ComputeDebit(data, agingMode) : null), [data, agingMode]);
+  const d = useMemo(() => (data ? ComputeDebit(data, agingMode, true) : null), [data, agingMode]); // net of the customers' credits, like Customers Analysis → Overdue
   const [search, setSearch] = useState('');
   const [popup, setPopup] = useState<string | null>(null);
   // same views as Customers Analysis → Payment Terms: Default (all) · No Tags · Tags Only (grouped by tag, A-Z)
@@ -195,7 +195,7 @@ export default function DebitTab() {
                         <td colSpan={4} className="px-3 py-2.5 text-left border-y border-slate-300">
                           <span className="inline-flex items-center gap-2">
                             <Tag className="w-4 h-4 text-slate-500" />
-                            <span className="font-black">{g.tag}</span>
+                            <TagLink tag={g.tag} onOpen={setPopup} />
                             <span className="text-xs font-semibold text-slate-500">
                               ({g.list.length} customer{g.list.length === 1 ? '' : 's'})
                             </span>

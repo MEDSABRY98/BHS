@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Download, Edit2, Loader2, Printer, Scale, Search, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Download, Edit2, Loader2, Printer, Scale, Search, Trash2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import { deleteVoucher, getVoucherSignature, listVouchers } from '../Service/cash_voucher_service';
 import { formatAED, type CashVoucher, type VoucherType } from '../Utils/voucherTypes';
@@ -34,7 +34,8 @@ export default function VouchersRegister({ canEdit, canDelete, currentUserName, 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [type, setType] = useState<VoucherType | 'ALL'>('ALL');
-  const [from, setFrom] = useState(monthStart());
+  // no start date by default: the register shows every voucher (narrow it with From / To when needed)
+  const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -70,6 +71,16 @@ export default function VouchersRegister({ canEdit, canDelete, currentUserName, 
         .some((s) => String(s).toLowerCase().includes(q))
     );
   }, [rows, search]);
+
+  // 50 rows per page; the totals / export still cover every filtered row
+  const PAGE_SIZE = 50;
+  const [page, setPage] = useState(1);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const pageRows = useMemo(() => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE), [filtered, safePage]);
+  useEffect(() => {
+    setPage(1);
+  }, [type, from, to, search]);
 
   const totals = useMemo(() => {
     let cashIn = 0;
@@ -162,9 +173,9 @@ export default function VouchersRegister({ canEdit, canDelete, currentUserName, 
       </div>
 
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex rounded-xl border border-slate-200 p-1">
+        <div className="grid grid-cols-3 rounded-xl border border-slate-200 p-1">
           {(['ALL', 'IN', 'OUT'] as const).map((t) => (
-            <button key={t} onClick={() => setType(t)} className={`rounded-lg px-4 py-2 text-sm font-bold transition ${type === t ? 'bg-[#0f0f0f] text-[#D4AF37]' : 'text-slate-500 hover:text-slate-900'}`}>
+            <button key={t} onClick={() => setType(t)} className={`min-w-[104px] rounded-lg px-4 py-2 text-center text-sm font-bold transition ${type === t ? 'bg-[#0f0f0f] text-[#D4AF37]' : 'text-slate-500 hover:text-slate-900'}`}>
               {t === 'ALL' ? 'All' : t === 'IN' ? 'Cash In' : 'Cash Out'}
             </button>
           ))}
@@ -205,7 +216,7 @@ export default function VouchersRegister({ canEdit, canDelete, currentUserName, 
             ) : filtered.length === 0 ? (
               <NoData isTable={true} colSpan={6} title="NO VOUCHERS FOUND" message="There are no cash vouchers matching your filters in this period." />
             ) : (
-              filtered.map((v) => {
+              pageRows.map((v) => {
                 const editable = canEdit[v.TYPE];
                 return (
                   <tr key={v.ID} className="border-t border-slate-100 hover:bg-slate-50/70">
@@ -246,7 +257,36 @@ export default function VouchersRegister({ canEdit, canDelete, currentUserName, 
             )}
           </tbody>
         </table>
-      </div>
+      
+        {filtered.length > PAGE_SIZE && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-4 py-3 text-xs font-bold text-slate-500">
+            <span>
+              {(safePage - 1) * PAGE_SIZE + 1}-{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPage(safePage - 1)}
+                disabled={safePage <= 1}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#D4AF37] disabled:opacity-40 disabled:hover:border-slate-200"
+                title="Previous page"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="min-w-[72px] text-center text-slate-900">
+                {safePage} / {pageCount}
+              </span>
+              <button
+                onClick={() => setPage(safePage + 1)}
+                disabled={safePage >= pageCount}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#D4AF37] disabled:opacity-40 disabled:hover:border-slate-200"
+                title="Next page"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+</div>
 
       {toDelete && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setToDelete(null)}>

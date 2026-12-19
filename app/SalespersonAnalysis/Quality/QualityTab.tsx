@@ -116,6 +116,7 @@ export default function QualityTab() {
           rows={q.customers}
           nameOf={nameOf}
           tagsOf={tagsOf}
+          onOpenTag={setPopup}
           empty="No collections in this period"
           columns={[
             { header: '#', cell: (_, i) => <span className="text-slate-400">{i + 1}</span> },

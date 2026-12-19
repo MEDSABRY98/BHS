@@ -5,10 +5,27 @@
 
 import { useEffect, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts';
-import { UserRound, X } from 'lucide-react';
+import { Tag, UserRound, X } from 'lucide-react';
 import { UseSalespersonData } from '../Context/SalespersonDataContext';
 import { CustomerMonthly } from './SalespersonAggregations';
 import { FmtDay, GOLD, INK, Money, ShortMoney, Whole } from './Cards';
+
+/** A popup key that stands for a tag (all the customers carrying it) instead of one customer */
+export const TAG_PREFIX = 'tag::';
+
+/** The tag name as a link that opens the popup for all its customers. */
+export function TagLink({ tag, onOpen }: { tag: string; onOpen: (key: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(TAG_PREFIX + tag)}
+      className="font-black text-slate-800 hover:text-[#B8860B] hover:underline underline-offset-2"
+      title="Open debit by month for this tag"
+    >
+      {tag}
+    </button>
+  );
+}
 
 /** The customer name as a link that opens the popup. */
 export function CustomerLink({ name, onOpen }: { name: string; onOpen: (name: string) => void }) {
@@ -26,7 +43,13 @@ export function CustomerLink({ name, onOpen }: { name: string; onOpen: (name: st
 
 export function CustomerPopup({ name, onClose, mode }: { name: string | null; onClose: () => void; mode: 'debit' | 'collections' }) {
   const { data } = UseSalespersonData();
-  const c = useMemo(() => (data && name ? CustomerMonthly(data, name) : null), [data, name]);
+  const isTag = !!name && name.startsWith(TAG_PREFIX);
+  const title = name && isTag ? name.slice(TAG_PREFIX.length) : name;
+  const tagCustomers = useMemo(
+    () => (data && isTag ? Object.entries(data.tagsByCustomer || {}).filter(([, tags]) => tags.includes(title as string)).map(([n]) => n) : []),
+    [data, isTag, title],
+  );
+  const c = useMemo(() => (data && name ? CustomerMonthly(data, isTag ? tagCustomers : name) : null), [data, name, isTag, tagCustomers]);
 
   useEffect(() => {
     if (!name) return;
@@ -85,12 +108,12 @@ export function CustomerPopup({ name, onClose, mode }: { name: string | null; on
       <div className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl overflow-hidden">
         <div className="flex items-center gap-3 px-6 py-4 border-b border-slate-100">
           <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#D4AF37] to-[#B8860B] text-white flex items-center justify-center shadow-lg shadow-[#D4AF37]/30">
-            <UserRound className="w-5 h-5" />
+            {isTag ? <Tag className="w-5 h-5" /> : <UserRound className="w-5 h-5" />}
           </span>
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-black text-slate-900 leading-tight truncate">{name}</h3>
+            <h3 className="text-lg font-black text-slate-900 leading-tight truncate">{title}</h3>
             <p className="text-xs font-semibold text-slate-400">
-              {c.city || '—'} • Balance {Money(c.balance)} • Last payment {c.lastPayment ? FmtDay(c.lastPayment) : 'Never'}
+              {isTag ? `${tagCustomers.length} customer${tagCustomers.length === 1 ? '' : 's'}` : c.city || '—'} • Balance {Money(c.balance)} • Last payment {c.lastPayment ? FmtDay(c.lastPayment) : 'Never'}
             </p>
           </div>
           <button
