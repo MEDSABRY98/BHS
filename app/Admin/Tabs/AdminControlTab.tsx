@@ -205,6 +205,7 @@ export const SYSTEMS = [
     { id: 'collections-analysis', label: 'Collections Analysis' },
     { id: 'expected-cash', label: 'Cash Flow' },
     { id: 'salesperson-analysis', label: 'Salesperson Analysis' },
+    { id: 'customer-profile', label: 'Customer Profile' },
     { id: 'roi', label: 'ROI' },
     { id: 'financial-reports', label: 'Financial Reports' },
     { id: 'value-chain', label: 'Value Chain' },
@@ -262,6 +263,12 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'leakage', label: 'Free Goods & Returns' },
     ],
     'salesperson-analysis': [
+        { id: 'sales', label: 'Sales' },
+        { id: 'debit', label: 'Debit' },
+        { id: 'collections', label: 'Collections' },
+        { id: 'quality', label: 'Collection Quality' },
+    ],
+    'customer-profile': [
         { id: 'sales', label: 'Sales' },
         { id: 'debit', label: 'Debit' },
         { id: 'collections', label: 'Collections' },

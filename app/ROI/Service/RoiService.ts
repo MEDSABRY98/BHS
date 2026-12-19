@@ -7,6 +7,7 @@
 // ════════════════════════════════════════════════════════════════
 
 import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { createClient } from '@supabase/supabase-js';
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import { hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/debit_scope';
@@ -18,7 +19,20 @@ const SYSTEM_ID = 'roi';
 
 type Result<T = object> = ({ success: true } & T) | { success: false; error: string };
 
-const db = () => getSupabaseAdmin();
+// reads must never come from Next's fetch cache: after an edit / delete the card has to show the database as it is now
+type RoiDb = ReturnType<typeof getSupabaseAdmin>;
+let roiClient: RoiDb | null = null;
+const db = (): RoiDb => {
+  if (roiClient) return roiClient;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) as string;
+  if (!url || !key) return getSupabaseAdmin();
+  roiClient = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input: any, init?: any) => fetch(input, { ...init, cache: 'no-store' }) },
+  });
+  return roiClient;
+};
 const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();
 const dayOf = (v: unknown) => String(v ?? '').split('T')[0].trim();
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -374,6 +388,8 @@ export async function AddSupports(inputs: SupportInput[]): Promise<Result<{ coun
   }
 }
 
+const NOT_APPLIED = 'Not saved: the database did not change any row (it refused the update/delete). Check the table permissions (RLS) or the server SUPABASE_SERVICE_ROLE_KEY.';
+
 export async function UpdateSupport(id: string, input: SupportInput): Promise<Result> {
   try {
     const user = await requireUser();
@@ -385,7 +401,7 @@ export async function UpdateSupport(id: string, input: SupportInput): Promise<Re
     if (readErr) throw readErr;
     if (!existing) return { success: false, error: 'Support not found.' };
     await assertCustomerAllowed(user, String((existing as any).CUSTOMER_ID));
-    const { error } = await db()
+    const { data: updated, error } = await db()
       .from(TABLE)
       .update({
         CUSTOMER_ID: customer.id,
@@ -394,8 +410,11 @@ export async function UpdateSupport(id: string, input: SupportInput): Promise<Re
         SUPPORT_AMOUNT: Number(input.amount),
         NOTES: String(input.notes || '').trim(),
       })
-      .eq('ID', id);
+      .eq('ID', id)
+      .select('ID');
     if (error) throw error;
+    // an update that touched no row is not a save (the database refused it silently)
+    if (!updated?.length) return { success: false, error: NOT_APPLIED };
     return { success: true };
   } catch (error) {
     console.error('UpdateSupport', error);
@@ -410,8 +429,9 @@ export async function DeleteSupport(id: string): Promise<Result> {
     if (readErr) throw readErr;
     if (!data) return { success: false, error: 'Support not found.' };
     await assertCustomerAllowed(user, String((data as any).CUSTOMER_ID));
-    const { error } = await db().from(TABLE).delete().eq('ID', id);
+    const { data: removed, error } = await db().from(TABLE).delete().eq('ID', id).select('ID');
     if (error) throw error;
+    if (!removed?.length) return { success: false, error: NOT_APPLIED };
     return { success: true };
   } catch (error) {
     console.error('DeleteSupport', error);

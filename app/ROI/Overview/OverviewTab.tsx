@@ -8,7 +8,8 @@ import { createPortal } from 'react-dom';
 import { AlertCircle, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import { UseRoi } from '../Context/RoiContext';
-import { AddSupports, ListCustomerOptions, UpdateSupport } from '../Service/RoiService';
+import { AddSupports, DeleteSupport, ListCustomerOptions, UpdateSupport } from '../Service/RoiService';
+import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 import { DefaultMonth } from '../Utils/RoiCalc';
 import type { CustomerOption, SalespersonOption } from '../Utils/Types';
 import SearchSelect, { type SelectOption } from '../Utils/SearchSelect';
@@ -39,6 +40,8 @@ const LABEL = 'text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400'
 export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement | null }) {
   const { refresh, editEntries, stopEdit } = UseRoi();
   const editing = !!editEntries;
+  const rights = useModuleRights('roi');
+  const [removed, setRemoved] = useState<string[]>([]); // saved supports whose row was removed: deleted when you save
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [salespersons, setSalespersons] = useState<SalespersonOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,12 +72,17 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
 
   const update = (key: number, patch: Partial<Row>) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const addRow = () => setRows((list) => [...list, blankRow(list[list.length - 1]?.month || DefaultMonth())]);
-  const removeRow = (key: number) => setRows((list) => (list.length > 1 ? list.filter((r) => r.key !== key) : [blankRow(list[0].month)]));
+  const removeRow = (key: number) => {
+    const gone = rows.find((r) => r.key === key);
+    if (gone?.editId && rights.canDelete) setRemoved((ids) => (ids.includes(gone.editId as string) ? ids : [...ids, gone.editId as string]));
+    setRows((list) => (list.length > 1 ? list.filter((r) => r.key !== key) : [blankRow(list[0].month)]));
+  };
 
   // a row is "used" as soon as a customer or an amount is filled; fully empty rows are ignored on save
   // opened from the pencil of a card: load those supports as rows, in edit mode
   useEffect(() => {
     if (!editEntries) return;
+    setRemoved([]);
     setRows(
       editEntries.map((e) => ({
         key: nextKey++,
@@ -92,6 +100,7 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
 
   const cancelEdit = () => {
     stopEdit();
+    setRemoved([]);
     setRows([blankRow(DefaultMonth())]);
   };
 
@@ -100,7 +109,7 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
     !r.customerId ? 'Choose a customer' : !MONTH_OK.test(r.month) ? 'Choose the month' : !(Number(r.amount) > 0) ? 'Enter the amount' : '';
   const incomplete = used.filter((r) => rowProblem(r));
   const total = used.reduce((a, r) => a + (Number(r.amount) > 0 ? Number(r.amount) : 0), 0);
-  const canSave = used.length > 0 && incomplete.length === 0 && !saving;
+  const canSave = (used.length > 0 || removed.length > 0) && incomplete.length === 0 && !saving;
 
   const save = async () => {
     if (!canSave) return;
@@ -123,13 +132,27 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
       if (a.success) count += a.count;
       else failure = a.error;
     }
+    // rows removed from an edited card are deleted from the database
+    let deleted = 0;
+    if (!failure) {
+      for (const id of removed) {
+        const d = await DeleteSupport(id);
+        if (!d.success) {
+          failure = d.error;
+          break;
+        }
+        deleted++;
+      }
+    }
     setSaving(false);
+    void refresh();
     if (!failure) {
       if (editing) {
-        toast.success(`${count} support${count > 1 ? 's' : ''} updated`);
+        const parts = [count ? `${count} updated` : '', deleted ? `${deleted} deleted` : ''].filter(Boolean).join(' • ');
+        toast.success(parts || 'Saved');
         stopEdit();
-        setRows([blankRow(used[used.length - 1].month)]);
-        void refresh();
+        setRemoved([]);
+        setRows([blankRow(used.length ? used[used.length - 1].month : DefaultMonth())]);
         return;
       }
       toast.success(`${count} customer${count > 1 ? 's' : ''} added`);
@@ -267,7 +290,7 @@ export default function OverviewTab({ actionsEl }: { actionsEl?: HTMLDivElement 
                   </button>
                   <button
                     type="button"
-                    title={r.editId ? 'Remove from this screen (the saved support is not deleted)' : 'Remove row'}
+                    title={r.editId ? (rights.canDelete ? 'Remove row (the saved support is deleted when you save)' : 'Remove from this screen (the saved support is not deleted)') : 'Remove row'}
                     onClick={() => removeRow(r.key)}
                     className="w-10 h-10 flex items-center justify-center rounded-xl text-red-500 hover:bg-red-50"
                   >

@@ -196,6 +196,16 @@ export const SIDEBAR_MODULES = {
       { id: 'quality', label: 'Collection Quality', icon: Gauge },
     ],
   },
+  'customer-profile': {
+    title: 'Customer Profile',
+    icon: UserRound,
+    tabs: [
+      { id: 'sales', label: 'Sales', icon: ShoppingCart },
+      { id: 'debit', label: 'Debit', icon: Wallet },
+      { id: 'collections', label: 'Collections', icon: CreditCard },
+      { id: 'quality', label: 'Collection Quality', icon: Gauge },
+    ],
+  },
   'purchase-price': {
     title: 'Purchase Price',
     icon: TrendingUp,

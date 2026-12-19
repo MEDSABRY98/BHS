@@ -44,7 +44,7 @@ interface SystemGroup {
 const GROUPS: SystemGroup[] = [
   { id: 'money-control', title: 'Money Control', color: 'teal', modules: ['expected-cash', 'petty-cash', 'transfer-requests', 'vouchers'] },
   { id: 'inventory-control', title: 'Inventory Control', color: 'blue', modules: ['inventory-item-code', 'inventory-counting', 'inventory-scrap', 'inventory-transfer', 'value-chain'] },
-  { id: 'customers-suppliers', title: 'Customers & Suppliers', color: 'red', modules: ['customers-analysis', 'suppliers-analysis', 'collections-analysis', 'lpo-management', 'customers-discounts'] },
+  { id: 'customers-suppliers', title: 'Customers & Suppliers', color: 'red', modules: ['customers-analysis', 'customer-profile', 'suppliers-analysis', 'collections-analysis', 'lpo-management', 'customers-discounts'] },
   { id: 'sales-control', title: 'Sales Control', color: 'emerald', modules: ['sales-analysis', 'financial-categories'] },
   { id: 'data-control', title: 'Data Control', color: 'sky', modules: ['database', 'data-update'] },
   { id: 'debit-credit', title: 'Debit & Credit', color: 'indigo', modules: ['debit-notes', 'credit-notes'] },
@@ -210,6 +210,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'collections-analysis', title: 'Collections Analysis', path: '/CollectionsAnalysis', color: 'emerald' },
     { id: 'expected-cash', title: 'Cash Flow', path: '/CashFlow', color: 'teal' },
     { id: 'salesperson-analysis', title: 'Salesperson Analysis', path: '/SalespersonAnalysis', color: 'violet' },
+    { id: 'customer-profile', title: 'Customer Profile', path: '/CustomerProfile', color: 'red' },
     { id: 'roi', title: 'ROI', path: '/ROI', color: 'emerald' },
     { id: 'financial-reports', title: 'Financial Reports', path: '/FinancialReports', color: 'pink' },
     { id: 'value-chain', title: 'Value Chain', path: '/ValueChain', color: 'yellow' },

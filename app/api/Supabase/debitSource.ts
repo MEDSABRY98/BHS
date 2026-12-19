@@ -30,6 +30,7 @@ export const DEBIT_MODULES: { id: string; label: string }[] = [
   { id: 'mail-center', label: 'Mail Center' },
   { id: 'reports', label: 'Reports' },
   { id: 'suppliers-analysis', label: 'Suppliers Analysis' },
+  { id: 'customer-profile', label: 'Customer Profile' },
 ];
 
 export const isDebitSource = (v: unknown): v is DebitSource => v === 'ALL' || v === 'DXB';

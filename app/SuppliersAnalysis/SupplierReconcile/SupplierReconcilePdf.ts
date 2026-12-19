@@ -27,7 +27,8 @@ const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 const hasArabic = (s: string) => ARABIC.test(s || '');
 const fmt = (v: unknown) => (typeof v === 'number' ? formatAmount(v) : String(v ?? ''));
 
-export async function generateReconcilePdf(r: ReconcileResult, supplier: string, files: { supplier: string; mine: string }) {
+/** saves the PDF; with `{ blob: true }` returns it (for a zip) instead of saving */
+export async function generateReconcilePdf(r: ReconcileResult, supplier: string, files: { supplier: string; mine: string }, out?: { blob: true }): Promise<any> {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   enableArabicBidi(doc);
   if (hasArabic(supplier)) {
@@ -97,29 +98,7 @@ export async function generateReconcilePdf(r: ReconcileResult, supplier: string,
   cell('PERIOD', r.period, M + 124);
   y += 15 + 6;
 
-  // three totals
-  const cw = (CW - 8) / 3;
-  const cards: [string, number, RGB][] = [
-    ['SUPPLIER NET', r.totals.supplier, C.navy],
-    ['OUR NET', r.totals.mine, C.navy],
-    ['DIFFERENCE', r.totals.difference, Math.abs(r.totals.difference) < 0.01 ? C.green : C.red],
-  ];
-  cards.forEach(([label, v, col], i) => {
-    const x = M + i * (cw + 4);
-    doc.setFillColor(...C.white);
-    doc.setDrawColor(...C.border);
-    doc.roundedRect(x, y, cw, 18, 2.5, 2.5, 'FD');
-    doc.setFillColor(...C.accent);
-    doc.rect(x, y + 3, 1, 12, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.6);
-    doc.setTextColor(...C.grey);
-    doc.text(label, x + 5, y + 6.5, { charSpace: 0.55 });
-    doc.setFontSize(13);
-    doc.setTextColor(...col);
-    doc.text(formatAmount(v), x + 5, y + 14);
-  });
-  y += 18 + 8;
+  y += 2;
 
   const base = {
     theme: 'plain',
@@ -183,6 +162,7 @@ export async function generateReconcilePdf(r: ReconcileResult, supplier: string,
     doc.text(`Page ${i} of ${pages}`, W - M, H - 7, { align: 'right' });
   }
   const fileName = `Supplier_Reconciliation${supplier ? '_' + supplier.replace(/[^\p{L}\p{N}]+/gu, '_') : ''}.pdf`;
+  if (out?.blob) return { fileName, blob: doc.output('blob') as Blob };
   saveTrackedPdf(doc, fileName);
   return fileName;
 }

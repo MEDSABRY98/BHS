@@ -31,6 +31,7 @@ const PATH_SYSTEMS: { prefix: string; ids: string[] }[] = [
   { prefix: '/CollectionsAnalysis', ids: ['collections-analysis'] },
   { prefix: '/CashFlow', ids: ['expected-cash'] },
   { prefix: '/SalespersonAnalysis', ids: ['salesperson-analysis'] },
+  { prefix: '/CustomerProfile', ids: ['customer-profile'] },
   { prefix: '/ROI', ids: ['roi'] },
   { prefix: '/FinancialReports', ids: ['financial-reports'] },
   { prefix: '/ValueChain', ids: ['value-chain'] },

@@ -8,7 +8,7 @@ import { AGING_BUCKETS, ComputeDebit, DaysSince, LedgerOverdueAbove } from '../U
 import { FmtDay, KpiCard, Money, Panel, ShortMoney, SimpleTable, Whole } from '../Utils/Cards';
 import { CustomerLink, CustomerPopup, TagLink } from '../Utils/CustomerPopup';
 
-const BUCKET_COLORS = ['#059669', '#D4AF37', '#F59E0B', '#F97316', '#EF4444', '#991B1B'];
+const CHART_COLORS = ['#059669', '#F59E0B', '#F97316', '#EF4444', '#991B1B'];
 
 export default function DebitTab() {
   const { data: allData, agingMode, minDays } = UseSalespersonData();
@@ -19,6 +19,12 @@ export default function DebitTab() {
     return { ...allData, ledger: LedgerOverdueAbove(allData, minDays, agingMode) };
   }, [allData, minDays, agingMode]);
   const d = useMemo(() => (data ? ComputeDebit(data, agingMode, true) : null), [data, agingMode]); // net of the customers' credits, like Customers Analysis → Overdue
+  // chart: Current + 1-30 shown together as 0-30
+  const agingChart = useMemo(() => {
+    if (!d) return [];
+    const [cur, first, ...rest] = d.buckets;
+    return [{ key: 'zeroToThirty', label: '0-30', amount: cur.amount + first.amount }, ...rest];
+  }, [d]);
   const [search, setSearch] = useState('');
   const [popup, setPopup] = useState<string | null>(null);
   // same views as Customers Analysis → Payment Terms: Default (all) · No Tags · Tags Only (grouped by tag, A-Z)
@@ -109,14 +115,14 @@ export default function DebitTab() {
         <Panel title="Debit Aging" subtitle={agingMode === 'days' ? 'By days past the due date' : 'By invoice month + payment term'}>
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={d.buckets} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <BarChart data={agingChart} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                 <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#475569' }} axisLine={false} tickLine={false} />
                 <YAxis tickFormatter={ShortMoney} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={55} />
                 <Tooltip formatter={(v: any) => Money(Number(v))} cursor={{ fill: '#F8FAFC' }} />
                 <Bar dataKey="amount" name="Amount" radius={[6, 6, 0, 0]}>
-                  {d.buckets.map((_, i) => (
-                    <Cell key={i} fill={BUCKET_COLORS[i]} />
+                  {agingChart.map((_, i) => (
+                    <Cell key={i} fill={CHART_COLORS[i]} />
                   ))}
                 </Bar>
               </BarChart>

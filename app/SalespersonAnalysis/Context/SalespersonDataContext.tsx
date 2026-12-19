@@ -7,7 +7,7 @@ import { GetSalespersonsData, ListSalespersons } from '../Service/SalespersonSer
 import { DefaultPeriod } from '../Utils/SalespersonAggregations';
 import type { AgingMode, Period, SalespersonData, SalespersonOption } from '../Utils/Types';
 
-type SalespersonDataContextValue = {
+export type SalespersonDataContextValue = {
   salespersons: SalespersonOption[];
   canChoose: boolean;
   listLoading: boolean;
@@ -40,7 +40,8 @@ type SalespersonDataContextValue = {
   refresh: () => Promise<void>;
 };
 
-const SalespersonDataContext = createContext<SalespersonDataContextValue | null>(null);
+/** also provided by Customer Profile (same tabs, another data source) */
+export const SalespersonDataContext = createContext<SalespersonDataContextValue | null>(null);
 
 /** filter value for "customers without a tag / class" */
 export const NO_VALUE = '__NONE__';
