@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, FolderOpen, Loader2, Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import SuggestInput from './SuggestInput';
@@ -16,13 +16,14 @@ import {
 import {
   MAX_LINES,
   MAX_OPEN_LINES,
-  compareLines,
+  compareByDate,
   formatAmount,
   formatDate,
   round2,
   uaeDateOf,
   uaeToday,
   type PettyCash,
+  type PettyCashLine,
   type PettyCashLineInput,
 } from '../Utils/PettyCashTypes';
 
@@ -60,8 +61,17 @@ const emptyRow = (base?: Partial<FormRow>): FormRow => ({
   LINE_ID: base?.LINE_ID,
 });
 
+const NO_ACCOUNT = 'No Account';
+/** edit mode = the printed order: grouped by account (A→Z, "No Account" last), inside each account by invoice date (oldest first) */
+const byAccountThenDate = (a: PettyCashLine, b: PettyCashLine) => {
+  const ka = String(a.ACCOUNT || '').trim() || NO_ACCOUNT;
+  const kb = String(b.ACCOUNT || '').trim() || NO_ACCOUNT;
+  if (ka !== kb) return ka === NO_ACCOUNT ? 1 : kb === NO_ACCOUNT ? -1 : ka.localeCompare(kb, undefined, { sensitivity: 'base', numeric: true });
+  return compareByDate(a, b);
+};
+
 const rowsFrom = (p: PettyCash): FormRow[] =>
-  [...p.LINES].sort(compareLines).map((l) =>
+  [...p.LINES].sort(byAccountThenDate).map((l) =>
     emptyRow({
       INVOICE_DATE: l.INVOICE_DATE,
       DESCRIPTION: l.DESCRIPTION,
@@ -300,11 +310,48 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
   };
 
   const err = (key: number, field: keyof RowErrors) => (errors[key]?.[field] ? 'border-red-400 bg-red-50/40' : 'border-slate-200');
+  // edit mode: a header above every run of rows of the same account and its subtotal under it (like the print)
+  const accountKey = (r: FormRow) => r.ACCOUNT.trim() || NO_ACCOUNT;
+  const runOf = (i: number) => {
+    const key = accountKey(rows[i]);
+    let from = i;
+    while (from > 0 && accountKey(rows[from - 1]) === key) from--;
+    let to = i;
+    while (to < rows.length - 1 && accountKey(rows[to + 1]) === key) to++;
+    const list = rows.slice(from, to + 1);
+    return { key, from, to, count: list.length, sum: round2(list.reduce((t, x) => t + parseAmount(x.AMOUNT), 0)) };
+  };
+  const COLS = showAccount ? 8 : 7;
+  const groupHead = (i: number) => {
+    if (!isEdit || (i > 0 && accountKey(rows[i - 1]) === accountKey(rows[i]))) return null;
+    const g = runOf(i);
+    return (
+      <tr key={`h-${rows[i].key}`} className="bg-[#FBF8EE] border-t-2 border-[#D4AF37]/40">
+        <td colSpan={COLS} className="py-2.5 px-4 text-left text-xs font-black uppercase tracking-[0.12em] text-slate-700">
+          {g.key} <span className="text-slate-400">· {g.count} row{g.count === 1 ? '' : 's'}</span>
+        </td>
+      </tr>
+    );
+  };
+  const groupFoot = (i: number) => {
+    if (!isEdit || (i < rows.length - 1 && accountKey(rows[i + 1]) === accountKey(rows[i]))) return null;
+    const g = runOf(i);
+    return (
+      <tr key={`f-${rows[i].key}`} className="bg-slate-50">
+        <td colSpan={showAccount ? 5 : 4} className="py-2 px-4 text-right text-xs font-black uppercase tracking-wider text-slate-500">
+          Subtotal
+        </td>
+        <td className="py-2 px-3 text-center font-black text-slate-900 whitespace-nowrap">{formatAmount(g.sum)}</td>
+        <td colSpan={2} />
+      </tr>
+    );
+  };
   const align = isEdit ? 'text-center' : ''; // edit mode: centered cells
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 min-w-0">
         {editItem ? (
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-11 h-11 rounded-2xl bg-[#0a0f1d] text-[#D4AF37] flex items-center justify-center shrink-0">
@@ -336,7 +383,7 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
             )}
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
           {pickEmployee && (
             <EmployeePicker
               value={employeeInput}
@@ -346,11 +393,14 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
               placeholder={editItem ? editItem.EMPLOYEE_NAME || editItem.CREATED_BY : 'Myself'}
             />
           )}
-          <span className="h-10 w-44 px-3 inline-flex items-center justify-center rounded-xl bg-white border border-slate-100 shadow-sm text-sm font-bold text-slate-700">
-            <span className="text-slate-400 mr-1">Rows</span>
+          <span className="h-10 px-2 inline-flex items-center text-sm font-bold text-slate-700">
+            <span className="text-slate-400 mr-1.5">Rows</span>
             {filled.length}
           </span>
-          <span className="h-10 w-44 px-3 inline-flex items-center justify-center rounded-xl bg-[#0a0f1d] border border-[#0a0f1d] text-sm font-black text-[#D4AF37] shadow-sm whitespace-nowrap">AED {formatAmount(total)}</span>
+          <span className="h-10 px-2 inline-flex items-center text-sm font-black text-slate-900 whitespace-nowrap">AED {formatAmount(total)}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={reset}
@@ -401,7 +451,9 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
             </thead>
             <tbody className="divide-y divide-slate-50">
               {rows.map((r, i) => (
-                <tr key={r.key} className="hover:bg-slate-50/60">
+                <Fragment key={r.key}>
+                {groupHead(i)}
+                <tr className="hover:bg-slate-50/60">
                   <td className="py-2 px-2 text-center font-black text-slate-400">{i + 1}</td>
                   <td className="py-2 px-2">
                     <input
@@ -475,6 +527,8 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
                     </div>
                   </td>
                 </tr>
+                {groupFoot(i)}
+                </Fragment>
               ))}
             </tbody>
             <tfoot>
