@@ -127,6 +127,12 @@ export function ComputeSales(data: SalespersonData) {
     previous: byMonth.get(m.prevKey) || 0,
   }));
 
+  // gross profit per month of the period (+ its margin %)
+  const monthlyProfit = periodMonths(period).map((m) => {
+    const t = salesTotals(current.filter((l) => l.date.slice(0, 7) === m.key));
+    return { month: m.label, profit: t.profit, marginPct: t.costedSales ? (t.profit / t.costedSales) * 100 : null };
+  });
+
   // categories
   const catMap = new Map<string, number>();
   for (const l of current) {
@@ -250,6 +256,7 @@ export function ComputeSales(data: SalespersonData) {
     avgInvoice: cur.invoices ? cur.grossSales / cur.invoices : 0,
     prevAvgInvoice: prev.invoices ? prev.grossSales / prev.invoices : 0,
     returnRate: cur.grossSales ? (cur.returns / cur.grossSales) * 100 : 0,
+    monthlyProfit,
     marginPct: cur.costedSales ? (cur.profit / cur.costedSales) * 100 : null,
     prevMarginPct: prev.costedSales ? (prev.profit / prev.costedSales) * 100 : null,
     monthly,
@@ -424,13 +431,17 @@ export function ComputeDebit(data: SalespersonData, mode: AgingMode, netCredits 
     lastPayment: string;
   }[] = [];
   const cityMap = new Map<string, { city: string; balance: number; customers: number }>();
+  const monthMap = new Map<string, number>(); // open debit by the month of the invoice
 
   byCustomer.forEach((rows, name) => {
     const aging: Record<BucketKey, number> = { atDate: 0, oneToThirty: 0, thirtyOneToSixty: 0, sixtyOneToNinety: 0, ninetyOneToOneTwenty: 0, older: 0 };
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     let netDebt = 0;
+    const monthOf = new Map<string, number>();
     openAmountsOf(rows).forEach((amount, r) => {
+      const mk = String(r.date || '').slice(0, 7);
+      if (mk) monthOf.set(mk, (monthOf.get(mk) || 0) + amount);
       const d = computeDaysOverdue(r.dueDate, r.date, today, r.paymentTerm, mode);
       const key: BucketKey = d <= 0 ? 'atDate' : d <= 30 ? 'oneToThirty' : d <= 60 ? 'thirtyOneToSixty' : d <= 90 ? 'sixtyOneToNinety' : d <= 120 ? 'ninetyOneToOneTwenty' : 'older';
       aging[key] += amount;
@@ -439,6 +450,7 @@ export function ComputeDebit(data: SalespersonData, mode: AgingMode, netCredits 
     const res = { netDebt };
     if (netCredits ? Math.abs(res.netDebt) <= 0.01 : res.netDebt <= 0.01) return;
     AGING_BUCKETS.forEach((b) => (totals[b.key] += aging[b.key] || 0));
+    monthOf.forEach((v, k) => monthMap.set(k, (monthMap.get(k) || 0) + v));
     const overdue = res.netDebt - (aging.atDate || 0);
     const city = rows.find((r) => r.city)?.city || 'Unknown';
     const term = rows.find((r) => r.paymentTerm !== undefined && r.paymentTerm !== null)?.paymentTerm;
@@ -463,6 +475,10 @@ export function ComputeDebit(data: SalespersonData, mode: AgingMode, netCredits 
     customersCount: customers.filter((c) => c.balance > 0.01).length,
     buckets: AGING_BUCKETS.map((b) => ({ key: b.key, label: b.label, amount: totals[b.key] })),
     cities: Array.from(cityMap.values()).sort((a, b) => b.balance - a.balance),
+    months: Array.from(monthMap.entries())
+      .filter(([, v]) => Math.abs(v) > 0.005)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([key, amount]) => ({ key, label: `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(2, 4)}`, amount })),
     customers,
   };
 }
@@ -614,6 +630,21 @@ export function ComputeCollections(data: SalespersonData) {
     .slice(0, 15)
     .map((r) => ({ date: r.date, customer: r.customerName, number: r.number, amount: paymentAmount(r) }));
 
+  // days between a payment and the same customer's previous payment (earlier payments of the year before count too)
+  const gapDays = new Map<LedgerRow, number>();
+  const dayNum = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86400000;
+  const byCust = new Map<string, LedgerRow[]>();
+  for (const r of payRows) {
+    if (getPaymentCategory(r) !== 'Payment') continue;
+    const list = byCust.get(r.customerName) || [];
+    list.push(r);
+    byCust.set(r.customerName, list);
+  }
+  byCust.forEach((list) => {
+    list.sort((a, b) => a.date.localeCompare(b.date));
+    for (let i = 1; i < list.length; i++) gapDays.set(list[i], Math.round(dayNum(list[i].date) - dayNum(list[i - 1].date)));
+  });
+
   return {
     cur,
     prev,
@@ -622,6 +653,17 @@ export function ComputeCollections(data: SalespersonData) {
     customers,
     unpaid,
     recent,
+    // every collection of the period, newest first, with the days since the same customer's previous payment
+    payments: current
+      .map((r) => ({
+        date: r.date,
+        customer: r.customerName,
+        number: r.number,
+        type: getPaymentCategory(r),
+        amount: paymentAmount(r),
+        daysSincePrev: gapDays.get(r) ?? null,
+      }))
+      .sort((a, b) => b.date.localeCompare(a.date) || a.customer.localeCompare(b.customer)),
   };
 }
 

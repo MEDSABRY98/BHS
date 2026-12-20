@@ -74,7 +74,7 @@ export default function CustomerPicker({ showPeriod = true }: { showPeriod?: boo
         </div>
       )}
 
-      <div className="flex gap-1 p-1 rounded-xl bg-slate-100 w-fit">
+      <div className="flex gap-1 p-1 rounded-xl bg-slate-100 w-full">
         {(['customer', 'tag'] as const).map((m) => (
           <button
             key={m}
@@ -83,7 +83,7 @@ export default function CustomerPicker({ showPeriod = true }: { showPeriod?: boo
               setMode(m);
               setQuery('');
             }}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider ${mode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+            className={`flex-1 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-center ${mode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
           >
             {m === 'customer' ? 'Customer' : 'Tag'}
           </button>
@@ -119,7 +119,7 @@ export default function CustomerPicker({ showPeriod = true }: { showPeriod?: boo
                 className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-[#D4AF37]"
               />
             </div>
-            <div className="max-h-72 overflow-y-auto py-1">
+            <div className="max-h-40 overflow-y-auto py-1">
               {filtered.length === 0 ? (
                 <div className="px-4 py-6 text-center text-sm text-slate-400">{mode === 'tag' ? 'No tag found' : 'No customer found'}</div>
               ) : (

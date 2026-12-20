@@ -146,6 +146,7 @@ export function SimpleTable<T>({
   empty = 'No data',
   footer,
   pageSize = PAGE_SIZE,
+  onRowClick,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -153,6 +154,8 @@ export function SimpleTable<T>({
   footer?: React.ReactNode[];
   /** rows per page (default 25) */
   pageSize?: number;
+  /** makes every row clickable */
+  onRowClick?: (row: T) => void;
 }) {
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -184,7 +187,11 @@ export function SimpleTable<T>({
             </tr>
           ) : (
             pageRows.map((row, i) => (
-              <tr key={offset + i} className="border-b border-slate-100 odd:bg-white even:bg-slate-50/60 hover:bg-amber-50/40">
+              <tr
+                key={offset + i}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={`border-b border-slate-100 odd:bg-white even:bg-slate-50/60 hover:bg-amber-50/40 ${onRowClick ? 'cursor-pointer' : ''}`}
+              >
                 {columns.map((c) => (
                   <td key={c.header} className={`px-3 py-2 text-center text-slate-700 ${c.header === 'City' ? 'whitespace-nowrap' : ''} ${c.className || ''}`}>
                     {c.cell(row, offset + i)}

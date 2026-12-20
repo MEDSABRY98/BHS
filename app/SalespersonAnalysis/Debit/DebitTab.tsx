@@ -25,6 +25,13 @@ export default function DebitTab() {
     const [cur, first, ...rest] = d.buckets;
     return [{ key: 'zeroToThirty', label: '0-30', amount: cur.amount + first.amount }, ...rest];
   }, [d]);
+  const [section, setSection] = useState<'aging' | 'months' | 'city' | 'customers'>('aging');
+  const sections = [
+    { id: 'aging' as const, label: 'Debit Aging' },
+    { id: 'months' as const, label: 'Open Debit by Month' },
+    { id: 'city' as const, label: 'Debit by City' },
+    { id: 'customers' as const, label: 'Customers' },
+  ];
   const [search, setSearch] = useState('');
   const [popup, setPopup] = useState<string | null>(null);
   // same views as Customers Analysis → Payment Terms: Default (all) · No Tags · Tags Only (grouped by tag, A-Z)
@@ -111,7 +118,21 @@ export default function DebitTab() {
         <KpiCard label="Customers with Debit" value={Whole(d.customersCount)} icon={<Users className="w-5 h-5" />} accent="slate" />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      {/* the sections below, one at a time */}
+      <div className="flex gap-1 p-1 rounded-xl bg-slate-100">
+        {sections.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            onClick={() => setSection(x.id)}
+            className={`flex-1 min-w-0 py-2.5 px-2 rounded-lg text-xs font-bold uppercase tracking-wider text-center truncate ${section === x.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+
+      {section === 'aging' ? (
         <Panel title="Debit Aging" subtitle={agingMode === 'days' ? 'By days past the due date' : 'By invoice month + payment term'}>
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -129,7 +150,35 @@ export default function DebitTab() {
             </ResponsiveContainer>
           </div>
         </Panel>
+      ) : null}
 
+      {section === 'months' ? (
+        <Panel title="Open Debit by Month" subtitle="Open balance by the month of the invoice">
+          <div className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={d.months} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#475569' }} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={ShortMoney} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={55} />
+                <Tooltip formatter={(v: any) => Money(Number(v))} cursor={{ fill: '#F8FAFC' }} />
+                <Bar dataKey="amount" name="Open debit" fill="#C4A052" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-4">
+            <SimpleTable
+              rows={[...d.months].reverse()}
+              columns={[
+                { header: 'Invoice month', cell: (r) => <span className="font-bold text-slate-900">{r.label}</span> },
+                { header: 'Open Debit', cell: (r) => <span className="font-mono font-bold">{Money(r.amount)}</span> },
+                { header: 'Share', cell: (r) => (d.openDebit ? `${((r.amount / d.openDebit) * 100).toFixed(1)}%` : '-') },
+              ]}
+            />
+          </div>
+        </Panel>
+      ) : null}
+
+      {section === 'city' ? (
         <Panel title="Debit by City">
           <SimpleTable
             rows={d.cities}
@@ -141,8 +190,9 @@ export default function DebitTab() {
             ]}
           />
         </Panel>
-      </div>
+      ) : null}
 
+      {section === 'customers' ? (
       <Panel
         title="Customers Debit"
         subtitle={`${view === 'NO TAGS' ? noTagCustomers.length : customers.length} customers${minDays > 0 ? ` • debit older than ${minDays} days only` : ''}`}
@@ -240,6 +290,7 @@ export default function DebitTab() {
           </div>
         )}
       </Panel>
+      ) : null}
       <CustomerPopup name={popup} onClose={() => setPopup(null)} mode="debit" />
     </div>
   );

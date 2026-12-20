@@ -13,9 +13,9 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { Banknote, CreditCard, Users, Percent } from 'lucide-react';
+import { Banknote, CreditCard, Users, Percent, X } from 'lucide-react';
 import { UseSalespersonData } from '../Context/SalespersonDataContext';
-import { Change, ComputeCollections, ComputeCollectionsByClass, DaysSince } from '../Utils/SalespersonAggregations';
+import { Change, ComputeCollections, DaysSince } from '../Utils/SalespersonAggregations';
 import { FmtDay, GOLD, INK, KpiCard, Money, Panel, SLATE, ShortMoney, SimpleTable, Whole } from '../Utils/Cards';
 import { TagViewTable, TagViewToggle, type TagView } from '../Utils/TagViews';
 import { CustomerLink, CustomerPopup } from '../Utils/CustomerPopup';
@@ -23,7 +23,14 @@ import { CustomerLink, CustomerPopup } from '../Utils/CustomerPopup';
 export default function CollectionsTab() {
   const { data } = UseSalespersonData();
   const c = useMemo(() => (data ? ComputeCollections(data) : null), [data]);
-  const byClass = useMemo(() => (data ? ComputeCollectionsByClass(data) : []), [data]);
+  const [section, setSection] = useState<'monthly' | 'list' | 'sales' | 'customers'>('monthly');
+  const sections = [
+    { id: 'monthly' as const, label: 'Monthly Collections' },
+    { id: 'list' as const, label: 'Collections List' },
+    { id: 'sales' as const, label: 'Sales vs Collections' },
+    { id: 'customers' as const, label: 'Customers' },
+  ];
+  const [payment, setPayment] = useState<(typeof c extends null ? never : NonNullable<typeof c>['payments'][number]) | null>(null);
   const [view, setView] = useState<'customers' | 'unpaid'>('customers');
   // Default / No Tags / Tags Only (bhs_CUSTOMERS "CUSTOMER TAG")
   const [tagView, setTagView] = useState<TagView>('DEFAULT');
@@ -70,7 +77,21 @@ export default function CollectionsTab() {
         />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      {/* the sections below, one at a time */}
+      <div className="flex gap-1 p-1 rounded-xl bg-slate-100">
+        {sections.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            onClick={() => setSection(x.id)}
+            className={`flex-1 min-w-0 py-2.5 px-2 rounded-lg text-xs font-bold uppercase tracking-wider text-center truncate ${section === x.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+
+      {section === 'monthly' ? (
         <Panel title="Monthly Collections" subtitle="This period vs same months last year">
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -86,7 +107,26 @@ export default function CollectionsTab() {
             </ResponsiveContainer>
           </div>
         </Panel>
+      ) : null}
 
+      {section === 'list' ? (
+        <Panel title="Collections List">
+          <SimpleTable
+            rows={c.payments}
+            onRowClick={setPayment}
+            columns={[
+              { header: 'Date', cell: (r) => FmtDay(r.date) },
+              { header: 'Customer', cell: (r) => <span className="font-bold text-slate-900">{r.customer}</span> },
+              { header: 'Number', cell: (r) => <span className="font-mono block max-w-[110px] mx-auto truncate">{r.number || '-'}</span> },
+              { header: 'Type', cell: (r) => r.type },
+              { header: 'Amount', cell: (r) => <span className={`font-mono font-bold ${r.amount < 0 ? 'text-red-600' : ''}`}>{Money(r.amount)}</span> },
+              { header: 'Days Since Previous', cell: (r) => (r.daysSincePrev == null ? '-' : Whole(r.daysSincePrev)) },
+            ]}
+          />
+        </Panel>
+      ) : null}
+
+      {section === 'sales' ? (
         <Panel title="Sales vs Collections" subtitle="Net sales and net collected per month">
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -102,40 +142,9 @@ export default function CollectionsTab() {
             </ResponsiveContainer>
           </div>
         </Panel>
-      </div>
+      ) : null}
 
-      <Panel title="Collections by Class" subtitle="Net collected in the period by customer class, vs same period last year">
-        <SimpleTable
-          rows={byClass}
-          columns={[
-            { header: 'Class', cell: (r) => <span className="font-bold text-slate-900">{r.cls}</span> },
-            { header: 'Net Collected', cell: (r) => <span className="font-mono font-bold">{Money(r.net)}</span> },
-            { header: 'Share', cell: (r) => `${r.share.toFixed(1)}%` },
-            { header: 'Payments', cell: (r) => Whole(r.payments) },
-            { header: 'Paying Customers', cell: (r) => Whole(r.customers) },
-            { header: 'Last Year', cell: (r) => <span className="font-mono text-slate-500">{Money(r.previous)}</span> },
-            {
-              header: 'Change',
-              cell: (r) => {
-                const ch = Change(r.net, r.previous);
-                if (ch === null) return <span className="text-amber-600 font-bold">NEW</span>;
-                return <span className={`font-bold ${ch >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{`${ch > 0 ? '+' : ''}${ch.toFixed(1)}%`}</span>;
-              },
-            },
-          ]}
-          footer={[
-            'TOTAL',
-            Money(byClass.reduce((s, r) => s + r.net, 0)),
-            '100%',
-            Whole(byClass.reduce((s, r) => s + r.payments, 0)),
-            '',
-            Money(byClass.reduce((s, r) => s + r.previous, 0)),
-            '',
-          ]}
-          empty="No collections in this period"
-        />
-      </Panel>
-
+      {section === 'customers' ? (
       <Panel
         title={view === 'customers' ? 'Collections per Customer' : 'Customers Who Did Not Pay'}
         subtitle={
@@ -212,7 +221,32 @@ export default function CollectionsTab() {
           />
         )}
       </Panel>
+      ) : null}
       <CustomerPopup name={popup} onClose={() => setPopup(null)} mode="debit" />
+      {payment ? (
+        <div className="fixed inset-0 z-[80] bg-slate-900/40 flex items-center justify-center p-4" onClick={() => setPayment(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <h4 className="font-black text-slate-900 break-words min-w-0">{payment.customer}</h4>
+              <button type="button" onClick={() => setPayment(null)} className="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100" aria-label="Close">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+              <dt className="text-slate-400 font-semibold">Date</dt>
+              <dd className="font-bold text-slate-900">{FmtDay(payment.date)}</dd>
+              <dt className="text-slate-400 font-semibold">Number</dt>
+              <dd className="font-mono font-bold text-slate-900 break-all">{payment.number || '-'}</dd>
+              <dt className="text-slate-400 font-semibold">Type</dt>
+              <dd className="font-bold text-slate-900">{payment.type}</dd>
+              <dt className="text-slate-400 font-semibold">Amount</dt>
+              <dd className={`font-mono font-bold ${payment.amount < 0 ? 'text-red-600' : 'text-slate-900'}`}>{Money(payment.amount)}</dd>
+              <dt className="text-slate-400 font-semibold">Days Since Previous</dt>
+              <dd className="font-bold text-slate-900">{payment.daysSincePrev == null ? '-' : Whole(payment.daysSincePrev)}</dd>
+            </dl>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

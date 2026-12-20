@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import {
   BarChart,
+  ComposedChart,
+  Line,
   Bar,
   XAxis,
   YAxis,
@@ -11,7 +13,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { Banknote, FileText, Users, Undo2, Receipt } from 'lucide-react';
+import { Banknote, CalendarDays, FileText, TrendingUp, Undo2, Receipt } from 'lucide-react';
 import { UseSalespersonData } from '../Context/SalespersonDataContext';
 import { Change, ComputeCustomers, ComputeSales, type CustomerLevel } from '../Utils/SalespersonAggregations';
 import {
@@ -39,14 +41,26 @@ export default function SalesTab() {
   const [customerView, setCustomerView] = useState<'top' | 'new' | 'lost'>('top');
   const [customerLevel, setCustomerLevel] = useState<CustomerLevel>('main');
   const cust = useMemo(() => (data ? ComputeCustomers(data, customerLevel) : null), [data, customerLevel]);
+  const [section, setSection] = useState<'net' | 'profit' | 'city' | 'customers' | 'products'>('net');
   const [productView, setProductView] = useState<'categories' | 'products'>('categories');
 
   if (!data || !s || !cust) return null;
   const isMain = customerLevel === 'main';
+  const sections = [
+    { id: 'net' as const, label: 'Net Sales' },
+    ...(data.showCosts ? [{ id: 'profit' as const, label: 'Gross Profit' }] : []),
+    { id: 'city' as const, label: 'Cities' },
+    { id: 'customers' as const, label: 'Customers' },
+    { id: 'products' as const, label: 'Categories / Products' },
+  ];
+  // average net sales per month of the period (vs the same months last year)
+  const monthsCount = Math.max(1, s.monthly.length);
+  const avgMonthly = s.cur.netSales / monthsCount;
+  const prevAvgMonthly = s.prev.netSales / monthsCount;
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className={`grid grid-cols-2 md:grid-cols-3 ${data.showCosts ? 'xl:grid-cols-6' : 'xl:grid-cols-5'} gap-4`}>
         <KpiCard
           compact
           label="Net Sales"
@@ -58,21 +72,33 @@ export default function SalesTab() {
         />
         <KpiCard
           compact
+          label="Avg Monthly Sales"
+          value={Money(avgMonthly)}
+          icon={<CalendarDays className="w-5 h-5" />}
+          accent="slate"
+          change={Change(avgMonthly, prevAvgMonthly)}
+          previous={Money(prevAvgMonthly)}
+        />
+        {data.showCosts ? (
+          <KpiCard
+            compact
+            label="Gross Profit"
+            value={Money(s.cur.profit)}
+            icon={<TrendingUp className="w-5 h-5" />}
+            accent="green"
+            hint={s.marginPct == null ? undefined : `${s.marginPct.toFixed(1)}% margin`}
+            change={Change(s.cur.profit, s.prev.profit)}
+            previous={Money(s.prev.profit)}
+          />
+        ) : null}
+        <KpiCard
+          compact
           label="Invoices"
           value={Whole(s.cur.invoices)}
           icon={<FileText className="w-5 h-5" />}
           accent="ink"
           change={Change(s.cur.invoices, s.prev.invoices)}
           previous={Whole(s.prev.invoices)}
-        />
-        <KpiCard
-          compact
-          label="Active Customers"
-          value={Whole(s.cur.customers)}
-          icon={<Users className="w-5 h-5" />}
-          accent="green"
-          change={Change(s.cur.customers, s.prev.customers)}
-          previous={Whole(s.prev.customers)}
         />
         <KpiCard
           compact
@@ -93,16 +119,23 @@ export default function SalesTab() {
           change={Change(s.cur.returns, s.prev.returns)}
           invertChange
         />
-        <KpiCard
-          compact
-          label="New / Lost Customers"
-          value={`${Whole(s.newCustomers.length)} / ${Whole(s.lostCustomers.length)}`}
-          icon={<Users className="w-5 h-5" />}
-          accent="ink"
-          hint="New this period / bought last year but not now"
-        />
       </div>
 
+      {/* the sections below, one at a time */}
+      <div className="flex gap-1 p-1 rounded-xl bg-slate-100">
+        {sections.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            onClick={() => setSection(x.id)}
+            className={`flex-1 min-w-0 py-2.5 px-2 rounded-lg text-xs font-bold uppercase tracking-wider text-center truncate ${section === x.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+
+      {section === 'net' ? (
       <Panel title="Monthly Net Sales" subtitle="This period vs same months last year">
         <div className="h-[320px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -118,7 +151,28 @@ export default function SalesTab() {
           </ResponsiveContainer>
         </div>
       </Panel>
+      ) : null}
 
+      {data.showCosts && section === 'profit' ? (
+        <Panel title="Monthly Gross Profit" subtitle="Profit amount, with the margin % line">
+          <div className="h-[320px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={s.monthlyProfit} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#475569' }} axisLine={false} tickLine={false} />
+                <YAxis yAxisId="amt" tickFormatter={ShortMoney} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={55} />
+                <YAxis yAxisId="pct" orientation="right" tickFormatter={(v: number) => `${v}%`} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} width={45} />
+                <Tooltip formatter={(v: any, name: any) => (name === 'Margin %' ? `${Number(v).toFixed(1)}%` : Money(Number(v)))} cursor={{ fill: '#F8FAFC' }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar yAxisId="amt" dataKey="profit" name="Gross Profit" fill={GOLD} radius={[6, 6, 0, 0]} />
+                <Line yAxisId="pct" type="monotone" dataKey="marginPct" name="Margin %" stroke="#0F172A" strokeWidth={2} dot={{ r: 3 }} connectNulls />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
+      ) : null}
+
+      {section === 'city' ? (
       <div>
         <Panel title="Sales by City">
           <SimpleTable
@@ -136,7 +190,9 @@ export default function SalesTab() {
           />
         </Panel>
       </div>
+      ) : null}
 
+      {section === 'customers' ? (
       <Panel
         title="Customers"
         subtitle={
@@ -224,7 +280,9 @@ export default function SalesTab() {
           />
         )}
       </Panel>
+      ) : null}
 
+      {section === 'products' ? (
       <Panel
         title={productView === 'categories' ? 'Sales by Category' : 'Sales by Product'}
         subtitle={productView === 'categories' ? 'Net sales in the period vs same period last year' : 'Net sales in the period'}
@@ -301,6 +359,7 @@ export default function SalesTab() {
           />
         )}
       </Panel>
+      ) : null}
     </div>
   );
 }
