@@ -40,6 +40,7 @@ const PATH_SYSTEMS: { prefix: string; ids: string[] }[] = [
   { prefix: '/DebitNotes', ids: ['debit-notes'] },
   { prefix: '/CreditNotes', ids: ['credit-notes'] },
   { prefix: '/StaffAdvances', ids: ['staff-advances'] },
+  { prefix: '/StaffEntitlements', ids: ['staff-entitlements'] },
   { prefix: '/AnalyticAllocation', ids: ['analytic-allocation'] },
 
   { prefix: '/InventoryItemCode', ids: ['inventory-item-code'] },

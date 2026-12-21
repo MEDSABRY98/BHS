@@ -166,6 +166,15 @@ export const SIDEBAR_MODULES = {
       { id: 'payments', label: 'Payments', icon: ReceiptText },
     ],
   },
+  'staff-entitlements': {
+    title: 'Staff Entitlements',
+    icon: Calculator,
+    tabs: [
+      { id: 'summary', label: 'Summary', icon: LayoutList },
+      { id: 'accrual', label: 'Accrual', icon: Table2 },
+      { id: 'employees', label: 'Employees', icon: Users },
+    ],
+  },
   roi: {
     title: 'ROI',
     icon: TrendingUp,
