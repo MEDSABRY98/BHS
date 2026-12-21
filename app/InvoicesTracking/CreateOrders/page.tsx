@@ -229,6 +229,7 @@ export default function CreateOrderPage() {
         const drivers = users.filter(u => u.IS_ACTIVE !== false);
         const driverByName = new Map(drivers.map(u => [String(u.NAME || '').trim().toLowerCase(), u]));
         const assign = new Map<string, any>(); // invoice (lowercase) -> driver
+        const unknownName = new Map<string, string>(); // invoice (lowercase) -> driver name not found in the users
         const badDrivers = new Set<string>();
         let noInvoice = 0;
         rows.forEach(r => {
@@ -236,10 +237,10 @@ export default function CreateOrderPage() {
           const name = pick(r, ['driver', 'driver name']);
           if (!inv || !name) { noInvoice++; return; }
           const d = driverByName.get(name.toLowerCase());
-          if (!d) { badDrivers.add(name); return; }
+          if (!d) { badDrivers.add(name); unknownName.set(inv, name); return; } // still goes into the list, in red, until it is fixed
           assign.set(inv, d);
         });
-        if (assign.size === 0 && rows.length > 0 && badDrivers.size === 0) {
+        if (assign.size === 0 && unknownName.size === 0 && rows.length > 0) {
           toast.error('No "Invoice ID" and "Driver" columns found in the file');
           return;
         }
@@ -247,16 +248,25 @@ export default function CreateOrderPage() {
         let done = 0;
         const missing: string[] = [];
         assign.forEach((_, inv) => { if (!pendingInv.has(inv)) missing.push(inv); });
+        let unknownSet = 0;
         setPendingOrders(prev => prev.map(o => {
-          const d = assign.get(String(o.INVOICE_ID || '').trim().toLowerCase());
-          return d ? { ...o, driverId: d.ID, DRIVER_ID: d.ID, driverName: d.NAME } : o;
+          const key = String(o.INVOICE_ID || '').trim().toLowerCase();
+          const d = assign.get(key);
+          if (d) return { ...o, driverId: d.ID, DRIVER_ID: d.ID, driverName: d.NAME, driverUnknown: false };
+          const bad = unknownName.get(key);
+          if (bad) {
+            unknownSet++;
+            return { ...o, driverId: null, DRIVER_ID: '', driverName: bad, driverUnknown: true };
+          }
+          return o;
         }));
-        done = assign.size - missing.length;
+        done = assign.size - missing.filter((m) => assign.has(m)).length;
         const notes = [
           missing.length ? `${missing.length} invoice(s) not in the list` : '',
-          badDrivers.size ? `driver not found: ${Array.from(badDrivers).slice(0, 5).join(', ')}${badDrivers.size > 5 ? '…' : ''}` : '',
+          unknownSet ? `${unknownSet} invoice(s) have a driver that is not registered (red) - fix them before saving: ${Array.from(badDrivers).slice(0, 5).join(', ')}${badDrivers.size > 5 ? '…' : ''}` : '',
         ].filter(Boolean).join(' · ');
-        if (done > 0) toast.success(`Driver set on ${done} invoice(s).${notes ? ` ${notes}` : ''}`);
+        if (unknownSet > 0) toast.warning(`Driver set on ${done} invoice(s). ${notes}`);
+        else if (done > 0) toast.success(`Driver set on ${done} invoice(s).${notes ? ` ${notes}` : ''}`);
         else toast.warning(`No driver was set.${notes ? ` ${notes}` : ''}`);
       } catch (err: any) {
         console.error('Drivers file error:', err);
@@ -315,9 +325,15 @@ export default function CreateOrderPage() {
     }, 0);
   }
 
+  const unknownDriverCount = pendingOrders.filter((o) => o.driverUnknown).length;
+
   const handleSaveAll = async () => {
     if (pendingOrders.length === 0) {
       toast.error('Add at least one order to the list');
+      return;
+    }
+    if (unknownDriverCount > 0) {
+      toast.error(`${unknownDriverCount} invoice(s) have a driver that is not registered (marked in red). Choose a registered driver for them first.`);
       return;
     }
 
@@ -333,7 +349,7 @@ export default function CreateOrderPage() {
         const baseNum = (await maxRecordNumber()) + 1;
         const now = new Date().toISOString();
 
-        const rowsToInsert = pendingOrders.map(({ tempId, customerName, driverId, driverName, DRIVER_ID, ...rest }, index) => {
+        const rowsToInsert = pendingOrders.map(({ tempId, customerName, driverId, driverName, DRIVER_ID, driverUnknown, ...rest }, index) => {
           const num = (baseNum + index).toString().padStart(4, '0');
           const orderDateVal = rest.ORDER_DATE
             ? new Date(rest.ORDER_DATE).toISOString()
@@ -795,7 +811,8 @@ export default function CreateOrderPage() {
             <button
               disabled={isSubmitting}
               onClick={handleSaveAll}
-              className={`h-14 w-64 bg-black text-white rounded-[2rem] font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-black/20 hover:bg-gray-900 transition-all flex items-center justify-center gap-3 ${isSubmitting ? 'opacity-50' : ''}`}
+              className={`h-14 w-64 bg-black text-white rounded-[2rem] font-black uppercase tracking-[0.2em] text-xs shadow-xl shadow-black/20 hover:bg-gray-900 transition-all flex items-center justify-center gap-3 ${isSubmitting || unknownDriverCount > 0 ? 'opacity-50' : ''}`}
+              title={unknownDriverCount > 0 ? `${unknownDriverCount} invoice(s) have an unregistered driver (red)` : undefined}
             >
               {isSubmitting ? 'SAVING...' : 'SAVE ALL ORDERS'} <CheckCircle2 className="w-4 h-4 text-[#D4AF37]" />
             </button>
@@ -834,16 +851,17 @@ export default function CreateOrderPage() {
                       <input type="number" step="0.01" value={order.AMOUNT} onChange={(e) => updatePending(order.tempId, { AMOUNT: e.target.value })} className="w-full min-w-[90px] px-3 py-2 bg-gray-50 border border-gray-100 rounded-xl text-center text-sm font-bold text-black focus:outline-none focus:border-black focus:bg-white font-black" />
                     </td>
                     <td className="px-8 py-6">
-                      <div className="min-w-[170px]">
+                      <div className="min-w-[170px]" title={order.driverUnknown ? 'This driver is not registered - choose a registered one to save' : undefined}>
                         <NiceSelect
                           size="sm"
-                          value={order.driverId || ''}
+                          className={order.driverUnknown ? '!border-red-400 !text-red-600 !bg-white' : ''}
+                          value={order.driverUnknown ? '__unknown__' : order.driverId || ''}
                           searchPlaceholder="Search driver..."
                           onChange={(val) => {
                             const u = users.find(x => x.ID === val);
-                            updatePending(order.tempId, { driverId: u?.ID || null, DRIVER_ID: u?.ID || '', driverName: u?.NAME || '' });
+                            updatePending(order.tempId, { driverId: u?.ID || null, DRIVER_ID: u?.ID || '', driverName: u?.NAME || '', driverUnknown: false });
                           }}
-                          options={[{ value: '', label: '-' }, ...users.filter(u => u.IS_ACTIVE !== false).map(u => ({ value: u.ID, label: u.NAME }))]}
+                          options={[{ value: '', label: '-' }, ...(order.driverUnknown ? [{ value: '__unknown__', label: order.driverName }] : []), ...users.filter(u => u.IS_ACTIVE !== false).map(u => ({ value: u.ID, label: u.NAME }))]}
                         />
                       </div>
                     </td>

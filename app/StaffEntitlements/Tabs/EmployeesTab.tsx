@@ -13,6 +13,8 @@ import { TH, TH_ROW, type ExportFn } from './SummaryTab';
 import { deleteStaffEntEmployee, saveStaffEntEmployee, saveStaffEntSettings } from '../Service/StaffEntitlementsService';
 import { DEPTS, STAFF_ENT_SYSTEM_ID, fmtDate, money, type Dept, type StaffEmployee, type StaffEntData, type StaffEntSettings } from '../Utils/StaffEntitlementsTypes';
 
+// fixed column widths (px): code, name, dept, joined, full, basic, accrual from, last day, actions
+const EMP_COLS = [110, 260, 120, 110, 120, 110, 120, 120, 90];
 const CARD = 'bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
 const INPUT = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]';
 
@@ -135,7 +137,12 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
       </div>
 
       <div className={`${CARD} overflow-x-auto`}>
-        <table className="w-full text-sm text-center">
+        <table className="text-sm text-center table-fixed" style={{ width: '100%', minWidth: EMP_COLS.reduce((a, b) => a + b, 0) }}>
+          <colgroup>
+            {EMP_COLS.map((w, i) => (
+              <col key={i} style={{ width: w }} />
+            ))}
+          </colgroup>
           <thead>
             <tr className={TH_ROW}>
               {['Code', 'Name', 'Dept', 'Joined', 'Full Salary', 'Basic', 'Accrual From', 'Last Day', ''].map((h, i) => (
@@ -147,7 +154,7 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
             {rows.map((e) => (
               <tr key={e.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => setDraft(toDraft(e))}>
                 <td className="px-3 py-2 font-bold text-slate-700 whitespace-nowrap">{e.code}</td>
-                <td className="px-3 py-2 text-slate-800 text-left">{e.name}</td>
+                <td className="px-3 py-2 text-slate-800 text-left truncate" title={e.name}>{e.name}</td>
                 <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{e.dept}</td>
                 <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{fmtDate(e.join)}</td>
                 <td className="px-3 py-2 tabular-nums">{money(e.full)}</td>

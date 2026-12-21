@@ -144,7 +144,7 @@ export default function ReportsPage() {
     activeTab,
     // Scheduled Reports + Send Log: admins of the module only
     visibleTabs: (isModuleAdmin ? ['reports', 'scheduled', 'log'] : ['reports']) as ReportsTabId[],
-    showRefresh: true,
+    showRefresh: activeTab !== 'reports', // the report list has nothing to reload
     onTabChange: (tab: ReportsTabId) => {
       setActiveTab(tab);
       if (tab === 'log') void loadLog();

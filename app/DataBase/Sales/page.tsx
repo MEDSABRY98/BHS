@@ -921,16 +921,36 @@ export default function SalesDBPage() {
         // Find exactly which rows the database refused, and give them as a text file (product ID first)
         const bad = failedFrom >= 0 ? await findRejectedRows(uploadRows.slice(failedFrom)) : [];
         if (bad.length) {
-          const products = Array.from(new Set(bad.map((b) => String(b.row['PRODUCT ID'])))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+          // the database names the reason: a customer that is not in bhs_CUSTOMERS is the usual one (the products are fine)
+          const isCustomer = (m: string) => /CUSTOMER ID/i.test(m) && /bhs_CUSTOMERS/.test(m);
+          const custBad = bad.filter((b) => isCustomer(b.message));
+          const otherBad = bad.filter((b) => !isCustomer(b.message));
+          const byCustomer = new Map<string, Set<string>>();
+          for (const b of custBad) {
+            const id = String(b.row['CUSTOMER ID']);
+            byCustomer.set(id, (byCustomer.get(id) || new Set()).add(String(b.row['INVOICE NUMBER'])));
+          }
+          const customers = [...byCustomer].sort((x, y) => x[0].localeCompare(y[0], undefined, { numeric: true }));
+          const products = Array.from(new Set(otherBad.map((b) => String(b.row['PRODUCT ID'])))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
           downloadUploadIssuesReport(
             `Sales_Upload_Problems_${new Date().toISOString().split('T')[0]}.txt`,
             'Sales Upload - Rows Refused By The Database (nothing was uploaded)',
             [
+              {
+                heading: `=== CUSTOMER IDs NOT IN THE CUSTOMERS TABLE (${customers.length}) - add them to Customers first, then upload again ===`,
+                lines: customers.map(([id, inv]) => `Customer ${id} | Invoice ${[...inv].join(', ')} | ${custBad.filter((b) => String(b.row['CUSTOMER ID']) === id).length} row(s)`),
+              },
               { heading: `=== PRODUCT IDs WITH A PROBLEM (${products.length}) ===`, lines: products },
+              {
+                heading: `=== OTHER REFUSED ROWS (${otherBad.length}${bad.length >= MAX_REJECTED ? '+' : ''}) ===`,
+                lines: otherBad.map((b) => `Product ${b.row['PRODUCT ID']} | Invoice ${b.row['INVOICE NUMBER']} | Customer ${b.row['CUSTOMER ID']} | ${b.message}`),
+              },
             ],
           );
           throw new Error(
-            `${bad.length}${bad.length >= MAX_REJECTED ? '+' : ''} row(s) refused (product ID${products.length === 1 ? '' : 's'}: ${products.slice(0, 5).join(', ')}${products.length > 5 ? ' …' : ''}). A text file with the details has been downloaded.`,
+            customers.length
+              ? `Customer ID${customers.length === 1 ? '' : 's'} ${customers.slice(0, 5).map(([id]) => id).join(', ')}${customers.length > 5 ? ' …' : ''} not found in the customers table (${bad.length}${bad.length >= MAX_REJECTED ? '+' : ''} row(s) refused). Add ${customers.length === 1 ? 'it' : 'them'} first. A text file with the details has been downloaded.`
+              : `${bad.length}${bad.length >= MAX_REJECTED ? '+' : ''} row(s) refused (product ID${products.length === 1 ? '' : 's'}: ${products.slice(0, 5).join(', ')}${products.length > 5 ? ' …' : ''}). Database says: ${bad[0].message}. A text file with the details has been downloaded.`,
           );
         }
         throw insertError;

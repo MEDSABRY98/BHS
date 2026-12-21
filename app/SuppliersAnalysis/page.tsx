@@ -115,6 +115,8 @@ function SuppliersPageShell({
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={toggleSidebar}
           allowedTabs={allowedTabs}
+          onRefresh={() => void refresh()}
+          isRefreshing={loading}
         />
       </aside>
 
@@ -135,6 +137,8 @@ function SuppliersPageShell({
           onToggleCollapse={() => { }}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
           allowedTabs={allowedTabs}
+          onRefresh={() => void refresh()}
+          isRefreshing={loading}
         />
       </aside>
 

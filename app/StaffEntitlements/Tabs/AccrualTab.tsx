@@ -46,6 +46,9 @@ export default function AccrualTab({ data, period, exportRef }: { data: StaffEnt
     };
   }, [exportRef, data, rows, months, measure]);
 
+  // fixed widths (px): code, name, dept, joined, full, basic, one per month, total
+  const widths = [110, 260, 120, 110, 120, 110, ...months.map(() => 120), 130];
+
   const colTotals = months.map((_, i) => round2(rows.reduce((s, r) => s + r.vals[i], 0)));
   const grand = round2(colTotals.reduce((s, v) => s + v, 0));
 
@@ -73,7 +76,12 @@ export default function AccrualTab({ data, period, exportRef }: { data: StaffEnt
       </div>
 
       <div className={`${CARD} overflow-x-auto`}>
-        <table className="w-full text-sm text-center">
+        <table className="text-sm text-center table-fixed" style={{ width: '100%', minWidth: widths.reduce((a, b) => a + b, 0) }}>
+          <colgroup>
+            {widths.map((w, i) => (
+              <col key={i} style={{ width: w }} />
+            ))}
+          </colgroup>
           <thead>
             <tr className={TH_ROW}>
               {['Code', 'Name', 'Dept', 'Joined', 'Full Salary', 'Basic'].map((h) => (
@@ -89,7 +97,7 @@ export default function AccrualTab({ data, period, exportRef }: { data: StaffEnt
             {rows.map(({ e, vals, total }) => (
               <tr key={e.id} className="hover:bg-slate-50">
                 <td className="px-3 py-2 font-bold text-slate-700 whitespace-nowrap">{e.code}</td>
-                <td className="px-3 py-2 text-slate-800 text-left">{e.name}</td>
+                <td className="px-3 py-2 text-slate-800 text-left truncate" title={e.name}>{e.name}</td>
                 <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{e.dept}</td>
                 <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{fmtDate(e.join)}</td>
                 <td className="px-3 py-2 tabular-nums">{money(e.full)}</td>

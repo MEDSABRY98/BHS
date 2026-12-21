@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Login from '@/app/Components/Auth/Login';
@@ -54,6 +54,14 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
   const router = useRouter();
   const pathname = usePathname();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  // Refresh: the open page loads its own data, so it is mounted again (a new key) and reads it afresh
+  const [reloadKey, setReloadKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshPage = () => {
+    setRefreshing(true);
+    setReloadKey((k) => k + 1);
+    setTimeout(() => setRefreshing(false), 700);
+  };
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [isChecking, setIsChecking] = useState(true);
@@ -203,7 +211,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
 
         <SidebarFooter isCollapsed={isCollapsed}>
           <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={toggleSidebar} />
-          <SidebarRefreshButton />
+          <SidebarRefreshButton onClick={refreshPage} refreshing={refreshing} />
         </SidebarFooter>
       </aside>
 
@@ -286,7 +294,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
         {/* Content Wrapper */}
         <main className="flex-grow p-6 sm:p-8 lg:p-12 overflow-y-auto">
           <div className="max-w-[1600px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {children}
+            <Fragment key={reloadKey}>{children}</Fragment>
           </div>
         </main>
       </div>

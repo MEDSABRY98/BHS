@@ -87,7 +87,12 @@ export default function SummaryTab({ data, period, exportRef }: { data: StaffEnt
       </div>
 
       <div className={`${CARD} overflow-x-auto`}>
-        <table className="w-full text-sm text-center">
+        <table className="text-sm text-center table-fixed" style={{ width: '100%', minWidth: 110 + 100 + GROUPS.length * 3 * 125 }}>
+          <colgroup>
+            <col style={{ width: 110 }} />
+            <col style={{ width: 100 }} />
+            {GROUPS.flatMap((g) => [0, 1, 2].map((i) => <col key={g.key + i} style={{ width: 125 }} />))}
+          </colgroup>
           <thead>
             <tr className={TH_ROW}>
               <th className={TH} rowSpan={2}>Month</th>

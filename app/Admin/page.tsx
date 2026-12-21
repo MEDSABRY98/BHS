@@ -1,7 +1,7 @@
 'use client';
 
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Menu } from 'lucide-react';
 import UserActivityTab from './Tabs/UserActivityTab';
@@ -22,6 +22,14 @@ export default function AdminControlPage() {
   const [visitedTabs, setVisitedTabs] = useState<Set<string>>(new Set(['admin-control']));
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  // Refresh: the tabs load their own data, so they are mounted again (a new key) and read it afresh
+  const [reloadKey, setReloadKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshTabs = () => {
+    setRefreshing(true);
+    setReloadKey((k) => k + 1);
+    setTimeout(() => setRefreshing(false), 700);
+  };
   const router = useRouter();
 
   useEffect(() => {
@@ -86,7 +94,7 @@ export default function AdminControlPage() {
       <aside
         className={`hidden lg:flex flex-col ${isSidebarCollapsed ? 'w-20' : 'w-72'} bg-white border-r border-slate-200 text-slate-800 fixed h-screen left-0 top-0 z-50 transition-all duration-300`}
       >
-        <ModuleSidebar module="admin" showRefresh
+        <ModuleSidebar module="admin" showRefresh onRefresh={refreshTabs} refreshing={refreshing}
           activeTab={activeTab}
           onTabChange={setActiveTab}
           isCollapsed={isSidebarCollapsed}
@@ -104,7 +112,7 @@ export default function AdminControlPage() {
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 bg-white text-slate-800 transition-transform duration-300 transform lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}
       >
-        <ModuleSidebar module="admin" showRefresh
+        <ModuleSidebar module="admin" showRefresh onRefresh={refreshTabs} refreshing={refreshing}
           activeTab={activeTab}
           onTabChange={setActiveTab}
           isCollapsed={false}
@@ -128,6 +136,7 @@ export default function AdminControlPage() {
         </div>
 
         <div className="max-w-[95%] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full">
+          <Fragment key={reloadKey}>
           <TabPanel tabId="admin-control" activeTab={activeTab} isVisited={visitedTabs.has('admin-control')}>
             <AdminControlTab />
           </TabPanel>
@@ -140,6 +149,7 @@ export default function AdminControlPage() {
           <TabPanel tabId="area-managers" activeTab={activeTab} isVisited={visitedTabs.has('area-managers')}>
             <AreaManagersTab />
           </TabPanel>
+          </Fragment>
         </div>
       </div>
     </div>

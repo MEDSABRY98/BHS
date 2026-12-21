@@ -98,6 +98,8 @@ function PurchaseSidebar({
   onTabChange,
   currentUser,
   filterNode,
+  onRefresh,
+  refreshing,
 }: {
   isSidebarOpen: boolean;
   setIsSidebarOpen: (val: boolean) => void;
@@ -105,6 +107,8 @@ function PurchaseSidebar({
   onTabChange: (tab: string) => void;
   currentUser?: any;
   filterNode?: React.ReactNode;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   const visibleTabs = useMemo(
     () => getAllowedModuleTabIds(currentUser, 'purchase-price-tracking', PURCHASE_PRICE_TAB_IDS),
@@ -120,7 +124,8 @@ function PurchaseSidebar({
         isCollapsed={!isSidebarOpen}
         onToggleCollapse={() => setIsSidebarOpen(!isSidebarOpen)}
         filterNode={filterNode}
-        showRefresh
+        onRefresh={onRefresh}
+        refreshing={refreshing}
       />
     </div>
   );
@@ -136,6 +141,8 @@ function PurchasePriceTrackingLoaded({
   suppliers,
   onPurchasePriceUpdated,
   currentUser,
+  onRefresh,
+  refreshing,
 }: {
   activeTab: string;
   setActiveTab: (tab: string) => void;
@@ -146,6 +153,8 @@ function PurchasePriceTrackingLoaded({
   suppliers: Supplier[];
   onPurchasePriceUpdated: (id: string, unitPrice: number) => void;
   currentUser?: any;
+  onRefresh: () => void;
+  refreshing: boolean;
 }) {
   return (
     <PurchaseFiltersProvider purchases={purchases} products={products} suppliers={suppliers}>
@@ -156,6 +165,8 @@ function PurchasePriceTrackingLoaded({
           activeTab={activeTab}
           onTabChange={setActiveTab}
           currentUser={currentUser}
+          onRefresh={onRefresh}
+          refreshing={refreshing}
           filterNode={
             <PurchaseFilterButton inSidebar={true} isCollapsed={!isSidebarOpen} />
           }
@@ -187,6 +198,7 @@ export default function PurchasePriceTrackingPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   usePurchasePriceTrackingTabAudit(activeTab);
@@ -206,9 +218,12 @@ export default function PurchasePriceTrackingPage() {
     if (allowed.length > 0 && !allowed.includes(activeTab)) setActiveTab(allowed[0]);
   }, [currentUser, activeTab]);
 
-  async function fetchData() {
+  /** silent = the sidebar Refresh: the page stays as it is while the data is read again */
+  async function fetchData(silent = false) {
+    if (silent && refreshing) return;
     try {
-      setIsLoading(true);
+      if (silent) setRefreshing(true);
+      else setIsLoading(true);
       setLoadError(null);
 
       const [purchasesData, suppliersData, productsData] = await Promise.all([
@@ -277,6 +292,7 @@ export default function PurchasePriceTrackingPage() {
       setLoadError(error instanceof Error ? error.message : 'Failed to load purchase tracking data');
     } finally {
       setIsLoading(false);
+      setRefreshing(false);
     }
   }
 
@@ -289,6 +305,8 @@ export default function PurchasePriceTrackingPage() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           currentUser={currentUser}
+          onRefresh={() => void fetchData()}
+          refreshing={isLoading}
         />
         <main className="flex-1 flex items-center justify-center p-8">
           <TabFetchError
@@ -311,6 +329,7 @@ export default function PurchasePriceTrackingPage() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           currentUser={currentUser}
+          refreshing
         />
 
         <main className="flex-1 flex flex-col h-full overflow-hidden relative">
@@ -333,6 +352,8 @@ export default function PurchasePriceTrackingPage() {
         setPurchases((prev) => prev.map((p) => (p.id === id ? { ...p, unitPrice } : p)));
       }}
       currentUser={currentUser}
+      onRefresh={() => void fetchData(true)}
+      refreshing={refreshing}
     />
   );
 }
