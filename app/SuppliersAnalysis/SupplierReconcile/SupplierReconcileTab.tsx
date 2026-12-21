@@ -328,6 +328,9 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
       {actionsEl &&
         createPortal(
           <>
+            <button type="button" onClick={() => setLines((ls) => [...ls, newLine()])} className="w-10 h-10 rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 flex items-center justify-center" title="Add supplier" aria-label="Add supplier">
+              <Plus className="w-4 h-4" />
+            </button>
             <button type="button" onClick={reset} className="w-10 h-10 rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 flex items-center justify-center" title="Clear" aria-label="Clear">
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -410,13 +413,6 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
               )}
             </div>
           ))}
-          <button
-            type="button"
-            onClick={() => setLines((ls) => [...ls, newLine()])}
-            className="h-10 px-4 rounded-xl border-2 border-dashed border-slate-200 text-slate-500 text-sm font-bold hover:border-[#C4A052] hover:text-slate-800 flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" /> Add supplier
-          </button>
         </div>
       </div>
 
