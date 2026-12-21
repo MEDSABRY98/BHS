@@ -2,7 +2,7 @@
 
 export const TODO_SYSTEM_ID = 'todo-list';
 
-export type TodoTabId = 'add' | 'tasks'; // (the old History tab is part of Tasks now)
+export type TodoTabId = 'add' | 'tasks' | 'stats'; // (the old History tab is part of Tasks now)
 
 export interface TodoPermissions {
   tabs: TodoTabId[];

@@ -415,6 +415,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     'todo-list': [
         { id: 'add', label: 'Add Tasks' },
         { id: 'tasks', label: 'Tasks' },
+        { id: 'stats', label: 'Statistics' },
     ],
     // Reports: each id is a ready report (app/Reports/Utils/ReportsList.ts).
     // Scheduled Reports + Send Log are for admins / Module Admins of Reports (Edit / Delete rights from Module Admins).

@@ -62,7 +62,12 @@ export default function AddTab({ ctx }: { ctx: TodoContext }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">Add Tasks</h1>
+        <div className="flex items-center gap-4">
+          <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">Add Tasks</h1>
+          <button onClick={() => void add()} disabled={!filled.length || adding} title={`Add${filled.length > 1 ? ` (${filled.length})` : ''}`} aria-label="Add" className="w-11 h-11 shrink-0 rounded-xl bg-black text-[#C4A052] flex items-center justify-center disabled:opacity-40">
+            {adding ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+          </button>
+        </div>
         <div className="flex items-center gap-2">
           <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className={`${field} w-[170px]`} title="Date of the tasks" />
         </div>
@@ -95,12 +100,9 @@ export default function AddTab({ ctx }: { ctx: TodoContext }) {
             )}
           </div>
         ))}
-        <div className="flex items-center justify-between pt-1">
+        <div className="pt-1">
           <button type="button" onClick={() => addLine()} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-black">
             <Plus className="w-3.5 h-3.5" /> Add a line
-          </button>
-          <button onClick={() => void add()} disabled={!filled.length || adding} className="h-10 px-5 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center gap-1.5 disabled:opacity-40">
-            {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Add{filled.length > 1 ? ` (${filled.length})` : ''}
           </button>
         </div>
       </div>

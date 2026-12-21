@@ -12,7 +12,7 @@ import { TODO_SYSTEM_ID, type TodoContext, type TodoPermissions, type TodoTabId,
 
 const TASKS = 'web_TODO_TASKS';
 const COLUMNS = 'ID, TITLE, NOTES, TASK_DATE, ASSIGNEE_ID, CREATED_BY, IS_DONE, DONE_AT, DONE_BY';
-const ALL_TABS: TodoTabId[] = ['add', 'tasks'];
+const ALL_TABS: TodoTabId[] = ['add', 'tasks', 'stats'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function permissionsOf(user: SessionUserRecord): TodoPermissions {
@@ -153,7 +153,16 @@ export async function deleteTask(id: string): Promise<{ success: true }> {
 
 /** Every task (the admin: everyone's), newest day first — the Tasks tab builds the day cards from it (the last 2000 tasks). */
 export async function listAllTasks(): Promise<TodoTask[]> {
-  const { perms, me } = await requireTab('tasks');
+  return listTasksFor('tasks');
+}
+
+/** The same tasks for the Statistics tab (it has its own permission). */
+export async function listTasksForStats(): Promise<TodoTask[]> {
+  return listTasksFor('stats');
+}
+
+async function listTasksFor(tab: TodoTabId): Promise<TodoTask[]> {
+  const { perms, me } = await requireTab(tab);
   let q = getSupabaseAdmin().from(TASKS).select(COLUMNS);
   if (!perms.admin) q = q.eq('ASSIGNEE_ID', me.ID);
   const { data, error } = await q.order('TASK_DATE', { ascending: false }).order('CREATED_AT', { ascending: false }).range(0, 1999);

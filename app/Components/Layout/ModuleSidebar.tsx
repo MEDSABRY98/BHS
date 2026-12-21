@@ -146,6 +146,7 @@ export const SIDEBAR_MODULES = {
     tabs: [
       { id: 'add', label: 'Add Tasks', icon: PlusCircle },
       { id: 'tasks', label: 'Tasks', icon: ListChecks },
+      { id: 'stats', label: 'Statistics', icon: BarChart3 },
     ],
   },
   vouchers: {

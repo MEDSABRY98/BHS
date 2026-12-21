@@ -15,6 +15,7 @@ import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import AddTab from './Components/AddTab';
 import TasksTab from './Components/TasksTab';
+import StatsTab from './Components/StatsTab';
 import { getTodoContext } from './Service/TodoService';
 import type { TodoContext, TodoTabId } from './Utils/TodoTypes';
 
@@ -31,7 +32,7 @@ export default function ToDoListPage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  useModuleTabAudit(`To Do List · ${activeTab === 'add' ? 'Add Tasks' : 'Tasks'}`);
+  useModuleTabAudit(`To Do List · ${activeTab === 'add' ? 'Add Tasks' : activeTab === 'stats' ? 'Statistics' : 'Tasks'}`);
 
   useEffect(() => {
     try {
@@ -142,6 +143,11 @@ export default function ToDoListPage() {
               {visibleTabs.includes('tasks') && mounted('tasks') && (
                 <div className={activeTab === 'tasks' ? 'flex-1 flex flex-col' : 'hidden'}>
                   <TasksTab ctx={ctx} reloadKey={reloadKey} />
+                </div>
+              )}
+              {visibleTabs.includes('stats') && mounted('stats') && (
+                <div className={activeTab === 'stats' ? 'flex-1 flex flex-col' : 'hidden'}>
+                  <StatsTab ctx={ctx} reloadKey={reloadKey} />
                 </div>
               )}
             </>
