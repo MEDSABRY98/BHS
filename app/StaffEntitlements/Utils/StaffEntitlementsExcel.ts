@@ -8,16 +8,19 @@ import {
   round2,
   sumSplit,
   totalsFor,
+  yearTotals,
   type Measure,
   type StaffEmployee,
   type StaffEntData,
 } from './StaffEntitlementsTypes';
 
 /** The Summary tab: one row per month with Leave / EOSB / Total split G&A and Operations. */
-export async function exportSummaryExcel(data: StaffEntData, months: string[]) {
-  const totals = totalsFor(data.employees, months, data.settings);
+export async function exportSummaryExcel(data: StaffEntData, months: string[], yearly = false) {
+  const monthly = totalsFor(data.employees, months, data.settings);
+  const totals = yearly ? yearTotals(monthly) : monthly;
+  const first = yearly ? 'Year' : 'Month';
   const rowOf = (label: string, count: number | '', pick: (k: 'leave' | 'eosb' | 'total') => { total: number; ga: number; ops: number }) => {
-    const o: Record<string, unknown> = { Month: label, Employees: count };
+    const o: Record<string, unknown> = { [first]: label, Employees: count };
     for (const [name, k] of [['Annual Leave', 'leave'], ['End of Service', 'eosb'], ['Total Entitlement', 'total']] as const) {
       const s = pick(k);
       o[`${name} Total`] = s.total;
@@ -27,11 +30,11 @@ export async function exportSummaryExcel(data: StaffEntData, months: string[]) {
     return o;
   };
   const rows = [
-    ...totals.map((t) => rowOf(monthLabel(t.month), t.count, (k) => t[k])),
+    ...totals.map((t) => rowOf(yearly ? t.month : monthLabel(t.month), t.count, (k) => t[k])),
     rowOf('Total', '', (k) => sumSplit(totals.map((t) => t[k]))),
   ];
-  const numeric = Object.keys(rows[0]).filter((k) => k !== 'Month' && k !== 'Employees');
-  await exportStyledExcelWorkbook([{ name: 'Summary', data: rows, options: { numericColumns: numeric } }], `Staff_Entitlements_Summary_${months[0]}_${months[months.length - 1]}`);
+  const numeric = Object.keys(rows[0]).filter((k) => k !== first && k !== 'Employees');
+  await exportStyledExcelWorkbook([{ name: 'Summary', data: rows, options: { numericColumns: numeric } }], `Staff_Entitlements_Summary_${yearly ? 'Yearly_' : ''}${months[0]}_${months[months.length - 1]}`);
 }
 
 /** The Accrual tab: the employees on screen (search / department applied) for the chosen months and measure. */
@@ -70,4 +73,18 @@ export async function exportEmployeesExcel(employees: StaffEmployee[]) {
     Notes: e.notes,
   }));
   await exportStyledExcelWorkbook([{ name: 'Employees', data: rows, options: { numericColumns: ['Full Salary', 'Basic Salary'] } }], 'Staff_Entitlements_Employees');
+}
+
+/** One employee: the monthly history and the yearly totals. */
+export async function exportEmployeeHistoryExcel(e: StaffEmployee, history: { months: { label: string; days: string; leave: number; eosb: number; total: number; cumulative: number }[]; years: { year: string; months: number; leave: number; eosb: number; total: number }[] }) {
+  const monthly = history.months.map((m) => ({ Month: m.label, Days: m.days, 'Annual Leave': m.leave, 'End of Service': m.eosb, Total: m.total, Cumulative: m.cumulative }));
+  const yearly = history.years.map((y) => ({ Year: y.year, Months: y.months, 'Annual Leave': y.leave, 'End of Service': y.eosb, Total: y.total }));
+  const num = ['Annual Leave', 'End of Service', 'Total'];
+  await exportStyledExcelWorkbook(
+    [
+      { name: 'Monthly', data: monthly, options: { numericColumns: [...num, 'Cumulative'] } },
+      { name: 'Yearly', data: yearly, options: { numericColumns: num } },
+    ],
+    `Staff_Entitlements_${e.code}_${e.name.replace(/[^A-Za-z0-9]+/g, '_')}`,
+  );
 }

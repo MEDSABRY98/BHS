@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileSpreadsheet, Loader2, Menu } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import { SIDEBAR_ICON_BTN } from '@/app/Components/Layout/SidebarFooter';
+import { SIDEBAR_ICON_BTN, SidebarFilterButton } from '@/app/Components/Layout/SidebarFooter';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
@@ -14,8 +14,9 @@ import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import SummaryTab, { usePeriod, type ExportFn } from './Tabs/SummaryTab';
 import AccrualTab from './Tabs/AccrualTab';
 import EmployeesTab from './Tabs/EmployeesTab';
+import FiltersPanel from './Utils/FiltersPanel';
 import { getStaffEntData, getStaffEntPermissions } from './Service/StaffEntitlementsService';
-import { DEFAULT_SETTINGS, type StaffEntData, type StaffEntPermissions, type StaffEntTabId } from './Utils/StaffEntitlementsTypes';
+import { DEFAULT_SETTINGS, type Dept, type StaffEntData, type StaffEntPermissions, type StaffEntTabId } from './Utils/StaffEntitlementsTypes';
 
 const NO_ACCESS: StaffEntPermissions = { tabs: [], admin: false };
 
@@ -39,6 +40,8 @@ export default function StaffEntitlementsPage() {
   const empty = { employees: [], settings: DEFAULT_SETTINGS };
   const period = usePeriod(data ?? empty);
   const accrualPeriod = usePeriod(data ?? empty, 3); // Accrual opens on the last 3 months
+  const [dept, setDept] = useState<Dept | 'All'>('All');
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -140,9 +143,20 @@ export default function StaffEntitlementsPage() {
     onRefresh: visibleTabs.length ? () => void loadData(true) : undefined,
     refreshing,
     footer: (
+      <>
+        {activeTab !== 'employees' && (
+          <SidebarFilterButton
+            onClick={() => {
+              setFiltersOpen(true);
+              setIsMobileSidebarOpen(false);
+            }}
+            active={activeTab === 'summary' ? !period.isDefault : !accrualPeriod.isDefault || dept !== 'All'}
+          />
+        )}
       <button type="button" onClick={exportExcel} disabled={!data || exporting} className={SIDEBAR_ICON_BTN} title="Export this tab to Excel">
         {exporting ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileSpreadsheet className="w-5 h-5" />}
       </button>
+      </>
     ),
   };
   const reload = () => loadData(true);
@@ -178,11 +192,19 @@ export default function StaffEntitlementsPage() {
           ) : data ? (
             <>
               {activeTab === 'summary' && visibleTabs.includes('summary') && <SummaryTab data={data} period={period} exportRef={exportRef} />}
-              {activeTab === 'accrual' && visibleTabs.includes('accrual') && <AccrualTab data={data} period={accrualPeriod} exportRef={exportRef} />}
+              {activeTab === 'accrual' && visibleTabs.includes('accrual') && <AccrualTab data={data} period={accrualPeriod} dept={dept} exportRef={exportRef} />}
               {activeTab === 'employees' && visibleTabs.includes('employees') && <EmployeesTab data={data} onChanged={reload} exportRef={exportRef} />}
             </>
           ) : null}
         </div>
+        <FiltersPanel
+          open={filtersOpen && activeTab !== 'employees'}
+          onClose={() => setFiltersOpen(false)}
+          period={activeTab === 'summary' ? period : accrualPeriod}
+          showDept={activeTab === 'accrual'}
+          dept={dept}
+          setDept={setDept}
+        />
       </div>
     </div>
   );

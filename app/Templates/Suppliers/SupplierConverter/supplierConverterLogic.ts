@@ -1,14 +1,13 @@
 // Supplier Converter: turns the journal items statement into the Suppliers file: sorts the lines, takes the invoice
-// date, changes the supplier name to its ID and changes chosen invoice numbers. Pure functions.
+// date and changes the supplier name to its ID. Pure functions.
 
-import { normKey, parseDateValue, sortKey, toIso } from '../../Shared/excelDates';
+import { parseDateValue, sortKey, toIso } from '../../Shared/excelDates';
 
 type Row = Record<string, any>;
 
 export interface SupplierPrepInput {
   journal: Row[];            // Journal Item statement
   contacts?: Row[] | null;   // Suppliers data (Supplier ID + Supplier Sub Name / Supplier Name)
-  invoiceMap?: Row[] | null; // Supplier Name, OLD INV, NEW INV
 }
 
 export interface SupplierPrepResult {
@@ -16,9 +15,7 @@ export interface SupplierPrepResult {
   total: number;
   matched: number;
   fallbackDate: number;
-  invoicesChanged: number;
   unmatchedNames: string[];
-  unmatchedRules: string[];
   hasContacts: boolean;
 }
 
@@ -39,32 +36,14 @@ export function prepareSuppliers(input: SupplierPrepInput): SupplierPrepResult {
     if (name != null && !nameToId.has(name)) nameToId.set(name, id);
   });
 
-  const invoiceMap = new Map<string, any>();
-  const usedRules = new Set<string>();
-  input.invoiceMap?.forEach((row) => {
-    const name = pick(row, ['Supplier Name', 'Vendor Name', 'Castomer Name', 'Customer Name']);
-    const oldInv = row['OLD INV'];
-    const newInv = row['NEW INV'];
-    if (name != null && oldInv != null && newInv != null) invoiceMap.set(normKey(name, oldInv), newInv);
-  });
-
   let fallbackDate = 0;
-  let invoicesChanged = 0;
   const lines = input.journal.map((r) => {
     let dateVal = r['Invoice/Bill Date'];
     if (dateVal === null || dateVal === undefined || dateVal === '') {
       dateVal = r['Date'];
       fallbackDate++;
     }
-    let number = r['Number'];
-    if (invoiceMap.size) {
-      const key = normKey(r['Partner'], number);
-      if (invoiceMap.has(key)) {
-        number = invoiceMap.get(key);
-        invoicesChanged++;
-        usedRules.add(key);
-      }
-    }
+    const number = r['Number'];
     return {
       partner: r['Partner'],
       ymd: parseDateValue(dateVal),
@@ -112,10 +91,5 @@ export function prepareSuppliers(input: SupplierPrepInput): SupplierPrepResult {
     };
   });
 
-  const unmatchedRules: string[] = [];
-  invoiceMap.forEach((_v, key) => {
-    if (!usedRules.has(key)) unmatchedRules.push(key);
-  });
-
-  return { rows, total: rows.length, matched, fallbackDate, invoicesChanged, unmatchedNames: [...unmatched], unmatchedRules, hasContacts };
+  return { rows, total: rows.length, matched, fallbackDate, unmatchedNames: [...unmatched], hasContacts };
 }

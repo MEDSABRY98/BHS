@@ -1,6 +1,6 @@
 'use client';
 
-// Supplier Converter: pick the journal items statement (and, if needed, the suppliers and invoice changes files),
+// Supplier Converter: pick the journal items statement (and, if needed, the suppliers file),
 // then download the Suppliers file. Everything is done in the browser; nothing is saved.
 
 import { useState } from 'react';
@@ -31,7 +31,6 @@ function Step({ n, title, optional, note }: { n: number; title: string; optional
 export default function SupplierConverter() {
   const [journal, setJournal] = useState<Picked>(null);
   const [contacts, setContacts] = useState<Picked>(null);
-  const [invoiceMap, setInvoiceMap] = useState<Picked>(null);
   const [error, setError] = useState('');
   const [result, setResult] = useState<SupplierPrepResult | null>(null);
 
@@ -49,7 +48,7 @@ export default function SupplierConverter() {
     if (!journal) return;
     setError('');
     try {
-      setResult(prepareSuppliers({ journal: journal.rows, contacts: contacts?.rows, invoiceMap: invoiceMap?.rows }));
+      setResult(prepareSuppliers({ journal: journal.rows, contacts: contacts?.rows }));
     } catch (e: any) {
       setResult(null);
       setError(e?.message || 'Could not process the files');
@@ -67,11 +66,7 @@ export default function SupplierConverter() {
         <UploadZone accept=".xlsx,.xls" title="Drop the suppliers file here or click to choose" fileName={contacts?.name ?? null} onFile={pick(setContacts)} />
       </section>
       <section className={card}>
-        <Step n={3} title="Invoice numbers change file" optional note="Columns: Supplier Name, OLD INV, NEW INV. A line with the same supplier and invoice gets the NEW INV number." />
-        <UploadZone accept=".xlsx,.xls" title="Drop the changes file here or click to choose" fileName={invoiceMap?.name ?? null} onFile={pick(setInvoiceMap)} />
-      </section>
-      <section className={card}>
-        <Step n={4} title="Process and download" note="Order: invoice changes, then sort by supplier, date, invoice number, then the name becomes the ID." />
+        <Step n={3} title="Process and download" note="Sorted by supplier, date, invoice number, then the name becomes the ID." />
         <button type="button" disabled={!journal} onClick={run} className="rounded-xl bg-[#C4A052] px-4 py-2 text-sm font-bold text-[#0a0f1d] transition-colors hover:brightness-95 disabled:opacity-50">
           Prepare the file
         </button>
@@ -91,11 +86,9 @@ export default function SupplierConverter() {
               { label: result.hasContacts ? 'Changed to ID' : 'With supplier name', value: int(result.matched) },
               { label: 'Used the Date column', value: int(result.fallbackDate) },
               { label: 'Suppliers without ID', value: int(result.unmatchedNames.length) },
-              { label: 'Invoice numbers changed', value: int(result.invoicesChanged) },
             ]}
           />
           {result.hasContacts && result.unmatchedNames.length > 0 && <p className={warn}>Some suppliers of the statement are not in the suppliers file: their SUPPLIER NAME stays empty, the rest of the data is not affected.</p>}
-          {result.unmatchedRules.length > 0 && <p className={warn}>{result.unmatchedRules.length} rows of the invoice changes file matched nothing in the statement.</p>}
           <div className="flex flex-wrap gap-3">
             <button
               type="button"

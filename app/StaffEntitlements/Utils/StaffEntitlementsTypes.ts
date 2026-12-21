@@ -136,6 +136,21 @@ export function totalsFor(employees: StaffEmployee[], months: string[], s: Staff
   });
 }
 
+/** The monthly totals grouped per calendar year (month holds the year; count = the most employees accruing in one month of it). */
+export function yearTotals(rows: MonthTotals[]): MonthTotals[] {
+  const out = new Map<string, MonthTotals>();
+  for (const r of rows) {
+    const y = r.month.slice(0, 4);
+    const t = out.get(y) || { month: y, count: 0, leave: zero(), eosb: zero(), total: zero() };
+    t.count = Math.max(t.count, r.count);
+    t.leave = sumSplit([t.leave, r.leave]);
+    t.eosb = sumSplit([t.eosb, r.eosb]);
+    t.total = sumSplit([t.total, r.total]);
+    out.set(y, t);
+  }
+  return [...out.values()].sort((a, b) => a.month.localeCompare(b.month));
+}
+
 export function sumSplit(rows: Split3[]): Split3 {
   const out = zero();
   for (const r of rows) {

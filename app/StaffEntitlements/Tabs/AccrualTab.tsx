@@ -10,23 +10,20 @@ import {
   money,
   monthLabel,
   round2,
-  DEPTS,
   type Dept,
   type Measure,
   type StaffEntData,
 } from '../Utils/StaffEntitlementsTypes';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import SearchBox from '../Utils/SearchBox';
-import { PeriodPicker, TH, TH_ROW, usePeriod, type ExportFn } from './SummaryTab';
+import { TH, TH_ROW, usePeriod, type ExportFn } from './SummaryTab';
 
 const CARD = 'bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
 const MEASURES: Measure[] = ['leave', 'eosb', 'total'];
 
-export default function AccrualTab({ data, period, exportRef }: { data: StaffEntData; period: ReturnType<typeof usePeriod>; exportRef: MutableRefObject<ExportFn> }) {
+export default function AccrualTab({ data, period, dept, exportRef }: { data: StaffEntData; period: ReturnType<typeof usePeriod>; dept: Dept | 'All'; exportRef: MutableRefObject<ExportFn> }) {
   const { months } = period;
   const [measure, setMeasure] = useState<Measure>('leave');
-  const [dept, setDept] = useState<Dept | 'All'>('All');
   const [q, setQ] = useState('');
 
   const rows = useMemo(() => {
@@ -54,17 +51,9 @@ export default function AccrualTab({ data, period, exportRef }: { data: StaffEnt
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PeriodPicker {...period} />
-        <div className="flex items-center gap-2">
-          <SearchBox value={q} onChange={setQ} />
-          <NiceSelect
-            className="!w-48"
-            value={dept}
-            onChange={(v) => setDept(v as Dept | 'All')}
-            options={[{ value: 'All', label: 'All departments' }, ...DEPTS.map((d) => ({ value: d, label: d }))]}
-          />
-        </div>
+      <div className="flex flex-wrap items-center gap-4">
+        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Accrual</h2>
+        <SearchBox value={q} onChange={setQ} />
       </div>
 
       <div className="flex gap-1 p-1 bg-slate-100 rounded-xl">

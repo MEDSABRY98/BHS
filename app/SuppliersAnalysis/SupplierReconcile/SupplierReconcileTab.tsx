@@ -1,11 +1,11 @@
 'use client';
 
-// Supplier Reconciliation: one line per supplier — upload its statement (PDF / Excel / CSV / pasted lines); ours comes by itself
+// Supplier Reconciliation: one line per supplier — upload its statement (PDF / Excel / CSV); ours comes by itself
 // from the Suppliers DB (open items in the chosen period). Reconcile all, download one PDF per supplier in a zip.
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ClipboardPaste, Download, FileSpreadsheet, GitCompareArrows, Loader2, Play, Plus, RotateCcw, Upload, X } from 'lucide-react';
+import { Download, FileSpreadsheet, GitCompareArrows, Loader2, Play, Plus, RotateCcw, Upload, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import FormShell from '@/app/Forms/Shared/FormShell';
@@ -13,7 +13,7 @@ import { formatAmount, uaeToday } from '@/app/Forms/Shared/FormsUtils';
 import type { FormTabId, FormEditorContext } from '@/app/Forms/Shared/FormsArchiveTypes';
 import { saveFormRecord } from '@/app/Forms/Shared/FormsArchiveService';
 import { getOurOpenItems, listReconcileSuppliers, type ReconcileSupplier } from './SupplierReconcileService';
-import { readPastedLines, readStatementFile, reconcile, txnFromDb, type ReconcileResult, type Txn } from './SupplierReconcileEngine';
+import { readStatementFile, reconcile, txnFromDb, type ReconcileResult, type Txn } from './SupplierReconcileEngine';
 
 /** what is saved in the archive for each reconciliation */
 interface SavedReconcile {
@@ -34,6 +34,10 @@ export default function SupplierReconcileTab({ tab, onTab }: { tab?: FormTabId; 
       maxWidth="max-w-[1280px]"
       saveLabel="Save & PDF"
       renderNew={(ctx) => <ReconcileTool ctx={ctx} />}
+      archiveGroupBy={(r) => {
+        const name = (r.DATA?.SUPPLIER || '').trim() || 'No supplier';
+        return { key: name.toLowerCase(), label: name, noun: 'reconciliation', hideSum: true, asc: true };
+      }}
       onDownload={async (r) => {
         const { generateReconcilePdf } = await import('./SupplierReconcilePdf');
         await generateReconcilePdf(r.DATA.RESULT, r.DATA.SUPPLIER, { supplier: r.DATA.FILES?.s || '', mine: r.DATA.FILES?.o || '' });
@@ -72,14 +76,12 @@ interface Line {
   oLoading: boolean;
   oErr: string;
   reading: boolean;
-  paste: string;
-  showPaste: boolean;
   result: ReconcileResult | null;
   err: boolean;
 }
 let lineSeq = 0;
 const newLine = (over: Partial<Line> = {}): Line => ({
-  key: ++lineSeq, supplier: '', s: [], sName: '', o: [], oLoading: false, oErr: '', reading: false, paste: '', showPaste: false, result: null, err: false, ...over,
+  key: ++lineSeq, supplier: '', s: [], sName: '', o: [], oLoading: false, oErr: '', reading: false, result: null, err: false, ...over,
 });
 
 const safeName = (v: string) => v.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '') || 'Supplier';
@@ -154,7 +156,7 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
     try {
       const rows = await readStatementFile(file, false);
       patch(l.key, { s: rows, sName: file.name, result: null });
-      if (!rows.length) toast.warning('No transactions found. If the file is an image or a scan, paste the lines instead.');
+      if (!rows.length) toast.warning('No transactions found. If the file is an image or a scan, it cannot be read.');
     } catch (e: any) {
       patch(l.key, { s: [], sName: '', result: null });
       toast.error(e?.message || 'Could not read the file');
@@ -163,12 +165,6 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
       const el = fileRefs.current[l.key];
       if (el) el.value = '';
     }
-  };
-
-  const readPaste = (l: Line) => {
-    const rows = readPastedLines(l.paste, false);
-    patch(l.key, { s: rows, sName: 'Pasted lines', result: null });
-    if (!rows.length) toast.warning('No transactions found in the pasted lines');
   };
 
   const pdfOf = async (l: Line, r: ReconcileResult) => {
@@ -372,15 +368,6 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
                   {l.reading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                   <span className="hidden sm:inline">{l.reading ? 'Reading…' : l.s.length ? 'Statement ✓' : 'Statement'}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => patch(l.key, { showPaste: !l.showPaste })}
-                  title="Paste the lines (if the statement is an image)"
-                  aria-label="Paste the lines"
-                  className="w-11 h-11 rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 flex items-center justify-center shrink-0"
-                >
-                  <ClipboardPaste className="w-4 h-4" />
-                </button>
                 {lines.length > 1 && (
                   <button
                     type="button"
@@ -402,15 +389,6 @@ function ReconcileTool({ ctx }: { ctx: FormEditorContext<SavedReconcile> }) {
                     .filter(Boolean)
                     .join('   |   ')}
               </p>
-              {l.showPaste && (
-                <div className="space-y-2 px-1">
-                  <p className="text-[11px] font-semibold text-slate-400">One line each: date, invoice number, amount with decimals. Example: 31/10/2026 INV-257853 12159.00 (returns as negative).</p>
-                  <textarea value={l.paste} onChange={(e) => patch(l.key, { paste: e.target.value })} rows={4} dir="ltr" className={`${field} px-3 py-2 font-mono text-xs`} />
-                  <button type="button" onClick={() => readPaste(l)} className="h-9 px-4 rounded-lg bg-[#182E56] text-[#C4A052] text-xs font-black hover:brightness-110">
-                    Read lines
-                  </button>
-                </div>
-              )}
             </div>
           ))}
         </div>

@@ -9,6 +9,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { toast } from '@/app/Components/Notification';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import EmployeeHistory from './EmployeeHistory';
 import { TH, TH_ROW, type ExportFn } from './SummaryTab';
 import { deleteStaffEntEmployee, saveStaffEntEmployee, saveStaffEntSettings } from '../Service/StaffEntitlementsService';
 import { DEPTS, STAFF_ENT_SYSTEM_ID, fmtDate, money, type Dept, type StaffEmployee, type StaffEntData, type StaffEntSettings } from '../Utils/StaffEntitlementsTypes';
@@ -47,6 +48,8 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
   const rights = useModuleRights(STAFF_ENT_SYSTEM_ID);
   const [q, setQ] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null); // the employee whose history is open
+  const selected = data.employees.find((x) => x.id === selectedId) || null;
   const [saving, setSaving] = useState(false);
   const [delAsk, setDelAsk] = useState<StaffEmployee | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -59,11 +62,12 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
   }, [data.employees, q]);
 
   useEffect(() => {
+    if (selectedId) return; // the open employee's history sets its own export
     exportRef.current = () => exportEmployeesExcel(rows);
     return () => {
       exportRef.current = null;
     };
-  }, [exportRef, rows]);
+  }, [exportRef, rows, selectedId]);
 
   const set = (k: keyof Draft, v: string) => setDraft((d) => (d ? { ...d, [k]: v } : d));
 
@@ -122,66 +126,8 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
     setSettings({ leaveDays: String(s.leaveDays), daysBasis: String(s.daysBasis), gratuityDays: String(s.gratuityDays), gratuityDivisor: String(s.gratuityDivisor), companyStart: s.companyStart });
   };
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchBox value={q} onChange={setQ} />
-        <div className="flex items-center gap-2">
-          <button onClick={openSettings} title="Settings" aria-label="Settings" className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
-            <SettingsIcon className="w-4 h-4" />
-          </button>
-          <button onClick={() => setDraft(blank(data.settings))} title="Add employee" aria-label="Add employee" className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800">
-            <Plus className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      <div className={`${CARD} overflow-x-auto`}>
-        <table className="text-sm text-center table-fixed" style={{ width: '100%', minWidth: EMP_COLS.reduce((a, b) => a + b, 0) }}>
-          <colgroup>
-            {EMP_COLS.map((w, i) => (
-              <col key={i} style={{ width: w }} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr className={TH_ROW}>
-              {['Code', 'Name', 'Dept', 'Joined', 'Full Salary', 'Basic', 'Accrual From', 'Last Day', ''].map((h, i) => (
-                <th key={i} className={TH}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.map((e) => (
-              <tr key={e.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => setDraft(toDraft(e))}>
-                <td className="px-3 py-2 font-bold text-slate-700 whitespace-nowrap">{e.code}</td>
-                <td className="px-3 py-2 text-slate-800 text-left truncate" title={e.name}>{e.name}</td>
-                <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{e.dept}</td>
-                <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{fmtDate(e.join)}</td>
-                <td className="px-3 py-2 tabular-nums">{money(e.full)}</td>
-                <td className="px-3 py-2 tabular-nums">{money(e.basic)}</td>
-                <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{fmtDate(e.from)}</td>
-                <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{e.last ? fmtDate(e.last) : '-'}</td>
-                <td className="px-3 py-2 whitespace-nowrap">
-                  <Pencil className="inline w-4 h-4 text-slate-400" />
-                  {rights.canDelete && (
-                    <button
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        setDelAsk(e);
-                      }}
-                      className="ml-3 p-1 text-slate-300 hover:text-red-500"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && <NoData isTable colSpan={9} />}
-          </tbody>
-        </table>
-      </div>
-
+  const popups = (
+    <>
       {draft && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => !saving && setDraft(null)}>
           <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
@@ -244,6 +190,91 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
         onConfirm={remove}
         onCancel={() => setDelAsk(null)}
       />
+    </>
+  );
+
+  if (selected)
+    return (
+      <>
+        <EmployeeHistory employee={selected} settings={data.settings} onBack={() => setSelectedId(null)} onEdit={() => setDraft(toDraft(selected))} exportRef={exportRef} />
+        {popups}
+      </>
+    );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4">
+          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Employees</h2>
+          <SearchBox value={q} onChange={setQ} />
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={openSettings} title="Settings" aria-label="Settings" className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+            <SettingsIcon className="w-4 h-4" />
+          </button>
+          <button onClick={() => setDraft(blank(data.settings))} title="Add employee" aria-label="Add employee" className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800">
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className={`${CARD} overflow-x-auto`}>
+        <table className="text-sm text-center table-fixed" style={{ width: '100%', minWidth: EMP_COLS.reduce((a, b) => a + b, 0) }}>
+          <colgroup>
+            {EMP_COLS.map((w, i) => (
+              <col key={i} style={{ width: w }} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr className={TH_ROW}>
+              {['Code', 'Name', 'Dept', 'Joined', 'Full Salary', 'Basic', 'Accrual From', 'Last Day', ''].map((h, i) => (
+                <th key={i} className={TH}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((e) => (
+              <tr key={e.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedId(e.id)}>
+                <td className="px-3 py-2 font-bold text-slate-700 whitespace-nowrap">{e.code}</td>
+                <td className="px-3 py-2 text-slate-800 text-left truncate" title={e.name}>{e.name}</td>
+                <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{e.dept}</td>
+                <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{fmtDate(e.join)}</td>
+                <td className="px-3 py-2 tabular-nums">{money(e.full)}</td>
+                <td className="px-3 py-2 tabular-nums">{money(e.basic)}</td>
+                <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{fmtDate(e.from)}</td>
+                <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{e.last ? fmtDate(e.last) : '-'}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  <button
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      setDraft(toDraft(e));
+                    }}
+                    title="Edit"
+                    aria-label="Edit"
+                    className="p-1 text-slate-400 hover:text-slate-800"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  {rights.canDelete && (
+                    <button
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        setDelAsk(e);
+                      }}
+                      className="ml-3 p-1 text-slate-300 hover:text-red-500"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && <NoData isTable colSpan={9} />}
+          </tbody>
+        </table>
+      </div>
+
+      {popups}
     </div>
   );
 }

@@ -25,7 +25,7 @@ interface FormArchiveListProps {
   /** show the Title column (default true) */
   showTitle?: boolean;
   /** group the rows (newest group first): returns the group's sort key and heading */
-  groupBy?: (r: FormRecord) => { key: string; label: string; noun?: string; hideSum?: boolean } | null;
+  groupBy?: (r: FormRecord) => { key: string; label: string; noun?: string; hideSum?: boolean; asc?: boolean } | null;
   /** extra buttons in the Actions column of each row */
   renderRowActions?: (r: FormRecord) => React.ReactNode;
 }
@@ -58,13 +58,15 @@ export default function FormArchiveList({ formId, records, admin, canEdit, canDe
   const display = useMemo(() => {
     if (!groupBy) return rows.map((r) => ({ r, head: null as string | null, sum: 0, n: 0, noun: 'payment', hideSum: false }));
     const groups = new Map<string, { label: string; noun: string; hideSum: boolean; rows: FormRecord[] }>();
+    let asc = false; // A→Z when the form asks (e.g. by supplier); otherwise the newest key first (e.g. months)
     for (const r of rows) {
       const g = groupBy(r) || { key: '', label: 'No period' };
+      if (g.asc) asc = true;
       if (!groups.has(g.key)) groups.set(g.key, { label: g.label, noun: g.noun || 'payment', hideSum: !!g.hideSum, rows: [] });
       groups.get(g.key)!.rows.push(r);
     }
     const out: { r: FormRecord; head: string | null; sum: number; n: number; noun: string; hideSum: boolean }[] = [];
-    for (const key of Array.from(groups.keys()).sort().reverse()) {
+    for (const key of asc ? Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) : Array.from(groups.keys()).sort().reverse()) {
       const g = groups.get(key)!;
       g.rows.forEach((r, i) => out.push({ r, head: i === 0 ? g.label : null, sum: g.rows.reduce((t, x) => t + (Number(x.AMOUNT) || 0), 0), n: g.rows.length, noun: g.noun, hideSum: g.hideSum }));
     }
