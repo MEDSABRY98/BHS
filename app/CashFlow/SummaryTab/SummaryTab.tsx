@@ -4,11 +4,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { useCashFlow } from '../Context/CashFlowContext';
-import { collectionsByMonth, paymentsByMonth } from '../Utils/MonthlyProjection';
+import { collectionsByMonth, paymentsByMonth, type OpenCollection } from '../Utils/MonthlyProjection';
+import { discountByDueMonth } from '../Utils/CollectionDiscounts';
 import { getCashFlowExpenses } from '../Service/CashFlowExpensesService';
 import { ExportExcelButton } from '../Export/ExportExcel';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
-import { loadDiscountValueByMonth } from '@/app/CustomersDiscounts/Values/DiscountValuesMonthly';
+import { loadMonthDiscounts, type MonthDiscount } from '@/app/CustomersDiscounts/Values/DiscountValuesMonthly';
 
 const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -46,12 +47,14 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
   const collectLabel = 'To Collect (Customers)';
   const payLabel = 'To Pay (Suppliers)';
 
-  const rows = useMemo(() => {
+  // the open amounts behind "To Collect" (the discount follows them)
+  const { rows, open } = useMemo(() => {
     const cf = { tags: selectedTags, classes: selectedClasses, cities: selectedCities, from: sourceFrom, to: sourceTo };
-    const inC = collectionsByMonth(collections.data, cf);
+    const open: OpenCollection[] = [];
+    const inC = collectionsByMonth(collections.data, cf, (o) => open.push(o));
     const outP = paymentsByMonth(payments.suppliers, payments.transactions, sourceFrom, sourceTo);
     const keys = Array.from(new Set([...Object.keys(inC), ...Object.keys(outP), ...Object.keys(other)])).sort();
-    return keys
+    const rows = keys
       .map((k) => {
         const collect = round2((inC[k] || 0) / (exVat ? 1.05 : 1));
         const pay = round2(outP[k] || 0);
@@ -59,22 +62,24 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
         return { key: k, label: monthLabel(k), collect, pay, exp, net: round2(collect - pay - exp) };
       })
       .filter((r) => r.collect > 0.01 || r.pay > 0.01 || r.exp > 0.01);
+    return { rows, open };
   }, [collections.data, payments.suppliers, payments.transactions, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo, other, exVat]);
 
-  // Customers discounts per month (Customers Discounts → Values, "Discount Value"). It is taken off Net.
-  // null = not loaded / no access: the column stays hidden.
-  const [disc, setDisc] = useState<Record<string, number> | null>(null);
-  const monthKeysText = rows.map((r) => r.key).join(',');
+  // Customers discounts (Customers Discounts → Values, "Discount Value") on the open invoices, in the month they are collected.
+  // null = not loaded / no access: the columns stay hidden.
+  const [monthDiscounts, setMonthDiscounts] = useState<MonthDiscount[] | null>(null);
+  const salesMonthsText = Array.from(new Set(open.map((o) => o.invoiceMonth))).sort().join(',');
   useEffect(() => {
-    if (!active || !monthKeysText) return;
+    if (!active || !salesMonthsText) return;
     let cancelled = false;
-    loadDiscountValueByMonth(monthKeysText.split(','))
-      .then((d) => !cancelled && setDisc(d))
-      .catch(() => !cancelled && setDisc(null));
+    loadMonthDiscounts(salesMonthsText.split(','))
+      .then((d) => !cancelled && setMonthDiscounts(d))
+      .catch(() => !cancelled && setMonthDiscounts(null));
     return () => {
       cancelled = true;
     };
-  }, [active, reloadKey, monthKeysText]);
+  }, [active, reloadKey, salesMonthsText]);
+  const disc = useMemo(() => (monthDiscounts ? discountByDueMonth(collections.data, open, monthDiscounts) : null), [collections.data, open, monthDiscounts]);
   const discOf = (k: string) => round2(disc?.[k] || 0);
 
   const totals = useMemo(
@@ -82,18 +87,18 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
     [rows],
   );
   const discTotal = round2(rows.reduce((a, r) => a + discOf(r.key), 0));
-  // Net = to collect − customers discounts − to pay − other expenses
+  // Net Collection = to collect − discounts;  Net = net collection − to pay − other expenses
   const netOf = (r: { key: string; net: number }) => round2(r.net - discOf(r.key));
   const netTotal = round2(totals.net - discTotal);
 
   const exportExcel = async () => {
     if (rows.length === 0) return;
-    const data: Record<string, string | number>[] = rows.map((r) => ({ Month: r.label, [collectLabel]: r.collect, ...(disc ? { 'Customers Discounts': discOf(r.key) } : {}), [payLabel]: r.pay, 'Other Expenses': r.exp, Net: netOf(r) }));
-    data.push({ Month: 'Total', [collectLabel]: round2(totals.collect), ...(disc ? { 'Customers Discounts': discTotal } : {}), [payLabel]: round2(totals.pay), 'Other Expenses': round2(totals.exp), Net: netTotal });
+    const data: Record<string, string | number>[] = rows.map((r) => ({ Month: r.label, [collectLabel]: r.collect, ...(disc ? { 'Customers Discounts': discOf(r.key), 'Net Collection': round2(r.collect - discOf(r.key)) } : {}), [payLabel]: r.pay, 'Other Expenses': r.exp, Net: netOf(r) }));
+    data.push({ Month: 'Total', [collectLabel]: round2(totals.collect), ...(disc ? { 'Customers Discounts': discTotal, 'Net Collection': round2(totals.collect - discTotal) } : {}), [payLabel]: round2(totals.pay), 'Other Expenses': round2(totals.exp), Net: netTotal });
     await exportStyledExcel(data, `Cash_Flow_Summary_${new Date().toISOString().split('T')[0]}`, {
       sheetName: 'Monthly Summary',
       columnWidth: 22,
-      numericColumns: [collectLabel, ...(disc ? ['Customers Discounts'] : []), payLabel, 'Other Expenses', 'Net'],
+      numericColumns: [collectLabel, ...(disc ? ['Customers Discounts', 'Net Collection'] : []), payLabel, 'Other Expenses', 'Net'],
     });
   };
 
@@ -122,6 +127,7 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
                   <th className="px-6 py-4 font-bold text-center">Month</th>
                   <th className="px-6 py-4 font-bold text-center">{collectLabel}</th>
                   {disc && <th className="px-6 py-4 font-bold text-center">Customers Discounts</th>}
+                  {disc && <th className="px-6 py-4 font-bold text-center">Net Collection</th>}
                   <th className="px-6 py-4 font-bold text-center">{payLabel}</th>
                   <th className="px-6 py-4 font-bold text-center">Other Expenses</th>
                   <th className="px-6 py-4 font-bold text-center">Net</th>
@@ -133,6 +139,7 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
                     <td className="px-6 py-4 text-center font-bold text-slate-800 whitespace-nowrap">{r.label}</td>
                     <td className="px-6 py-4 text-center tabular-nums font-semibold text-emerald-700">{money(r.collect)}</td>
                     {disc && <td className="px-6 py-4 text-center tabular-nums font-semibold text-rose-700">{money(discOf(r.key))}</td>}
+                    {disc && <td className="px-6 py-4 text-center tabular-nums font-bold text-emerald-700">{money(round2(r.collect - discOf(r.key)))}</td>}
                     <td className="px-6 py-4 text-center tabular-nums font-semibold text-amber-700">{money(r.pay)}</td>
                     <td className="px-6 py-4 text-center tabular-nums font-semibold text-amber-700">{money(r.exp)}</td>
                     <td className="px-6 py-4 text-center">
@@ -146,6 +153,7 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
                   <td className="px-6 py-4 text-center">Total</td>
                   <td className="px-6 py-4 text-center tabular-nums">{money(totals.collect)}</td>
                   {disc && <td className="px-6 py-4 text-center tabular-nums">{money(discTotal)}</td>}
+                  {disc && <td className="px-6 py-4 text-center tabular-nums">{money(totals.collect - discTotal)}</td>}
                   <td className="px-6 py-4 text-center tabular-nums">{money(totals.pay)}</td>
                   <td className="px-6 py-4 text-center tabular-nums">{money(totals.exp)}</td>
                   <td className="px-6 py-4 text-center">

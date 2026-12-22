@@ -13,7 +13,16 @@ export interface CollectionFilters {
   to: string;
 }
 
-export function collectionsByMonth(data: any[], f: CollectionFilters): MonthTotals {
+/** One open amount of an invoice and the month it is expected to be collected in. */
+export interface OpenCollection {
+  customerId: string;
+  customerName: string;
+  invoiceMonth: string; // 'YYYY-MM'
+  dueMonth: string; // 'YYYY-MM'
+  amount: number;
+}
+
+export function collectionsByMonth(data: any[], f: CollectionFilters, onOpen?: (o: OpenCollection) => void): MonthTotals {
   const out: MonthTotals = {};
   if (!data || data.length === 0) return out;
   const today = new Date();
@@ -61,7 +70,7 @@ export function collectionsByMonth(data: any[], f: CollectionFilters): MonthTota
       }
     });
 
-    const open: { amount: number; dueDate: Date; invoiceDate: string | null; include: boolean }[] = [];
+    const open: { amount: number; dueDate: Date; invoiceDate: string | null; customerId: string; customerName: string; include: boolean }[] = [];
     let unappliedCredit = 0;
 
     invoices.forEach((inv, idx) => {
@@ -113,7 +122,7 @@ export function collectionsByMonth(data: any[], f: CollectionFilters): MonthTota
             }
           }
         }
-        open.push({ amount, dueDate, invoiceDate: inv.date || null, include });
+        open.push({ amount, dueDate, invoiceDate: inv.date || null, customerId: String(inv.customerId || '').trim(), customerName: String(inv.customerName || ''), include });
       }
     });
 
@@ -135,6 +144,8 @@ export function collectionsByMonth(data: any[], f: CollectionFilters): MonthTota
       if (!inv.include || inv.amount <= 0.001) return;
       const key = `${inv.dueDate.getFullYear()}-${String(inv.dueDate.getMonth() + 1).padStart(2, '0')}`;
       out[key] = (out[key] || 0) + inv.amount;
+      const d = onOpen && inv.invoiceDate ? parseDate(inv.invoiceDate) : null;
+      if (d) onOpen!({ customerId: inv.customerId, customerName: inv.customerName, invoiceMonth: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, dueMonth: key, amount: inv.amount });
     });
   });
 

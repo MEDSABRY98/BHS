@@ -443,6 +443,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     // same ids as app/CashFlow/Utils/CashFlowTabs.ts (permission id stays 'expected-cash')
     'expected-cash': [
         { id: 'summary', label: 'Monthly Summary' },
+        { id: 'actual', label: 'Collected & Paid' },
         { id: 'expenses', label: 'Other Expenses' },
         { id: 'collections', label: 'Expected Collections' },
         { id: 'payments', label: 'Expected Payments' },

@@ -15,7 +15,7 @@ import {
   type SupplierTransaction,
 } from '@/app/SuppliersAnalysis/Service/suppliers_service';
 
-export type CashFlowTab = 'summary' | 'expenses' | 'collections' | 'payments';
+export type CashFlowTab = 'summary' | 'actual' | 'expenses' | 'collections' | 'payments';
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface CashFlowContextType {
@@ -59,7 +59,7 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
   const [sourceFrom, setSourceFrom] = useState('');
   const [sourceTo, setSourceTo] = useState('');
 
-  const started = useRef<Record<CashFlowTab, boolean>>({ summary: false, expenses: false, collections: false, payments: false });
+  const started = useRef<Record<CashFlowTab, boolean>>({ summary: false, actual: false, expenses: false, collections: false, payments: false });
 
   const loadCollections = useCallback(async (silent: boolean) => {
     if (silent) setCollectionsRefreshing(true);
@@ -109,12 +109,12 @@ export function CashFlowProvider({ children }: { children: ReactNode }) {
   const ensure = useCallback(
     (tab: CashFlowTab) => {
       if (tab === 'expenses') return; // the expenses tab loads its own data
-      // the summary needs both datasets
-      if ((tab === 'collections' || tab === 'summary') && !started.current.collections) {
+      // the summary and collected & paid need both datasets
+      if ((tab === 'collections' || tab === 'summary' || tab === 'actual') && !started.current.collections) {
         started.current.collections = true;
         void loadCollections(false);
       }
-      if ((tab === 'payments' || tab === 'summary') && !started.current.payments) {
+      if ((tab === 'payments' || tab === 'summary' || tab === 'actual') && !started.current.payments) {
         started.current.payments = true;
         void loadPayments(false);
       }

@@ -47,8 +47,9 @@ export default function MonthDetailsView({ month, onBack }: MonthDetailsViewProp
     );
   }, [month.customers, searchTerm]);
 
+  // net of the discounts
   const totals = useMemo(() => {
-    return filteredCustomers.reduce((sum: number, c: any) => sum + c.amount, 0);
+    return filteredCustomers.reduce((sum: number, c: any) => sum + c.net, 0);
   }, [filteredCustomers]);
 
   const columns = useMemo(() => [
@@ -102,6 +103,22 @@ export default function MonthDetailsView({ month, onBack }: MonthDetailsViewProp
             {val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
         );
+      },
+    },
+    {
+      accessorKey: 'discount',
+      header: 'Discount',
+      cell: (info: any) => {
+        const val = info.getValue() as number;
+        return <span className={`font-mono font-bold ${val > 0 ? 'text-rose-600' : 'text-slate-400'}`}>{val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>;
+      },
+    },
+    {
+      accessorKey: 'net',
+      header: 'Net Collection',
+      cell: (info: any) => {
+        const val = info.getValue() as number;
+        return <span className="font-mono font-black text-lg text-emerald-700">{val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>;
       },
     },
     {

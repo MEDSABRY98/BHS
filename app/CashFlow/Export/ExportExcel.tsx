@@ -38,6 +38,8 @@ export type ExpectedMonthExport = {
   customers: {
     customer: Record<string, unknown>;
     amount: number;
+    discount: number;
+    net: number;
     sourceMonths?: string;
   }[];
 };
@@ -55,6 +57,8 @@ export async function exportExpectedCollectionsExcel(months: ExpectedMonthExport
         'Payment Term': `${Number(c.customer['PAYMENT TERM']) || 0} Days`,
         'Invoices From': c.sourceMonths || '',
         'Expected Amount': round2(c.amount),
+        Discount: round2(c.discount),
+        'Net Collection': round2(c.net),
       });
     });
   });
@@ -67,10 +71,12 @@ export async function exportExpectedCollectionsExcel(months: ExpectedMonthExport
       Tag: '',
       'Payment Term': '',
       'Invoices From': '',
-      'Expected Amount': round2(months.reduce((s, m) => s + m.totalAmount, 0)),
+      'Expected Amount': round2(months.reduce((s, m) => s + m.customers.reduce((a, c) => a + c.amount, 0), 0)),
+      Discount: round2(months.reduce((s, m) => s + m.customers.reduce((a, c) => a + c.discount, 0), 0)),
+      'Net Collection': round2(months.reduce((s, m) => s + m.totalAmount, 0)),
     });
   }
-  await writeSheet(rows, 'Expected_Collections', 'Expected Collections', ['Expected Amount']);
+  await writeSheet(rows, 'Expected_Collections', 'Expected Collections', ['Expected Amount', 'Discount', 'Net Collection']);
 }
 
 // ─────────────────────────────────────────────────────────────

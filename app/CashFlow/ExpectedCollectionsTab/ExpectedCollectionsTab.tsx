@@ -1,19 +1,24 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import NoData from '../../Components/DataState/NoDataTab';
 import { useCashFlow } from '../Context/CashFlowContext';
 import { Search } from 'lucide-react';
 import { parseDate } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/DateUtils';
 import MonthDetailsView from './MonthDetailsView';
 import { ExportExcelButton, exportExpectedCollectionsExcel } from '../Export/ExportExcel';
+import { collectionsByMonth, type OpenCollection } from '../Utils/MonthlyProjection';
+import { discountItems } from '../Utils/CollectionDiscounts';
+import { loadMonthDiscounts, type MonthDiscount } from '@/app/CustomersDiscounts/Values/DiscountValuesMonthly';
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export default function ExpectedCollectionsTab() {
   const { collections, selectedTags, selectedClasses, selectedCities, sourceFrom: filterFromDate, sourceTo: filterToDate } = useCashFlow();
   const data = collections.data;
   const error = collections.error;
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedMonth, setSelectedMonth] = useState<any>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const projectedData = useMemo(() => {
     if (!data || data.length === 0) return [];
@@ -234,20 +239,66 @@ export default function ExpectedCollectionsTab() {
     return result;
   }, [data, selectedTags, selectedClasses, selectedCities, filterFromDate, filterToDate]);
 
+  // Customers discounts still pending, taken off in the month the invoices are collected (same as the Monthly Summary).
+  const open = useMemo(() => {
+    const list: OpenCollection[] = [];
+    collectionsByMonth(data, { tags: selectedTags, classes: selectedClasses, cities: selectedCities, from: filterFromDate, to: filterToDate }, (o) => list.push(o));
+    return list;
+  }, [data, selectedTags, selectedClasses, selectedCities, filterFromDate, filterToDate]);
+
+  // null = not loaded / no access: amounts stay without discounts
+  const [monthDiscounts, setMonthDiscounts] = useState<MonthDiscount[] | null>(null);
+  const salesMonthsText = Array.from(new Set(open.map((o) => o.invoiceMonth))).sort().join(',');
+  useEffect(() => {
+    if (!salesMonthsText) return;
+    let cancelled = false;
+    loadMonthDiscounts(salesMonthsText.split(','))
+      .then((d) => !cancelled && setMonthDiscounts(d))
+      .catch(() => !cancelled && setMonthDiscounts(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [salesMonthsText, data]);
+
+  // totalAmount / sourceMonthsTotals become net of the discount; each customer keeps the gross amount next to it
+  const netData = useMemo(() => {
+    const byCustomer = new Map<string, number>(); // 'dueMonth|customer'
+    const bySource = new Map<string, number>(); // 'dueMonth|source month label'
+    const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) || 0) + v);
+    (monthDiscounts ? discountItems(data, open, monthDiscounts) : []).forEach((o) => {
+      const [y, m] = o.invoiceMonth.split('-');
+      const label = new Date(Number(y), Number(m) - 1, 1).toLocaleString('en-US', { month: 'short', year: '2-digit' });
+      add(byCustomer, `${o.dueMonth}|${o.customerName}`, o.discount);
+      add(bySource, `${o.dueMonth}|${label}`, o.discount);
+    });
+    return projectedData.map((g) => {
+      const customers = g.customers.map((c) => {
+        const discount = round2(byCustomer.get(`${g.monthKey}|${c.customer['CUSTOMER NAME']}`) || 0);
+        return { ...c, discount, net: round2(c.amount - discount) };
+      });
+      const sourceMonthsTotals = Object.fromEntries(
+        Object.entries(g.sourceMonthsTotals).map(([name, amount]) => [name, round2(amount - (bySource.get(`${g.monthKey}|${name}`) || 0))]),
+      );
+      return { ...g, customers, sourceMonthsTotals, totalAmount: round2(customers.reduce((a, c) => a + c.net, 0)) };
+    });
+  }, [projectedData, data, open, monthDiscounts]);
+
+  const selectedMonth = netData.find((g) => g.monthKey === selectedKey) || null;
+
   const filteredData = useMemo(() => {
-    let list = projectedData;
+    let list = netData;
     if (searchTerm) {
       const lower = searchTerm.toLowerCase();
       list = list.filter(item => item.monthName.toLowerCase().includes(lower));
     }
     return list;
-  }, [projectedData, searchTerm]);
+  }, [netData, searchTerm]);
 
   const totals = useMemo(() => {
     return filteredData.reduce((sum, item) => sum + item.totalAmount, 0);
   }, [filteredData]);
 
-  const exportToExcel = () => exportExpectedCollectionsExcel(projectedData);
+  const exportToExcel = () => exportExpectedCollectionsExcel(netData);
 
   if (error) {
     return (
@@ -263,7 +314,7 @@ export default function ExpectedCollectionsTab() {
     return (
       <MonthDetailsView 
         month={selectedMonth} 
-        onBack={() => setSelectedMonth(null)} 
+        onBack={() => setSelectedKey(null)} 
       />
     );
   }
@@ -315,7 +366,7 @@ export default function ExpectedCollectionsTab() {
           {filteredData.map(item => (
             <button
               key={item.monthKey}
-              onClick={() => setSelectedMonth(item)}
+              onClick={() => setSelectedKey(item.monthKey)}
               className="flex flex-col items-center justify-center bg-white border border-slate-200 p-8 rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] hover:shadow-xl hover:-translate-y-1 hover:border-indigo-500 transition-all cursor-pointer group gap-4 relative overflow-hidden"
             >
               <div className="absolute top-0 left-0 w-full h-1 bg-slate-100 group-hover:bg-indigo-500 transition-colors" />

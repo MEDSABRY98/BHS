@@ -1,7 +1,7 @@
 'use client';
 
 // Cash Flow — what is expected to come in and go out, by month:
-//   • Monthly Summary (both, side by side)   • Expected Collections (customers)   • Expected Payments (suppliers)
+//   • Monthly Summary (both, side by side)   • Collected & Paid (what actually happened)   • Expected Collections (customers)   • Expected Payments (suppliers)
 // Which tabs a user sees: Admin Control → Cash Flow (the tab ids are in Utils/CashFlowTabs.ts).
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -23,6 +23,7 @@ import ExpectedCollectionsTab from './ExpectedCollectionsTab/ExpectedCollections
 import ExpectedPaymentsTab from './ExpectedPaymentsTab/ExpectedPaymentsTab';
 import SummaryTab from './SummaryTab/SummaryTab';
 import ExpensesTab from './ExpensesTab/ExpensesTab';
+import ActualTab from './ActualTab/ActualTab';
 
 /** The tabs this user may open (role JSON: perms['expected-cash'] = the allowed tab ids). */
 function allowedTabs(user: any): CashFlowTab[] {
@@ -90,7 +91,7 @@ function Shell({ visibleTabs }: { visibleTabs: CashFlowTab[] }) {
   const hasRowsOf = (tab: CashFlowTab) => (tab === 'collections' ? collectionsHasRows : tab === 'payments' ? paymentsHasRows : collectionsHasRows || paymentsHasRows);
 
   const state = stateOf(activeTab);
-  const filtersActive = !!sourceFrom || !!sourceTo || ((activeTab === 'summary' || activeTab === 'collections') && (selectedTags.length > 0 || selectedClasses.length > 0 || selectedCities.length > 0));
+  const filtersActive = !!sourceFrom || !!sourceTo || ((activeTab === 'summary' || activeTab === 'actual' || activeTab === 'collections') && (selectedTags.length > 0 || selectedClasses.length > 0 || selectedCities.length > 0));
 
   const tabContent = (tab: CashFlowTab) => {
     // the expenses tab has its own data, so it skips the collections / payments loading
@@ -114,6 +115,7 @@ function Shell({ visibleTabs }: { visibleTabs: CashFlowTab[] }) {
     return (
       <>
         {tab === 'summary' && <SummaryTab active={activeTab === 'summary'} reloadKey={expensesReload} />}
+        {tab === 'actual' && <ActualTab active={activeTab === 'actual'} reloadKey={expensesReload} />}
         {tab === 'collections' && <ExpectedCollectionsTab />}
         {tab === 'payments' && <ExpectedPaymentsTab />}
       </>
@@ -160,7 +162,7 @@ function Shell({ visibleTabs }: { visibleTabs: CashFlowTab[] }) {
         <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full relative flex flex-col">{body()}</div>
       </div>
 
-      {filtersOpen && <FiltersModal onClose={() => setFiltersOpen(false)} showCustomerFilters={activeTab === 'summary' || activeTab === 'collections'} />}
+      {filtersOpen && <FiltersModal onClose={() => setFiltersOpen(false)} showCustomerFilters={activeTab === 'summary' || activeTab === 'actual' || activeTab === 'collections'} />}
     </div>
   );
 }
