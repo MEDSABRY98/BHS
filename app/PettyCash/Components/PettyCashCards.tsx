@@ -11,7 +11,7 @@ import { generatePettyCashPdf } from '../Utils/PettyCashPdf';
 import { exportPettyCashExcel } from '../Utils/PettyCashExcel';
 import { generatePettyCashAnalysisPdf } from '../Utils/PettyCashAnalysisPdf';
 import { getTransferPdfData } from '@/app/TransferRequests/Service/TransferService';
-import { getVoucherById, getVoucherSignature } from '@/app/Vouchers/Service/cash_voucher_service';
+import { getVoucherById } from '@/app/Vouchers/Service/cash_voucher_service';
 import LinkedTransferPopup from './LinkedTransferPopup';
 import LinkedVoucherPopup from './LinkedVoucherPopup';
 
@@ -201,8 +201,8 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
         await generateTransferPdf(data);
       } else {
         const v = await getVoucherById(no);
-        const [signature, { generateVoucherPdf }] = await Promise.all([getVoucherSignature(no).catch(() => null), import('@/app/Vouchers/Utils/VoucherPdf')]);
-        await generateVoucherPdf(v, { signature, printedBy: currentUserName });
+        const { generateVoucherPdf } = await import('@/app/Vouchers/Utils/VoucherPdf');
+        await generateVoucherPdf(v, { printedBy: currentUserName });
       }
     } catch (e: any) {
       toast.error(e?.message || 'Could not create the PDF');

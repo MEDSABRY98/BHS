@@ -96,7 +96,6 @@ function infoBox(doc: jsPDF, title: string, value: string, x: number, y: number,
 }
 
 export type VoucherPdfOptions = {
-  signature?: string | null;   // base64 image of the signing user
   printedBy?: string;
   mode?: 'download' | 'print';
 };
@@ -251,15 +250,9 @@ export async function generateVoucherPdf(v: CashVoucher, opts: VoucherPdfOptions
   }
   const sy = sigTop > H - 62 ? H - 62 : sigTop;
   const sw = (CW - 20) / 2;
-  const sign = (title: string, name: string, x: number, image?: string | null) => {
+  // the signature space is always left empty: it is signed by hand
+  const sign = (title: string, name: string, x: number) => {
     label(doc, title, x, sy);
-    if (image) {
-      try {
-        doc.addImage(image, 'PNG', x + 4, sy + 3, 42, 18);
-      } catch {
-        // ignore a broken signature image
-      }
-    }
     doc.setDrawColor(...C.ink);
     doc.setLineWidth(0.35);
     doc.line(x, sy + 24, x + sw, sy + 24);
@@ -268,7 +261,7 @@ export async function generateVoucherPdf(v: CashVoucher, opts: VoucherPdfOptions
   };
   const ourSide = v.CREATED_BY || opts.printedBy || '';
   // "Paid By" signature is not printed on either voucher type
-  if (L.signLeft !== 'Paid By') sign(L.signLeft, ourSide, M, opts.signature);
+  if (L.signLeft !== 'Paid By') sign(L.signLeft, ourSide, M);
   if (L.signRight !== 'Paid By') sign(L.signRight, v.TYPE === 'IN' ? (v.VIA || v.PARTY) : v.PARTY, M + sw + 20);
 
   // ── Footer on every page ─────────────────────────────────

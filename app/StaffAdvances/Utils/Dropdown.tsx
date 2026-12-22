@@ -75,7 +75,7 @@ export default function Dropdown({ value, onChange, options, placeholder = 'Choo
               onChange(e.target.value);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
+            onClick={() => setOpen(true)}
             placeholder={placeholder}
             autoFocus={autoFocus}
             className="flex-1 min-w-0 bg-transparent outline-none text-slate-800 font-medium"

@@ -44,7 +44,10 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
       m.forEach((v, c) => {
         if (!isZero(v)) catSet.add(c);
       });
-      return { employee, byCat: m, total };
+      const own = data.lines.filter((l) => l.employee === employee);
+      const amount = round2(own.reduce((s, l) => s + l.amount, 0));
+      const openCount = own.filter((l) => !isZero(l.open)).length;
+      return { employee, byCat: m, total, amount, openCount };
     });
     return {
       rows: list.sort((a, b) => a.employee.localeCompare(b.employee)),
@@ -55,14 +58,31 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
   const shown = rows.filter((r) => (showSettled || !isZero(r.total) || cats.some((c) => !isZero(r.byCat.get(c) || 0))) && r.employee.toLowerCase().includes(search.trim().toLowerCase()));
   const grand = round2(shown.reduce((s, r) => s + r.total, 0));
 
+  const grandAmount = round2(shown.reduce((s, r) => s + r.amount, 0));
+  const grandCount = shown.reduce((s, r) => s + r.openCount, 0);
+
+  const [pdfFor, setPdfFor] = useState<string | null>(null); // the employee whose PDF is being asked for
+  const [pdfBusy, setPdfBusy] = useState<string | null>(null);
+  const downloadPdf = async (employee: string, scope: StatementScope) => {
+    setPdfBusy(employee);
+    try {
+      await exportStaffAdvanceStatementPdf(employee, data, scope);
+    } catch (e: any) {
+      toast.error(e?.message || 'Download failed');
+    } finally {
+      setPdfBusy(null);
+    }
+  };
+
   const exportExcel = async () => {
+    const tableRows = shown.map((r) => ({ Employee: r.employee, 'Total Amount': r.amount, 'Open Amount': r.total, 'Open Lines': r.openCount }));
     const sheetRows = shown.map((r) => {
       const o: Record<string, string | number> = { Employee: r.employee };
       cats.forEach((c) => (o[c] = r.byCat.get(c) || 0));
       o['Total Open'] = r.total;
       return o;
     });
-    await exportStyledExcelWorkbook([{ name: 'Open by Category', data: sheetRows, options: { numericColumns: [...cats, 'Total Open'] } }], 'Staff_Advances_Open_Balance');
+    await exportStyledExcelWorkbook([{ name: 'Summary', data: tableRows, options: { numericColumns: ['Total Amount', 'Open Amount'] } }, { name: 'Open by Category', data: sheetRows, options: { numericColumns: [...cats, 'Total Open'] } }], 'Staff_Advances_Open_Balance');
   };
 
   if (selected) return <EmployeeView employee={selected} data={data} canDeleteLines={canDeleteLines} canDeletePayments={canDeletePayments} onBack={() => setSelected(null)} onChanged={onChanged} onRenamed={setSelected} />;
@@ -88,32 +108,60 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
       {shown.length === 0 ? (
         <NoData title="No balances" message="Add lines from the Entry tab." />
       ) : (
-        <>
-          <p className="text-sm font-bold text-slate-500">
-            {shown.length} employee{shown.length === 1 ? '' : 's'} · total open <span className="font-mono text-[#B8860B]">{money(grand)}</span> AED
-          </p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
-            {shown.map((r) => {
-              const count = data.lines.filter((l) => l.employee === r.employee && !isZero(l.open)).length;
-              return (
-                <button
-                  key={r.employee}
-                  onClick={() => setSelected(r.employee)}
-                  className="group text-left bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] p-4 flex flex-col gap-2 hover:border-[#D4AF37]/50 hover:shadow-md transition-all"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-black text-slate-900 leading-snug">{r.employee}</h3>
-                    <ChevronRight className="w-4 h-4 shrink-0 mt-0.5 text-slate-300 group-hover:text-[#B8860B] transition-colors" />
-                  </div>
-                  <p className="text-[11px] font-bold text-slate-400">{count} open line{count === 1 ? '' : 's'}</p>
-                  <p className={`text-lg font-black font-mono tabular-nums ${r.total < 0 ? 'text-emerald-600' : 'text-[#B8860B]'}`}>{money(r.total)} AED</p>
-                </button>
-              );
-            })}
+        <div className={`${CARD} overflow-hidden`}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-900 text-white">
+                <tr>
+                  <th className={TH}>Employee</th>
+                  <th className={TH}>Total Amount</th>
+                  <th className={TH}>Open Amount</th>
+                  <th className={TH}>Open Lines</th>
+                  <th className={`${TH} w-20`}>PDF</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50 text-center">
+                {shown.map((r) => (
+                  <tr key={r.employee} onClick={() => setSelected(r.employee)} className="cursor-pointer hover:bg-amber-50/40">
+                    <td className="px-4 py-3 font-bold text-slate-900">
+                      <button type="button" className="hover:text-[#B8860B]">{r.employee}</button>
+                    </td>
+                    <td className="px-4 py-3 font-mono tabular-nums text-slate-700">{money(r.amount)}</td>
+                    <td className={`px-4 py-3 font-mono font-bold tabular-nums ${r.total < 0 ? 'text-emerald-600' : 'text-[#B8860B]'}`}>{money(r.total)}</td>
+                    <td className="px-4 py-3 font-mono tabular-nums text-slate-500">{r.openCount}</td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPdfFor(r.employee);
+                        }}
+                        disabled={pdfBusy !== null}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-[#B8860B] hover:bg-amber-50 disabled:opacity-40"
+                        title="Download PDF"
+                        aria-label={`Download PDF for ${r.employee}`}
+                      >
+                        {pdfBusy === r.employee ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="bg-slate-50/50 border-t border-slate-200 text-center font-black text-slate-900">
+                <tr>
+                  <td className="px-4 py-3">{shown.length} employee{shown.length === 1 ? '' : 's'}</td>
+                  <td className="px-4 py-3 font-mono tabular-nums">{money(grandAmount)}</td>
+                  <td className="px-4 py-3 font-mono tabular-nums">{money(grand)}</td>
+                  <td className="px-4 py-3 font-mono tabular-nums">{grandCount}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
           </div>
-        </>
+        </div>
       )}
 
+      {pdfFor && <StatementDialog employee={pdfFor} onClose={() => setPdfFor(null)} onPick={(scope) => void downloadPdf(pdfFor, scope)} />}
     </div>
   );
 }
@@ -133,6 +181,47 @@ function EditField({ label, children }: { label: string; children?: ReactNode })
 }
 
 /** An employee's own page inside the Summary tab: two sub-tabs beside the header — what he owes, and his payments. */
+/** The part of a payment that is not on any line (its line was deleted). */
+const unlinkedOf = (p?: AdvPayment) => (p ? Math.max(0, round2(p.total - p.allocations.reduce((t, a) => t + a.amount, 0))) : 0);
+
+/** "What should the PDF hold?" popup, used by the employee card and the summary table. */
+function StatementDialog({ employee, onClose, onPick }: { employee: string; onClose: () => void; onPick: (scope: StatementScope) => void }) {
+  return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <div className="min-w-0">
+                <h2 className="text-lg font-black text-slate-900">Statement PDF</h2>
+                <p className="text-xs font-semibold text-slate-400 truncate">{employee}</p>
+              </div>
+              <button onClick={() => onClose()} className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Close">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-3">
+              <p className="text-sm font-semibold text-slate-500">What should the statement show?</p>
+              {([
+                { scope: 'all' as const, title: 'All transactions' },
+                { scope: 'open' as const, title: 'Open lines only' },
+              ]).map((o) => (
+                <button
+                  key={o.scope}
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onPick(o.scope);
+                  }}
+                  className="w-full text-left rounded-2xl border border-slate-200 px-5 py-4 hover:border-[#D4AF37] hover:bg-[#FBF8EE] transition-colors"
+                >
+                  <p className="font-black text-slate-900">{o.title}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+  );
+}
+
 function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBack, onChanged, onRenamed }: { employee: string; data: AdvData; canDeleteLines: boolean; canDeletePayments: boolean; onBack: () => void; onChanged: () => void; onRenamed: (name: string) => void }) {
   const rights = useModuleRights('staff-advances');
   const [view, setView] = useState<EmpView>('open');
@@ -348,12 +437,12 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
                       <td className={`px-3 py-4 font-mono font-bold tabular-nums ${l.open < 0 ? 'text-emerald-600' : 'text-[#B8860B]'}`}>{money(l.open)}</td>
                       {canDeleteLines && (rights.canEdit || rights.canDelete) && (
                         <td className="px-2 py-4 whitespace-nowrap">
-                          {rights.canEdit && (
+                          {!l.credit && rights.canEdit && (
                             <button onClick={() => startEdit(l)} className="p-1.5 rounded-lg text-slate-300 hover:text-[#B8860B] hover:bg-amber-50" title="Edit line">
                               <Pencil className="w-4 h-4" />
                             </button>
                           )}
-                          {isZero(l.paid) && rights.canDelete && (
+                          {!l.credit && rights.canDelete && (
                             <button onClick={() => void removeLine(l)} className="p-1.5 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50" title="Delete line">
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -398,9 +487,8 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
               {canDeletePayments ? (
                 <>
-                  <div className="grid grid-cols-[170px_1fr] gap-3">
+                  <div className="w-[170px]">
                     <EditField label="Date"><input type="date" value={payEdit.date} onChange={(e) => setPayEdit({ ...payEdit, date: e.target.value })} className={EDIT_INPUT} /></EditField>
-                    <EditField label="Note"><input value={payEdit.note} onChange={(e) => setPayEdit({ ...payEdit, note: e.target.value })} className={EDIT_INPUT} /></EditField>
                   </div>
                   <div className="overflow-x-auto rounded-xl border border-slate-100">
                     <table className="w-full text-sm">
@@ -432,8 +520,10 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
                     </table>
                   </div>
                   <p className="text-sm font-bold text-slate-500">
-                    Total <span className="ml-2 font-mono text-lg font-black text-slate-900">{money(round2(Object.values(payEdit.amounts).reduce<number>((t, v) => t + (Number(v) || 0), 0)))}</span> AED
+                    Total <span className="ml-2 font-mono text-lg font-black text-slate-900">{money(round2(Object.values(payEdit.amounts).reduce<number>((t, v) => t + (Number(v) || 0), 0) + unlinkedOf(payments.find((x) => x.id === payEdit.id))))}</span> AED
+                    {!isZero(unlinkedOf(payments.find((x) => x.id === payEdit.id))) && <span className="ml-3 text-xs text-slate-400">includes {money(unlinkedOf(payments.find((x) => x.id === payEdit.id)))} credit from a deleted line</span>}
                   </p>
+                  <EditField label="Note"><textarea rows={4} maxLength={300} value={payEdit.note} onChange={(e) => setPayEdit({ ...payEdit, note: e.target.value })} className={`${EDIT_INPUT} resize-y whitespace-pre-wrap break-words normal-case tracking-normal font-medium text-slate-700`} /></EditField>
                 </>
               ) : (
                 <p className="text-sm font-bold text-slate-400">You do not have permission to edit payments.</p>
@@ -456,40 +546,7 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
         </div>
       )}
 
-      {pdfAsk && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setPdfAsk(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-              <div className="min-w-0">
-                <h2 className="text-lg font-black text-slate-900">Statement PDF</h2>
-                <p className="text-xs font-semibold text-slate-400 truncate">{employee}</p>
-              </div>
-              <button onClick={() => setPdfAsk(false)} className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Close">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-3">
-              <p className="text-sm font-semibold text-slate-500">What should the statement show?</p>
-              {([
-                { scope: 'all' as const, title: 'All transactions' },
-                { scope: 'open' as const, title: 'Open lines only' },
-              ]).map((o) => (
-                <button
-                  key={o.scope}
-                  type="button"
-                  onClick={() => {
-                    setPdfAsk(false);
-                    void download('pdf', o.scope);
-                  }}
-                  className="w-full text-left rounded-2xl border border-slate-200 px-5 py-4 hover:border-[#D4AF37] hover:bg-[#FBF8EE] transition-colors"
-                >
-                  <p className="font-black text-slate-900">{o.title}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {pdfAsk && <StatementDialog employee={employee} onClose={() => setPdfAsk(false)} onPick={(scope) => void download('pdf', scope)} />}
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && !savingEdit && setEditing(null)}>
@@ -543,7 +600,7 @@ function EmployeeView({ employee, data, canDeleteLines, canDeletePayments, onBac
       title={delAsk?.kind === 'payment' ? 'Delete payment' : 'Delete line'}
       message={
         delAsk?.kind === 'line'
-          ? `${delAsk.line.reference || delAsk.line.description || 'This line'} · ${fmtDate(delAsk.line.date)} · AED ${money(delAsk.line.amount)} will be removed from ${employee}'s advances. This cannot be undone.`
+          ? `${delAsk.line.reference || delAsk.line.description || 'This line'} · ${fmtDate(delAsk.line.date)} · AED ${money(delAsk.line.amount)} will be removed from ${employee}'s advances.${isZero(delAsk.line.paid) ? '' : ` AED ${money(delAsk.line.paid)} was paid on it: the payment stays and that amount becomes a credit for the employee.`} This cannot be undone.`
           : `${delAsk?.kind === 'payment' && delAsk.no ? `Payment ${delAsk.no}` : 'This payment'} will be removed, and its amounts go back to the lines as open. This cannot be undone.`
       }
       busy={deleting}

@@ -196,7 +196,7 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
   if (selected)
     return (
       <>
-        <EmployeeHistory employee={selected} settings={data.settings} onBack={() => setSelectedId(null)} onEdit={() => setDraft(toDraft(selected))} exportRef={exportRef} />
+        <EmployeeHistory employee={selected} settings={data.settings} onBack={() => setSelectedId(null)} onEdit={() => setDraft(toDraft(selected))} onDelete={rights.canDelete ? () => setDelAsk(selected) : undefined} exportRef={exportRef} />
         {popups}
       </>
     );

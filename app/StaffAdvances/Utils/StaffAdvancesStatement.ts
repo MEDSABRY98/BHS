@@ -245,6 +245,8 @@ export async function exportStaffAdvanceStatementPdf(employee: string, data: Adv
         { content: money(p.total), styles: { halign: 'center', fontStyle: 'bold', fontSize: 7.5, textColor: C.green, fillColor: C.head } },
       ]);
       p.allocations.forEach((a) => body.push([fmtDate(a.date), a.reference || '-', `${a.category ? a.category + ' - ' : ''}${a.description || ''}`, money(a.amount)]));
+      const rest = round2(p.total - p.allocations.reduce((t, a) => t + a.amount, 0));
+      if (rest > 0.004) body.push(['-', '-', 'Credit from a deleted line', money(rest)]);
     });
     run(doc, {
       startY: y,
@@ -282,9 +284,12 @@ export async function exportStaffAdvanceStatementExcel(employee: string, data: A
     { Category: 'TOTAL', Lines: cats.reduce((s, g) => s + g.count, 0), Charged: totals.charged, Paid: totals.paid, Open: totals.open },
   ];
   const open = openLines.map((l) => ({ Date: fmtDate(l.date), Reference: l.reference, Category: l.category, Description: l.description, Amount: l.amount, Paid: l.paid, Open: l.open }));
-  const pays = payments.flatMap((p) =>
-    p.allocations.map((a) => ({ Payment: `#${p.no}`, 'Payment Date': fmtDate(p.date), Note: p.note, 'Line Date': fmtDate(a.date), Reference: a.reference, Category: a.category, Description: a.description, Amount: a.amount })),
-  );
+  const pays = payments.flatMap((p) => {
+    const rows = p.allocations.map((a) => ({ Payment: `#${p.no}`, 'Payment Date': fmtDate(p.date), Note: p.note, 'Line Date': fmtDate(a.date), Reference: a.reference, Category: a.category, Description: a.description, Amount: a.amount }));
+    const rest = round2(p.total - p.allocations.reduce((t, a) => t + a.amount, 0));
+    if (rest > 0.004) rows.push({ Payment: `#${p.no}`, 'Payment Date': fmtDate(p.date), Note: p.note, 'Line Date': '', Reference: '', Category: '', Description: 'Credit from a deleted line', Amount: rest });
+    return rows;
+  });
   const sheets = [
     { name: 'Summary', data: summary, options: { numericColumns: ['Charged', 'Paid', 'Open'] } },
     { name: 'Open Lines', data: open.length ? open : [{ Date: '', Reference: '', Category: '', Description: 'No open lines', Amount: 0, Paid: 0, Open: 0 }], options: { numericColumns: ['Amount', 'Paid', 'Open'] } },

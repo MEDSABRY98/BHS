@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Download, Edit2, Loader2, Printer, Scale, Search, Trash2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import { deleteVoucher, getVoucherSignature, listVouchers } from '../Service/cash_voucher_service';
+import { deleteVoucher, listVouchers } from '../Service/cash_voucher_service';
 import { formatAED, type CashVoucher, type VoucherType } from '../Utils/voucherTypes';
 import { generateVoucherPdf } from '../Utils/VoucherPdf';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
@@ -92,8 +92,7 @@ export default function VouchersRegister({ canEdit, canDelete, currentUserName, 
   const printVoucher = async (v: CashVoucher) => {
     setBusyId(v.ID);
     try {
-      const signature = await getVoucherSignature(v.ID).catch(() => null);
-      await generateVoucherPdf(v, { signature, printedBy: currentUserName });
+      await generateVoucherPdf(v, { printedBy: currentUserName });
     } catch (e: any) {
       toast.error(e?.message || 'Failed to create the PDF');
     } finally {

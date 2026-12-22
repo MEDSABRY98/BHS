@@ -40,6 +40,7 @@ export interface AdvLine {
   amount: number;
   paid: number; // sum of the payments settled on this line
   open: number; // amount - paid
+  credit?: boolean; // not a stored line: money paid on a line that was deleted (open is negative)
 }
 
 export interface AdvAllocation {

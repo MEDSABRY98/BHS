@@ -135,6 +135,13 @@ export async function getStaffAdvancesData(): Promise<AdvData> {
     }))
     .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.no - a.no));
 
+  // money left on a payment after its line was deleted is a credit for the employee
+  for (const p of payments) {
+    const rest = round2(p.total - p.allocations.reduce((t, a) => t + a.amount, 0));
+    if (rest < 0.005) continue;
+    lines.push({ id: `credit:${p.id}`, employee: p.employee, date: p.date, reference: `Payment #${p.no}`, category: 'CREDIT', description: 'Credit balance from a deleted line', amount: 0, paid: rest, open: -rest, credit: true });
+  }
+
   return { lines, payments };
 }
 
@@ -256,10 +263,18 @@ export async function deleteStaffAdvanceLine(id: string): Promise<Result> {
   try {
     await requireTab('entry');
     const db = getSupabaseAdmin();
-    const { count } = await db.from(ALLOCS).select('ID', { count: 'exact', head: true }).eq('LINE_ID', id);
-    if ((count || 0) > 0) return { success: false, error: 'This line has payments on it. Delete those payments first.' };
+    // payments stay as they are (same total): only their link to this line is removed
+    const { data: links, error: aErr } = await db.from(ALLOCS).select('PAYMENT_ID, LINE_ID, AMOUNT').eq('LINE_ID', id);
+    if (aErr) throw new Error(aErr.message);
+    if (links?.length) {
+      const { error: uErr } = await db.from(ALLOCS).delete().eq('LINE_ID', id);
+      if (uErr) throw new Error(uErr.message);
+    }
     const { error } = await db.from(LINES).delete().eq('ID', id);
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (links?.length) await db.from(ALLOCS).insert(links);
+      throw new Error(error.message);
+    }
     return { success: true };
   } catch (e: any) {
     return { success: false, error: e?.message || 'Failed to delete the line.' };
@@ -379,7 +394,6 @@ export async function updateStaffAdvancePayment(input: { id: string; date: strin
     const allocs = (Array.isArray(input.allocations) ? input.allocations : [])
       .map((a) => ({ lineId: String(a.lineId || ''), amount: round2(Number(a.amount)) }))
       .filter((a) => a.lineId && a.amount > 0);
-    if (allocs.length === 0) return { success: false, error: 'Keep an amount on at least one line, or delete the payment.' };
     if (new Set(allocs.map((a) => a.lineId)).size !== allocs.length) return { success: false, error: 'A line appears twice.' };
 
     const db = getSupabaseAdmin();
@@ -388,12 +402,18 @@ export async function updateStaffAdvancePayment(input: { id: string; date: strin
     const oldIds = new Set((old || []).map((r: any) => String(r.LINE_ID)));
     if (allocs.some((a) => !oldIds.has(a.lineId))) return { success: false, error: 'A line does not belong to this payment.' };
 
-    const total = round2(allocs.reduce((t, a) => t + a.amount, 0));
+    // the part of the payment left over from deleted lines stays in its total
+    const { data: pay, error: pErr } = await db.from(PAYMENTS).select('TOTAL').eq('ID', id).maybeSingle();
+    if (pErr) throw new Error(pErr.message);
+    if (!pay) return { success: false, error: 'This payment no longer exists.' };
+    const unlinked = Math.max(0, round2((Number(pay.TOTAL) || 0) - (old || []).reduce((t: number, r: any) => t + (Number(r.AMOUNT) || 0), 0)));
+    if (allocs.length === 0 && isZero(unlinked)) return { success: false, error: 'Keep an amount on at least one line, or delete the payment.' };
+    const total = round2(allocs.reduce((t, a) => t + a.amount, 0) + unlinked);
     const { error: uErr } = await db.from(PAYMENTS).update({ PAY_DATE: date, NOTE: clean(input.note, 300), TOTAL: total }).eq('ID', id);
     if (uErr) throw new Error(uErr.message);
     const { error: dErr } = await db.from(ALLOCS).delete().eq('PAYMENT_ID', id);
     if (dErr) throw new Error(dErr.message);
-    const { error: iErr } = await db.from(ALLOCS).insert(allocs.map((a) => ({ PAYMENT_ID: id, LINE_ID: a.lineId, AMOUNT: a.amount })));
+    const { error: iErr } = allocs.length ? await db.from(ALLOCS).insert(allocs.map((a) => ({ PAYMENT_ID: id, LINE_ID: a.lineId, AMOUNT: a.amount }))) : { error: null };
     if (iErr) {
       // put the old amounts back so the payment is not left empty
       await db.from(ALLOCS).insert((old || []).map((r: any) => ({ PAYMENT_ID: id, LINE_ID: r.LINE_ID, AMOUNT: r.AMOUNT })));

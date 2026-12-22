@@ -208,7 +208,7 @@ export default function EntryTab({ data, onChanged }: { data: AdvData; onChanged
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Category">
-                  <Dropdown value={draft.category} onChange={(v) => setDraftField({ category: v })} options={CATEGORIES} searchable />
+                  <Dropdown value={draft.category} onChange={(v) => setDraftField({ category: v })} options={[...CATEGORIES].sort((x, y) => x.localeCompare(y))} searchable />
                 </Field>
                 <Field label="Amount"><input inputMode="decimal" value={draft.amount} onChange={(e) => setDraftField({ amount: e.target.value.replace(/[^\d.-]/g, '') })} className={`${INPUT} text-center font-mono`} placeholder="0" /></Field>
               </div>

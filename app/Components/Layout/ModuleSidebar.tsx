@@ -164,8 +164,8 @@ export const SIDEBAR_MODULES = {
     icon: HandCoins,
     tabs: [
       { id: 'entry', label: 'Entry', icon: Upload },
-      { id: 'summary', label: 'Summary', icon: LayoutList },
       { id: 'payments', label: 'Payments', icon: ReceiptText },
+      { id: 'summary', label: 'Summary', icon: LayoutList },
     ],
   },
   'staff-entitlements': {

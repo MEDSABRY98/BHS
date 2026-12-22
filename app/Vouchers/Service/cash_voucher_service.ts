@@ -4,6 +4,9 @@
 // Table: web_CASH_VOUCHERS (RLS on, no public access) — only reachable through these actions.
 
 import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getDebitSourceFor } from '@/app/api/Supabase/supabase';
+import { DEBIT_TABLES } from '@/app/api/Supabase/debitSource';
+import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
 import {
   amountToWords,
@@ -227,16 +230,43 @@ export async function getVoucherById(id: string): Promise<CashVoucher> {
   return v;
 }
 
-/** Signature printed on the voucher: the user who created it (old vouchers: the admin's signature). */
-export async function getVoucherSignature(voucherId: string): Promise<string | null> {
-  await requireUser();
+export type InvoiceSuggestion = { number: string; date: string; customer: string; amount: number; open: number };
+
+/** Sales invoices whose number contains what was typed (newest first), from the Customers Analysis debit ledger. */
+export async function searchVoucherInvoices(query: string): Promise<InvoiceSuggestion[]> {
+  const user = await requireUser();
+  if (!can(user, 'IN', 'new') && !can(user, 'OUT', 'new')) throw new UnauthorizedError("You don't have permission for this action.");
+  const term = String(query || '').replace(/[%_,()\\]/g, '').trim().slice(0, 40);
+  if (term.length < 2) return [];
+
   const db = getSupabaseAdmin();
-  const { data: v } = await db.from(TABLE).select('CREATED_BY_ID').eq('ID', voucherId).maybeSingle();
-  const query = v?.CREATED_BY_ID
-    ? db.from('bhs_USERS').select('SIGNATURE').eq('ID', v.CREATED_BY_ID)
-    : db.from('bhs_USERS').select('SIGNATURE').ilike('ROLE', 'admin').not('SIGNATURE', 'is', null).limit(1);
-  const { data } = await query.maybeSingle();
-  return (data?.SIGNATURE as string) || null;
+  const { data, error } = await db
+    .from(DEBIT_TABLES[await getDebitSourceFor('debit')])
+    .select('NUMBER, DATE, "CUSTOMER ID", DEBIT, CREDIT, "RESIDUAL AMOUNT"')
+    .ilike('NUMBER', `%${term}%`)
+    .gt('DEBIT', 0)
+    .order('DATE', { ascending: false })
+    .limit(60);
+  if (error) throw new Error(error.message);
+
+  // one suggestion per invoice (an invoice can be on several lines)
+  const map = new Map<string, InvoiceSuggestion & { id: string }>();
+  for (const r of (data || []) as any[]) {
+    const number = String(r.NUMBER || '').trim();
+    if (getInvoiceType({ number, debit: Number(r.DEBIT) || 0, credit: Number(r.CREDIT) || 0 }) !== 'Sales') continue;
+    const id = String(r['CUSTOMER ID'] || '').trim();
+    const key = `${number}|${id}`;
+    const inv = map.get(key) || { id, number, date: String(r.DATE || '').slice(0, 10), customer: id, amount: 0, open: 0 };
+    inv.amount = round2(inv.amount + (Number(r.DEBIT) || 0));
+    inv.open = round2(inv.open + (Number(r['RESIDUAL AMOUNT']) || 0));
+    map.set(key, inv);
+  }
+  const list = Array.from(map.values()).slice(0, 12);
+  if (!list.length) return [];
+
+  const { data: customers } = await db.from('bhs_CUSTOMERS').select('"CUSTOMER ID", "CUSTOMER MAIN NAME"').in('CUSTOMER ID', Array.from(new Set(list.map((x) => x.id))));
+  const names = new Map((customers || []).map((c: any) => [String(c['CUSTOMER ID']).trim(), String(c['CUSTOMER MAIN NAME'] || '').trim()]));
+  return list.map(({ id, ...inv }) => ({ ...inv, customer: names.get(id) || id }));
 }
 
 /** Name suggestions for the entry form. */

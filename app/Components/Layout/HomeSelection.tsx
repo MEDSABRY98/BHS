@@ -47,6 +47,7 @@ const GROUPS: SystemGroup[] = [
   { id: 'customers-suppliers', title: 'Customers & Suppliers', color: 'red', modules: ['customers-analysis', 'customer-profile', 'suppliers-analysis', 'collections-analysis', 'lpo-management', 'customers-discounts'] },
   { id: 'data-control', title: 'Data Control', color: 'sky', modules: ['database', 'data-update'] },
   { id: 'debit-credit', title: 'Debit & Credit', color: 'indigo', modules: ['debit-notes', 'credit-notes'] },
+  { id: 'forms-templates', title: 'Forms & Templates', color: 'violet', modules: ['forms', 'templates'] },
   { id: 'hr-staff', title: 'HR - Staff', color: 'yellow', modules: ['staff-advances', 'staff-entitlements'] },
   { id: 'mind-control', title: 'Mind Control', color: 'purple', modules: ['notes', 'todo-list'] },
 ];

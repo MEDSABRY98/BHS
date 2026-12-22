@@ -5,9 +5,10 @@ import { ArrowDownLeft, ArrowUpRight, CalendarDays, Hash, Loader2, Plus, Printer
 import { toast } from '@/app/Components/Notification';
 import {
   getNextVoucherNumber,
-  getVoucherSignature,
   getVoucherSuggestions,
   saveVoucher,
+  searchVoucherInvoices,
+  type InvoiceSuggestion,
 } from '../Service/cash_voucher_service';
 import {
   PAYMENT_METHODS,
@@ -86,6 +87,84 @@ function ComboboxInput({
               dir="auto"
             >
               {opt}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Invoice number box: suggests invoices from the database while typing. */
+function InvoiceNumberInput({
+  value,
+  onChange,
+  onPick,
+  onEnter,
+  className,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onPick: (inv: InvoiceSuggestion) => void;
+  onEnter: () => void;
+  className: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState<InvoiceSuggestion[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setList([]);
+    const q = value.trim();
+    if (!open || q.length < 2) {
+      setBusy(false);
+      return;
+    }
+    let live = true;
+    setBusy(true);
+    const timer = setTimeout(() => {
+      searchVoucherInvoices(q)
+        .then((r) => live && setList(r))
+        .catch((e: any) => live && toast.error(e?.message || 'Could not search the invoices'))
+        .finally(() => live && setBusy(false));
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [value, open]);
+
+  return (
+    <div className="relative">
+      <input
+        autoFocus
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+        }}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') onEnter();
+        }}
+        placeholder="e.g. SAL-10234"
+        className={className}
+        autoComplete="off"
+      />
+      {busy && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-400" />}
+      {open && list.length > 0 && (
+        <ul className="absolute z-[60] mt-1 max-h-64 w-full overflow-auto rounded-xl border border-slate-200 bg-white p-1 shadow-2xl">
+          {list.map((inv) => (
+            <li
+              key={`${inv.number}-${inv.customer}`}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onPick(inv);
+                setOpen(false);
+              }}
+              className="cursor-pointer rounded-lg px-3 py-2 text-sm font-bold text-slate-800 hover:bg-[#FBF8EE]"
+            >
+              {inv.number}
             </li>
           ))}
         </ul>
@@ -228,8 +307,7 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
       toast.success(`${saved.ID} saved`);
 
       if (andPrint) {
-        const signature = await getVoucherSignature(saved.ID).catch(() => null);
-        await generateVoucherPdf(saved, { signature, printedBy: currentUserName });
+        await generateVoucherPdf(saved, { printedBy: currentUserName });
       }
 
       if (isEditing) onDone?.();
@@ -362,17 +440,20 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
 
           <div className="mt-6">
             <label className={labelCls}>Payment Method</label>
-            <div className="flex flex-wrap gap-2">
-              {PAYMENT_METHODS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setMethod(m)}
-                  className={`rounded-full border px-4 py-2 text-sm font-bold transition ${method === m ? 'border-[#0f0f0f] bg-[#0f0f0f] text-[#D4AF37]' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}
-                >
-                  {m}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* the three methods share one width */}
+              <div className="grid w-full max-w-md grid-cols-3 gap-2">
+                {PAYMENT_METHODS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMethod(m)}
+                    className={`w-full whitespace-nowrap rounded-full border px-2 py-2 text-center text-sm font-bold transition ${method === m ? 'border-[#0f0f0f] bg-[#0f0f0f] text-[#D4AF37]' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
               {method !== 'Cash' && (
                 <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={method === 'Cheque' ? 'Cheque no.' : 'Transfer reference'} className={`${inputCls} max-w-xs py-2`} />
               )}
@@ -462,19 +543,16 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
             <div className="space-y-5">
               <div>
                 <label className={labelCls}>Invoice No. *</label>
-                <input
-                  autoFocus
+                <InvoiceNumberInput
                   value={lineForm.ref}
-                  onChange={(e) => setLineForm(p => ({ ...p, ref: e.target.value }))}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') saveLineModal();
-                  }}
-                  placeholder="e.g. SAL-10234"
+                  onChange={(v) => setLineForm(p => ({ ...p, ref: v }))}
+                  onPick={(inv) => setLineForm({ ref: inv.number, party: inv.customer, amount: String(inv.amount) })}
+                  onEnter={saveLineModal}
                   className={inputCls}
                 />
               </div>
               
-              <div className="relative z-50">
+              <div className="relative z-10">
                 <label className={labelCls}>Customer (Optional)</label>
                 <ComboboxInput
                   value={lineForm.party}
@@ -505,13 +583,6 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
             </div>
 
             <div className="mt-8 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsLineModalOpen(false)}
-                className="rounded-xl px-5 py-3 text-[15px] font-bold text-slate-500 hover:bg-slate-100 transition"
-              >
-                Cancel
-              </button>
               <button
                 type="button"
                 onClick={saveLineModal}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, type MutableRefObject } from 'react';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportEmployeeHistoryExcel } from '../Utils/StaffEntitlementsExcel';
 import { accrueMonth, fmtDate, money, monthLabel, monthsBetween, round2, type StaffEmployee, type StaffEntSettings } from '../Utils/StaffEntitlementsTypes';
@@ -63,7 +63,7 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone: strin
   );
 }
 
-export default function EmployeeHistory({ employee: e, settings, onBack, onEdit, exportRef }: { employee: StaffEmployee; settings: StaffEntSettings; onBack: () => void; onEdit: () => void; exportRef: MutableRefObject<ExportFn> }) {
+export default function EmployeeHistory({ employee: e, settings, onBack, onEdit, onDelete, exportRef }: { employee: StaffEmployee; settings: StaffEntSettings; onBack: () => void; onEdit: () => void; onDelete?: () => void; exportRef: MutableRefObject<ExportFn> }) {
   const history = useMemo(() => historyOf(e, settings), [e, settings]);
   const sum = (k: 'leave' | 'eosb' | 'total') => round2(history.months.reduce((a, m) => a + m[k], 0));
 
@@ -89,9 +89,16 @@ export default function EmployeeHistory({ employee: e, settings, onBack, onEdit,
             </div>
           </div>
         </div>
-        <button onClick={onEdit} title="Edit" aria-label="Edit" className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
-          <Pencil className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button onClick={onEdit} title="Edit" aria-label="Edit" className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+            <Pencil className="w-4 h-4" />
+          </button>
+          {onDelete && (
+            <button onClick={onDelete} title="Delete" aria-label="Delete" className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50">
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
