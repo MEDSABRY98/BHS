@@ -13,6 +13,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
+import AdminHeader from '../Components/AdminHeader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
@@ -50,7 +51,7 @@ type TabsModalState = {
 } | null;
 
 const inputClass =
-  'w-full pl-10 pr-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-semibold text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-slate-900 focus:bg-white';
+  'w-full pl-10 pr-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-semibold text-slate-800 outline-none transition-all placeholder:text-slate-400 focus:border-[#C4A052] focus:bg-white';
 
 const labelClass = 'text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 mb-1.5 block';
 
@@ -105,7 +106,7 @@ function SessionFilesModal({
           <ul className="divide-y divide-slate-100">
             {modal.files.map((file, index) => (
               <li key={`${file.name}-${index}`} className="flex items-center gap-3 px-2 py-3">
-                <div className="p-2 rounded-lg bg-indigo-50 text-indigo-700 shrink-0">
+                <div className="p-2 rounded-lg bg-[#C4A052]/10 text-[#8a6d2f] shrink-0">
                   <Download className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 text-left">
@@ -113,7 +114,7 @@ function SessionFilesModal({
                     {file.name}
                   </p>
                   {file.tab ? (
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-violet-500 mt-0.5 truncate">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#8a6d2f] mt-0.5 truncate">
                       {file.tab}
                     </p>
                   ) : null}
@@ -175,7 +176,7 @@ function SessionTabsModal({
           <ul className="divide-y divide-slate-100">
             {modal.tabs.map((tab, index) => (
               <li key={`${tab.name}-${index}`} className="flex items-center gap-3 px-2 py-3">
-                <div className="p-2 rounded-lg bg-violet-50 text-violet-700 shrink-0">
+                <div className="p-2 rounded-lg bg-[#C4A052]/10 text-[#8a6d2f] shrink-0">
                   <Layers className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 text-left">
@@ -355,23 +356,14 @@ export default function UserActivityTab({ adminName }: UserActivityTabProps) {
       <SessionFilesModal modal={filesModal} onClose={() => setFilesModal(null)} />
       <SessionTabsModal modal={tabsModal} onClose={() => setTabsModal(null)} />
 
-      {/* Header — same as Module Admins / Area Managers */}
-      <div className="bg-white rounded-3xl shadow-sm border border-slate-200/60 p-5 md:p-6 flex items-center gap-4">
-        <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-900/20 shrink-0">
-          <Activity className="w-6 h-6" />
-        </span>
-        <div>
-          <h1 className="text-3xl font-normal text-black tracking-tighter">User Activity</h1>
-          <p className="text-sm font-semibold text-slate-400">Module sessions, downloads and time spent</p>
-        </div>
-      </div>
+      <AdminHeader icon={Activity} title="User Activity" subtitle="Module sessions, downloads and time spent" />
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         {[
-          { label: 'Module Sessions', value: loading ? '—' : stats.sessions, icon: Layers, tone: 'violet' },
-          { label: 'Downloads', value: loading ? '—' : stats.downloads, icon: Download, tone: 'indigo' },
-          { label: 'Session Minutes', value: loading ? '—' : stats.sessionMinutes, icon: Clock3, tone: 'emerald' },
+          { label: 'Module Sessions', value: loading ? '—' : stats.sessions, icon: Layers },
+          { label: 'Downloads', value: loading ? '—' : stats.downloads, icon: Download },
+          { label: 'Session Minutes', value: loading ? '—' : stats.sessionMinutes, icon: Clock3 },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -379,11 +371,7 @@ export default function UserActivityTab({ adminName }: UserActivityTabProps) {
               key={item.label}
               className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex items-start gap-3"
             >
-              <div className={`p-2.5 rounded-xl shrink-0 ${item.tone === 'violet' ? 'bg-violet-50 text-violet-700'
-                  : item.tone === 'indigo' ? 'bg-indigo-50 text-indigo-700'
-                    : item.tone === 'emerald' ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-slate-100 text-slate-700'
-                }`}>
+              <div className="p-2.5 rounded-xl shrink-0 bg-[#0a0f1d] text-[#C4A052]">
                 <Icon className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -497,7 +485,7 @@ export default function UserActivityTab({ adminName }: UserActivityTabProps) {
           <div className="overflow-x-auto w-full">
             <table className="w-full text-sm text-center">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase text-[10px] font-black tracking-wider">
+                <tr className="bg-[#0a0f1d] text-[#C4A052] uppercase text-[10px] font-black tracking-wider">
                   <th className="py-3.5 px-5">Recorded</th>
                   <th className="py-3.5 px-5">User</th>
                   <th className="py-3.5 px-5">Module</th>
@@ -540,7 +528,7 @@ export default function UserActivityTab({ adminName }: UserActivityTabProps) {
                                 tabs,
                               })
                             }
-                            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-50 text-violet-700 hover:bg-violet-100 transition-colors"
+                            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#C4A052]/10 text-[#8a6d2f] hover:bg-[#C4A052]/20 transition-colors"
                             title={`${tabCount} visited tab${tabCount === 1 ? '' : 's'}`}
                           >
                             <Layers className="w-4 h-4" />
@@ -561,7 +549,7 @@ export default function UserActivityTab({ adminName }: UserActivityTabProps) {
                                 files,
                               })
                             }
-                            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
+                            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#C4A052]/10 text-[#8a6d2f] hover:bg-[#C4A052]/20 transition-colors"
                             title={`${fileCount} downloaded file${fileCount === 1 ? '' : 's'}`}
                           >
                             <FileStack className="w-4 h-4" />
@@ -579,7 +567,7 @@ export default function UserActivityTab({ adminName }: UserActivityTabProps) {
                       </td>
                       <td className="py-3.5 px-5">
                         {event.SESSION_MINUTES != null ? (
-                          <span className="inline-flex items-center justify-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                          <span className="inline-flex items-center justify-center gap-1 text-xs font-bold text-[#8a6d2f] bg-[#C4A052]/10 px-2 py-0.5 rounded-md">
                             <Clock3 className="w-3 h-3" />
                             {event.SESSION_MINUTES}
                           </span>
@@ -627,7 +615,7 @@ export default function UserActivityTab({ adminName }: UserActivityTabProps) {
                             type="button"
                             onClick={() => setCurrentPage(page)}
                             className={`px-3 py-1.5 rounded-xl text-sm font-bold transition-all shadow-sm ${currentPage === page
-                                ? 'bg-slate-900 text-white'
+                                ? 'bg-[#0a0f1d] text-[#C4A052]'
                                 : 'border border-slate-200 text-slate-600 hover:bg-white'
                               }`}
                           >

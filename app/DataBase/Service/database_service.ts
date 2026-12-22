@@ -821,7 +821,7 @@ export async function verifyUserCredentials(name: string, password?: string) {
 }
 
 // ------------------------------------------------------------------------------------------------
-// USERS DB MANAGEMENT (admin only) — used by DataBase/Users
+// USERS DB MANAGEMENT (admin only) — used by Admin → Users
 // ------------------------------------------------------------------------------------------------
 
 export async function adminListUsers(search: string = '') {

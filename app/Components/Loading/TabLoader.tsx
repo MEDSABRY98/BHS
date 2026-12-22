@@ -5,7 +5,7 @@
 // from the right edge of the sidebar (when the page has one) to the right edge of the window, so no parent layout,
 // padding or min-height can move it. `className` is accepted for the old call sites but no longer changes the position.
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 /** A page that keeps its tabs mounted (the hidden ones too) wraps each tab in this: a loader of a hidden tab must not be drawn. */
@@ -68,7 +68,18 @@ export default function TabLoader(_props: TabLoaderProps) {
   const [id] = useState(() => nextId++);
   const [, force] = useState(0);
   const left = useContentLeft();
-  const active = useContext(TabLoaderActiveContext);
+  const contextActive = useContext(TabLoaderActiveContext);
+  // The overlay is drawn in <body>, so a loader inside a hidden tab (display: none) would cover the visible one.
+  // The marker stays where the loader was placed: no boxes = hidden. Checked again so it appears when its tab is opened.
+  const markerRef = useRef<HTMLSpanElement>(null);
+  const [onScreen, setOnScreen] = useState(false);
+  useEffect(() => {
+    const check = () => setOnScreen(!!markerRef.current && markerRef.current.getClientRects().length > 0);
+    check();
+    const timer = setInterval(check, 100);
+    return () => clearInterval(timer);
+  }, []);
+  const active = contextActive && onScreen;
 
   useEffect(() => {
     if (!active) return;
@@ -104,10 +115,11 @@ export default function TabLoader(_props: TabLoaderProps) {
     return () => clearInterval(interval);
   }, []);
 
-  if (!active || !mounted || live[0] !== id) return null;
+  const marker = <span ref={markerRef} aria-hidden className="absolute w-0 h-0" />;
+  if (!active || !mounted || live[0] !== id) return marker;
   const displayProgress = Math.floor(progress);
 
-  return createPortal(
+  const overlay = createPortal(
     <div
       className="fixed top-0 right-0 bottom-0 z-40 flex flex-col items-center justify-center select-none pointer-events-none"
       style={{ left }}
@@ -123,5 +135,12 @@ export default function TabLoader(_props: TabLoaderProps) {
       </div>
     </div>,
     document.body,
+  );
+
+  return (
+    <>
+      {marker}
+      {overlay}
+    </>
   );
 }

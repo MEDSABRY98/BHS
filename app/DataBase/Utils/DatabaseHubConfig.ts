@@ -85,11 +85,11 @@ export const DATABASE_CATEGORIES: DatabaseCategory[] = [
     id: 'SYSTEM_ADMIN',
     title: 'System & Administration',
     label: 'System & Admin',
-    description: 'Manage system users and personnel access.',
+    description: 'App versions and signatories.',
     href: '/DataBase/Personnel',
     icon: Users,
     color: 'from-gray-700 to-gray-900',
-    tables: ['Users DB', 'App Versions DB', 'Signatories DB'],
+    tables: ['App Versions DB', 'Signatories DB'],
   },
 ];
 
@@ -215,14 +215,6 @@ export const DATABASE_NAV_ITEMS: DatabaseNavItem[] = [
     label: 'Signatories DB',
     category: 'SYSTEM_ADMIN',
     source: { table: 'web_SIGNATORIES', kind: 'reference' },
-  },
-  {
-    id: 'db-users',
-    href: '/DataBase/Users',
-    icon: Users,
-    label: 'Users DB',
-    category: 'SYSTEM_ADMIN',
-    source: { table: 'bhs_USERS', kind: 'reference' },
   },
   {
     id: 'db-app-versions',

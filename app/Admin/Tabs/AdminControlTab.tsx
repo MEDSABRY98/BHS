@@ -8,6 +8,7 @@ import {
     CreditCard, Wallet, BarChart3, TrendingUp, Truck, FileCheck,
     ClipboardList, ShoppingCart, Database, Users, Sparkles, Trash2, ListChecks, FileSpreadsheet, ArrowLeft, CheckCheck, Ban, Hash, Mail, Wrench
 } from 'lucide-react';
+import AdminHeader, { HEADER_BUTTON, HEADER_INPUT } from '../Components/AdminHeader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -485,7 +486,6 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'db-suppliers-dxb', label: 'Suppliers DXB Data DB' },
         { id: 'db-data-source-suppliers', label: 'Data Source (Suppliers)' },
         { id: 'db-purchase-price-tracking', label: 'Purchase Price Tracking DB' },
-        { id: 'db-users', label: 'Users DB' },
         { id: 'db-app-versions', label: 'App Versions DB' },
         { id: 'db-signatories', label: 'Signatories DB' },
     ],
@@ -525,37 +525,37 @@ const SYSTEM_ACTIONS: Record<string, { id: string; label: string; icon: string; 
 
 const getSystemIcon = (id: string) => {
     switch (id) {
-        case 'cash-receipt': return <CreditCard className="w-5 h-5 text-amber-500" />;
-        case 'petty-cash': return <Wallet className="w-5 h-5 text-emerald-500" />;
-        case 'financial-reports': return <BarChart3 className="w-5 h-5 text-pink-500" />;
-        case 'debit': return <BarChart3 className="w-5 h-5 text-rose-500" />;
-        case 'sales': return <TrendingUp className="w-5 h-5 text-blue-500" />;
-        case 'sales-reports-tables': return <FileSpreadsheet className="w-5 h-5 text-emerald-600" />;
-        case 'inventory-item-code': return <Hash className="w-5 h-5 text-blue-500" />;
-        case 'inventory-counting': return <ListChecks className="w-5 h-5 text-blue-500" />;
-        case 'inventory-scrap': return <Trash2 className="w-5 h-5 text-orange-500" />;
-        case 'inventory-transfer': return <Trash2 className="w-5 h-5 text-orange-500" />;
-        case 'customers-documents': return <FileCheck className="w-5 h-5 text-pink-500" />;
-        case 'documents-tracking': return <ClipboardList className="w-5 h-5 text-violet-500" />;
-        case 'lpo-management': return <ShoppingCart className="w-5 h-5 text-fuchsia-500" />;
-        case 'cash-handover': return <CreditCard className="w-5 h-5 text-amber-600" />;
-        case 'purchase-price-tracking': return <Layers className="w-5 h-5 text-blue-600" />;
-        case 'customers-discounts': return <Shield className="w-5 h-5 text-amber-500" />;
-        case 'suppliers-analysis': return <Truck className="w-5 h-5 text-indigo-400" />;
-        case 'expected-cash': return <Wallet className="w-5 h-5 text-teal-500" />;
-        case 'transfer-requests': return <CreditCard className="w-5 h-5 text-emerald-500" />;
-        case 'staff-advances': return <Wallet className="w-5 h-5 text-amber-600" />;
-        case 'staff-entitlements': return <Wallet className="w-5 h-5 text-amber-700" />;
-        case 'notes': return <ListChecks className="w-5 h-5 text-violet-500" />;
-        case 'debit-notes': return <FileCheck className="w-5 h-5 text-indigo-500" />;
-        case 'credit-notes': return <FileCheck className="w-5 h-5 text-emerald-500" />;
-        case 'analytic-allocation': return <BarChart3 className="w-5 h-5 text-amber-500" />;
-        case 'forms': return <ClipboardList className="w-5 h-5 text-violet-500" />;
-        case 'templates': return <Wrench className="w-5 h-5 text-cyan-600" />;
-        case 'database': return <Database className="w-5 h-5 text-slate-500" />;
-        case 'data-update': return <Database className="w-5 h-5 text-sky-500" />;
-        case 'mail-center': return <Mail className="w-5 h-5 text-indigo-500" />;
-        default: return <Settings className="w-5 h-5 text-slate-500" />;
+        case 'cash-receipt': return <CreditCard className="w-5 h-5 text-[#B8932F]" />;
+        case 'petty-cash': return <Wallet className="w-5 h-5 text-[#B8932F]" />;
+        case 'financial-reports': return <BarChart3 className="w-5 h-5 text-[#B8932F]" />;
+        case 'debit': return <BarChart3 className="w-5 h-5 text-[#B8932F]" />;
+        case 'sales': return <TrendingUp className="w-5 h-5 text-[#B8932F]" />;
+        case 'sales-reports-tables': return <FileSpreadsheet className="w-5 h-5 text-[#B8932F]" />;
+        case 'inventory-item-code': return <Hash className="w-5 h-5 text-[#B8932F]" />;
+        case 'inventory-counting': return <ListChecks className="w-5 h-5 text-[#B8932F]" />;
+        case 'inventory-scrap': return <Trash2 className="w-5 h-5 text-[#B8932F]" />;
+        case 'inventory-transfer': return <Trash2 className="w-5 h-5 text-[#B8932F]" />;
+        case 'customers-documents': return <FileCheck className="w-5 h-5 text-[#B8932F]" />;
+        case 'documents-tracking': return <ClipboardList className="w-5 h-5 text-[#B8932F]" />;
+        case 'lpo-management': return <ShoppingCart className="w-5 h-5 text-[#B8932F]" />;
+        case 'cash-handover': return <CreditCard className="w-5 h-5 text-[#B8932F]" />;
+        case 'purchase-price-tracking': return <Layers className="w-5 h-5 text-[#B8932F]" />;
+        case 'customers-discounts': return <Shield className="w-5 h-5 text-[#B8932F]" />;
+        case 'suppliers-analysis': return <Truck className="w-5 h-5 text-[#B8932F]" />;
+        case 'expected-cash': return <Wallet className="w-5 h-5 text-[#B8932F]" />;
+        case 'transfer-requests': return <CreditCard className="w-5 h-5 text-[#B8932F]" />;
+        case 'staff-advances': return <Wallet className="w-5 h-5 text-[#B8932F]" />;
+        case 'staff-entitlements': return <Wallet className="w-5 h-5 text-[#B8932F]" />;
+        case 'notes': return <ListChecks className="w-5 h-5 text-[#B8932F]" />;
+        case 'debit-notes': return <FileCheck className="w-5 h-5 text-[#B8932F]" />;
+        case 'credit-notes': return <FileCheck className="w-5 h-5 text-[#B8932F]" />;
+        case 'analytic-allocation': return <BarChart3 className="w-5 h-5 text-[#B8932F]" />;
+        case 'forms': return <ClipboardList className="w-5 h-5 text-[#B8932F]" />;
+        case 'templates': return <Wrench className="w-5 h-5 text-[#B8932F]" />;
+        case 'database': return <Database className="w-5 h-5 text-[#B8932F]" />;
+        case 'data-update': return <Database className="w-5 h-5 text-[#B8932F]" />;
+        case 'mail-center': return <Mail className="w-5 h-5 text-[#B8932F]" />;
+        default: return <Settings className="w-5 h-5 text-[#B8932F]" />;
     }
 };
 
@@ -567,22 +567,6 @@ const getUserInitials = (name: string) => {
         return (Array.from(parts[0])[0] + Array.from(parts[1])[0]).toUpperCase();
     }
     return Array.from(parts[0]).slice(0, 2).join('').toUpperCase();
-};
-
-const getAvatarGradient = (name: string) => {
-    const gradients = [
-        'from-blue-500 to-indigo-600',
-        'from-emerald-500 to-teal-600',
-        'from-rose-500 to-pink-600',
-        'from-amber-500 to-orange-600',
-        'from-purple-500 to-indigo-600',
-        'from-cyan-500 to-sky-600'
-    ];
-    let sum = 0;
-    for (let i = 0; i < name.length; i++) {
-        sum += name.charCodeAt(i);
-    }
-    return gradients[sum % gradients.length];
 };
 
 const CARD_GRID = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4';
@@ -845,7 +829,7 @@ export default function AdminControlTab() {
                     {/* Header */}
                     <div className="px-6 py-5 bg-gradient-to-r from-slate-50 to-slate-100/50 border-b border-slate-200/80 flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2.5 bg-slate-900 text-white rounded-xl shadow-lg shadow-slate-900/10">
+                            <div className="p-2.5 bg-[#0a0f1d] text-[#C4A052] rounded-xl shadow-lg shadow-slate-900/10">
                                 {getSystemIcon(modalSystem)}
                             </div>
                             <div>
@@ -867,7 +851,7 @@ export default function AdminControlTab() {
                             <button
                                 onClick={() => setModalInnerTab('tabs')}
                                 className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${modalInnerTab === 'tabs'
-                                    ? 'bg-slate-900 text-white shadow-md'
+                                    ? 'bg-[#0a0f1d] text-[#C4A052] shadow-md'
                                     : 'text-slate-500 hover:bg-slate-200/60'
                                     }`}
                             >
@@ -876,7 +860,7 @@ export default function AdminControlTab() {
                             <button
                                 onClick={() => setModalInnerTab('actions')}
                                 className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${modalInnerTab === 'actions'
-                                    ? 'bg-indigo-600 text-white shadow-md'
+                                    ? 'bg-[#0a0f1d] text-[#C4A052] shadow-md'
                                     : 'text-slate-500 hover:bg-slate-200/60'
                                     }`}
                             >
@@ -898,12 +882,12 @@ export default function AdminControlTab() {
                                             key={tab.id}
                                             onClick={() => handleToggleSubTab(modalSystem, tab.id)}
                                             className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all duration-200 text-left ${isEnabled
-                                                ? 'border-slate-900 bg-slate-50 text-slate-900 shadow-sm'
+                                                ? 'border-[#C4A052] bg-slate-50 text-slate-900 shadow-sm'
                                                 : 'border-slate-100 bg-white text-slate-400 hover:border-slate-200 hover:text-slate-700'
                                                 }`}
                                         >
                                             <span className="font-bold text-sm">{tab.label}</span>
-                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${isEnabled ? 'bg-slate-900 text-white' : 'bg-slate-100 border border-slate-200'}`}>
+                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${isEnabled ? 'bg-[#0a0f1d] text-[#C4A052]' : 'bg-slate-100 border border-slate-200'}`}>
                                                 {isEnabled && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                                             </div>
                                         </button>
@@ -923,7 +907,7 @@ export default function AdminControlTab() {
                                             key={action.id}
                                             onClick={() => handleToggleAction(modalSystem, action.id)}
                                             className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all duration-200 text-left ${isEnabled
-                                                ? 'border-indigo-600 bg-indigo-50/40 text-indigo-900'
+                                                ? 'border-[#C4A052] bg-[#C4A052]/10 text-[#0a0f1d]'
                                                 : 'border-slate-100 bg-white text-slate-400 hover:border-slate-200 hover:text-slate-700'
                                                 }`}
                                         >
@@ -931,7 +915,7 @@ export default function AdminControlTab() {
                                                 <span className="text-lg bg-white p-1 rounded shadow-sm border border-slate-100">{action.icon}</span>
                                                 {action.label}
                                             </span>
-                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${isEnabled ? 'bg-indigo-600 text-white' : 'bg-slate-100 border border-slate-200'}`}>
+                                            <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${isEnabled ? 'bg-[#0a0f1d] text-[#C4A052]' : 'bg-slate-100 border border-slate-200'}`}>
                                                 {isEnabled && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                                             </div>
                                         </button>
@@ -944,7 +928,7 @@ export default function AdminControlTab() {
                     <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end">
                         <button
                             onClick={() => { setModalSystem(null); setModalInnerTab('tabs'); }}
-                            className="px-8 py-3 bg-slate-900 text-white rounded-xl font-bold hover:bg-black transition-all shadow-lg active:scale-95 text-sm uppercase tracking-wider"
+                            className="px-8 py-3 bg-[#0a0f1d] text-[#C4A052] rounded-xl font-bold hover:bg-[#151c33] transition-all shadow-lg active:scale-95 text-sm uppercase tracking-wider"
                         >
                             Confirm Settings
                         </button>
@@ -961,63 +945,45 @@ export default function AdminControlTab() {
             {typeof document !== 'undefined' && createPortal(renderSubTabModal(), document.body)}
 
             {/* Top bar */}
-            <div className="bg-white rounded-3xl shadow-sm border border-slate-200/60 p-5 md:p-6 mb-6">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div className="flex items-center gap-4 min-w-0 flex-1">
-                        {view === 'modules' && selectedUser && (
-                            <button
-                                onClick={backToUsers}
-                                className="p-3 bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 rounded-2xl transition-all shrink-0"
-                                title="Back to users"
-                            >
-                                <ArrowLeft className="w-5 h-5" />
-                            </button>
-                        )}
-                        {/* same header as Module Admins / Area Managers */}
-                        <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-900/20 shrink-0">
-                            {view === 'users' ? <Shield className="w-6 h-6" /> : <Users className="w-6 h-6" />}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <h1 className="text-3xl font-normal text-black tracking-tighter truncate">
-                                {view === 'users' ? 'Admin Control' : selectedUser?.name}
-                            </h1>
-                            {view === 'users' && (
-                                <p className="text-sm font-semibold text-slate-400">{`${users.length} user${users.length === 1 ? '' : 's'}`}</p>
+            <div className="mb-6">
+                <AdminHeader
+                    icon={view === 'users' ? Shield : Users}
+                    title={view === 'users' ? 'Admin Control' : selectedUser?.name}
+                    subtitle={view === 'users' ? `${users.length} user${users.length === 1 ? '' : 's'}` : 'Module access and permissions'}
+                    leading={view === 'modules' && selectedUser && (
+                        <button
+                            onClick={backToUsers}
+                            className="p-3 bg-white/10 text-white/70 hover:text-white hover:bg-white/20 rounded-2xl transition-all shrink-0"
+                            title="Back to users"
+                        >
+                            <ArrowLeft className="w-5 h-5" />
+                        </button>
+                    )}
+                >
+                    <div className="relative flex-1 sm:min-w-[280px]">
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+                        <input
+                            type="text"
+                            placeholder={view === 'users' ? 'Search users...' : 'Search modules...'}
+                            className={HEADER_INPUT}
+                            value={view === 'users' ? search : systemSearch}
+                            onChange={(e) => {
+                                if (view === 'users') setSearch(e.target.value);
+                                else setSystemSearch(e.target.value);
+                            }}
+                        />
+                    </div>
+                    {view === 'modules' && selectedUser && (
+                        <button onClick={handleSave} disabled={saving} title="Save changes" className={HEADER_BUTTON}>
+                            {saving ? (
+                                <div className="w-4 h-4 border-2 border-[#0a0f1d]/20 border-t-[#0a0f1d] rounded-full animate-spin" />
+                            ) : (
+                                <Save className="w-4 h-4" />
                             )}
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-                        <div className="relative flex-1 sm:min-w-[260px]">
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                            <input
-                                type="text"
-                                placeholder={view === 'users' ? 'Search users...' : 'Search modules...'}
-                                className="w-full pl-10 pr-4 py-3 bg-slate-50 border-2 border-slate-100 focus:border-slate-900 rounded-2xl text-sm font-semibold outline-none transition-all placeholder-slate-400"
-                                value={view === 'users' ? search : systemSearch}
-                                onChange={(e) => {
-                                    if (view === 'users') setSearch(e.target.value);
-                                    else setSystemSearch(e.target.value);
-                                }}
-                            />
-                        </div>
-
-                        {view === 'modules' && selectedUser && (
-                            <button
-                                onClick={handleSave}
-                                disabled={saving}
-                                title="Save changes"
-                                className="flex items-center justify-center bg-slate-900 text-white p-3 rounded-2xl hover:bg-black transition-all disabled:opacity-50 shadow-lg shrink-0"
-                            >
-                                {saving ? (
-                                    <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                                ) : (
-                                    <Save className="w-5 h-5" />
-                                )}
-                            </button>
-                        )}
-                    </div>
-                </div>
+                            Save
+                        </button>
+                    )}
+                </AdminHeader>
 
                 {message.text && view === 'modules' && (
                     <div className={`mt-4 p-4 rounded-2xl flex items-center gap-3 animate-in slide-in-from-top duration-300 ${message.type === 'success'
@@ -1046,9 +1012,9 @@ export default function AdminControlTab() {
                             <button
                                 key={user.name}
                                 onClick={() => openUserModules(user)}
-                                className="group bg-white rounded-3xl border-2 border-slate-100 hover:border-slate-900 hover:shadow-lg p-5 text-left transition-all duration-200 flex flex-col min-h-[180px]"
+                                className="group bg-white rounded-3xl border-2 border-slate-100 hover:border-[#C4A052] hover:shadow-lg p-5 text-left transition-all duration-200 flex flex-col min-h-[180px]"
                             >
-                                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${getAvatarGradient(user.name)} text-white flex items-center justify-center font-black text-lg shadow-md mb-4`}>
+                                <div className="w-14 h-14 rounded-2xl bg-[#0a0f1d] text-[#C4A052] flex items-center justify-center font-black text-lg shadow-md mb-4">
                                     {getUserInitials(user.name)}
                                 </div>
                                 <h3 className="font-black text-slate-900 text-sm leading-snug line-clamp-2 group-hover:text-slate-950">
@@ -1079,7 +1045,7 @@ export default function AdminControlTab() {
                     <>
                         <div className="flex items-center justify-between gap-3 mb-4 px-1">
                             <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-widest min-w-0">
-                                <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                <Sparkles className="w-3.5 h-3.5 text-[#C4A052] shrink-0" />
                                 <span className="truncate">{filteredSystems.length} modules · toggle access · click card to configure tabs</span>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
@@ -1087,7 +1053,7 @@ export default function AdminControlTab() {
                                     type="button"
                                     onClick={handleEnableAllSystems}
                                     title="Enable all modules"
-                                    className="p-2.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-all"
+                                    className="p-2.5 bg-[#0a0f1d] text-[#C4A052] hover:bg-[#151c33] border border-[#0a0f1d] rounded-xl transition-all"
                                 >
                                     <CheckCheck className="w-4 h-4" />
                                 </button>
@@ -1095,7 +1061,7 @@ export default function AdminControlTab() {
                                     type="button"
                                     onClick={handleDisableAllSystems}
                                     title="Disable all modules"
-                                    className="p-2.5 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 rounded-xl transition-all"
+                                    className="p-2.5 bg-white text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 rounded-xl transition-all"
                                 >
                                     <Ban className="w-4 h-4" />
                                 </button>
@@ -1123,7 +1089,7 @@ export default function AdminControlTab() {
                                             if (isEnabled && hasSubTabs) setModalSystem(system.id);
                                         }}
                                         className={`rounded-3xl border-2 p-4 transition-all duration-200 flex flex-col min-h-[170px] ${isEnabled
-                                                ? 'border-slate-200 bg-white hover:border-slate-900 hover:shadow-md'
+                                                ? 'border-slate-200 bg-white hover:border-[#C4A052] hover:shadow-md'
                                                 : 'border-slate-100 bg-slate-50/70 opacity-75'
                                             } ${isEnabled && hasSubTabs ? 'cursor-pointer' : ''}`}
                                     >
@@ -1138,7 +1104,7 @@ export default function AdminControlTab() {
                                                     handleToggleSystem(system.id);
                                                 }}
                                                 className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all shrink-0 ${isEnabled
-                                                        ? 'bg-slate-900 text-white shadow-md'
+                                                        ? 'bg-[#0a0f1d] text-[#C4A052] shadow-md'
                                                         : 'bg-white border-2 border-slate-200 text-transparent hover:border-slate-400'
                                                     }`}
                                                 title={isEnabled ? 'Disable module' : 'Enable module'}
@@ -1150,7 +1116,7 @@ export default function AdminControlTab() {
                                         <h4 className={`font-black text-sm leading-snug line-clamp-2 ${isEnabled ? 'text-slate-900' : 'text-slate-400'}`}>
                                             {system.label}
                                         </h4>
-                                        <p className={`text-[10px] font-bold uppercase tracking-wider mt-1 ${isEnabled ? 'text-emerald-600' : 'text-slate-400'}`}>
+                                        <p className={`text-[10px] font-bold uppercase tracking-wider mt-1 ${isEnabled ? 'text-[#8a6d2f]' : 'text-slate-400'}`}>
                                             {isEnabled ? 'Available' : 'Blocked'}
                                         </p>
 
@@ -1170,8 +1136,8 @@ export default function AdminControlTab() {
                                                             placeholder="0"
                                                             onBlur={(e) => handleSetCostDiscount(e.target.value)}
                                                             onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                                                            className={`w-20 h-8 pl-2 pr-6 rounded-lg border text-sm font-black text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900/15 ${
-                                                                permissions[VALUE_CHAIN_COST_KEY] ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 text-slate-700'
+                                                            className={`w-20 h-8 pl-2 pr-6 rounded-lg border text-sm font-black text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-[#C4A052]/30 ${
+                                                                permissions[VALUE_CHAIN_COST_KEY] ? 'border-[#C4A052] bg-[#C4A052]/10 text-[#8a6d2f]' : 'border-slate-200 text-slate-700'
                                                             }`}
                                                         />
                                                         <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>

@@ -4,9 +4,10 @@
 // the suppliers of that month with their open amount and PDF / Excel download.
 
 import { useMemo, useState } from 'react';
-import { ArrowLeft, CalendarDays, FileSpreadsheet, FileText, Loader2, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, FilePlus2, FileSpreadsheet, FileText, Loader2, Search } from 'lucide-react';
 import NoData from '../../Components/DataState/NoDataTab';
 import { toast } from '../../Components/Notification';
+import CreateAllDialog from './CreateAllDialog';
 import { useSuppliersData } from '../Context/SuppliersDataContext';
 import { buildSupplierStatement } from '../SuppliersTab/Statement/StatementData';
 import { generateSupplierStatementPDF } from '../SuppliersTab/Statement/StatementPdf';
@@ -30,6 +31,8 @@ export default function MonthsTab() {
   const [search, setSearch] = useState('');
   const [rowBusy, setRowBusy] = useState<string | null>(null);
   const [monthPdfBusy, setMonthPdfBusy] = useState(false);
+  // the supplier whose clearance + payment + credit note are being created
+  const [creating, setCreating] = useState<MonthData['suppliers'][number] | null>(null);
 
   // open amount per month per supplier = sum of the residual amounts of that month's entries
   const months = useMemo<MonthData[]>(() => {
@@ -136,7 +139,7 @@ export default function MonthsTab() {
                   <th className="py-3.5 px-4 w-16">#</th>
                   <th className="py-3.5 px-4">Supplier</th>
                   <th className="py-3.5 px-4 w-64">Open Amount</th>
-                  <th className="py-3.5 px-4 w-36">Action</th>
+                  <th className="py-3.5 px-4 w-48">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -149,6 +152,10 @@ export default function MonthsTab() {
                     <td className={`py-3 px-4 font-mono font-bold tabular-nums ${tone(r.amount)}`}>{money(r.amount)}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-center gap-2">
+                        {/* only when we owe the supplier for this month (open amount below zero) */}
+                        <button type="button" title="Clearance + Payment + Credit Note" onClick={() => setCreating(r)} disabled={r.amount >= 0 || current.key === 'none'} className="flex items-center justify-center w-9 h-9 rounded-xl bg-[#C4A052]/10 text-[#8a6d2f] border border-[#C4A052]/40 hover:bg-[#182E56] hover:text-[#C4A052] transition-all disabled:opacity-30 cursor-pointer disabled:cursor-default">
+                          <FilePlus2 className="w-4 h-4" />
+                        </button>
                         <button type="button" title="Excel" onClick={() => void exportSupplier('xl', r.id, r.name)} disabled={!!rowBusy || current.key === 'none'} className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all disabled:opacity-50 cursor-pointer">
                           {rowBusy === `xl-${r.id}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
                         </button>
@@ -167,18 +174,20 @@ export default function MonthsTab() {
                   </tr>
                 )}
               </tbody>
-              <tfoot>
-                <tr className="bg-[#182E56] text-center">
-                  <td colSpan={2} className="py-3.5 px-4 text-[11px] font-black uppercase tracking-[0.18em] text-[#C4A052]">
-                    Total
-                  </td>
-                  <td className="py-3.5 px-4 font-mono font-black text-white tabular-nums">{money(rowsTotal)}</td>
+              <tfoot className="bg-slate-50/50 border-t border-slate-100">
+                <tr className="text-center">
+                  <td colSpan={2} className="py-4 px-4" />
+                  <td className={`py-4 px-4 font-black text-[15px] tabular-nums ${rowsTotal === 0 ? 'text-slate-800' : tone(rowsTotal)}`}>{money(rowsTotal)}</td>
                   <td />
                 </tr>
               </tfoot>
             </table>
           </div>
         </div>
+
+        {creating && (
+          <CreateAllDialog supplierId={creating.id} supplierName={creating.name} monthKey={current.key} monthLabel={monthName(current.key)} amount={-creating.amount} onClose={() => setCreating(null)} />
+        )}
       </div>
     );
   }
@@ -190,23 +199,28 @@ export default function MonthsTab() {
         <h2 className="text-2xl font-black text-slate-900 tracking-tight">Months</h2>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-        {months.map((m) => (
-          <button key={m.key} type="button" onClick={() => setOpen(m.key)} className="group relative text-left bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-md hover:border-[#C4A052]/60 transition-all overflow-hidden">
-            <div className="h-1.5 bg-[#182E56]" />
-            <div className="h-[2px] bg-[#C4A052]" />
-            <div className="p-5">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-[#F5F7FB] text-[#182E56] group-hover:bg-[#182E56] group-hover:text-[#C4A052] transition-colors">
-                  <CalendarDays className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-black text-slate-900 tracking-tight">{monthName(m.key)}</h3>
+        {months.map((m) => {
+          const [year, month] = m.key === 'none' ? ['', ''] : [m.key.slice(0, 4), MONTHS[Number(m.key.slice(5, 7)) - 1]];
+          return (
+            <button key={m.key} type="button" onClick={() => setOpen(m.key)} className="group flex flex-col text-center bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-lg hover:border-[#C4A052] cursor-pointer">
+              <div className="flex items-center justify-between gap-2 px-5 py-3.5 bg-black border-b-2 border-[#C4A052]">
+                <span className="flex items-center gap-2 min-w-0">
+                  <CalendarDays className="w-4 h-4 text-[#C4A052] shrink-0" />
+                  <span className="text-base font-black text-white tracking-tight truncate">{month || monthName(m.key)}</span>
+                </span>
+                {year && <span className="text-xs font-black text-[#C4A052] tracking-widest">{year}</span>}
               </div>
-              <p className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Open amount</p>
-              <p className={`text-2xl font-black tabular-nums ${tone(m.total)}`}>{money(m.total)}</p>
-              <p className="mt-1 text-xs font-bold text-slate-400">{m.suppliers.length} suppliers</p>
-            </div>
-          </button>
-        ))}
+              <div className="px-5 py-6">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Open amount</p>
+                <p className={`mt-1.5 text-2xl font-black tabular-nums ${tone(m.total)}`}>{money(m.total)}</p>
+              </div>
+              <div className="mt-auto flex items-center justify-between gap-2 px-5 py-3 bg-slate-50/70 border-t border-slate-100">
+                <span className="text-xs font-bold text-slate-500">{m.suppliers.length} suppliers</span>
+                <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#C4A052] group-hover:translate-x-1 transition-all" />
+              </div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

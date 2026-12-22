@@ -4,11 +4,11 @@ import { useState, useEffect, useRef } from 'react';
 import { cleanSearch } from '@/app/DataBase/Utils/SearchUtils';
 import { parseBoolFlag, toTextBoolFlag } from '@/app/api/Supabase/supabaseShared';
 import { adminListUsers, adminSaveUser, adminDeleteUser, adminRevealPassword, adminSetUserActive } from '@/app/DataBase/Service/database_service';
-import { Search, Plus, Trash2, X, Save, Key, Loader2, Check, FilePenLine, MapPin, Eye, Copy, ChevronDown, Power } from 'lucide-react';
-import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
+import { Search, Plus, Trash2, X, Save, Key, Loader2, Check, FilePenLine, MapPin, Eye, Copy, ChevronDown, Power, Users } from 'lucide-react';
+import { ConfirmModal } from '@/app/InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/useDatabaseRights';
-import SignatureModal from './components/SignatureModal';
+import AdminHeader, { HEADER_BUTTON, HEADER_INPUT } from '@/app/Admin/Components/AdminHeader';
+import SignatureModal from '@/app/Admin/Components/Users/SignatureModal';
 import { toast } from '@/app/Components/Notification';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
@@ -71,9 +71,9 @@ function MobileAppsDropdown({ value, onChange }: { value: string[]; onChange: (a
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-gray-50 transition-all text-left"
           >
             <span
-              className={`w-5 h-5 rounded-md border flex items-center justify-center ${allSelected ? 'bg-black border-black' : 'border-gray-300'}`}
+              className={`w-5 h-5 rounded-md border flex items-center justify-center ${allSelected ? 'bg-[#0a0f1d] border-[#0a0f1d]' : 'border-gray-300'}`}
             >
-              {allSelected && <Check className="w-3.5 h-3.5 text-[#D4AF37]" />}
+              {allSelected && <Check className="w-3.5 h-3.5 text-[#C4A052]" />}
             </span>
             <span className="text-xs font-black uppercase tracking-widest text-gray-500">Select all</span>
           </button>
@@ -88,9 +88,9 @@ function MobileAppsDropdown({ value, onChange }: { value: string[]; onChange: (a
                 className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-gray-50 transition-all text-left"
               >
                 <span
-                  className={`w-5 h-5 rounded-md border flex items-center justify-center ${checked ? 'bg-black border-black' : 'border-gray-300'}`}
+                  className={`w-5 h-5 rounded-md border flex items-center justify-center ${checked ? 'bg-[#0a0f1d] border-[#0a0f1d]' : 'border-gray-300'}`}
                 >
-                  {checked && <Check className="w-3.5 h-3.5 text-[#D4AF37]" />}
+                  {checked && <Check className="w-3.5 h-3.5 text-[#C4A052]" />}
                 </span>
                 <span className="text-sm font-bold text-black">{app.label}</span>
               </button>
@@ -110,8 +110,7 @@ const isUserActive = (user: any) => {
   return !['false', 'f', 'no', '0'].includes(String(v).trim().toLowerCase());
 };
 
-export default function UsersPage() {
-  const { canEdit, canDelete } = usePermissions();
+export default function UsersTab() {
   const [users, setUsers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -301,43 +300,29 @@ export default function UsersPage() {
   if (firstLoad) return <TabLoader />;
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-normal text-black tracking-tighter flex items-center gap-3">Users DB <span className="text-lg font-black text-gray-600 bg-gray-100 px-4 py-1.5 rounded-full border border-gray-200">{filteredUsers.length.toLocaleString()}</span></h1>
-        </div>
-        {canEdit && (
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => handleOpenSignatureModal()}
-              className="p-4 bg-white border border-gray-200 text-black hover:border-black hover:bg-gray-50 rounded-2xl shadow-sm transition-all flex items-center justify-center cursor-pointer"
-              title="Manage Signatures"
-            >
-              <FilePenLine className="w-6 h-6" />
-            </button>
-            <button
-              onClick={() => handleOpenModal()}
-              className="p-4 bg-black text-[#D4AF37] rounded-2xl shadow-xl shadow-black/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center cursor-pointer"
-              title="New User"
-            >
-              <Plus className="w-6 h-6" />
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+    <div className="max-w-[1600px] mx-auto p-4 md:p-6 space-y-6 animate-in fade-in duration-500">
+      <AdminHeader icon={Users} title="Users" subtitle={`${filteredUsers.length.toLocaleString()} users`}>
+        <div className="relative w-full sm:w-72">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
           <input
             type="text"
             placeholder="Search by name or user ID..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all"
+            className={HEADER_INPUT}
           />
         </div>
-      </div>
+        <button
+          onClick={() => handleOpenSignatureModal()}
+          className="h-11 w-11 rounded-xl bg-white/10 border border-white/10 text-white flex items-center justify-center hover:bg-white/15 transition-all cursor-pointer shrink-0"
+          title="Manage Signatures"
+        >
+          <FilePenLine className="w-5 h-5" />
+        </button>
+        <button onClick={() => handleOpenModal()} className={`${HEADER_BUTTON} cursor-pointer`}>
+          <Plus className="w-4 h-4" /> New User
+        </button>
+      </AdminHeader>
 
       {isLoading ? (
         <TabLoader className="!min-h-[60vh]" />
@@ -360,7 +345,7 @@ export default function UsersPage() {
                 <div>
                   {/* Top Row with Initials/Avatar and ID */}
                   <div className="flex items-start justify-between">
-                    <div className="w-12 h-12 rounded-2xl bg-black text-[#D4AF37] flex items-center justify-center font-black text-base shadow-lg shadow-black/10">
+                    <div className="w-12 h-12 rounded-2xl bg-[#0a0f1d] text-[#C4A052] flex items-center justify-center font-black text-base shadow-lg shadow-none">
                       {initials}
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
@@ -371,7 +356,7 @@ export default function UsersPage() {
 
                   {/* Name and Role */}
                   <div className="mt-4">
-                    <h3 className={`font-black text-base leading-tight group-hover:text-[#D4AF37] transition-colors ${active ? 'text-black' : 'text-gray-400 line-through decoration-red-300'}`}>{user.NAME}</h3>
+                    <h3 className={`font-black text-base leading-tight group-hover:text-[#C4A052] transition-colors ${active ? 'text-black' : 'text-gray-400 line-through decoration-red-300'}`}>{user.NAME}</h3>
                   </div>
                 </div>
 
@@ -394,43 +379,37 @@ export default function UsersPage() {
 
                   {/* Action Buttons */}
                   <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                    {canEdit && (
-                      <>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenSignatureModal(user.ID);
-                          }}
-                          className="p-2 hover:bg-gray-50 rounded-xl text-gray-400 hover:text-black transition-all border border-transparent hover:border-gray-100"
-                          title="Edit Signature"
-                        >
-                          <FilePenLine className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handleToggleActive(user);
-                          }}
-                          disabled={togglingId === user.ID}
-                          className={`p-2 rounded-xl transition-all border border-transparent ${active ? 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100' : 'text-red-500 hover:text-emerald-600 hover:bg-emerald-50 hover:border-emerald-100'}`}
-                          title={active ? 'Make inactive (can\'t log in)' : 'Make active'}
-                        >
-                          {togglingId === user.ID ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
-                        </button>
-                      </>
-                    )}
-                    {canDelete && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleDelete(user.ID);
+                          handleOpenSignatureModal(user.ID);
                         }}
-                        className="p-2 hover:bg-red-50 rounded-xl text-gray-400 hover:text-red-500 transition-all border border-transparent hover:border-red-100"
-                        title="Delete User"
+                        className="p-2 hover:bg-gray-50 rounded-xl text-gray-400 hover:text-black transition-all border border-transparent hover:border-gray-100"
+                        title="Edit Signature"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <FilePenLine className="w-4 h-4" />
                       </button>
-                    )}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleToggleActive(user);
+                        }}
+                        disabled={togglingId === user.ID}
+                        className={`p-2 rounded-xl transition-all border border-transparent ${active ? 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-100' : 'text-red-500 hover:text-emerald-600 hover:bg-emerald-50 hover:border-emerald-100'}`}
+                        title={active ? 'Make inactive (can\'t log in)' : 'Make active'}
+                      >
+                        {togglingId === user.ID ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
+                      </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(user.ID);
+                      }}
+                      className="p-2 hover:bg-red-50 rounded-xl text-gray-400 hover:text-red-500 transition-all border border-transparent hover:border-red-100"
+                      title="Delete User"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -455,7 +434,7 @@ export default function UsersPage() {
 
                 {/* NAME Field (Full Width) */}
                 <div className="space-y-2 md:col-span-2">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">NAME</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">NAME</label>
                   <input
                     type="text"
                     value={NAME}
@@ -468,13 +447,13 @@ export default function UsersPage() {
 
                 {/* MOBILE APPS: which apps the user can open in the BHS mobile app */}
                 <div className="space-y-2 md:col-span-2">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">MOBILE APPS</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">MOBILE APPS</label>
                   <MobileAppsDropdown value={mobileApps} onChange={setMobileApps} />
                 </div>
 
                 {/* IS_ACTIVE Toggle: inactive = can't log in, the user stays in the database */}
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">ACCOUNT STATUS</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">ACCOUNT STATUS</label>
                   <div className="grid grid-cols-2 gap-3 p-1.5 bg-gray-50 rounded-2xl border border-gray-100">
                     <button
                       type="button"
@@ -503,7 +482,7 @@ export default function UsersPage() {
 
                 {/* ROLE Toggle (admin/user) */}
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">PERMISSIONS</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">PERMISSIONS</label>
                   <div className="grid grid-cols-2 gap-3 p-1.5 bg-gray-50 rounded-2xl border border-gray-100">
                     <button
                       type="button"
@@ -520,7 +499,7 @@ export default function UsersPage() {
                       type="button"
                       onClick={() => setROLE('admin')}
                       className={`flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-black transition-all ${ROLE === 'admin'
-                        ? 'bg-black text-[#D4AF37] shadow-xl'
+                        ? 'bg-[#0a0f1d] text-[#C4A052] shadow-xl'
                         : 'text-gray-400 hover:text-gray-600'
                         }`}
                     >
@@ -532,7 +511,7 @@ export default function UsersPage() {
 
                 {/* FULL_DATA_ACCESS Toggle */}
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">FULL DATA ACCESS</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">FULL DATA ACCESS</label>
                   <div className="grid grid-cols-2 gap-3 p-1.5 bg-gray-50 rounded-2xl border border-gray-100">
                     <button
                       type="button"
@@ -561,7 +540,7 @@ export default function UsersPage() {
 
                 {/* USER_TYPE Selection */}
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">USER TYPE</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">USER TYPE</label>
                   <div className="grid grid-cols-2 gap-3 p-1.5 bg-gray-50 rounded-2xl border border-gray-100">
                     <button
                       type="button"
@@ -588,7 +567,7 @@ export default function UsersPage() {
 
                 {/* IS_IN_OFFICE Toggle */}
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">OFFICE STATUS</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">OFFICE STATUS</label>
                   <div className="grid grid-cols-2 gap-3 p-1.5 bg-gray-50 rounded-2xl border border-gray-100">
                     <button
                       type="button"
@@ -617,7 +596,7 @@ export default function UsersPage() {
 
                 {/* CANCEL_AUTHORITY Toggle */}
                 <div className="space-y-3">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">CANCEL AUTHORITY</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">CANCEL AUTHORITY</label>
                   <div className="grid grid-cols-2 gap-3 p-1.5 bg-gray-50 rounded-2xl border border-gray-100">
                     <button
                       type="button"
@@ -646,7 +625,7 @@ export default function UsersPage() {
 
                 {/* CITY Field */}
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">CITY</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">CITY</label>
                   <div className="relative">
                     <MapPin className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                     <input
@@ -661,7 +640,7 @@ export default function UsersPage() {
 
                 {/* PASSWORD Field */}
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">PASSWORD</label>
+                  <label className="text-[10px] font-black text-[#C4A052] uppercase tracking-[0.2em] ml-1">PASSWORD</label>
                   <div className="relative">
                     <Key className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                     <input
@@ -717,7 +696,7 @@ export default function UsersPage() {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex-1 py-4 bg-black text-[#D4AF37] rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-black/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                  className="flex-1 py-4 bg-[#0a0f1d] text-[#C4A052] rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-none hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
                 >
                   {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
                   SAVE

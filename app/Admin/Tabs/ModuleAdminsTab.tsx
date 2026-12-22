@@ -11,6 +11,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { SYSTEMS } from './AdminControlTab';
+import AdminHeader, { HEADER_INPUT } from '../Components/AdminHeader';
 import {
   listModuleAdmins,
   removeModuleAdmin,
@@ -117,30 +118,16 @@ export default function ModuleAdminsTab() {
 
   return (
     <div className="max-w-[1600px] mx-auto p-4 md:p-6 space-y-6 animate-in fade-in duration-500">
-      <div className="bg-white rounded-3xl shadow-sm border border-slate-200/60 p-5 md:p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-900/20 shrink-0">
-              <ShieldCheck className="w-6 h-6" />
-            </span>
-            <div>
-              <h1 className="text-3xl font-normal text-black tracking-tighter">Module Admins</h1>
-              <p className="text-sm font-semibold text-slate-400">
-                {totalAdmins} user{totalAdmins === 1 ? '' : 's'} · {rows.length} assignment{rows.length === 1 ? '' : 's'}
-              </p>
-            </div>
-          </div>
-          <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search module or user..."
-              className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-400/15"
-            />
-          </div>
+      <AdminHeader
+        icon={ShieldCheck}
+        title="Module Admins"
+        subtitle={`${totalAdmins} user${totalAdmins === 1 ? '' : 's'} · ${rows.length} assignment${rows.length === 1 ? '' : 's'}`}
+      >
+        <div className="relative w-full lg:w-80">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search module or user..." className={HEADER_INPUT} />
         </div>
-      </div>
+      </AdminHeader>
 
       {filtered.length === 0 ? (
         <NoData title="No modules found" message="No module matches your search" />
@@ -153,16 +140,16 @@ export default function ModuleAdminsTab() {
                 key={m.id}
                 type="button"
                 onClick={() => setOpenId(m.id)}
-                className="group text-left bg-white rounded-3xl border border-slate-200/60 shadow-sm p-5 hover:shadow-lg hover:border-violet-200 hover:-translate-y-0.5 transition-all flex flex-col gap-4 min-h-[150px]"
+                className="group text-left bg-white rounded-3xl border border-slate-200/60 shadow-sm p-5 hover:shadow-lg hover:border-[#C4A052]/60 hover:-translate-y-0.5 transition-all flex flex-col gap-4 min-h-[150px]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-black text-slate-900 truncate">{m.label}</p>
-                    <p className={`text-[11px] font-bold mt-0.5 ${list.length ? 'text-violet-600' : 'text-slate-400'}`}>
+                    <p className={`text-[11px] font-bold mt-0.5 ${list.length ? 'text-[#8a6d2f]' : 'text-slate-400'}`}>
                       {list.length ? `${list.length} admin${list.length === 1 ? '' : 's'}` : 'Only you'}
                     </p>
                   </div>
-                  <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 group-hover:bg-[#0a0f1d] group-hover:text-violet-200 flex items-center justify-center shrink-0 transition-colors">
+                  <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 group-hover:bg-[#0a0f1d] group-hover:text-[#C4A052] flex items-center justify-center shrink-0 transition-colors">
                     <UserPlus className="w-4 h-4" />
                   </span>
                 </div>
@@ -208,7 +195,7 @@ function Toggle({ on, tone, disabled, onClick }: { on: boolean; tone: 'edit' | '
       className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-colors disabled:opacity-50 shrink-0 ${
         on
           ? tone === 'edit'
-            ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+            ? 'bg-[#C4A052]/10 text-[#8a6d2f] border-[#C4A052]/40'
             : 'bg-red-50 text-red-500 border-red-200'
           : 'bg-white text-slate-300 border-slate-200 hover:text-slate-500'
       }`}
@@ -260,7 +247,7 @@ function ModuleModal({
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg border border-slate-200/50 flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200">
         <div className="flex items-center justify-between gap-3 p-5 border-b border-slate-100">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-xl bg-[#0a0f1d] text-[#C4A052] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -284,7 +271,7 @@ function ModuleModal({
               disabled={!pick}
               onClick={add}
               title="Add admin"
-              className="w-11 h-11 rounded-xl bg-[#0a0f1d] text-violet-200 flex items-center justify-center shrink-0 disabled:opacity-40 hover:shadow-lg transition-all"
+              className="w-11 h-11 rounded-xl bg-[#0a0f1d] text-[#C4A052] flex items-center justify-center shrink-0 disabled:opacity-40 hover:shadow-lg transition-all"
             >
               <UserPlus className="w-5 h-5" />
             </button>
@@ -300,7 +287,7 @@ function ModuleModal({
               const isBusy = busy.has(keyOf(r));
               return (
                 <div key={keyOf(r)} className="flex items-center gap-2 p-2.5 rounded-2xl border border-slate-200 bg-white">
-                  <span className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-full bg-[#0a0f1d] text-[#C4A052] text-[10px] font-black flex items-center justify-center shrink-0">
                     {initials(name)}
                   </span>
                   <span className="flex-1 min-w-0 truncate text-sm font-bold text-slate-800" dir="auto" title={name}>
@@ -356,12 +343,12 @@ function UserPicker({ users, value, onPick }: { users: ModuleAdminUser[]; value:
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={`w-full h-11 px-3 rounded-xl border bg-white flex items-center gap-2.5 text-left transition-all ${
-          open ? 'border-violet-400 ring-4 ring-violet-400/15' : 'border-slate-200 hover:border-slate-300'
+          open ? 'border-[#C4A052] ring-4 ring-[#C4A052]/20' : 'border-slate-200 hover:border-slate-300'
         }`}
       >
         {value ? (
           <>
-            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-full bg-[#0a0f1d] text-[#C4A052] text-[10px] font-black flex items-center justify-center shrink-0">
               {initials(value.name)}
             </span>
             <span className="flex-1 min-w-0 truncate text-sm font-bold text-slate-800" dir="auto">
@@ -384,7 +371,7 @@ function UserPicker({ users, value, onPick }: { users: ModuleAdminUser[]; value:
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setOpen(false))}
                 placeholder="Search user..."
-                className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-50 border border-slate-100 text-sm font-semibold outline-none focus:border-violet-300"
+                className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-50 border border-slate-100 text-sm font-semibold outline-none focus:border-[#C4A052]"
               />
             </div>
           </div>
@@ -401,7 +388,7 @@ function UserPicker({ users, value, onPick }: { users: ModuleAdminUser[]; value:
                     setQuery('');
                   }}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-sm text-left transition-colors ${
-                    sel ? 'bg-violet-50 text-slate-900 font-bold' : 'text-slate-700 font-semibold hover:bg-violet-50'
+                    sel ? 'bg-[#C4A052]/10 text-slate-900 font-bold' : 'text-slate-700 font-semibold hover:bg-[#C4A052]/10'
                   }`}
                 >
                   <span className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-[10px] font-black flex items-center justify-center shrink-0">
@@ -410,7 +397,7 @@ function UserPicker({ users, value, onPick }: { users: ModuleAdminUser[]; value:
                   <span className="flex-1 min-w-0 truncate" dir="auto">
                     {u.name}
                   </span>
-                  {sel && <Check className="w-4 h-4 text-violet-600" />}
+                  {sel && <Check className="w-4 h-4 text-[#8a6d2f]" />}
                 </button>
               );
             })}

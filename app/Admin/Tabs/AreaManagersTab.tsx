@@ -12,6 +12,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { listAreaManagers, saveAreaManager, type AreaLink, type AreaUser } from '../Service/AreaManagersService';
+import AdminHeader, { HEADER_BUTTON } from '../Components/AdminHeader';
 
 const byName = (a: AreaUser, b: AreaUser) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
@@ -80,32 +81,22 @@ export default function AreaManagersTab() {
 
   return (
     <div className="max-w-[1600px] mx-auto p-4 md:p-6 space-y-6 animate-in fade-in duration-500">
-      <div className="bg-white rounded-3xl shadow-sm border border-slate-200/60 p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-900/20 shrink-0">
-            <MapPinned className="w-6 h-6" />
-          </span>
-          <div>
-            <h1 className="text-3xl font-normal text-black tracking-tighter">Area Managers</h1>
-            <p className="text-sm font-semibold text-slate-400">
-              {managers.length} area manager{managers.length === 1 ? '' : 's'} · {links.length} salesperson{links.length === 1 ? '' : 's'}
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={() => openEditor('', true)}
-          className="h-11 px-5 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center justify-center gap-2"
-        >
+      <AdminHeader
+        icon={MapPinned}
+        title="Area Managers"
+        subtitle={`${managers.length} area manager${managers.length === 1 ? '' : 's'} · ${links.length} salesperson${links.length === 1 ? '' : 's'}`}
+      >
+        <button onClick={() => openEditor('', true)} className={HEADER_BUTTON}>
           <UserPlus className="w-4 h-4" /> Add Area Manager
         </button>
-      </div>
+      </AdminHeader>
 
       {managers.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200/60 p-6"><NoData title="NO AREA MANAGERS YET" /></div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
           {managers.map((m) => (
-            <div key={m.id} className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-5 flex flex-col gap-4">
+            <div key={m.id} className="bg-white rounded-3xl border border-slate-200/60 shadow-sm p-5 flex flex-col gap-4 transition-all hover:border-[#C4A052]/60 hover:shadow-lg">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-black text-slate-900 truncate">{m.name}</p>
@@ -129,7 +120,7 @@ export default function AreaManagersTab() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {m.reps.map((r) => (
-                  <span key={r} className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+                  <span key={r} className="px-3 py-1.5 rounded-lg bg-[#C4A052]/10 text-[#0a0f1d] border border-[#C4A052]/25 text-xs font-bold">
                     {nameOf.get(r) || r}
                   </span>
                 ))}
@@ -162,7 +153,7 @@ export default function AreaManagersTab() {
                         return next;
                       });
                     }}
-                    className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-violet-400"
+                    className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-[#C4A052]"
                   >
                     <option value="">Pick a user…</option>
                     {freeManagers.map((u) => (
@@ -185,7 +176,7 @@ export default function AreaManagersTab() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search…"
-                    className="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:border-violet-400"
+                    className="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:border-[#C4A052]"
                   />
                 </div>
                 <ul className="rounded-xl border border-slate-100 divide-y divide-slate-50 max-h-72 overflow-y-auto">
@@ -206,10 +197,10 @@ export default function AreaManagersTab() {
                                 return next;
                               })
                             }
-                            className="w-4 h-4 accent-black"
+                            className="w-4 h-4 accent-[#C4A052]"
                           />
                           <span className="flex-1 text-sm font-semibold text-slate-800">{u.name}</span>
-                          {otherName && <span className="text-[11px] font-semibold text-amber-600">now under {otherName}</span>}
+                          {otherName && <span className="text-[11px] font-semibold text-[#8a6d2f]">now under {otherName}</span>}
                         </label>
                       </li>
                     );
@@ -224,7 +215,7 @@ export default function AreaManagersTab() {
               <button
                 onClick={() => (manager ? void persist(manager, Array.from(picked)) : toast.error('Pick the area manager'))}
                 disabled={saving}
-                className="h-11 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+                className="h-11 rounded-xl bg-[#0a0f1d] text-[#C4A052] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />} Save
               </button>

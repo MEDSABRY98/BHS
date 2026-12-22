@@ -10,7 +10,7 @@ import FormShell from '@/app/Forms/Shared/FormShell';
 import { formatAmount, round2, uaeToday } from '@/app/Forms/Shared/FormsUtils';
 import { CURRENCIES, amountWordsIn } from '@/app/Forms/Shared/FormsCurrency';
 import type { FormTabId, FormEditorContext, FormRecord } from '@/app/Forms/Shared/FormsArchiveTypes';
-import { PAYMENT_METHODS, SUPPLIER_PAYMENT_FORM_ID, type PaymentMethod, type SupplierPayment } from './SupplierPaymentTypes';
+import { PAYMENT_METHODS, SUPPLIER_PAYMENT_FORM_ID, chequeDueDate, creditNoteDescription, type PaymentMethod, type SupplierPayment } from './SupplierPaymentTypes';
 import { checkPaymentDuplicate, getSupplierOpenValue, listPaymentSuppliers, type PaymentSupplier } from './Service/SupplierPaymentService';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { DEFAULT_BODY } from '@/app/CreditNotes/Utils/CreditNoteTypes';
@@ -42,12 +42,6 @@ export default function SupplierPaymentTab({ tab, onTab }: { tab?: FormTabId; on
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-/** English description of the credit note: "Supplier Payment # <supplier> - <Month> <Year>" */
-const creditNoteDescription = (d: SupplierPayment) => {
-  const p = String(d.PERIOD_FROM || '');
-  return `Supplier Payment # ${d.SUPPLIER_NAME} - ${MONTHS[Number(p.slice(5, 7)) - 1] || ''} ${p.slice(0, 4)}`.replace(/\s+/g, ' ').trim();
-};
 
 /** Archive row button: creates the Credit Note for this payment, saves it in Credit Notes and downloads its PDF */
 function CreditNoteButton({ record }: { record: FormRecord<SupplierPayment> }) {
@@ -87,9 +81,6 @@ function CreditNoteButton({ record }: { record: FormRecord<SupplierPayment> }) {
     </button>
   );
 }
-
-/** the proposed cheque due date falls on this day of the month that follows the end of the payment term */
-const DUE_DAY_OF_MONTH = 10;
 
 const parseAmount = (v: string) => round2(Number(String(v).replace(/,/g, '')) || 0);
 
@@ -153,9 +144,7 @@ function SupplierPaymentForm({ ctx }: { ctx: FormEditorContext<SupplierPayment> 
     if (dueTouched || !periodFrom) return;
     const days = parseInt(String(paymentTerm).replace(/[^\d]/g, ''), 10);
     if (!Number.isFinite(days)) return;
-    const d = new Date(Date.UTC(Number(year), Number(month), 0)); // last day of the month
-    d.setUTCDate(d.getUTCDate() + days); // end of the payment term
-    setDueDate(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, DUE_DAY_OF_MONTH)).toISOString().slice(0, 10)); // the 10th of the following month
+    setDueDate(chequeDueDate(periodFrom, days));
     clearErr('dueDate');
   }, [periodFrom, paymentTerm, dueTouched]);
 

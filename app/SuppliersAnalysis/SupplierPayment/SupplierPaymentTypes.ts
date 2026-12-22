@@ -24,3 +24,21 @@ export interface SupplierPayment {
 }
 
 export const methodLabel = (m: PaymentMethod) => PAYMENT_METHODS.find((x) => x.id === m)?.label || m;
+
+const PERIOD_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** English description of the payment's credit note: "Supplier Payment # <supplier> - <Month> <Year>" */
+export const creditNoteDescription = (d: { SUPPLIER_NAME: string; PERIOD_FROM: string }) => {
+  const p = String(d.PERIOD_FROM || '');
+  return `Supplier Payment # ${d.SUPPLIER_NAME} - ${PERIOD_MONTHS[Number(p.slice(5, 7)) - 1] || ''} ${p.slice(0, 4)}`.replace(/\s+/g, ' ').trim();
+};
+
+/** the proposed cheque due date falls on this day of the month that follows the end of the payment term */
+const DUE_DAY_OF_MONTH = 10;
+
+/** periodFrom = yyyy-mm-01: end of that month + the term days, then the 10th of the following month (yyyy-mm-dd) */
+export const chequeDueDate = (periodFrom: string, termDays: number) => {
+  const d = new Date(Date.UTC(Number(periodFrom.slice(0, 4)), Number(periodFrom.slice(5, 7)), 0)); // last day of the month
+  d.setUTCDate(d.getUTCDate() + termDays); // end of the payment term
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, DUE_DAY_OF_MONTH)).toISOString().slice(0, 10);
+};

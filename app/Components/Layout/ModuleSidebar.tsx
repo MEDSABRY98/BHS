@@ -129,6 +129,7 @@ export const SIDEBAR_MODULES = {
       { id: 'module-admins', label: 'Module Admins', icon: ShieldCheck },
       { id: 'area-managers', label: 'Area Managers', icon: MapPinned },
       { id: 'user-activity', label: 'User Activity', icon: Activity },
+      { id: 'users', label: 'Users', icon: Users },
     ],
   },
   reports: {

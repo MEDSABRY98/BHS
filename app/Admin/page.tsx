@@ -8,6 +8,7 @@ import UserActivityTab from './Tabs/UserActivityTab';
 import AdminControlTab from './Tabs/AdminControlTab';
 import ModuleAdminsTab from './Tabs/ModuleAdminsTab';
 import AreaManagersTab from './Tabs/AreaManagersTab';
+import UsersTab from './Tabs/UsersTab';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import TabPanel from '@/app/Components/Layout/TabPanel';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
@@ -139,6 +140,9 @@ export default function AdminControlPage() {
           <Fragment key={reloadKey}>
           <TabPanel tabId="admin-control" activeTab={activeTab} isVisited={visitedTabs.has('admin-control')}>
             <AdminControlTab />
+          </TabPanel>
+          <TabPanel tabId="users" activeTab={activeTab} isVisited={visitedTabs.has('users')}>
+            <UsersTab />
           </TabPanel>
           <TabPanel tabId="user-activity" activeTab={activeTab} isVisited={visitedTabs.has('user-activity')}>
             <UserActivityTab adminName={adminName} />
