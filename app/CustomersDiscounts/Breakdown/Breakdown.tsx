@@ -42,7 +42,7 @@ export default function Breakdown({ customers, onAdd, onSaveEdits, onDeleteCusto
 
   return (
     <div className="flex-1 overflow-y-auto p-8 animate-in fade-in duration-300">
-      <div className="max-w-[1100px] mx-auto">
+      <div className="max-w-[1450px] mx-auto">
         <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
             <div className="bg-[#D4AF37]/10 p-3 rounded-2xl">
