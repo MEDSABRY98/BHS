@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '50mb',
     },
   },
+  // Financial Sales now lives inside Sales Analysis
+  async redirects() {
+    return [{ source: '/FinancialSales', destination: '/SalesAnalysis', permanent: false }];
+  },
   async rewrites() {
     return [
       // API rewrites

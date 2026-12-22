@@ -26,7 +26,9 @@ import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { Menu } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import { getAllowedSalesTabIds, isSalesTabAllowed } from '@/app/SalesAnalysis/Utils/salesTabPermissions';
+import { getAllowedAnalysisTabIds, isFinTab, finTabOf } from './Financial/finTabs';
+import FinancialPanel from './Financial/FinancialPanel';
+import FinExportButton from './Financial/FinExportButton';
 import { getSalesMetadata } from '@/app/SalesAnalysis/Service/sales_core_service';
 import { trackSalesTab } from '@/app/Admin/Audit/Model/SalesTabAudit';
 
@@ -56,6 +58,7 @@ export default function SalesAnalysisPage() {
   });
   const [, setCustomerMapping] = useState<Record<string, any>>({});
   const mainContentRef = useRef<HTMLDivElement>(null);
+  const lastFinTab = useRef('fincat-overview');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   useSyncLiveUser(setCurrentUser);
@@ -114,10 +117,10 @@ export default function SalesAnalysisPage() {
   useEffect(() => {
     if (!currentUser) return;
 
-    const allowedTabs = getAllowedSalesTabIds(currentUser);
+    const allowedTabs = getAllowedAnalysisTabIds(currentUser);
     if (allowedTabs.length === 0) return;
 
-    if (!allowedTabs.includes(activeTab as typeof allowedTabs[number])) {
+    if (!allowedTabs.includes(activeTab)) {
       setActiveTab(allowedTabs[0]);
     }
   }, [currentUser, activeTab]);
@@ -147,7 +150,7 @@ export default function SalesAnalysisPage() {
   // Reset scroll position and track visited tabs when tab changes
   useEffect(() => {
     setVisitedTabs(prev => new Set([...prev, activeTab]));
-    trackSalesTab(activeTab);
+    if (!currentUser || getAllowedAnalysisTabIds(currentUser).includes(activeTab)) trackSalesTab(activeTab);
     if (mainContentRef.current) {
       mainContentRef.current.scrollTop = 0;
     }
@@ -200,6 +203,10 @@ export default function SalesAnalysisPage() {
     }
   };
 
+  const allowedTabs = getAllowedAnalysisTabIds(currentUser);
+  const hasSalesTabs = allowedTabs.some((id) => !isFinTab(id));
+  if (isFinTab(activeTab)) lastFinTab.current = activeTab;
+
   const renderTabContent = () => {
     if (!salesUserId) {
       return <SalesTabLoader />;
@@ -220,12 +227,14 @@ export default function SalesAnalysisPage() {
       );
     }
 
-    if (!isSalesTabAllowed(currentUser, activeTab)) {
+    if (!allowedTabs.includes(activeTab)) {
       return <div className="p-20 text-center text-slate-400 font-bold">You don&apos;t have permission to view this section.</div>;
     }
 
     return (
       <div className="relative w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        {hasSalesTabs && (
+          <>
         <SalesTabPanel tabId="sales-overview" activeTab={activeTab} isVisited={visitedTabs.has('sales-overview')}>
           <SalesOverviewTab userId={salesUserId} showCosts={showCosts} />
         </SalesTabPanel>
@@ -257,6 +266,16 @@ export default function SalesAnalysisPage() {
         <SalesTabPanel tabId="sales-download-form" activeTab={activeTab} isVisited={visitedTabs.has('sales-download-form')}>
           <SalesStockAnalysisTab userId={salesUserId} showCosts={showCosts} />
         </SalesTabPanel>
+          </>
+        )}
+        {/* one panel for all financial tabs: hidden (and not fetching) while a sales tab is open */}
+        <SalesTabPanel
+          tabId={isFinTab(activeTab) ? activeTab : 'fincat'}
+          activeTab={activeTab}
+          isVisited={[...visitedTabs].some(isFinTab)}
+        >
+          <FinancialPanel userId={salesUserId} showCosts={showCosts} tab={finTabOf(isFinTab(activeTab) ? activeTab : lastFinTab.current)} />
+        </SalesTabPanel>
       </div>
     );
   };
@@ -273,7 +292,8 @@ export default function SalesAnalysisPage() {
     module: 'sales-analysis' as const,
     activeTab,
     onTabChange: setActiveTab,
-    visibleTabs: getAllowedSalesTabIds(currentUser),
+    visibleTabs: allowedTabs,
+    footer: isFinTab(activeTab) ? <FinExportButton userId={salesUserId} showCosts={showCosts} currentUser={currentUser} /> : undefined,
     filterNode: <SalesFilterButton fixedSize />,
     onRefresh: handleRefresh,
     showRefresh: true,

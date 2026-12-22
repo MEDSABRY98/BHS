@@ -45,7 +45,6 @@ const GROUPS: SystemGroup[] = [
   { id: 'money-control', title: 'Money Control', color: 'teal', modules: ['expected-cash', 'petty-cash', 'transfer-requests', 'vouchers'] },
   { id: 'inventory-control', title: 'Inventory Control', color: 'blue', modules: ['inventory-item-code', 'inventory-counting', 'inventory-scrap', 'inventory-transfer', 'value-chain'] },
   { id: 'customers-suppliers', title: 'Customers & Suppliers', color: 'red', modules: ['customers-analysis', 'customer-profile', 'suppliers-analysis', 'collections-analysis', 'lpo-management', 'customers-discounts'] },
-  { id: 'sales-control', title: 'Sales Control', color: 'emerald', modules: ['sales-analysis', 'financial-categories'] },
   { id: 'data-control', title: 'Data Control', color: 'sky', modules: ['database', 'data-update'] },
   { id: 'debit-credit', title: 'Debit & Credit', color: 'indigo', modules: ['debit-notes', 'credit-notes'] },
   { id: 'hr-staff', title: 'HR - Staff', color: 'yellow', modules: ['staff-advances', 'staff-entitlements'] },
@@ -172,7 +171,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
       vouchers: ['cash-receipt', 'cash-handover'],
       'cash-handling': ['cash-receipt', 'cash-handover'],
       'customers-analysis': ['debit'],
-      'sales-analysis': ['sales'],
+      'sales-analysis': ['sales', 'financial-categories'], // the financial tabs live inside Sales Analysis
     };
     if ([systemId, ...(aliases[systemId] || [])].some((id) => adminOf[id])) return true;
 
@@ -189,7 +188,7 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
                  perms.systems.includes('vouchers');
         }
         if (systemId === 'sales-analysis') {
-          return perms.systems.includes('sales') || perms.systems.includes('sales-analysis');
+          return ['sales', 'sales-analysis', 'financial-categories'].some((id) => perms.systems.includes(id));
         }
         if (systemId === 'customers-analysis') {
           // Admin Control grants this module as 'debit'
@@ -222,7 +221,6 @@ export default function HomeSelection({ currentUser, onLogout }: HomeSelectionPr
     { id: 'inventory-transfer', title: 'Inventory Transfer', path: '/InventoryTransfer', color: 'orange' },
     { id: 'purchase-price-tracking', title: 'Purchase Price Tracking', path: '/PurchasePriceTracking', color: 'yellow' },
     { id: 'sales-analysis', title: 'Sales Analysis', path: '/SalesAnalysis', color: 'emerald' },
-    { id: 'financial-categories', title: 'Financial Sales', path: '/FinancialSales', color: 'emerald' },
     { id: 'lpo-management', title: 'Invoices Tracking', path: '/InvoicesTracking', color: 'yellow' },
     { id: 'database', title: 'Database', path: '/DataBase', color: 'sky' },
     { id: 'data-update', title: 'Data Update', path: '/DataUpdate', color: 'sky' },

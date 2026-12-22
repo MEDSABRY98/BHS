@@ -94,6 +94,19 @@ export function parsePurchase(table: unknown[][]): PurchaseRow[] {
   return rows;
 }
 
+/** the lines in the Purchase Details template layout, in the order of the file */
+export function toPurchaseDetails(rows: PurchaseRow[]): Record<string, string | number>[] {
+  const num = (n: number) => (isNaN(n) ? '' : Math.round(n * 1e6) / 1e6);
+  return rows.map((r) => ({
+    DATE: r.date,
+    'INVOICE NUMBER': r.inv,
+    'SUPPLIER ID': r.sup,
+    'PRODUCT ID': r.prod,
+    'UNIT PRICE': num(r.price),
+    QTY: num(r.qty),
+  }));
+}
+
 function group(rows: PurchaseRow[], key: (r: PurchaseRow) => string, name?: (r: PurchaseRow) => string): PurchaseGroup[] {
   const map = new Map<string, PurchaseGroup & { inv: Set<string> }>();
   for (const r of rows) {

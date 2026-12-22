@@ -199,7 +199,7 @@ export const SYSTEMS = [
     { id: 'inventory-transfer', label: 'Inventory Transfer' },
     { id: 'purchase-price-tracking', label: 'Purchase Price Tracking' },
     { id: 'sales', label: 'Sales Analysis' },
-    { id: 'financial-categories', label: 'Financial Sales' },
+    { id: 'financial-categories', label: 'Sales Analysis - Financial Tabs' },
     { id: 'lpo-management', label: 'Invoices Tracking' },
     { id: 'customers-discounts', label: 'Customers Discounts' },
     { id: 'collections-analysis', label: 'Collections Analysis' },

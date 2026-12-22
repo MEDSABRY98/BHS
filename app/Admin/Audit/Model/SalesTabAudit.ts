@@ -17,6 +17,14 @@ export const SALES_TAB_LABELS: Record<string, string> = {
   'sales-new-listings': 'New Listings',
   'sales-download-form': 'Stock Report',
   'sales-my-customers': 'Set Customers',
+  'fincat-overview': 'Fin_Overview',
+  'fincat-categories': 'Fin_Categories',
+  'fincat-profitability': 'Fin_Profitability',
+  'fincat-products': 'Fin_Products',
+  'fincat-salespersons': 'Fin_Salespersons',
+  'fincat-customers': 'Fin_Customers',
+  'fincat-trends': 'Fin_Trends',
+  'fincat-leakage': 'Fin_Free Goods & Returns',
 };
 
 export const SALES_STOCK_REPORT_TAB_LABELS: Record<string, string> = {

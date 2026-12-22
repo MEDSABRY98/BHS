@@ -48,8 +48,8 @@ const PATH_SYSTEMS: { prefix: string; ids: string[] }[] = [
   { prefix: '/InventoryScrap', ids: ['inventory-scrap'] },
   { prefix: '/InventoryTransfer', ids: ['inventory-transfer'] },
   { prefix: '/PurchasePriceTracking', ids: ['purchase-price-tracking'] },
-  { prefix: '/SalesAnalysis', ids: ['sales', 'sales-analysis'] },
-  { prefix: '/FinancialSales', ids: ['financial-categories'] },
+  // the financial tabs live inside Sales Analysis
+  { prefix: '/SalesAnalysis', ids: ['sales', 'sales-analysis', 'financial-categories'] },
   { prefix: '/InvoicesTracking', ids: ['lpo-management'] },
   { prefix: '/CustomersDiscounts', ids: ['customers-discounts'] },
 
