@@ -56,77 +56,77 @@ export default function CustomerTermsNoTagsView({
         <tbody className="divide-y divide-gray-150">
           {filteredCustomers.map((c, index) => (
             <tr key={index} className="group hover:bg-gray-50/50 transition-all text-center">
-              <td className="py-3 px-4 text-center text-xs font-black text-gray-400">{index + 1}</td>
+              <td className="py-3 px-4 text-center text-xs font-medium text-gray-400">{index + 1}</td>
               <td className="py-3 px-4 text-left">
                 <div className="flex flex-col items-start gap-1">
                   <button 
                     onClick={() => setSelectedCustomerForAging(c)}
-                    className={`font-black text-sm block truncate max-w-xs cursor-pointer transition-colors hover:underline ${c.accountStatus === 'ON_HOLD' ? 'text-gray-400 line-through' : 'text-black'}`}
+                    className={`font-semibold text-sm block truncate max-w-xs cursor-pointer transition-colors hover:underline ${c.accountStatus === 'ON_HOLD' ? 'text-gray-400 line-through' : 'text-black'}`}
                     title={c.customerName}
                   >
                     {c.customerName}
                   </button>
                   {c.accountStatus === 'ON_HOLD' && (
-                    <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded text-[9px] font-black uppercase tracking-wider">
+                    <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded text-[9px] font-medium uppercase tracking-wider">
                       On Hold
                     </span>
                   )}
                 </div>
               </td>
               <td className="py-3 px-4 text-center">
-                <span className="inline-flex items-center px-2.5 py-1 bg-blue-50 text-blue-600 rounded-lg text-xs font-black uppercase tracking-wider">
+                <span className="inline-flex items-center px-2.5 py-1 bg-blue-50 text-blue-600 rounded-lg text-xs font-medium uppercase tracking-wider">
                   {c.city}
                 </span>
               </td>
               <td className="py-3 px-4 text-center">
-                <span className="inline-block px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-sm font-black">
+                <span className="inline-block px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-sm font-medium">
                   {c.paymentTerm} days
                 </span>
               </td>
               <td className="py-3 px-4 text-center">
                 {c.exceededDays > 0 ? (
-                  <span className="px-3 py-1 bg-red-50 text-red-600 rounded-lg font-black text-sm">
+                  <span className="px-3 py-1 bg-red-50 text-red-600 rounded-lg font-medium text-sm">
                     +{c.exceededDays} d
                   </span>
                 ) : (
-                  <span className="text-xs text-emerald-600 font-bold">OK</span>
+                  <span className="text-xs text-emerald-600 font-normal">OK</span>
                 )}
               </td>
               <td className="py-3 px-4 text-center">
-                <span className="text-sm font-black text-black whitespace-nowrap">
+                <span className="text-sm font-medium text-black whitespace-nowrap">
                   {c.netDebt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
                 </span>
               </td>
               <td className="py-3 px-4 text-center">
-                <span className={`text-sm font-black whitespace-nowrap ${c.severeDebt > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                <span className={`text-sm font-medium whitespace-nowrap ${c.severeDebt > 0 ? 'text-red-600' : 'text-gray-400'}`}>
                   {c.severeDebt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
                 </span>
               </td>
               <td className="py-3 px-4 text-center">
                 {c.creditLimit > 0 ? (
-                  <span className="text-sm font-black text-gray-500 whitespace-nowrap">
+                  <span className="text-sm font-medium text-gray-500 whitespace-nowrap">
                     {c.creditLimit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
                   </span>
                 ) : (
-                  <span className="text-xs text-gray-300 font-bold">—</span>
+                  <span className="text-xs text-gray-300 font-normal">—</span>
                 )}
               </td>
               <td className="py-3 px-4 text-center">
                 {c.exceededAmount > 0.01 ? (
-                  <span className="px-2 py-1 bg-red-50 text-red-600 rounded-lg font-black text-xs whitespace-nowrap">
+                  <span className="px-2 py-1 bg-red-50 text-red-600 rounded-lg font-medium text-xs whitespace-nowrap">
                     +{c.exceededAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
                   </span>
                 ) : (
-                  <span className="text-xs text-emerald-600 font-bold whitespace-nowrap">OK</span>
+                  <span className="text-xs text-emerald-600 font-normal whitespace-nowrap">OK</span>
                 )}
               </td>
               <td className="py-3 px-4 text-center">
                 {c.exceededAmount > 0.01 ? (
-                  <span className="inline-block px-2.5 py-1 bg-red-100 text-red-700 text-xs font-black rounded-lg">
+                  <span className="inline-block px-2.5 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-lg">
                     {c.exceededPercentage.toFixed(1)}%
                   </span>
                 ) : (
-                  <span className="text-xs text-gray-300 font-bold">—</span>
+                  <span className="text-xs text-gray-300 font-normal">—</span>
                 )}
               </td>
               <td className="py-3 px-4 text-center">

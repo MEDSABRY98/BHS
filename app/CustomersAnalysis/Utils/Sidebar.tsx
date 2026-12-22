@@ -3,7 +3,7 @@ import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefre
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useMemo } from 'react';
 
-import { Users, Layers, FileText, Activity, FileSpreadsheet, UserCheck, Hourglass, ArrowLeft, ChevronRight, Wallet, X, ShieldAlert, ClipboardCheck, PieChart } from 'lucide-react';
+import { Users, Layers, FileText, Activity, FileSpreadsheet, UserCheck, Hourglass, ArrowLeft, ChevronRight, Wallet, X, ShieldAlert, ClipboardCheck, PieChart, CalendarCheck } from 'lucide-react';
 import { useDebitData } from '../Context/DebitDataContext';
 import FilterModal from '../Modals/FilterModal';
 import { useGlobalDebitFilter } from '../Hooks/useGlobalDebitFilter';
@@ -27,6 +27,7 @@ const allTabs = [
   { id: 'credit-limit', label: 'Customer Terms', icon: ShieldAlert },
   { id: 'customers-group', label: 'Customers Group', icon: Layers },
   { id: 'payment-reconciliation', label: 'Payment Reconciliation', icon: ClipboardCheck },
+  { id: 'payment-months', label: 'Payment Months', icon: CalendarCheck },
   { id: 'all-transactions', label: 'All Transactions', icon: FileText },
   { id: 'customers-open-matches', label: 'Open Transactions', icon: Activity },
   { id: 'cities', label: 'Cities', icon: UserCheck },

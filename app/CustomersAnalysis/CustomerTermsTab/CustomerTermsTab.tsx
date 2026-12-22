@@ -353,9 +353,6 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
               title="Filter Customers"
             >
               <Filter className="h-5 w-5" />
-              {(appliedStatusFilter !== 'ALL' || appliedMinExceededDays || appliedMinExceededAmount) && (
-                <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
-              )}
             </button>
 
             <button

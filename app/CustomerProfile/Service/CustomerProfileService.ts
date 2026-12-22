@@ -17,6 +17,8 @@ import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { loadCustomers, loadUsers } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 import type { LedgerRow, Period, SalesCustomerInfo, SalesLine, SalesProductInfo, SalespersonData, SalespersonOption } from '@/app/SalespersonAnalysis/Utils/Types';
 import type { InvoiceRow } from '@/types';
+import { loadPaymentMonthMap } from '@/app/CustomersAnalysis/Service/payment_months_store';
+import { paymentKey } from '@/app/CustomersAnalysis/Utils/PaymentMonths';
 
 const MODULE_ID = 'customer-profile';
 const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();
@@ -203,16 +205,20 @@ export async function GetCustomerProfileData(input: { customer: string; period: 
   }
   mine.forEach((c) => addTag(c.mainName, c.tag || ''));
 
+  const paymentMonths = await loadPaymentMonthMap();
   const ledger: LedgerRow[] = [];
   for (const r of rows) {
     const key = String(r.matching || '').trim();
     const closedOldGroup = key && Math.abs(groupNet.get(key) || 0) < 0.01 && (groupLastDate.get(key) || '') < windowStart;
     if (closedOldGroup) continue;
+    const picked = paymentMonths.get(paymentKey(r.number, r.customerId, r.date));
     ledger.push({
       id: String(r.id),
       date: dayOf(r.date),
       dueDate: dayOf(r.dueDate),
       paymentDate: dayOf(r.paymentDate) || undefined,
+      paidMonths: picked?.months,
+      paidOn: picked?.paymentDate,
       number: r.number || '',
       customerId: r.customerId || '',
       customerName: r.customerName || '',

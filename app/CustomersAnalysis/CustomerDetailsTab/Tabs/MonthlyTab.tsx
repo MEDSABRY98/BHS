@@ -15,8 +15,8 @@ export default function MonthlyTab(props: SharedTabProps) {
             <tr>
               <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Month</th>
               <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Net Sales</th>
-              <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Net Payment</th>
-              <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Discounts (BIL & JV)</th>
+              <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Discount</th>
+              <th className="px-4 py-3 text-center font-semibold bg-gray-200 border-b border-gray-300" style={{ width: '25%' }}>Payment</th>
             </tr>
           </thead>
           <tbody>
@@ -28,11 +28,11 @@ export default function MonthlyTab(props: SharedTabProps) {
                 <td className="px-4 py-3 text-center text-lg text-blue-600">
                   {row.debit.toLocaleString('en-US')}
                 </td>
-                <td className="px-4 py-3 text-center text-lg text-green-600">
-                  {row.credit.toLocaleString('en-US')}
-                </td>
                 <td className="px-4 py-3 text-center text-lg text-yellow-600 font-bold">
                   {row.discounts.toLocaleString('en-US')}
+                </td>
+                <td className="px-4 py-3 text-center text-lg text-green-600">
+                  {row.credit.toLocaleString('en-US')}
                 </td>
               </tr>
             ))}
@@ -41,11 +41,11 @@ export default function MonthlyTab(props: SharedTabProps) {
               <td className="px-4 py-3 text-center text-lg">
                 {monthlyDebt.reduce((sum, r) => sum + r.debit, 0).toLocaleString('en-US')}
               </td>
-              <td className="px-4 py-3 text-center text-lg">
-                {monthlyDebt.reduce((sum, r) => sum + r.credit, 0).toLocaleString('en-US')}
-              </td>
               <td className="px-4 py-3 text-center text-lg text-yellow-700">
                 {monthlyDebt.reduce((sum, r) => sum + r.discounts, 0).toLocaleString('en-US')}
+              </td>
+              <td className="px-4 py-3 text-center text-lg">
+                {monthlyDebt.reduce((sum, r) => sum + r.credit, 0).toLocaleString('en-US')}
               </td>
             </tr>
           </tbody>

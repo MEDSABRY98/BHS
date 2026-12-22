@@ -14,6 +14,7 @@ import OpenTransactionsTab from './OpenTransactionsTab/OpenTransactionsTab';
 import AllTransactionsTab from './AllTransactionsTab/AllTransactionsTab';
 import PaymentReconciliationTab from './PaymentReconciliationTab/PaymentReconciliationTab';
 import CityTab from './CityTab/CityTab';
+import PaymentMonthsTab from './PaymentMonthsTab/PaymentMonthsTab';
 
 import AgesTab from './AgesTab/AgesTab';
 import CustomersTab from './CustomersTab/CustomersTab';
@@ -35,6 +36,7 @@ const TABS_NEEDING_FULL_DATA = new Set([
   'credit-limit',
   'customers-group',
   'payment-reconciliation',
+  'payment-months',
   'all-transactions',
   'customers-open-matches',
   'payment-tracker',
@@ -174,6 +176,9 @@ function DebitPageShell({
         </TabPanel>
         <TabPanel tabId="payment-reconciliation" activeTab={activeTab} isVisited={visitedTabs.has('payment-reconciliation') && dataReady}>
           <PaymentReconciliationTab data={globallyFilteredData} />
+        </TabPanel>
+        <TabPanel tabId="payment-months" activeTab={activeTab} isVisited={visitedTabs.has('payment-months') && dataReady}>
+          <PaymentMonthsTab data={globallyFilteredData} />
         </TabPanel>
         <TabPanel tabId="all-transactions" activeTab={activeTab} isVisited={visitedTabs.has('all-transactions') && dataReady}>
           <AllTransactionsTab data={globallyFilteredData} />

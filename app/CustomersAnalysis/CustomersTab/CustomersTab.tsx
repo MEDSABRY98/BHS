@@ -833,7 +833,7 @@ export default function CustomersTab({
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="p-6 flex flex-col h-full">
       {/* Header Toolbar */}
       <div className="py-2 flex items-center gap-3 overflow-x-auto no-scrollbar">
         <div className="w-10 shrink-0">

@@ -689,6 +689,7 @@ const lateKey = (days: number): LatenessKey =>
  * part is aged on the payment date with the same rule as the debit aging:
  * 'months' (default) = invoice month + payment term, from the 1st of the next month;
  * 'days' = from the due date. Payments without matching = "unapplied".
+ * Months picked by hand (Payment Months) replace both for that payment.
  */
 export function ComputeCollectionQuality(data: SalespersonData, mode: AgingMode = 'months') {
   const { period } = data;
@@ -714,13 +715,28 @@ export function ComputeCollectionQuality(data: SalespersonData, mode: AgingMode 
   // unmatched payments
   for (const raw of data.ledger) {
     const r = raw.paymentDate ? { ...raw, date: raw.paymentDate } : raw;
-    if (r.matching || !isPaymentRow(r) || getPaymentCategory(r) !== 'Payment') continue;
+    if (r.paidMonths || r.matching || !isPaymentRow(r) || getPaymentCategory(r) !== 'Payment') continue;
     const amount = paymentAmount(r);
     if (isCurrent(r.date)) {
       unapplied += amount;
       unappliedByCustomer.set(r.customerName, (unappliedByCustomer.get(r.customerName) || 0) + amount);
       paymentsByCustomer.set(r.customerName, (paymentsByCustomer.get(r.customerName) || 0) + 1);
     } else if (isPrev(r.date)) unappliedPrev += amount;
+  }
+
+  // months picked by hand (Payment Months): win over the matching
+  for (const r of data.ledger) {
+    if (!r.paidMonths?.length || !isPaymentRow(r) || getPaymentCategory(r) !== 'Payment') continue;
+    const date = r.paidOn || r.paymentDate || r.date;
+    if (!isCurrent(date) && !isPrev(date)) continue;
+    // each month gets its share of the payment and is aged like an invoice of that month
+    const picked = r.paidMonths.reduce((s, m) => s + m.amount, 0);
+    for (const m of r.paidMonths) {
+      const share = picked > 0 ? m.amount / picked : 1 / r.paidMonths.length;
+      const late = computeDaysOverdue('', `${m.month}-01`, new Date(`${date}T00:00:00`), r.paymentTerm ?? 0, mode);
+      parts.push({ date, customer: r.customerName, amount: paymentAmount(r) * share, late });
+    }
+    if (isCurrent(date)) paymentsByCustomer.set(r.customerName, (paymentsByCustomer.get(r.customerName) || 0) + 1);
   }
 
   // matched payments: FIFO over the group's invoices
@@ -738,7 +754,8 @@ export function ComputeCollectionQuality(data: SalespersonData, mode: AgingMode 
     let i = 0;
     for (const cr of credits) {
       let left = cr.credit;
-      const counts = isPaymentRow(cr) && getPaymentCategory(cr) === 'Payment' && (isCurrent(cr.date) || isPrev(cr.date));
+      // a payment with picked months still uses up the group's invoices, but was counted above
+      const counts = !cr.paidMonths && isPaymentRow(cr) && getPaymentCategory(cr) === 'Payment' && (isCurrent(cr.date) || isPrev(cr.date));
       if (counts && isCurrent(cr.date)) paymentsByCustomer.set(cr.customerName, (paymentsByCustomer.get(cr.customerName) || 0) + 1);
       while (left > 0.005 && i < invoices.length) {
         const take = Math.min(left, invoices[i].left);

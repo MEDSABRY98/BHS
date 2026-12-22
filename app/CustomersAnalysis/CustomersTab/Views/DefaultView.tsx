@@ -1,9 +1,7 @@
 import React from 'react';
-import { flexRender, Table } from '@tanstack/react-table';
-import { Printer, Mail } from 'lucide-react';
-import NoData from '@/app/Components/DataState/NoDataTab';
+import { Table } from '@tanstack/react-table';
 import { CustomerAnalysis } from '@/types';
-import { copyToClipboard, calculateDebtRating } from '../CstomersUtils';
+import CustomersTable from './CustomersTable';
 
 interface DefaultViewProps {
   table: Table<CustomerAnalysis>;
@@ -32,194 +30,18 @@ const DefaultView: React.FC<DefaultViewProps> = ({
   filteredData,
 }) => {
   return (
-    <>
-      <div className="mb-3 bg-[#182E56] px-4 py-3 rounded-2xl border-b-[3px] border-[#C4A052] shadow-sm">
-        <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
-          {table.getHeaderGroups().map((headerGroup) => (
-            <div key={headerGroup.id} className="contents">
-              {headerGroup.headers.filter(h => h.column.id !== 'select').map((header) => {
-                const columnId = header.column.id;
-                const isName = columnId === 'customerName';
-                const isCity = columnId === 'city';
-                return (
-                  <div
-                    key={header.id}
-                    className={`flex items-center justify-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-black text-[11px] uppercase tracking-[0.1em] text-[#C4A052] ${isName ? 'md:col-span-3' : 'md:col-span-1'
-                      } ${isCity ? 'hidden md:flex' : ''} hover:bg-[#223a6b] cursor-pointer`}
-                  >
-                    <div className="flex items-center justify-center gap-2 w-full">
-                      {isName && (
-                        <div className="flex items-center gap-2 mr-2">
-                          {(() => {
-                            const selectHeader = headerGroup.headers.find(h => h.column.id === 'select');
-                            return selectHeader ? flexRender(selectHeader.column.columnDef.header, selectHeader.getContext()) : null;
-                          })()}
-                        </div>
-                      )}
-                      <button
-                        onClick={header.column.getToggleSortingHandler()}
-                        className="flex items-center justify-center gap-2 text-[#C4A052]"
-                      >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        <span className="text-[#C4A052]">
-                          {{
-                            asc: '↑',
-                            desc: '↓',
-                          }[header.column.getIsSorted() as string] ?? (
-                              <span className="text-[#C4A052]/50">↕</span>
-                            )}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {table.getRowModel().rows.length === 0 ? (
-        <NoData />
-      ) : (
-        <>
-          <div className="space-y-2 mb-6">
-            {table.getRowModel().rows.map((row, index) => {
-              const customer = row.original;
-              const netDebt = customer.netDebt;
-              const rating = calculateDebtRating(customer);
-              const ratingColor = rating === 'Good' ? 'from-emerald-500 to-green-600' : rating === 'Medium' ? 'from-amber-500 to-yellow-600' : 'from-red-500 to-rose-600';
-              const ratingBg = rating === 'Good' ? 'bg-emerald-50 border-emerald-200' : rating === 'Medium' ? 'bg-amber-50 border-amber-200' : 'bg-red-50 border-red-200';
-              const ratingText = rating === 'Good' ? 'text-emerald-700' : rating === 'Medium' ? 'text-amber-700' : 'text-red-700';
-
-              return (
-                <div
-                  key={row.id}
-                  className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-[#C4A052]/60 hover:bg-[#C4A052]/[0.04] transition-all duration-200 overflow-hidden group"
-                >
-                  <div className="py-3 px-4">
-                    <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
-                      <div className="md:col-span-3">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-black text-slate-400 min-w-[24px]">#{index + 1}</span>
-                          <input
-                            type="checkbox"
-                            checked={selectedCustomersForDownload.has(customer.customerName)}
-                            onChange={() => toggleCustomerSelection(customer.customerName)}
-                            onClick={(e) => e.stopPropagation()}
-                            className="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer shrink-0"
-                          />
-                          <button
-                            onClick={() => setSelectedCustomer(customer.customerName)}
-                            className="text-[15px] font-black text-slate-900 hover:text-[#182E56] transition-colors text-left flex-1 group-hover:underline"
-                          >
-                            {customer.customerName}
-                          </button>
-                          <span className="shrink-0 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold whitespace-nowrap" title="Payment term">
-                            {(customer as any).paymentTerm ?? '—'} days
-                          </span>
-                          <button
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              const buttonEl = (e.currentTarget as HTMLButtonElement | null);
-                              const originalTitle = buttonEl?.title || 'Copy customer name';
-                              const success = await copyToClipboard(customer.customerName);
-                              if (success && buttonEl) {
-                                buttonEl.title = 'Copied!';
-                                setTimeout(() => { buttonEl.title = originalTitle; }, 2000);
-                              }
-                            }}
-                            className="flex flex-col gap-0.5 p-1 hover:bg-gray-100 rounded transition-colors shrink-0 ml-auto"
-                            title="Copy customer name"
-                          >
-                            <div className="w-3 h-3 border border-gray-600 rounded-sm"></div>
-                            <div className="w-3 h-3 border border-gray-600 rounded-sm"></div>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="md:col-span-1 hidden md:flex items-center justify-center">
-                        <span className="text-sm font-semibold text-gray-700 text-center">
-                          {(() => {
-                            const val = customer.cities;
-                            if (val && val instanceof Set && val.size > 0) return Array.from(val).join(', ');
-                            if (Array.isArray(val) && val.length > 0) return val.join(', ');
-                            return '-';
-                          })()}
-                        </span>
-                      </div>
-
-                      <div className="md:col-span-1">
-                        <button
-                          onClick={() => setSelectedCustomerForMonths(customer.customerName)}
-                          className={`text-base font-black transition-colors w-full text-center ${netDebt > 0 ? 'text-red-600 hover:text-red-700' : netDebt < 0 ? 'text-green-600 hover:text-green-700' : 'text-gray-600 hover:text-gray-700'}`}
-                          title="Click to view monthly debt breakdown"
-                        >
-                          {netDebt.toLocaleString('en-US')}
-                        </button>
-                      </div>
-
-
-                      <div className="md:col-span-1 flex items-center justify-center">
-                        <div className="text-center">
-                          <span className="text-sm font-bold text-slate-700">
-                            {customer.avgPaymentInterval ? `${customer.avgPaymentInterval.toFixed(1)} days` : '-'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="md:col-span-1">
-                        <div className="flex justify-center">
-                          <button
-                            onClick={() => {
-                              const breakdown = calculateDebtRating(customer, true);
-                              setSelectedRatingCustomer(customer);
-                              setRatingBreakdown(breakdown);
-                            }}
-                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold ${ratingText} ${ratingBg} border-2 transition-all hover:shadow-lg hover:scale-105 cursor-pointer`}
-                            title="اضغط لعرض تفاصيل التقييم"
-                          >
-                            <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${ratingColor}`}></div>
-                            {rating}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="bg-[#F6F0E0] rounded-2xl border-2 border-[#C4A052] shadow-sm mt-6 overflow-hidden">
-            <div className="py-3 px-4">
-              <div className="grid grid-cols-1 md:grid-cols-7 gap-4 items-center">
-                <div className="md:col-span-3"></div>
-                <div className="md:col-span-1 hidden md:block"></div>
-                <div className="md:col-span-1">
-                  <p className={`text-base font-black text-center ${filteredData.reduce((sum, c) => sum + c.netDebt, 0) > 0 ? 'text-red-600' : filteredData.reduce((sum, c) => sum + c.netDebt, 0) < 0 ? 'text-green-600' : 'text-gray-600'}`}>
-                    {filteredData.reduce((sum, c) => sum + c.netDebt, 0).toLocaleString('en-US')}
-                  </p>
-                </div>
-                <div className="md:col-span-1 flex items-center justify-center">
-                  <div className="text-center">
-                    <span className="text-sm font-bold text-slate-700">
-                      {(() => {
-                        const c = filteredData.filter(d => d.avgPaymentInterval);
-                        if (!c.length) return '-';
-                        const avg = c.reduce((sum, d) => sum + (d.avgPaymentInterval || 0), 0) / c.length;
-                        return `${avg.toFixed(1)} days`;
-                      })()}
-                    </span>
-                  </div>
-                </div>
-                <div className="md:col-span-1"><p className="text-base font-black text-[#182E56] text-center" title="Total Customers Count">{filteredData.length}</p></div>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-    </>
+    <CustomersTable
+      table={table}
+      groups={[{ tag: '', rows: table.getRowModel().rows }]}
+      totals={filteredData}
+      showTerm
+          selectedCustomersForDownload={selectedCustomersForDownload}
+      toggleCustomerSelection={toggleCustomerSelection}
+      setSelectedCustomer={setSelectedCustomer}
+      setSelectedCustomerForMonths={setSelectedCustomerForMonths}
+      setSelectedRatingCustomer={setSelectedRatingCustomer}
+      setRatingBreakdown={setRatingBreakdown}
+    />
   );
 };
 

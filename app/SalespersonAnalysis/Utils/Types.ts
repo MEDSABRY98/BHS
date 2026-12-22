@@ -33,6 +33,10 @@ export type LedgerRow = {
   dueDate: string;
   /** payments: when the money is actually collected (cheque due date); '' = date */
   paymentDate?: string;
+  /** payments: the month(s) chosen by hand in Customers Analysis → Payment Months */
+  paidMonths?: { month: string; amount: number }[];
+  /** collection date saved with paidMonths */
+  paidOn?: string;
   number: string;
   customerId: string;
   customerName: string; // main customer name

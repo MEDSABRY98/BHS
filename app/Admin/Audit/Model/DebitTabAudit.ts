@@ -10,6 +10,7 @@ export const DEBIT_TAB_LABELS: Record<string, string> = {
   'customers-group': 'Customers Group',
   'payment-reconciliation': 'Payment Reconciliation',
   'payment-reconciliation-saved': 'Saved Reconciliations',
+  'payment-months': 'Payment Months',
   'all-transactions': 'All Transactions',
   'customers-open-matches': 'Open Transactions',
   'payment-tracker': 'Payment Tracker',

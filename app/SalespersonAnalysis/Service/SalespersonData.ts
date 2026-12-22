@@ -15,6 +15,8 @@ import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import type { InvoiceRow } from '@/types';
 import type { LedgerRow, Period, SalesCustomerInfo, SalesLine, SalesProductInfo, SalespersonData } from '../Utils/Types';
 import { loadCustomers, loadUsers } from './DailyReportData';
+import { loadPaymentMonthMap } from '@/app/CustomersAnalysis/Service/payment_months_store';
+import { paymentKey, type PaymentMonth } from '@/app/CustomersAnalysis/Utils/PaymentMonths';
 
 const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();
 const dayOf = (v: unknown) => String(v ?? '').split('T')[0].trim();
@@ -34,16 +36,18 @@ export type SalespersonInputs = {
   customers: Awaited<ReturnType<typeof loadCustomers>>;
   salesAll: any[];
   sheet: InvoiceRow[];
+  paymentMonths: Map<string, PaymentMonth>;
 };
 
 export async function LoadSalespersonInputs(): Promise<SalespersonInputs> {
-  const [{ idByKey, nameById }, customers, salesAll, sheet] = await Promise.all([
+  const [{ idByKey, nameById }, customers, salesAll, sheet, paymentMonths] = await Promise.all([
     loadUsers(),
     loadCustomers(),
     getSalesDataServer() as Promise<any[]>,
     getSheetData('salesperson-analysis') as Promise<InvoiceRow[]>,
+    loadPaymentMonthMap(),
   ]);
-  return { idByKey, nameById, customers, salesAll, sheet };
+  return { idByKey, nameById, customers, salesAll, sheet, paymentMonths };
 }
 
 /** Salesperson id (as stored in bhs_USERS) for an id or a name. */
@@ -62,7 +66,7 @@ export async function BuildSalespersonData(opts: {
   if (!ISO_DAY.test(String(start)) || !ISO_DAY.test(String(end)) || start > end) {
     throw new Error('Invalid period');
   }
-  const { idByKey, nameById, customers, salesAll, sheet } = opts.inputs || (await LoadSalespersonInputs());
+  const { idByKey, nameById, customers, salesAll, sheet, paymentMonths } = opts.inputs || (await LoadSalespersonInputs());
 
   const targetId = idByKey.get(norm(opts.salespersonId)) || norm(opts.salespersonId);
   const salesperson = { id: targetId, name: nameById.get(targetId) || opts.salespersonId };
@@ -135,7 +139,7 @@ export async function BuildSalespersonData(opts: {
     const key = String(r.matching || '').trim();
     if (key) {
       groupNet.set(key, (groupNet.get(key) || 0) + (Number(r.debit) || 0) - (Number(r.credit) || 0));
-      const d = dayOf(r.date);
+      const d = paymentMonths.get(paymentKey(r.number, r.customerId, r.date))?.paymentDate || dayOf(r.date);
       if (d > (groupLastDate.get(key) || '')) groupLastDate.set(key, d);
     }
     const tag = customers.get(norm(r.customerId))?.tag || '';
@@ -158,11 +162,14 @@ export async function BuildSalespersonData(opts: {
     const key = String(r.matching || '').trim();
     const closedOldGroup = key && Math.abs(groupNet.get(key) || 0) < 0.01 && (groupLastDate.get(key) || '') < windowStart;
     if (closedOldGroup) continue;
+    const picked = paymentMonths.get(paymentKey(r.number, r.customerId, date));
     ledger.push({
       id: String(r.id),
       date,
       dueDate: dayOf(r.dueDate),
       paymentDate: dayOf(r.paymentDate) || undefined,
+      paidMonths: picked?.months,
+      paidOn: picked?.paymentDate,
       number: r.number || '',
       customerId: r.customerId || '',
       customerName: r.customerName || '',
