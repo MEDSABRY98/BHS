@@ -197,29 +197,41 @@ export function reconcile(sup: Txn[], own: Txn[], opt: ReconcileOptions): Reconc
   const S = sup.map((r) => ({ ...r, used: false }));
   const O = own.map((r) => ({ ...r, used: false }));
   const pairs: Pair[] = [];
-  const pass = (ok: (s: Txn, o: Txn) => boolean, type: PairType) => {
+  const pass = (ok: (s: Txn, o: Txn) => boolean, type: PairType, after?: (s: Txn, o: Txn) => void) => {
     const c: [Txn, Txn, number, number][] = [];
     for (const s of S) for (const o of O) if ((inP(s) || inP(o)) && ok(s, o)) c.push([s, o, Math.abs(s.amount - o.amount), days(s.date, o.date)]);
     c.sort((a, b) => a[2] - b[2] || a[3] - b[3]);
     for (const [s, o] of c)
       if (!s.used && !o.used) {
         s.used = o.used = true;
+        after?.(s, o);
         pairs.push({ s, o, type });
       }
   };
   const eq = (s: Txn, o: Txn) => Math.abs(s.amount - o.amount) <= tol + 1e-9;
   pass((s, o) => eq(s, o) && sameRef(s, o), 'ok');
   pass((s, o) => sameRef(s, o) && s.amount * o.amount > 0 && Math.abs(s.amount - o.amount) <= Math.max(5, Math.abs(s.amount) * 0.1), 'diff');
+  // the same document on both sides (the supplier writes our own number, e.g. 67/RBILL/2026/11/0002) with the same value but the opposite sign:
+  // a return the supplier shows as a positive line. It is registered on both sides, so it is matched, and read with our sign so the totals stay right
+  pass(
+    (s, o) => sameRef(s, o) && s.amount * o.amount < 0 && Math.abs(Math.abs(s.amount) - Math.abs(o.amount)) <= tol + 1e-9,
+    'ok',
+    (s, o) => {
+      s.amount = (o.amount < 0 ? -1 : 1) * Math.abs(s.amount);
+    },
+  );
   // returns: the supplier uses its own credit-note numbers, so the exact amount is the match
   const ret = (s: Txn, o: Txn) => s.amount < 0 && !o.refs.length;
   pass((s, o) => eq(s, o) && ret(s, o) && days(s.date, o.date) <= Math.max(window, 60), 'ok');
   pass((s, o) => eq(s, o) && days(s.date, o.date) <= window, 'amount');
   pass((s, o) => sameRef(s, o) && s.amount * o.amount > 0, 'diff');
+  // the same exact amount a few weeks apart (our entry may group several supplier invoices and be dated later): listed with the amount-only matches for review
+  pass((s, o) => eq(s, o) && days(s.date, o.date) <= Math.max(window, 31), 'amount');
 
   const onlyS = S.filter((r) => !r.used && inP(r));
   const onlyO = O.filter((r) => !r.used && inP(r));
   const sum = (a: Txn[]) => a.reduce((t, x) => t + x.amount, 0);
-  const supplier = sum(sup.filter(inP));
+  const supplier = sum(S.filter(inP)); // after the sign of the returns above was read the way ours has it
   const mine = sum(own.filter(inP));
   const cross = pairs.reduce((t, p) => t + (inP(p.s) ? p.s.amount : 0) - (inP(p.o) ? p.o.amount : 0) - (inP(p.s) && inP(p.o) ? p.s.amount - p.o.amount : 0), 0);
   const byType = (t: PairType) => pairs.filter((p) => p.type === t).sort((a, b) => a.s.date.localeCompare(b.s.date));
