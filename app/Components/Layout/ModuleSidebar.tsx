@@ -106,6 +106,7 @@ export const SIDEBAR_MODULES = {
     tabs: [
       { id: 'new', label: 'New Petty Cash', icon: FilePlus2 },
       { id: 'records', label: 'My Petty Cash', icon: LayoutGrid },
+      { id: 'analytics', label: 'Analytics', icon: PieChart },
       { id: 'analysis', label: 'Analysis', icon: BarChart3 },
       { id: 'accounts', label: 'Accounts', icon: Layers },
       { id: 'beneficiaries', label: 'Beneficiaries', icon: Users },
@@ -296,6 +297,8 @@ interface ModuleSidebarProps<Id extends string> {
   onOpenFilters?: () => void;
   filtersActive?: boolean;
   filtersTitle?: string;
+  /** a tab's name that depends on the user (e.g. All / My), by tab id */
+  tabLabels?: Partial<Record<Id, string>>;
   /** the module's own extra footer buttons */
   footer?: ReactNode;
   /** anything the sidebar itself renders, such as its filters modal */
@@ -325,6 +328,7 @@ export default function ModuleSidebar<Id extends string>({
   onOpenFilters,
   filtersActive = false,
   filtersTitle,
+  tabLabels,
   footer,
   children,
 }: ModuleSidebarProps<Id>) {
@@ -336,6 +340,7 @@ export default function ModuleSidebar<Id extends string>({
   const tabs = visibleTabs
     ? entry.tabs.filter((tab) => (visibleTabs as readonly string[]).includes(tab.id))
     : entry.tabs;
+  const labelOf = (tab: { id: string; label: string }) => (tabLabels as Record<string, string> | undefined)?.[tab.id] ?? tab.label;
 
   return (
     <div className="flex flex-col h-full bg-white text-slate-800 border-r border-slate-200">
@@ -394,7 +399,7 @@ export default function ModuleSidebar<Id extends string>({
               onMouseEnter={(e) => {
                 if (isCollapsed) {
                   const rect = e.currentTarget.getBoundingClientRect();
-                  setHoveredTab({ label: tab.label, top: rect.top + (rect.height / 2) - 12 });
+                  setHoveredTab({ label: labelOf(tab), top: rect.top + (rect.height / 2) - 12 });
                 }
               }}
               onMouseLeave={() => setHoveredTab(null)}
@@ -414,7 +419,7 @@ export default function ModuleSidebar<Id extends string>({
                 }`}
               />
               {!isCollapsed && (
-                <span className="text-sm tracking-wide whitespace-nowrap overflow-hidden text-left">{tab.label}</span>
+                <span className="text-sm tracking-wide whitespace-nowrap overflow-hidden text-left">{labelOf(tab)}</span>
               )}
               {!isCollapsed && isActive && (
                 <ChevronRight className="w-4 h-4 ml-auto text-white animate-in fade-in duration-200" />

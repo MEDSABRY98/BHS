@@ -14,6 +14,7 @@ import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import PettyCashForm from './Components/PettyCashForm';
 import PettyCashCards from './Components/PettyCashCards';
 import PettyCashAnalysisTab from './Components/PettyCashAnalysisTab';
+import PettyCashAnalyticsTab from './Components/PettyCashAnalyticsTab';
 import PettyCashAccountsTab from './Components/PettyCashAccountsTab';
 import PettyCashBeneficiariesTab from './Components/PettyCashBeneficiariesTab';
 import { getPettyCashPermissions, listPettyCash } from './Service/PettyCashService';
@@ -135,6 +136,7 @@ export default function PettyCashPage() {
     visibleTabs,
     onRefresh: canSeeRecords ? () => void loadData(true) : undefined,
     refreshing,
+    tabLabels: { records: permissions?.viewAll ? 'All Petty Cash' : 'My Petty Cash' } as Partial<Record<PettyCashTabId, string>>,
   };
 
   return (
@@ -199,6 +201,15 @@ export default function PettyCashPage() {
                     currentUserName={currentUser?.name || ''}
                     onDeleted={(id) => setItems((prev) => prev.filter((p) => p.ID !== id))}
                   />
+                )
+              )}
+              {activeTab === 'analytics' && visibleTabs.includes('analytics') && canSeeRecords && (
+                loading && !loaded ? (
+                  <TabLoader className="!min-h-[70vh] flex-1" />
+                ) : loadError && !loaded ? (
+                  <TabFetchError message={loadError} onRetry={() => void loadData()} isRetrying={loading} className="min-h-[60vh]" />
+                ) : (
+                  <PettyCashAnalyticsTab items={items} />
                 )
               )}
               {activeTab === 'analysis' && visibleTabs.includes('analysis') && <PettyCashAnalysisTab />}
