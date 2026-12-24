@@ -17,6 +17,7 @@ import CreditNotesList from './Components/CreditNotesList';
 import CreditReconcileTab from '@/app/CreditNotes/IntercompanyReconcile/CreditReconcileTab';
 import { getCreditNotePermissions, listCreditNotes } from './Service/CreditNoteService';
 import type { CreditNote, CreditNotePermissions, CreditNotesTabId } from './Utils/CreditNoteTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const NO_FILTERS = { search: '', dateFrom: '', dateTo: '', user: '', sort: '' };
 
@@ -170,7 +171,7 @@ export default function CreditNotesPage() {
           {!permissions ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Credit Notes.</div>
+            <NoPermission message="You don't have permission to use Credit Notes." />
           ) : (
             <>
               {activeTab === 'new' && visibleTabs.includes('new') && (

@@ -18,6 +18,7 @@ import {
   renameNotesFolder, restoreNote, searchNotes, setNoteFlags, trashNote,
 } from './Service/NotesService';
 import type { FolderKind, NoteFolder, NoteMeta, NotesData, NotesFilter } from './Utils/NotesTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 type MobileView = 'tree' | 'list' | 'editor';
 
@@ -337,7 +338,7 @@ export default function NotesPage() {
 
   if (isChecking) return <MainLoader message="Loading Notes..." />;
   if (!isAuthenticated) return <Login onLogin={handleLogin} />;
-  if (allowed === false) return <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Notes.</div>;
+  if (allowed === false) return <NoPermission message="You don't have permission to use Notes." fullScreen />;
   if (!data) {
     return loadError ? (
       <TabFetchError message={loadError} onRetry={() => void load()} isRetrying={loading} className="min-h-screen" />

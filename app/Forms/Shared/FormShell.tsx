@@ -23,6 +23,7 @@ import { formSystemId } from './FormsRegistry';
 import { withPreparedBy } from '@/app/Components/Signatures/SignaturePicker';
 import { getFormAccess, listFormRecords, saveFormRecord } from './FormsArchiveService';
 import type { FormAccess, FormEditorContext, FormRecord, FormSavePayload, FormTabId } from './FormsArchiveTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 /** one width for every tab (New / Archive / Analysis) of every form, so the page does not jump when the tab changes */
 const FORM_PAGE_WIDTH = 'max-w-[1280px]';
@@ -269,7 +270,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
           {!access ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use this form.</div>
+            <NoPermission message="You don't have permission to use this form." />
           ) : usesRecords && access.archive && !loaded && !loadError ? (
             // the saved forms are loading: the loader alone, no title
             <TabLoader className="!min-h-[70vh] flex-1" />

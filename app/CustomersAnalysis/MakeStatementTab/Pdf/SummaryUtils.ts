@@ -5,6 +5,7 @@ import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { sortInvoicesByDateThenNumber } from '@/app/CustomersAnalysis/CustomerDetailsTab/Utils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { parseDate } from '@/app/CustomersAnalysis/CustomersTab/CstomersUtils';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 // --- Colors ---
 const COLORS = {
@@ -293,6 +294,7 @@ export async function generateAccountStatementPDF(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: `Statement_${customerName}` });
   await addArabicFont(doc);
 
@@ -337,6 +339,7 @@ export async function generateStatementPDF(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: `Statement_${customerName}` });
   await addArabicFont(doc);
 

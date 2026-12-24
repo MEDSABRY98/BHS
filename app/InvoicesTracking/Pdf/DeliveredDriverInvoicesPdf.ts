@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { printPdfInSameTab } from './DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 const CANCELLED_ROW_FILL: [number, number, number] = [255, 235, 235];
 
@@ -24,6 +25,7 @@ export async function generateDeliveredDriverInvoicesPDF(
 ) {
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  await prepareArabicDoc(doc); // Arabic font + order
   doc.setProperties({ title: `Delivered_Invoices_${driverName.replace(/\s+/g, '_')}` });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

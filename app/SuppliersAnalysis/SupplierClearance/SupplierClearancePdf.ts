@@ -12,6 +12,7 @@ import { drawSignatures, signaturesHeight } from '@/app/Components/Signatures/Dr
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { COMPANY_NAME, formatLongDate } from '@/app/Forms/Shared/FormsUtils';
 import { answerLabel, decisionLabel, type ClearanceDecision, type SupplierClearance } from './SupplierClearanceTypes';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type RGB = [number, number, number];
 const C = {
@@ -51,6 +52,7 @@ export async function generateSupplierClearancePdf(form: SupplierClearance) {
   // one page: if it does not fit, the same form is drawn again a little tighter
   const build = async (k: number) => {
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
     if ([form.SUPPLIER_NAME, ...form.ITEMS.map((i) => i.REMARK)].some(hasArabic)) {
       try {
         await addArabicFont(doc);

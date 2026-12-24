@@ -18,6 +18,7 @@ import TasksTab from './Components/TasksTab';
 import StatsTab from './Components/StatsTab';
 import { getTodoContext } from './Service/TodoService';
 import type { TodoContext, TodoTabId } from './Utils/TodoTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 export default function ToDoListPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -131,7 +132,7 @@ export default function ToDoListPage() {
           ) : !ctx ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use the To Do List.</div>
+            <NoPermission message="You don't have permission to use the To Do List." />
           ) : (
             // a tab is loaded the first time it is opened and then only hidden: coming back to it shows what it had (no reload)
             <>

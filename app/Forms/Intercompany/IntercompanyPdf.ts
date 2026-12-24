@@ -7,6 +7,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { formatAmount, formatDate, normalizeLines, round2, type IntercompanyLine } from './IntercompanyTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 const COLORS = {
   gold: [184, 134, 11] as [number, number, number],
@@ -134,6 +135,7 @@ export async function exportIntercompanyPdf(rawRows: IntercompanyLine[], opts: I
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF('l', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: 'Intercompany Reconciliation' });
   await addArabicFont(doc);
 

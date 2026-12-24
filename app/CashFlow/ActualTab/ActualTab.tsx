@@ -1,12 +1,13 @@
 'use client';
 
-// Cash Flow — Collected & Paid: per month (oldest → newest) how much was actually collected and paid.
+// Cash Flow — Actual In & Out: per month (oldest → newest) how much was actually collected and paid.
 import { useEffect, useMemo, useState } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import { useCashFlow } from '../Context/CashFlowContext';
 import { actualCash } from '../Utils/ActualCash';
 import { getCashFlowExpenses } from '../Service/CashFlowExpensesService';
+import { getSupplierPaymentsCash, type SupplierPaymentCash } from '../Service/CashFlowSupplierPaymentsService';
 import { ExportExcelButton } from '../Export/ExportExcel';
 
 const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -18,7 +19,7 @@ function monthLabel(key: string) {
 }
 
 export default function ActualTab({ active, reloadKey }: { active: boolean; reloadKey: number }) {
-  const { collections, payments, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo } = useCashFlow();
+  const { collections, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo } = useCashFlow();
 
   // Other Expenses per month ('YYYY-MM' → amount); re-read whenever this tab is opened. Without access to that tab it stays empty.
   const [other, setOther] = useState<Record<string, number>>({});
@@ -40,9 +41,24 @@ export default function ActualTab({ active, reloadKey }: { active: boolean; relo
     };
   }, [active, reloadKey]);
 
+  // Paid to suppliers = the saved Supplier Payment forms; re-read whenever this tab is opened.
+  const [supplierPayments, setSupplierPayments] = useState<SupplierPaymentCash[]>([]);
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    getSupplierPaymentsCash()
+      .then((d) => {
+        if (!cancelled) setSupplierPayments(d);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [active, reloadKey]);
+
   const actual = useMemo(
-    () => actualCash(collections.data, payments.transactions, { tags: selectedTags, classes: selectedClasses, cities: selectedCities, from: sourceFrom, to: sourceTo }),
-    [collections.data, payments.transactions, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo],
+    () => actualCash(collections.data, supplierPayments, { tags: selectedTags, classes: selectedClasses, cities: selectedCities, from: sourceFrom, to: sourceTo }),
+    [collections.data, supplierPayments, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo],
   );
 
   const rows = useMemo(() => {
@@ -67,8 +83,8 @@ export default function ActualTab({ active, reloadKey }: { active: boolean; relo
     if (rows.length === 0) return;
     const data: Record<string, string | number>[] = rows.map((r) => ({ Month: r.label, Collected: r.collected, Paid: r.paid, 'Other Expenses': r.exp, Net: r.net }));
     data.push({ Month: 'Total', Collected: round2(totals.collected), Paid: round2(totals.paid), 'Other Expenses': round2(totals.exp), Net: round2(totals.net) });
-    await exportStyledExcel(data, `Cash_Flow_Collected_Paid_${new Date().toISOString().split('T')[0]}`, {
-      sheetName: 'Collected & Paid',
+    await exportStyledExcel(data, `Cash_Flow_Actual_${new Date().toISOString().split('T')[0]}`, {
+      sheetName: 'Actual In & Out',
       columnWidth: 22,
       numericColumns: ['Collected', 'Paid', 'Other Expenses', 'Net'],
     });
@@ -77,8 +93,8 @@ export default function ActualTab({ active, reloadKey }: { active: boolean; relo
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center gap-3 flex-wrap">
-        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Collected &amp; Paid</h2>
-        <ExportExcelButton onExport={exportExcel} disabled={rows.length === 0} title="Export Collected & Paid to Excel" />
+        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Actual In &amp; Out</h2>
+        <ExportExcelButton onExport={exportExcel} disabled={rows.length === 0} title="Export Actual In & Out to Excel" />
       </div>
 
       {rows.length === 0 ? (

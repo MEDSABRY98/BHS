@@ -19,6 +19,7 @@ import PettyCashAccountsTab from './Components/PettyCashAccountsTab';
 import PettyCashBeneficiariesTab from './Components/PettyCashBeneficiariesTab';
 import { getPettyCashPermissions, listPettyCash } from './Service/PettyCashService';
 import type { PettyCash, PettyCashPermissions, PettyCashTabId } from './Utils/PettyCashTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const NO_ACCESS: PettyCashPermissions = { tabs: [], viewAll: false };
 
@@ -164,7 +165,7 @@ export default function PettyCashPage() {
           {!permissions ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Petty Cash.</div>
+            <NoPermission message="You don't have permission to use Petty Cash." />
           ) : (
             <>
               {activeTab === 'new' && visibleTabs.includes('new') && (

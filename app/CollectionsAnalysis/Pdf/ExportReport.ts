@@ -17,6 +17,7 @@ import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { getPaymentCategory } from '../Utils/PaymentType';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 export type PaymentsReportInput = {
   data: InvoiceRow[];
@@ -411,6 +412,7 @@ export async function exportPaymentsReport(input: PaymentsReportInput): Promise<
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc: any = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   let hasArabic = true;
   try {
     await addArabicFont(doc);

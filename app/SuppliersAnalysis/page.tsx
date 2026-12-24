@@ -17,6 +17,7 @@ import NoData from '../Components/DataState/NoDataTab';
 import TabFetchError from '../Components/DataState/TabFetchError';
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 // Admin Control → 'suppliers-analysis': the tabs this user may open.
 const SUPPLIERS_TAB_IDS = ['suppliers', 'months', 'aging', 'supplier-clearance', 'supplier-clearance-archive', 'supplier-payment', 'supplier-payment-archive', 'supplier-reconcile', 'supplier-reconcile-archive', 'make-statement'] as const;
@@ -51,7 +52,7 @@ function SuppliersPageShell({
     if (allowedTabs.length === 0) {
       return (
         <div className="max-w-[92%] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full flex items-center justify-center min-h-[70vh]">
-          <NoData title="NO ACCESS" message="You don't have access to any tab in this module. Please contact your admin." />
+          <NoPermission message="You don't have access to any tab in this module." />
         </div>
       );
     }

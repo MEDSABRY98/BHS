@@ -15,6 +15,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { useInvoicesTrackingData } from '../Context/InvoicesTrackingDataContext';
 import { usePermissions } from '../Hooks/usePermissions';
 import { TRACKING_TABLE, deliveryUpdate } from '../Utils/TrackingTable';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 type Row = { key: number; invoice: string; driverText: string; driverId: string | null };
 let rowKey = 0;
@@ -215,7 +216,7 @@ export default function AssignDriversPage() {
       </div>
 
       {!canEdit ? (
-        <NoData title="No permission" message="You don't have permission to change the drivers." />
+        <NoPermission message="You don't have permission to change the drivers." />
       ) : rows.length === 0 ? (
         <NoData title="Upload invoices" message="Upload an Excel file with the columns Invoice ID and Driver Name." />
       ) : (

@@ -2,6 +2,7 @@
 // and the server (Mail Center attachments). No browser-only code here.
 
 import { SupplierStatementRow, formatStatementDate } from './StatementData';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 // Same visual identity as the Debit (customers) statement
 const COLORS = {
@@ -159,6 +160,7 @@ export async function buildSupplierStatementDoc(supplierName: string, rows: Supp
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: `Statement_${supplierName}` });
   await addFont(doc);
 

@@ -17,6 +17,7 @@ import { findDatabaseNavItemByPath, getDatabaseNavItemsByCategory, DATABASE_NAV_
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 interface NavItemProps {
   href: string;
@@ -147,6 +148,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
   const activeNavItem = findDatabaseNavItemByPath(pathname);
   const activeCategoryId = activeNavItem?.category || null;
   const allowedDbTabIds = new Set(getAllowedModuleTabIds(user, 'database', DATABASE_NAV_ITEMS.map((item) => item.id)));
+  if (allowedDbTabIds.size === 0) return <NoPermission message="You don't have permission to use Database." fullScreen />;
   const sidebarItems = isHub || !activeCategoryId
     ? []
     : getDatabaseNavItemsByCategory(activeCategoryId).filter((item) => allowedDbTabIds.has(item.id));

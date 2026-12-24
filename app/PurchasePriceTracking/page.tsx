@@ -19,6 +19,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { usePurchasePriceTrackingTabAudit } from '@/app/Admin/Audit/Model/PurchasePriceTrackingTabAudit';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 export type PurchaseRecord = {
   id: string;
@@ -294,6 +295,10 @@ export default function PurchasePriceTrackingPage() {
       setIsLoading(false);
       setRefreshing(false);
     }
+  }
+
+  if (currentUser && getAllowedModuleTabIds(currentUser, 'purchase-price-tracking', PURCHASE_PRICE_TAB_IDS).length === 0) {
+    return <NoPermission message="You don't have permission to use Purchase Price Tracking." fullScreen />;
   }
 
   if (loadError && !isLoading) {

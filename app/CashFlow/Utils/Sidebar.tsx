@@ -81,7 +81,7 @@ export default function CashFlowSidebar({
               onMouseEnter={(e) => {
                 if (isCollapsed) {
                   const rect = e.currentTarget.getBoundingClientRect();
-                  setHoveredTab({ label: tab.label, top: rect.top + rect.height / 2 - 12 });
+                  setHoveredTab({ label: tab.sidebarLabel ?? tab.label, top: rect.top + rect.height / 2 - 12 });
                 }
               }}
               onMouseLeave={() => setHoveredTab(null)}
@@ -96,7 +96,7 @@ export default function CashFlowSidebar({
               }`}
             >
               <Icon className={`w-5 h-5 transition-colors shrink-0 ${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-white' : 'group-hover:text-slate-800'}`} />
-              {!isCollapsed && <span className="text-sm tracking-wide whitespace-nowrap overflow-hidden text-left">{tab.label}</span>}
+              {!isCollapsed && <span className="text-sm tracking-wide whitespace-nowrap overflow-hidden text-left">{tab.sidebarLabel ?? tab.label}</span>}
               {!isCollapsed && isActive && <ChevronRight className="w-4 h-4 ml-auto text-white" />}
             </button>
           );

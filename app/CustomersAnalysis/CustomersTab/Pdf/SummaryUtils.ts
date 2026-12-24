@@ -1,6 +1,7 @@
 'use client';
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 export async function generateBulkDebitSummaryPDF(
   customers: Array<{
@@ -19,6 +20,7 @@ export async function generateBulkDebitSummaryPDF(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF('l', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: 'Statements' });
   await addArabicFont(doc);
 

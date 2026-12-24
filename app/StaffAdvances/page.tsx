@@ -14,6 +14,7 @@ import PaymentsTab from './Tabs/PaymentsTab';
 import EntryTab from './Tabs/EntryTab';
 import { getStaffAdvancesData, getStaffAdvancesPermissions } from './Service/StaffAdvancesService';
 import type { AdvData, StaffAdvancesPermissions, StaffAdvancesTabId } from './Utils/StaffAdvancesTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const NO_ACCESS: StaffAdvancesPermissions = { tabs: [], admin: false };
 
@@ -148,7 +149,7 @@ export default function StaffAdvancesPage() {
           {!permissions || (loading && !data) ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Staff Advances.</div>
+            <NoPermission message="You don't have permission to use Staff Advances." />
           ) : loadError && !data ? (
             <TabFetchError message={loadError} onRetry={() => void loadData()} isRetrying={loading} className="min-h-[60vh]" />
           ) : data ? (

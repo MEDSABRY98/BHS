@@ -2,6 +2,7 @@
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 export async function generateSalesPricelistPDF(
   customerName: string,
@@ -19,6 +20,7 @@ export async function generateSalesPricelistPDF(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   await addArabicFont(doc);
 
   const pageWidth = doc.internal.pageSize.getWidth();

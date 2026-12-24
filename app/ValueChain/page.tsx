@@ -8,7 +8,6 @@ import { Menu } from 'lucide-react';
 import TabLoader from '../Components/Loading/TabLoader';
 import MainLoader from '../Components/Loading/MainLoader';
 import TabFetchError from '../Components/DataState/TabFetchError';
-import NoData from '../Components/DataState/NoDataTab';
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
@@ -21,6 +20,7 @@ import SuppliersTab from './Components/SuppliersTab';
 import MultiSupplierTab from './Components/MultiSupplierTab';
 import CustomersTab from './Components/CustomersTab';
 import type { ValueChainTab } from './Utils/Types';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const VALUE_CHAIN_TAB_IDS: readonly ValueChainTab[] = ['products', 'multi', 'suppliers', 'customers'];
 
@@ -82,7 +82,7 @@ function ValueChainShell() {
           <div className="max-w-[95%] 2xl:max-w-[1760px] w-full mx-auto px-4 sm:px-5 lg:px-6 pt-6 pb-12 flex-1 space-y-6">
             {allowedTabs.length === 0 ? (
               <div className="flex items-center justify-center min-h-[70vh]">
-                <NoData title="NO ACCESS" message="You don't have access to any tab in this module. Please contact your admin." />
+                <NoPermission message="You don't have access to any tab in this module." />
               </div>
             ) : error && !data ? (
               <TabFetchError message={error} onRetry={() => void refresh()} />

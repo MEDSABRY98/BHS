@@ -10,6 +10,7 @@ import { NET_SALES_KEY, type Section } from './FinancialReportsTypes';
 import { visibleRowIndexes, type Statement } from './IncomeStatement';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 export type ComparisonItem = { month: { id: number; name: string }; st: Statement };
 
@@ -153,6 +154,7 @@ export async function exportComparisonPdf(items: ComparisonItem[], sections: Sec
   const autoTable = (await import('jspdf-autotable')).default;
 
   const doc: Doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: [W, H] });
+  await prepareArabicDoc(doc); // Arabic font + order
   const n = items.length;
   const first = items[0];
   const last = items[n - 1];

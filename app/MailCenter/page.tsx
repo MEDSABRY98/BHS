@@ -23,6 +23,7 @@ import SentTab from './Components/SentTab';
 import SettingsTab from './Components/SettingsTab';
 import { getMailPermissions, getMailStatus, listMailCustomers, listMailLog, listRebateItems, listSupplierRequestItems, listMailSuppliers, listMailTemplates } from './Service/MailService';
 import type { MailCustomer, MailLogRow, MailPermissions, RebateItem, SupplierRequestItem, MailStatus, MailSupplier, MailTabId, MailTemplate } from './Utils/MailTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const TITLES: Record<MailTabId, string> = { compose: 'Compose', statements: 'Customer Statement', rebates: 'Tax Rebate', 'supplier-requests': 'Supplier Statement', bulk: 'Bulk Send', templates: 'Templates', sent: 'Sent', settings: 'Settings' };
 const NO_ACCESS: MailPermissions = { tabs: [], admin: false };
@@ -230,7 +231,7 @@ export default function MailCenterPage() {
           {!permissions ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : tabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Mail Center.</div>
+            <NoPermission message="You don't have permission to use Mail Center." />
           ) : (
             <>
               {/* a tab still loading its data: only the loader (same place as every module), no title */}

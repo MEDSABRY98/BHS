@@ -28,6 +28,7 @@ import DebitSidebar, { isDebitTabAllowed } from './Utils/Sidebar';
 import { useDebitTabAudit } from '@/app/Admin/Audit/Model/DebitTabAudit';
 import { DebitDataProvider, useDebitData } from './Context/DebitDataContext';
 import { useGlobalDebitFilter } from './Hooks/useGlobalDebitFilter';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const TABS_NEEDING_FULL_DATA = new Set([
   'customers',
@@ -139,11 +140,7 @@ function DebitPageShell({
 
     if (!tabAllowed()) {
       return (
-        <div className="max-w-[95%] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-20 text-center text-slate-400 font-bold">
-            You don&apos;t have permission to view this section.
-          </div>
-        </div>
+        <NoPermission message="You don't have permission to view this section." />
       );
     }
 

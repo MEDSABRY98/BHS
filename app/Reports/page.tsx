@@ -15,6 +15,7 @@ import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 type ReportsTabId = 'reports' | 'scheduled' | 'log';
 import { REPORTS } from './Utils/ReportsRegistry';
@@ -202,7 +203,7 @@ export default function ReportsPage() {
           ) : !allowedIds ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : reports.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use any report.</div>
+            <NoPermission message="You don't have permission to use any report." />
           ) : (
             <>
               <h1 className="text-2xl sm:text-3xl font-normal text-black tracking-tighter">Reports</h1>

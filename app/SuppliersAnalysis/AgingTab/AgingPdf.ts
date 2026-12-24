@@ -5,6 +5,7 @@
 import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 export interface AgingPdfRow {
   id: string;
@@ -36,6 +37,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function generateAgingPdf(rows: AgingPdfRow[], dateLabel: string, company = 'AL MARAI AL ARABIA TRADING SPC LLC') {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   if (rows.some((r) => ARABIC.test(r.name))) {
     try {
       await addArabicFont(doc);

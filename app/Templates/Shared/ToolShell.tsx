@@ -13,6 +13,7 @@ import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import { toolById } from '../ToolsRegistry';
 import { getAllowedTools } from './ToolsAccess';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 export default function ToolShell({ toolId, children }: { toolId: string; children: ReactNode }) {
   const tool = toolById(toolId);
@@ -87,7 +88,7 @@ export default function ToolShell({ toolId, children }: { toolId: string; childr
         ) : allowed === null ? (
           <TabLoader className="!min-h-[50vh]" />
         ) : !allowed ? (
-          <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have access to this page.</div>
+          <NoPermission message="You don't have access to this page." />
         ) : (
           <div className="ca-tables space-y-6">{children}</div>
         )}

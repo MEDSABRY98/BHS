@@ -17,6 +17,7 @@ import DebitNotesList from './Components/DebitNotesList';
 import DebitReconcileTab from '@/app/DebitNotes/IntercompanyReconcile/DebitReconcileTab';
 import { getDebitNotePermissions, listDebitNotes } from './Service/DebitNoteService';
 import type { DebitNote, DebitNotePermissions, DebitNotesTabId } from './Utils/DebitNoteTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const NO_FILTERS = { search: '', dateFrom: '', dateTo: '', user: '', sort: '' };
 
@@ -170,7 +171,7 @@ export default function DebitNotesPage() {
           {!permissions ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Debit Notes.</div>
+            <NoPermission message="You don't have permission to use Debit Notes." />
           ) : (
             <>
               {activeTab === 'new' && visibleTabs.includes('new') && (

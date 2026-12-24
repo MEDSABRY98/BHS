@@ -31,6 +31,7 @@ import {
   updateSettlementType,
 } from "./Service/discounts_service";
 import { useCustomersDiscountsTabAudit } from '@/app/Admin/Audit/Model/CustomersDiscountsTabAudit';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 export type { MonthGroup } from "./Utils/settlementUtils";
 
@@ -1072,7 +1073,9 @@ export default function CustomerDiscountsPage() {
 
 
 
-        {loadError && !loading && customers.length === 0 ? (
+        {getAllowedModuleTabIds(currentUser, 'customers-discounts', CUSTOMERS_DISCOUNTS_TAB_IDS).length === 0 ? (
+          <NoPermission message="You don't have permission to use Customers Discounts." hideHome />
+        ) : loadError && !loading && customers.length === 0 ? (
           <div className="flex-1 flex items-center justify-center p-6">
             <TabFetchError message={loadError} onRetry={() => void fetchCustomersAndDiscounts()} />
           </div>

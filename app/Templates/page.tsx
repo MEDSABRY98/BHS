@@ -14,6 +14,7 @@ import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import { TOOLS, TOOL_GROUPS, groupById } from './ToolsRegistry';
 import { getAllowedTools } from './Shared/ToolsAccess';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 /** /Templates/Sales for the category "sales" */
 export const groupUrl = (id: string) => `/Templates/${id.charAt(0).toUpperCase()}${id.slice(1)}`;
@@ -129,7 +130,7 @@ export default function TemplatesPage() {
         ) : allowed === null ? (
           <TabLoader className="!min-h-[50vh]" />
         ) : groups.length === 0 ? (
-          <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have access to any item.</div>
+          <NoPermission message="You don't have access to any item." />
         ) : current && inGroup.length > 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {inGroup.map((t) => (

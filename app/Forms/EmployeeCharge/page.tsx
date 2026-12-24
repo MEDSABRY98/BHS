@@ -16,6 +16,7 @@ import EmployeeChargesList from './Charges/EmployeeChargesList';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 import { getEmployeeChargePermissions, listEmployeeCharges } from './Service/EmployeeChargeService';
 import type { EmployeeCharge, EmployeeChargePermissions, EmployeeChargeTabId } from './Utils/EmployeeChargeTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const TAB_LABELS: Record<EmployeeChargeTabId, string> = { new: 'Employee Charge · New', records: 'Employee Charge · Charges' };
 
@@ -164,7 +165,7 @@ export default function EmployeeChargePage() {
           {!permissions ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use this form.</div>
+            <NoPermission message="You don't have permission to use this form." />
           ) : (
             <>
               {activeTab === 'new' && visibleTabs.includes('new') && (

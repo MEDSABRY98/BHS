@@ -20,6 +20,7 @@ import ExpensesTab from './Components/ExpensesTab';
 import { getAnalyticPermissions, listAllocations, listAnalyticAccounts, listAnalyticExpenses, listAnalyticPeople, listAnalyticProjects } from './Service/AnalyticService';
 import type { Allocation, AnalyticAccount, AnalyticPermissions, AnalyticPerson, AnalyticProject, AnalyticTabId, ExpenseEntry } from './Utils/AnalyticTypes';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const NO_ACCESS: AnalyticPermissions = { tabs: [], admin: false };
 const newestFirst = (a: Allocation, b: Allocation) => (a.ALLOC_DATE !== b.ALLOC_DATE ? (a.ALLOC_DATE < b.ALLOC_DATE ? 1 : -1) : String(b.CREATED_AT).localeCompare(String(a.CREATED_AT)));
@@ -188,7 +189,7 @@ export default function AnalyticAllocationPage() {
           {!permissions ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Analytic Allocation.</div>
+            <NoPermission message="You don't have permission to use Analytic Allocation." />
           ) : loading && !loaded ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : loadError && !loaded ? (

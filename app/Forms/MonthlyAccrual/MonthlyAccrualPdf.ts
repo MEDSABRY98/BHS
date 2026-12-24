@@ -7,6 +7,7 @@ import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount } from '../Shared/FormsUtils';
 import { monthLabel, rowsTotal, type MonthlyAccrual } from './MonthlyAccrualTypes';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type RGB = [number, number, number];
 const C = {
@@ -23,6 +24,7 @@ const hasArabic = (s: string) => ARABIC.test(s || '');
 
 export async function generateMonthlyAccrualPdf(form: MonthlyAccrual) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   if (form.ROWS.some((r) => hasArabic(r.CATEGORY) || hasArabic(r.EXPENSE))) {
     try {
       await addArabicFont(doc);

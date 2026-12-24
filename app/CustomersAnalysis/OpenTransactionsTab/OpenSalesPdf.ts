@@ -7,6 +7,7 @@ import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { buildOpenInvoiceRows } from '@/app/CustomersAnalysis/Utils/OpenInvoiceRows';
 import type { InvoiceRow } from '@/types';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type RGB = [number, number, number];
 const C = {
@@ -97,6 +98,7 @@ export async function exportOpenSalesPdf(reps: OpenSalesRep[], upTo?: string) {
   const run = (doc: any, opts: any) => (typeof doc.autoTable === 'function' ? doc.autoTable(opts) : autoTable(doc, opts));
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: 'Partially Paid Sales Invoices' });
   await addArabicFont(doc);
 

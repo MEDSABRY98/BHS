@@ -31,6 +31,7 @@ import FinancialPanel from './Financial/FinancialPanel';
 import FinExportButton from './Financial/FinExportButton';
 import { getSalesMetadata } from '@/app/SalesAnalysis/Service/sales_core_service';
 import { trackSalesTab } from '@/app/Admin/Audit/Model/SalesTabAudit';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 export default function SalesAnalysisPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -228,7 +229,7 @@ export default function SalesAnalysisPage() {
     }
 
     if (!allowedTabs.includes(activeTab)) {
-      return <div className="p-20 text-center text-slate-400 font-bold">You don&apos;t have permission to view this section.</div>;
+      return <NoPermission message="You don't have permission to view this section." />;
     }
 
     return (

@@ -10,6 +10,7 @@ import { COMPANY_NAME, formatAmount, formatLongDate } from '../Shared/FormsUtils
 import { amountWordsIn, currencyOf, rowsTotal, type IncentivesRewards } from './IncentivesRewardsTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type RGB = [number, number, number];
 const C = {
@@ -37,6 +38,7 @@ export async function generateIncentivesRewardsPdf(form: IncentivesRewards) {
   if (!signers) return null; // cancelled
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   const texts = [form.NOTES, form.PERIOD, ...form.ROWS.flatMap((r) => [r.NAME, r.DEPARTMENT, r.REASON])];
   if (texts.some(hasArabic)) {
     try {

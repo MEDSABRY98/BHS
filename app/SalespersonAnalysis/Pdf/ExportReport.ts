@@ -21,6 +21,7 @@ import {
   ShiftYear,
 } from '../Utils/SalespersonAggregations';
 import type { AgingMode, SalespersonData } from '../Utils/Types';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 const TOP = 10;
 
@@ -96,6 +97,7 @@ export async function ExportSalespersonReport(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc: any = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   let hasArabic = true;
   try {
     await addArabicFont(doc);

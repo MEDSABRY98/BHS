@@ -13,6 +13,7 @@ import InvoicesTrackingFilterModal from './Components/InvoicesTrackingFilterModa
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 /** Shows the shared fetch-error state when the Invoices Tracking data could not be loaded. */
 function InvoicesTrackingDataGate({ children }: { children: React.ReactNode }) {
@@ -175,10 +176,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (isChecking || !user) return;
 
     const navItemsForUser = getFilteredNavItems(user);
-    if (navItemsForUser.length === 0) {
-      router.replace('/');
-      return;
-    }
+    if (navItemsForUser.length === 0) return; // no access to any page: the layout shows the No Access screen
 
     const currentNavId = getInvoicesTrackingNavIdFromPath(pathname);
     if (!currentNavId) return;
@@ -218,6 +216,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   const navItems = getFilteredNavItems(user);
+  if (navItems.length === 0) return <NoPermission message="You don't have permission to use Invoices Tracking." fullScreen />;
 
   return (
     <InvoicesTrackingDataProvider>

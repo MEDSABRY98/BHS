@@ -1,6 +1,7 @@
 'use client';
 
 import { CustomerAnalysis } from '@/types';
+import { applyArabicFont, loadArabicFontData } from '@/app/Components/Pdf/shared';
 
 const formatDmy = (date?: Date | null) => {
   if (!date) return '';
@@ -105,6 +106,8 @@ export const exportToPDF = async (data: CustomerAnalysis[], filename: string = '
     const autoTable = (await import('jspdf-autotable')).default;
     const JSZip = (await import('jszip')).default;
 
+    const arabicFont = await loadArabicFontData();
+
     // Helper to generate a PDF Blob from a subset of data
     const generatePDFBlob = (pdfData: CustomerAnalysis[]): Blob => {
       const doc = new jsPDF({
@@ -112,6 +115,7 @@ export const exportToPDF = async (data: CustomerAnalysis[], filename: string = '
         unit: 'mm',
         format: 'a4'
       });
+      applyArabicFont(doc, arabicFont); // Arabic font + order
 
       // 1. Group Data by Sales Rep or Tag
       const groupedData: Record<string, CustomerAnalysis[]> = {};

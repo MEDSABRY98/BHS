@@ -32,6 +32,7 @@ import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Component
 import { getDocumentsTracking, updateDocumentTrackingRecord, deleteDocumentTrackingRecord, bulkUpdateDocumentsTrackingRecords } from '../Service/documents_tracking_service';
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import TabLoader from '@/app/Components/Loading/TabLoader';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 const DOCUMENTS_TRACKING_TAB_IDS = ['register', 'list', 'receivers'] as const;
 
@@ -276,6 +277,7 @@ export default function DocumentsTrackingTab({ currentUser }: { currentUser?: an
         setIsLoading(true);
         try {
             const doc = new jsPDF('p', 'mm', 'a4');
+            await prepareArabicDoc(doc); // Arabic font + order
             const W = doc.internal.pageSize.getWidth();
             const M = 16;
             const gold: [number, number, number] = [212, 175, 55];

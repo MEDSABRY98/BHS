@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { printPdfInSameTab } from './DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 export async function generatePendingCustomerInvoicesPDF(
   customerSearchTerm: string,
@@ -12,6 +13,7 @@ export async function generatePendingCustomerInvoicesPDF(
   toDate?: string
 ) {
   const doc = new jsPDF('p', 'mm', 'a4');
+  await prepareArabicDoc(doc); // Arabic font + order
   doc.setProperties({ title: `Pending_Invoices_Search_${customerSearchTerm.replace(/\s+/g, '_')}` });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

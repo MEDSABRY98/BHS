@@ -8,6 +8,7 @@ import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { ACKNOWLEDGEMENT, COMPANY_NAME, formatAmount, formatLongDate, type EmployeeCharge } from './EmployeeChargeTypes';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type RGB = [number, number, number];
 const C = {
@@ -31,6 +32,7 @@ const CW = W - M * 2;
 
 export async function generateEmployeeChargePdf(form: EmployeeCharge) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   const arabic = [form.EMPLOYEE_NAME, form.DESCRIPTION].some(hasArabic);
   if (arabic) {
     try {

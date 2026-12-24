@@ -3,6 +3,7 @@
 
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { sortInvoicesByDateThenNumber } from '@/app/CustomersAnalysis/CustomerDetailsTab/Utils';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 // --- Colors ---
 export const COLORS = {
@@ -286,6 +287,7 @@ export async function buildAccountStatementDoc(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc: any = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: `Statement_${customerName}` });
   await addFont(doc);
 

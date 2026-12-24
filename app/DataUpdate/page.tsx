@@ -9,7 +9,6 @@ import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
-import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
@@ -18,6 +17,7 @@ import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { applyInventory, getAllowedDataSets, getInventoryTemplateProducts, previewInventory } from './Service/DataUpdateService';
 import { downloadInventoryTemplate, readInventoryFile } from './Utils/InventoryExcel';
 import { DATA_SETS, type DataSetId, type InventoryLine, type InventoryPreview } from './Utils/DataUpdateTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const fmtQty = (n: number) => (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
 
@@ -156,6 +156,8 @@ export default function DataUpdatePage() {
           <TabFetchError message={loadError} onRetry={() => void load()} />
         ) : allowed === null ? (
           <TabLoader className="!min-h-[50vh]" />
+        ) : sets.length === 0 ? (
+          <NoPermission message="You don't have access to any data here." hideHome />
         ) : (
           <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
@@ -192,7 +194,6 @@ export default function DataUpdatePage() {
                       </td>
                     </tr>
                   ))}
-                  {!sets.length && <NoData isTable colSpan={3} title="NO DATA TO UPDATE" message="You don't have access to any data here" />}
                 </tbody>
               </table>
             </div>

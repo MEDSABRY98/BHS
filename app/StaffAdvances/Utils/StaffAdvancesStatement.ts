@@ -6,6 +6,7 @@ import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { CATEGORIES, fmtDate, isZero, money, round2, type AdvData, type AdvLine } from './StaffAdvancesTypes';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type RGB = [number, number, number];
 const C = {
@@ -71,6 +72,7 @@ export async function exportStaffAdvanceStatementPdf(employee: string, data: Adv
   const run = (doc: any, opts: any) => (typeof doc.autoTable === 'function' ? doc.autoTable(opts) : autoTable(doc, opts));
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: `Staff Advance Statement - ${employee}` });
   await addArabicFont(doc);
 

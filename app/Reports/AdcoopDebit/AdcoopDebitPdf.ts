@@ -5,6 +5,7 @@
 import jsPDF from 'jspdf';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { shortDate, type AdcoopReport } from './AdcoopDebitData';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 type RGB = [number, number, number];
 const C = {
@@ -21,6 +22,7 @@ const money = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 
 
 export async function generateAdcoopPdf(r: AdcoopReport, company = 'AL MARAI AL ARABIA TRADING SPC LLC') {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  await prepareArabicDoc(doc); // Arabic font + order
   const autoTableModule: any = await import('jspdf-autotable');
   const autoTable = autoTableModule.default || autoTableModule;
   const W = 210;

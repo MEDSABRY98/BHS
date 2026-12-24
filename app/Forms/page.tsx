@@ -13,6 +13,7 @@ import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import { FORMS } from './Shared/FormsRegistry';
 import { getAllowedForms } from './Shared/FormsAccess';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 export default function FormsPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -95,7 +96,7 @@ export default function FormsPage() {
         ) : allowed === null ? (
           <TabLoader className="!min-h-[50vh]" />
         ) : forms.length === 0 ? (
-          <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have access to any form.</div>
+          <NoPermission message="You don't have access to any form." />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {forms.map((f) => (

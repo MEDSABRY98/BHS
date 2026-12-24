@@ -11,6 +11,7 @@ import type { DailySalesLine, DailySalesReportData, DailyTotals } from '@/app/Sa
 import { buildDailySalesReportData } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 import { addArabicFontServer } from '../Server/ServerFont';
 import { attachmentName, change as changeText, esc, money as moneyText, periodText, salespersonNames, scopeLabel, type Builder } from './Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type RGB = [number, number, number];
 const C = {
@@ -138,6 +139,7 @@ export async function buildDailySalesReportPdf(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc: any = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   let hasArabic = true;
   try {
     await addFont(doc);

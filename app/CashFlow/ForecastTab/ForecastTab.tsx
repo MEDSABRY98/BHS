@@ -1,6 +1,6 @@
 'use client';
 
-// Cash Flow — Summary: per month (oldest → newest) how much is expected from customers and how much is due to suppliers.
+// Cash Flow — Forecast In & Out: per month (oldest → newest) how much is expected from customers and how much is due to suppliers.
 import { useEffect, useMemo, useState } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { useCashFlow } from '../Context/CashFlowContext';
@@ -19,7 +19,7 @@ function monthLabel(key: string) {
   return new Date(Number(y), Number(m) - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
 }
 
-export default function SummaryTab({ active, reloadKey }: { active: boolean; reloadKey: number }) {
+export default function ForecastTab({ active, reloadKey }: { active: boolean; reloadKey: number }) {
   const { collections, payments, selectedTags, selectedClasses, selectedCities, sourceFrom, sourceTo } = useCashFlow();
 
   // Other Expenses per month ('YYYY-MM' → amount); re-read whenever this tab is opened. Without access to that tab it stays empty.
@@ -95,8 +95,8 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
     if (rows.length === 0) return;
     const data: Record<string, string | number>[] = rows.map((r) => ({ Month: r.label, [collectLabel]: r.collect, ...(disc ? { 'Customers Discounts': discOf(r.key), 'Net Collection': round2(r.collect - discOf(r.key)) } : {}), [payLabel]: r.pay, 'Other Expenses': r.exp, Net: netOf(r) }));
     data.push({ Month: 'Total', [collectLabel]: round2(totals.collect), ...(disc ? { 'Customers Discounts': discTotal, 'Net Collection': round2(totals.collect - discTotal) } : {}), [payLabel]: round2(totals.pay), 'Other Expenses': round2(totals.exp), Net: netTotal });
-    await exportStyledExcel(data, `Cash_Flow_Summary_${new Date().toISOString().split('T')[0]}`, {
-      sheetName: 'Monthly Summary',
+    await exportStyledExcel(data, `Cash_Flow_Forecast_${new Date().toISOString().split('T')[0]}`, {
+      sheetName: 'Forecast In & Out',
       columnWidth: 22,
       numericColumns: [collectLabel, ...(disc ? ['Customers Discounts', 'Net Collection'] : []), payLabel, 'Other Expenses', 'Net'],
     });
@@ -105,8 +105,8 @@ export default function SummaryTab({ active, reloadKey }: { active: boolean; rel
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center gap-3 flex-wrap">
-        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Monthly Summary</h2>
-        <ExportExcelButton onExport={exportExcel} disabled={rows.length === 0} title="Export Monthly Summary to Excel" />
+        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Forecast In &amp; Out</h2>
+        <ExportExcelButton onExport={exportExcel} disabled={rows.length === 0} title="Export Forecast In & Out to Excel" />
         <div className="inline-flex gap-1 p-1 rounded-xl bg-slate-100">
           {([[false, 'Incl. VAT'], [true, 'Excl. 5% VAT']] as const).map(([v, label]) => (
             <button key={label} type="button" onClick={() => setExVat(v)} className={`h-8 px-2 rounded-lg w-32 text-xs font-black whitespace-nowrap transition-all ${exVat === v ? 'bg-black text-[#C4A052] shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>

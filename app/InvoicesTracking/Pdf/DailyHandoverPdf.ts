@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { printPdfInSameTab } from './DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 const CANCELLED_ROW_FILL: [number, number, number] = [255, 235, 235];
 
@@ -22,6 +23,7 @@ export async function generateDailyHandoverPDF(
   adminSignature?: string
 ) {
   const doc = new jsPDF('p', 'mm', 'a4');
+  await prepareArabicDoc(doc); // Arabic font + order
   const formattedHandoverDate = dateStr
     ? new Date(dateStr).toLocaleDateString('en-GB')
     : '-';

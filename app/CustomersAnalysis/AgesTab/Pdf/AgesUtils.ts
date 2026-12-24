@@ -8,6 +8,7 @@
 // ════════════════════════════════════════════════════════════════
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type AgesRow = {
   customerName: string;
@@ -87,6 +88,7 @@ async function buildAgesDoc(args: {
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc: any = new jsPDF('l', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   let hasArabic = true;
   try {
     await addArabicFont(doc);

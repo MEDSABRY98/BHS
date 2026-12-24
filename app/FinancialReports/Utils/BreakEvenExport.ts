@@ -6,6 +6,7 @@
 
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { chartScale, costAt, fmt2, fmtInt, fmtMillions, fmtPct2, fmtSignedInt, fmtSignedPct1, tickLabel, type BreakEvenCalc } from './BreakEvenCalc';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 type RGB = [number, number, number];
 const W = 595.28;
@@ -91,6 +92,7 @@ export async function exportBreakEvenPdf(items: { c: BreakEvenCalc; variableName
   const { jsPDF } = await import('jspdf');
   const autoTable = (await import('jspdf-autotable')).default;
   const doc: Doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  await prepareArabicDoc(doc); // Arabic font + order
   const months = items.map((i) => i.c.monthName);
   doc.setProperties({ title: `Break-Even - ${months.join(' & ')}` });
   if (items.length === 1) {

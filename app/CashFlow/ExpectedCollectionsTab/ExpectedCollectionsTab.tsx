@@ -239,7 +239,7 @@ export default function ExpectedCollectionsTab() {
     return result;
   }, [data, selectedTags, selectedClasses, selectedCities, filterFromDate, filterToDate]);
 
-  // Customers discounts still pending, taken off in the month the invoices are collected (same as the Monthly Summary).
+  // Customers discounts still pending, taken off in the month the invoices are collected (same as the Forecast Cash In & Out).
   const open = useMemo(() => {
     const list: OpenCollection[] = [];
     collectionsByMonth(data, { tags: selectedTags, classes: selectedClasses, cities: selectedCities, from: filterFromDate, to: filterToDate }, (o) => list.push(o));

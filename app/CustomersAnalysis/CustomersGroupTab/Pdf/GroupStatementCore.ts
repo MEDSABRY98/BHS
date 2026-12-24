@@ -3,6 +3,7 @@
 
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { sortInvoicesByDateThenNumber } from '@/app/CustomersAnalysis/CustomerDetailsTab/Utils';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 // --- Colors ---
 const COLORS = {
@@ -188,6 +189,7 @@ export async function buildGroupStatementDoc(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc: any = new jsPDF('l', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: statementTitle });
   await addFont(doc);
 

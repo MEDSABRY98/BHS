@@ -20,7 +20,6 @@ import {
   ChevronRight,
   Menu,
   X,
-  Lock,
   Upload,
   FileText,
   Settings2,
@@ -31,6 +30,7 @@ import {
 import type { FinancialReportsTabId } from '@/app/Admin/Audit/Model/FinancialReportsTabAudit';
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const FIN_TABS: { id: FinancialReportsTabId; label: string; icon: typeof Plus }[] = [
   { id: 'upload', label: 'Upload', icon: Upload },
@@ -199,24 +199,7 @@ export default function MoneyTrackingPage() {
   }
 
   if (!isAllowed) {
-    return (
-      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center p-6 text-center select-none font-sans">
-        <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-lg border border-slate-200/60 flex flex-col items-center">
-          <div className="w-16 h-16 bg-red-50 border border-red-100 rounded-2xl flex items-center justify-center mb-6 text-red-500 shadow-sm">
-            <Lock className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Access Denied</h2>
-          <p className="text-slate-500 mt-2 font-medium">You do not have permission to access the Financial Reports module.</p>
-          <button
-            onClick={() => window.location.href = '/'}
-            className="mt-8 w-full flex items-center justify-center gap-2.5 bg-slate-900 hover:bg-black text-white font-bold py-3.5 px-6 rounded-2xl transition-all shadow-md active:scale-95 text-sm uppercase tracking-wider"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Dashboard
-          </button>
-        </div>
-      </div>
-    );
+    return <NoPermission message="You don't have permission to use Financial Reports." fullScreen />;
   }
 
   return (

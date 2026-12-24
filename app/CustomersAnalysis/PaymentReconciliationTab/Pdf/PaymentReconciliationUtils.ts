@@ -3,6 +3,7 @@
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { printPdfInSameTab } from '@/app/InvoicesTracking/Pdf/DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 export interface PaymentReconciliationLine {
   customerName: string;
@@ -227,6 +228,7 @@ export async function generatePaymentReconciliationPDF(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: 'Payment Reconciliation Memo' });
 
   try {

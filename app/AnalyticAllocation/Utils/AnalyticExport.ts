@@ -8,6 +8,7 @@ import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, computeAllocation, formatAmount, formatDate, lineLabel, round2, type AllocationPerson } from './AnalyticTypes';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 export type ExportSource = { TITLE: string; ALLOC_DATE: string; AMOUNT: number; NOTES?: string; PEOPLE: AllocationPerson[] };
 
@@ -127,6 +128,7 @@ const heading = (doc: jsPDF, y: number, title: string) => {
 export async function exportAllocationPdf(a: ExportSource) {
   const c = computeAllocation(a.AMOUNT, a.PEOPLE);
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   try {
     await addArabicFont(doc);
   } catch {

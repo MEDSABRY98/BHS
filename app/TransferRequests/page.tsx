@@ -15,6 +15,7 @@ import RequestsTab from './Components/RequestsTab';
 import BeneficiariesTab from './Components/BeneficiariesTab';
 import { getTransferPermissions, loadTransferData } from './Service/TransferService';
 import type { TransferBank, TransferBeneficiary, TransferPermissions, TransferRequest, TransferTabId } from './Utils/TransferTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const NO_ACCESS: TransferPermissions = { tabs: [], viewAll: false };
 const byName = <T extends { NAME: string }>(a: T, b: T) => a.NAME.localeCompare(b.NAME);
@@ -171,7 +172,7 @@ export default function TransferRequestsPage() {
           {!permissions || (canView && loading) ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : !canView ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Transfer Requests.</div>
+            <NoPermission message="You don't have permission to use Transfer Requests." />
           ) : loadError && !banks.length && !beneficiaries.length && !requests.length ? (
             <TabFetchError message={loadError} onRetry={() => void loadData()} className="min-h-[60vh]" />
           ) : (

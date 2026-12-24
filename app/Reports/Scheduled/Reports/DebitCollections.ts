@@ -20,6 +20,7 @@ import { BuildSalespersonData, LoadSalespersonInputs } from '@/app/SalespersonAn
 import { listAllSalespersons } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 import { addArabicFontServer } from '../Server/ServerFont';
 import { attachmentName, change, esc, money as moneyText, periodText, scopeLabel, type Builder } from './Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 const TOP = 10;
 export const ALL_SALESPERSONS_ID = '__ALL__';
@@ -144,6 +145,7 @@ export async function BuildDebitCollectionsReportPdf(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc: any = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   let hasArabic = true;
   try {
     await addFont(doc);

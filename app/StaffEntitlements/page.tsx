@@ -17,6 +17,7 @@ import EmployeesTab from './Tabs/EmployeesTab';
 import FiltersPanel from './Utils/FiltersPanel';
 import { getStaffEntData, getStaffEntPermissions } from './Service/StaffEntitlementsService';
 import { DEFAULT_SETTINGS, type Dept, type StaffEntData, type StaffEntPermissions, type StaffEntTabId } from './Utils/StaffEntitlementsTypes';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const NO_ACCESS: StaffEntPermissions = { tabs: [], admin: false };
 
@@ -186,7 +187,7 @@ export default function StaffEntitlementsPage() {
           {!permissions || (loading && !data) ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Staff Entitlements.</div>
+            <NoPermission message="You don't have permission to use Staff Entitlements." />
           ) : loadError && !data ? (
             <TabFetchError message={loadError} onRetry={() => void loadData()} isRetrying={loading} className="min-h-[60vh]" />
           ) : data ? (

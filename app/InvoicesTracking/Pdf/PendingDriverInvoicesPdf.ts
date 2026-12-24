@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { printPdfInSameTab } from './DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 export async function generatePendingDriverInvoicesPDF(
   driverName: string,
@@ -14,6 +15,7 @@ export async function generatePendingDriverInvoicesPDF(
 ) {
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  await prepareArabicDoc(doc); // Arabic font + order
   const currentDate = new Date().toISOString().split('T')[0];
   doc.setProperties({ title: `Pending_Invoices_${driverName.replace(/\s+/g, '_')}_${currentDate}` });
   const pageWidth = doc.internal.pageSize.getWidth();

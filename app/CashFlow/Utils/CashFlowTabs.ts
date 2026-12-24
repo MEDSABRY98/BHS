@@ -6,8 +6,8 @@ import type { CashFlowTab } from '../Context/CashFlowContext';
 export const CASH_FLOW_SYSTEM_ID = 'expected-cash';
 
 export const CASH_FLOW_TABS: { id: CashFlowTab; label: string; icon: typeof Wallet }[] = [
-  { id: 'summary', label: 'Monthly Summary', icon: LayoutList },
-  { id: 'actual', label: 'Collected & Paid', icon: ArrowLeftRight },
+  { id: 'summary', label: 'Forecast In & Out', icon: LayoutList },
+  { id: 'actual', label: 'Actual In & Out', icon: ArrowLeftRight },
   { id: 'expenses', label: 'Other Expenses', icon: Receipt },
   { id: 'collections', label: 'Expected Collections', icon: CalendarClock },
   { id: 'payments', label: 'Expected Payments', icon: Wallet },

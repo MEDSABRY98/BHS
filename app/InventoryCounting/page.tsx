@@ -2,7 +2,7 @@
 
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect, useMemo } from 'react';
-import { Menu, Lock, ArrowLeft } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import InventoryCountingTab from './InventoryCountingTab';
 import Sidebar, {
   getAllowedCountingTabs,
@@ -15,6 +15,7 @@ import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import { ICPageLoadingProvider, useICPageLoading } from './Utils/ICPageLoading';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 function hasInventoryCountingAccess(user: any): boolean {
   if (isAdminRole(user, 'inventory-counting')) return true;
@@ -141,24 +142,7 @@ export default function InventoryCountingPage() {
   }
 
   if (!isAllowed) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-        <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-lg border border-slate-200/60 flex flex-col items-center">
-          <div className="w-16 h-16 bg-red-50 border border-red-100 rounded-2xl flex items-center justify-center mb-6 text-red-500 shadow-sm">
-            <Lock className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl font-bold text-slate-800 tracking-tight">Access Denied</h2>
-          <p className="text-slate-500 mt-2 font-medium">You do not have permission to access Inventory Counting.</p>
-          <button
-            onClick={() => { window.location.href = '/'; }}
-            className="mt-8 w-full flex items-center justify-center gap-2.5 bg-slate-900 hover:bg-black text-white font-bold py-3.5 px-6 rounded-2xl transition-all shadow-md active:scale-95 text-sm uppercase tracking-wider"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Dashboard
-          </button>
-        </div>
-      </div>
-    );
+    return <NoPermission message="You don't have permission to use Inventory Counting." fullScreen />;
   }
 
   return (

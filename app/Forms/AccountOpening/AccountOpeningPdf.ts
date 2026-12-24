@@ -10,6 +10,7 @@ import { COMPANY_NAME, formatAmount, formatLongDate } from '../Shared/FormsUtils
 import { kindLabel, type AccountOpening } from './AccountOpeningTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type RGB = [number, number, number];
 const C = {
@@ -34,6 +35,7 @@ export async function generateAccountOpeningPdf(form: AccountOpening) {
   if (!signers) return null; // cancelled
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   if ([form.NAME, form.PAYMENT_TERM].some(hasArabic)) {
     try {
       await addArabicFont(doc);

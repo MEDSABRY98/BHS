@@ -6,6 +6,7 @@
 
 import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { enableArabicBidi, wrapText } from '@/app/Components/Pdf/bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount, formatDate, formatLongDate } from '@/app/Forms/Shared/FormsUtils';
 import { amountWordsIn, currencyOf } from '@/app/Forms/Shared/FormsCurrency';
@@ -51,6 +52,7 @@ export async function generateSupplierPaymentPdf(form: SupplierPayment) {
   if (!signers) return null; // cancelled
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc); // Arabic + English + numbers + the full stop in the right order
   if ([form.SUPPLIER_NAME, form.NOTES].some(hasArabic)) {
     try {
       await addArabicFont(doc);
@@ -204,7 +206,7 @@ export async function generateSupplierPaymentPdf(form: SupplierPayment) {
     y += 3;
     textFont(form.NOTES);
     doc.setFontSize(9.2);
-    const lines = doc.splitTextToSize(form.NOTES.trim(), CW - 12) as string[];
+    const lines = wrapText(doc, form.NOTES.trim(), CW - 12);
     const lineH = 9.2 * 1.45 * 0.3528;
     const notesH = Math.max(16, 8 + lines.length * lineH + 3);
     doc.setDrawColor(...C.border);

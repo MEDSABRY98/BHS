@@ -2,6 +2,7 @@ import autoTable from 'jspdf-autotable';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 /** Fixed signatures of every scrap report, in this order (not selectable). */
 const SCRAP_SIGNERS: Signer[] = [
@@ -214,7 +215,9 @@ function drawReport(doc: any, data: ScrapReportData) {
 
 async function newDoc() {
   const jsPDFModule = await import('jspdf');
-  return new jsPDFModule.default({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const doc = new jsPDFModule.default({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  await prepareArabicDoc(doc); // Arabic font + order
+  return doc;
 }
 
 /** "Page X of Y" on every page, then save. */

@@ -6,6 +6,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 export interface CancelInvoicePdfRow {
   invoiceId: string;
@@ -134,6 +135,7 @@ export async function generateCancelInvoicePDF({
   if (!signers) return false;
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   await addArabicFont(doc);
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

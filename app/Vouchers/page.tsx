@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 type VouchersTabId = 'new' | 'saved';
 import { Menu } from 'lucide-react';
@@ -174,7 +175,7 @@ export default function VouchersPage() {
           {!permissions ? (
             <TabLoader className="!min-h-[70vh] flex-1" />
           ) : visibleTabs.length === 0 ? (
-            <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Vouchers.</div>
+            <NoPermission message="You don't have permission to use Vouchers." />
           ) : (
             <>
               {/* both tabs stay mounted: a hidden tab must not draw its DATABASE LOADING over the visible one */}

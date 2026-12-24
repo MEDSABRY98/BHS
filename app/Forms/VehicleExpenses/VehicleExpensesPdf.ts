@@ -7,6 +7,7 @@
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { formatAmount, GroupByVehicle, pct, round2, Totals, type VehicleExpenseLine } from './VehicleExpensesTypes';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 type RGB = [number, number, number];
 const COLORS = {
@@ -202,6 +203,7 @@ export async function exportVehicleExpensesPdf(lines: VehicleExpenseLine[], titl
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc: any = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: 'Vehicle Expenses Analysis' });
   await addArabicFont(doc);
 

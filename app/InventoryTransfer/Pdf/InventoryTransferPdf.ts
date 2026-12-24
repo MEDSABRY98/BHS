@@ -3,6 +3,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 import type { TransferRecord } from '../Utils/InventoryTransferTypes';
+import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
 
 /** Fixed signatures of the sending company's copy. */
 const SENDER_SIGNERS: Signer[] = [
@@ -117,6 +118,7 @@ function drawCopy(doc: any, rec: TransferRecord, copyLabel: string, signers: Sig
 export async function downloadInventoryTransferPDF(rec: TransferRecord) {
   const jsPDFModule = await import('jspdf');
   const doc: any = new jsPDFModule.default({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  await prepareArabicDoc(doc); // Arabic font + order
 
   // copy 1 — stays with us
   drawCopy(doc, rec, 'SENDER COPY', SENDER_SIGNERS);

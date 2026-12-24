@@ -11,6 +11,7 @@ import {
   generateTableData,
   getTableOptions,
 } from './StatementCore';
+import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 // The drawing lives in StatementCore.ts (also used on the server by Mail Center).
 
@@ -52,6 +53,7 @@ export async function generateBulkCustomerStatementsPDF(
   const autoTable = autoTableModule.default || autoTableModule;
 
   const doc = new jsPDF('p', 'mm', 'a4');
+  enableArabicBidi(doc); // Arabic + English + numbers in the right order, and Arabic lines that wrap at the real width
   doc.setProperties({ title: 'Bulk_Statements' });
   await addArabicFont(doc);
 

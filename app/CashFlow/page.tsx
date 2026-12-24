@@ -1,7 +1,7 @@
 'use client';
 
 // Cash Flow — what is expected to come in and go out, by month:
-//   • Monthly Summary (both, side by side)   • Collected & Paid (what actually happened)   • Expected Collections (customers)   • Expected Payments (suppliers)
+//   • Forecast Cash In & Out (both, side by side)   • Actual (what was really collected and paid)   • Expected Collections (customers)   • Expected Payments (suppliers)
 // Which tabs a user sees: Admin Control → Cash Flow (the tab ids are in Utils/CashFlowTabs.ts).
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -21,9 +21,10 @@ import FiltersModal from './Utils/FiltersModal';
 import { CASH_FLOW_SYSTEM_ID, CASH_FLOW_TABS } from './Utils/CashFlowTabs';
 import ExpectedCollectionsTab from './ExpectedCollectionsTab/ExpectedCollectionsTab';
 import ExpectedPaymentsTab from './ExpectedPaymentsTab/ExpectedPaymentsTab';
-import SummaryTab from './SummaryTab/SummaryTab';
+import ForecastTab from './ForecastTab/ForecastTab';
 import ExpensesTab from './ExpensesTab/ExpensesTab';
 import ActualTab from './ActualTab/ActualTab';
+import NoPermission from '@/app/Components/DataState/NoPermission';
 
 /** The tabs this user may open (role JSON: perms['expected-cash'] = the allowed tab ids). */
 function allowedTabs(user: any): CashFlowTab[] {
@@ -114,7 +115,7 @@ function Shell({ visibleTabs }: { visibleTabs: CashFlowTab[] }) {
     }
     return (
       <>
-        {tab === 'summary' && <SummaryTab active={activeTab === 'summary'} reloadKey={expensesReload} />}
+        {tab === 'summary' && <ForecastTab active={activeTab === 'summary'} reloadKey={expensesReload} />}
         {tab === 'actual' && <ActualTab active={activeTab === 'actual'} reloadKey={expensesReload} />}
         {tab === 'collections' && <ExpectedCollectionsTab />}
         {tab === 'payments' && <ExpectedPaymentsTab />}
@@ -204,7 +205,7 @@ function CashFlowContent() {
     );
   }
   if (visibleTabs.length === 0) {
-    return <div className="p-20 text-center font-bold text-slate-400">You don&apos;t have permission to use Cash Flow.</div>;
+    return <NoPermission message="You don't have permission to use Cash Flow." fullScreen />;
   }
 
   return (
