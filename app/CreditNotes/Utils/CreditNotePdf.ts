@@ -272,9 +272,10 @@ export async function generateCreditNotePdf(note: CreditNote) {
   return fileName;
 }
 
-/** Every given credit note in ONE PDF (each note starts on its own page), in the given order. */
-export async function generateCreditNotesBulkPdf(notes: CreditNote[]) {
-  if (!notes.length) return null;
+/** Every given credit note in ONE PDF (each note starts on its own page), ordered by the credit note number (CN-2026-001, 002 …) whatever the order on screen. */
+export async function generateCreditNotesBulkPdf(given: CreditNote[]) {
+  if (!given.length) return null;
+  const notes = [...given].sort((a, b) => String(a.ID).localeCompare(String(b.ID), undefined, { numeric: true }));
   const signers = await pickSignatures('credit-note', { title: `Credit Notes (${notes.length})` });
   if (!signers) return null;
 
