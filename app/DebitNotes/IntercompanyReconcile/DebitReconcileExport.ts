@@ -3,7 +3,7 @@
 // Month card downloads (Debit Notes): Excel (summary + notes) and PDF.
 
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
-import { compareEntries, type IntercompanyLine } from '@/app/Forms/Intercompany/IntercompanyTypes';
+import type { IntercompanyLine } from '@/app/Forms/Intercompany/IntercompanyTypes';
 import { type DebitReconcileMonth } from './DebitReconcileTypes';
 
 const fmtDate = (iso: string) => {
@@ -15,7 +15,7 @@ const NOTE_TYPE = 'Debit Notes' as const;
 export async function exportDebitReconcileMonthExcel(g: DebitReconcileMonth) {
   const type = NOTE_TYPE;
   const summary = [{ Item: type, Count: g.notes.length, Amount: g.total }];
-  const rows = g.notes.flatMap((n) =>
+  const rows = [...g.notes].sort((a, b) => a.ID.localeCompare(b.ID, undefined, { numeric: true })).flatMap((n) =>
     (n.LINES.length ? n.LINES : [{ description: '', amount: n.TOTAL }]).map((l, i) => ({
       'Note No.': n.ID,
       Date: fmtDate(n.NOTE_DATE),
@@ -35,7 +35,7 @@ export async function exportDebitReconcileMonthExcel(g: DebitReconcileMonth) {
 
 const ACCOUNT_NAME = 'Al Marai – Al Ain';
 
-/** The month as Intercompany Reconciliation lines: debit notes in the Debit column, credit notes in the Credit column, ordered by date then reference. */
+/** The month as Intercompany Reconciliation lines: debit notes in the Debit column, credit notes in the Credit column, ordered by the note number. */
 function toIntercompanyLines(g: DebitReconcileMonth): IntercompanyLine[] {
   const lines: IntercompanyLine[] = g.notes.flatMap((n) =>
     (n.LINES.length ? n.LINES : [{ description: '', amount: n.TOTAL }]).map((l) => ({
@@ -47,7 +47,7 @@ function toIntercompanyLines(g: DebitReconcileMonth): IntercompanyLine[] {
       CREDIT: 0,
     })),
   );
-  return lines.sort(compareEntries);
+  return lines.sort((a, b) => String(a.REFERENCE || '').localeCompare(String(b.REFERENCE || ''), undefined, { numeric: true, sensitivity: 'base' })); // by note number (the sort is stable: a note's lines keep their order)
 }
 
 /** Same PDF as the Intercompany Reconciliation form (same layout, order and approvals). */
