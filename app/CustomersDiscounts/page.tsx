@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { buildCustomerEmailMap, getCustomerEmail } from "@/app/api/Supabase/supabaseShared";
 import { bhs_supabase, fetchAllData, getAllCustomerEmails, getLuluEmails } from "@/app/api/Supabase/secureDb";
 import ModuleSidebar from "@/app/Components/Layout/ModuleSidebar";
+import MobileDrawer from "@/app/Responsive/MobileDrawer";
 import CustomersFilterModal from "./Modals/CustomersFilterModal";
 import { getAllowedModuleTabIds, getCurrentUserFromStorage } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
@@ -1037,8 +1038,8 @@ export default function CustomerDiscountsPage() {
   }, [customers]);
 
   return (
-    <div className="flex h-screen bg-[#F8F9FA] font-sans overflow-hidden">
-      <div className={`shrink-0 h-full transition-all duration-300 ${isSidebarOpen ? 'w-72' : 'w-20'}`}>
+    <div className="flex h-screen bg-[#F8F9FA] font-sans overflow-hidden max-lg:pt-14">
+      <div className={`hidden lg:block shrink-0 h-full transition-all duration-300 ${isSidebarOpen ? 'w-72' : 'w-20'}`}>
         <ModuleSidebar
           module="customers-discounts"
           // the customer details view belongs to the Customers List tab
@@ -1067,6 +1068,39 @@ export default function CustomerDiscountsPage() {
           />
         </ModuleSidebar>
       </div>
+
+      <MobileDrawer title="Discounts">
+        {(close) => (
+            <ModuleSidebar
+              module="customers-discounts"
+              // the customer details view belongs to the Customers List tab
+              activeTab={(currentView === 'details' ? 'grid' : currentView) as DiscountsTab}
+              onTabChange={(tab: DiscountsTab) => {
+                setCurrentView(tab);
+                setSelectedCustomer(null);
+              }}
+              visibleTabs={getAllowedModuleTabIds(currentUser, 'customers-discounts', CUSTOMERS_DISCOUNTS_TAB_IDS) as DiscountsTab[]}
+              isCollapsed={false}
+              onCloseMobile={close}
+              onToggleCollapse={() => {}}
+              onOpenFilters={() => setIsFilterModalOpen(true)}
+              filtersActive={selectedCity !== "All" || selectedDiscountType !== "All"}
+              filtersTitle="Filter Customers"
+              onRefresh={() => void handleRefresh()}
+              refreshing={refreshing}
+            >
+              <CustomersFilterModal
+                isOpen={isFilterModalOpen}
+                onClose={() => setIsFilterModalOpen(false)}
+                selectedCity={selectedCity}
+                setSelectedCity={setSelectedCity}
+                availableCities={availableCities}
+                selectedDiscountType={selectedDiscountType}
+                setSelectedDiscountType={setSelectedDiscountType}
+              />
+            </ModuleSidebar>
+        )}
+      </MobileDrawer>
 
       {/* Main Workspace Area (Right) */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-gray-50">

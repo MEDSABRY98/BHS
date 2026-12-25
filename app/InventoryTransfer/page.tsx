@@ -244,7 +244,7 @@ export default function InventoryTransferPage() {
             <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center mr-2">
               <ArrowRightLeft className="w-5 h-5 text-[#D4AF37]" />
             </div>
-            <h1 className="font-black text-slate-800 text-base">BHS TRANSFER</h1>
+            <h1 className="font-black text-slate-800 text-base">Inventory Transfer</h1>
           </div>
           <div className="w-10 h-10 bg-black text-[#D4AF37] rounded-full flex items-center justify-center text-sm font-bold shadow-sm">
             {userInitial}

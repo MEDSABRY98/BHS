@@ -311,16 +311,6 @@ export default function SalesAnalysisPage() {
           <ModuleSidebar {...sidebarProps} isCollapsed={isSidebarCollapsed} onToggleCollapse={toggleSidebar} />
         </aside>
 
-        {/* Floating Mobile Menu Button */}
-        {!isMobileSidebarOpen && (
-          <button
-            onClick={() => setIsMobileSidebarOpen(true)}
-            className="lg:hidden fixed bottom-6 right-6 z-40 bg-slate-900 text-[#D4AF37] p-3 rounded-full shadow-xl shadow-slate-900/20"
-          >
-            <Menu className="w-6 h-6" />
-          </button>
-        )}
-
         {/* Mobile Sidebar Overlay */}
         {isMobileSidebarOpen && (
           <div
@@ -336,6 +326,15 @@ export default function SalesAnalysisPage() {
 
         {/* Main Content Area */}
         <div className={`flex-1 flex flex-col min-w-0 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'} transition-all duration-300`}>
+          <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200 shadow-sm lg:hidden">
+            <div className="px-4 py-3 flex items-center">
+              <button type="button" onClick={() => setIsMobileSidebarOpen(true)} aria-label="Open Sidebar" className="p-2.5 text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-all">
+                <Menu className="w-6 h-6" />
+              </button>
+              <span className="ml-3 text-lg font-extrabold text-slate-800 tracking-tight">Sales Analysis</span>
+            </div>
+          </header>
+
           {/* Main Content */}
           <main ref={mainContentRef} className="flex-1 w-full max-w-[98%] mx-auto px-4 sm:px-6 lg:px-8 py-8">
             {renderTabContent()}

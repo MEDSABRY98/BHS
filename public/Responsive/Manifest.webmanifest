@@ -1,0 +1,9 @@
+{
+  "name": "BHS Analysis",
+  "short_name": "BHS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "/Responsive/AppIcon.png", "sizes": "512x512", "type": "image/png" }]
+}

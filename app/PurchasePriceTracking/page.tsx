@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
+import MobileDrawer from '@/app/Responsive/MobileDrawer';
 import { getAllowedModuleTabIds, getCurrentUserFromStorage } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/secureDb';
@@ -115,20 +116,28 @@ function PurchaseSidebar({
     () => getAllowedModuleTabIds(currentUser, 'purchase-price-tracking', PURCHASE_PRICE_TAB_IDS),
     [currentUser],
   );
+  const shared = {
+    module: 'purchase-price' as const,
+    activeTab,
+    onTabChange,
+    visibleTabs,
+    filterNode,
+    onRefresh,
+    refreshing,
+  };
   return (
-    <div className={`shrink-0 h-full transition-all duration-300 ${isSidebarOpen ? 'w-64' : 'w-20'}`}>
-      <ModuleSidebar
-        module="purchase-price"
-        activeTab={activeTab}
-        onTabChange={onTabChange}
-        visibleTabs={visibleTabs}
-        isCollapsed={!isSidebarOpen}
-        onToggleCollapse={() => setIsSidebarOpen(!isSidebarOpen)}
-        filterNode={filterNode}
-        onRefresh={onRefresh}
-        refreshing={refreshing}
-      />
-    </div>
+    <>
+      <div className={`hidden lg:block shrink-0 h-full transition-all duration-300 ${isSidebarOpen ? 'w-64' : 'w-20'}`}>
+        <ModuleSidebar
+          {...shared}
+          isCollapsed={!isSidebarOpen}
+          onToggleCollapse={() => setIsSidebarOpen(!isSidebarOpen)}
+        />
+      </div>
+      <MobileDrawer title="Purchase Price">
+        {(close) => <ModuleSidebar {...shared} isCollapsed={false} onToggleCollapse={() => {}} onCloseMobile={close} />}
+      </MobileDrawer>
+    </>
   );
 }
 
@@ -159,7 +168,7 @@ function PurchasePriceTrackingLoaded({
 }) {
   return (
     <PurchaseFiltersProvider purchases={purchases} products={products} suppliers={suppliers}>
-      <div className="ca-tables flex h-screen overflow-hidden bg-slate-50/50">
+      <div className="ca-tables flex h-screen overflow-hidden bg-slate-50/50 max-lg:pt-14">
         <PurchaseSidebar
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
@@ -303,7 +312,7 @@ export default function PurchasePriceTrackingPage() {
 
   if (loadError && !isLoading) {
     return (
-      <div className="flex h-screen overflow-hidden bg-slate-50/50">
+      <div className="flex h-screen overflow-hidden bg-slate-50/50 max-lg:pt-14">
         <PurchaseSidebar
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
@@ -327,7 +336,7 @@ export default function PurchasePriceTrackingPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen overflow-hidden bg-slate-50/50">
+      <div className="flex h-screen overflow-hidden bg-slate-50/50 max-lg:pt-14">
         <PurchaseSidebar
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}

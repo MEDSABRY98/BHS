@@ -14,6 +14,7 @@ import { formatAmount, formatDate, round2, uaeToday } from '../Shared/FormsUtils
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { GRV_WITHOUT_RECEIVING_FORM_ID, linesTotal, periodText, sortByDate, type GrvWithoutReceiving } from './GrvWithoutReceivingTypes';
 import GrvWithoutReceivingAnalysis from './GrvWithoutReceivingAnalysis';
+import FieldCell from '@/app/Responsive/FieldCell';
 
 export default function GrvWithoutReceivingPage() {
   return (
@@ -257,7 +258,7 @@ function GrvForm({ ctx }: { ctx: FormEditorContext<GrvWithoutReceiving> }) {
             </div>
             <div className={`rounded-2xl border border-slate-100 overflow-x-auto ${errors.rows ? 'ring-2 ring-red-300' : ''}`}>
               <div className="min-w-[1000px]">
-                <div className={`${GRID} bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
+                <div className={`${GRID} max-sm:hidden bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
                   <span>Move</span>
                   <span>#</span>
                   <span>Date</span>
@@ -278,18 +279,28 @@ function GrvForm({ ctx }: { ctx: FormEditorContext<GrvWithoutReceiving> }) {
                       </button>
                     </div>
                     <span className="text-xs font-black text-slate-400 text-center">{i + 1}</span>
-                    <input type="date" value={r.date} onChange={(e) => { patch(r.key, { date: e.target.value }); clearErr(`d${r.key}`); clearErr('rows'); }} onBlur={() => setRows((prev) => sortByDate(prev))} className={`${field} h-10 px-2 text-center ${err(`d${r.key}`)}`} />
-                    <input value={r.branch} onChange={(e) => { patch(r.key, { branch: e.target.value }); clearErr(`b${r.key}`); clearErr('rows'); }} dir="auto" maxLength={40} placeholder="Branch" className={`${field} h-10 px-3 text-center ${err(`b${r.key}`)}`} />
-                    <input value={r.branchName} onChange={(e) => patch(r.key, { branchName: e.target.value })} dir="auto" maxLength={80} placeholder="Branch name" className={`${field} h-10 px-3 text-center`} />
-                    <input value={r.reference} onChange={(e) => { patch(r.key, { reference: e.target.value }); clearErr(`r${r.key}`); clearErr('rows'); }} dir="auto" maxLength={80} placeholder="Reference" className={`${field} h-10 px-3 text-center ${err(`r${r.key}`)}`} />
-                    <input
-                      value={r.value}
-                      onChange={(e) => { patch(r.key, { value: formatTyping(e.target.value) }); clearErr(`v${r.key}`); clearErr('rows'); }}
-                      onBlur={() => r.value && patch(r.key, { value: parseAmount(r.value) ? formatAmount(parseAmount(r.value)) : '' })}
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      className={`${field} h-10 px-3 text-center font-black ${err(`v${r.key}`)}`}
-                    />
+                    <FieldCell label="Date">
+                      <input type="date" value={r.date} onChange={(e) => { patch(r.key, { date: e.target.value }); clearErr(`d${r.key}`); clearErr('rows'); }} onBlur={() => setRows((prev) => sortByDate(prev))} className={`${field} h-10 px-2 text-center ${err(`d${r.key}`)}`} />
+                    </FieldCell>
+                    <FieldCell label="Branch No.">
+                      <input value={r.branch} onChange={(e) => { patch(r.key, { branch: e.target.value }); clearErr(`b${r.key}`); clearErr('rows'); }} dir="auto" maxLength={40} placeholder="Branch" className={`${field} h-10 px-3 text-center ${err(`b${r.key}`)}`} />
+                    </FieldCell>
+                    <FieldCell label="Branch Name">
+                      <input value={r.branchName} onChange={(e) => patch(r.key, { branchName: e.target.value })} dir="auto" maxLength={80} placeholder="Branch name" className={`${field} h-10 px-3 text-center`} />
+                    </FieldCell>
+                    <FieldCell label="Reference">
+                      <input value={r.reference} onChange={(e) => { patch(r.key, { reference: e.target.value }); clearErr(`r${r.key}`); clearErr('rows'); }} dir="auto" maxLength={80} placeholder="Reference" className={`${field} h-10 px-3 text-center ${err(`r${r.key}`)}`} />
+                    </FieldCell>
+                    <FieldCell label="Value (AED)">
+                      <input
+                        value={r.value}
+                        onChange={(e) => { patch(r.key, { value: formatTyping(e.target.value) }); clearErr(`v${r.key}`); clearErr('rows'); }}
+                        onBlur={() => r.value && patch(r.key, { value: parseAmount(r.value) ? formatAmount(parseAmount(r.value)) : '' })}
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        className={`${field} h-10 px-3 text-center font-black ${err(`v${r.key}`)}`}
+                      />
+                    </FieldCell>
                     <button type="button" onClick={() => setRows((p) => (p.length > 1 ? p.filter((x) => x.key !== r.key) : [newRow()]))} className="w-9 h-9 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center" title="Delete" aria-label="Delete">
                       <Trash2 className="w-4 h-4" />
                     </button>

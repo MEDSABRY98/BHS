@@ -238,7 +238,7 @@ function InventoryCountingPageContent({
                 <Menu className="w-6 h-6" />
               </button>
               <div className="flex items-center gap-2 min-w-0 flex-1">
-                {!isTabLoading && <span className="font-bold text-slate-800 shrink-0">{pageTitle}</span>}
+                <span className="font-bold text-slate-800 shrink-0">Inventory Counting</span>
               </div>
             </div>
           </div>
@@ -247,7 +247,7 @@ function InventoryCountingPageContent({
         {isTabLoading && <TabLoader className="!min-h-full flex-1" />}
         {/* kept mounted (hidden) so the tab keeps loading behind the loader */}
         <div className={`max-w-[95%] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full ${isTabLoading ? 'hidden' : ''}`}>
-          <div className="hidden lg:flex items-center gap-2 pb-4 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 pb-4 min-w-0">
             <h1 className="text-2xl font-black text-slate-900 tracking-tight shrink-0">
               {pageTitle}
             </h1>

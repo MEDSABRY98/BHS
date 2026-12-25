@@ -171,7 +171,7 @@ export default function ReportsPage() {
             <button onClick={() => setIsMobileSidebarOpen(true)} className="p-2.5 text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-all">
               <Menu className="w-6 h-6" />
             </button>
-            <span className="ml-3 text-lg font-extrabold text-slate-800 tracking-tight">{TAB_TITLES[activeTab]}</span>
+            <span className="ml-3 text-lg font-extrabold text-slate-800 tracking-tight">Reports</span>
           </div>
         </header>
 

@@ -13,6 +13,7 @@ import { formatAmount, formatDate, round2, uaeToday } from '../Shared/FormsUtils
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { EXPENSE_CLAIM_FORM_ID, linesTotal, type ExpenseClaim } from './ExpenseClaimTypes';
 import ExpenseClaimAnalysis from './ExpenseClaimAnalysis';
+import FieldCell from '@/app/Responsive/FieldCell';
 
 export default function ExpenseClaimPage() {
   return (
@@ -188,7 +189,7 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
             </div>
             <div className={`rounded-2xl border border-slate-100 overflow-x-auto ${errors.rows ? 'ring-2 ring-red-300' : ''}`}>
               <div className="min-w-[900px]">
-                <div className={`${GRID} bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
+                <div className={`${GRID} max-sm:hidden bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
                   <span>Move</span>
                   <span>#</span>
                   <span>Invoice Date</span>
@@ -208,17 +209,25 @@ function ExpenseClaimForm({ ctx }: { ctx: FormEditorContext<ExpenseClaim> }) {
                       </button>
                     </div>
                     <span className="text-xs font-black text-slate-400 text-center">{i + 1}</span>
-                    <input type="date" value={r.date} onChange={(e) => { patch(r.key, { date: e.target.value }); clearErr(`d${r.key}`); clearErr('rows'); }} onBlur={() => r.account.trim() && setRows((p) => sortRows(p))} className={`${field} h-10 px-2 text-center ${err(`d${r.key}`)}`} />
-                    <input
-                      value={r.amount}
-                      onChange={(e) => { patch(r.key, { amount: formatTyping(e.target.value) }); clearErr(`a${r.key}`); clearErr('rows'); }}
-                      onBlur={() => r.amount && patch(r.key, { amount: parseAmount(r.amount) ? formatAmount(parseAmount(r.amount)) : '' })}
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      className={`${field} h-10 px-3 text-center font-black ${err(`a${r.key}`)}`}
-                    />
-                    <input list="claim-accounts" value={r.account} onBlur={() => setRows((p) => sortRows(p))} onChange={(e) => { patch(r.key, { account: e.target.value }); clearErr(`c${r.key}`); clearErr('rows'); }} dir="auto" maxLength={120} placeholder="Account" className={`${field} h-10 px-3 text-center ${err(`c${r.key}`)}`} />
-                    <input value={r.memo} onChange={(e) => patch(r.key, { memo: e.target.value })} dir="auto" maxLength={200} placeholder="Memo" className={`${field} h-10 px-3 text-center`} />
+                    <FieldCell label="Invoice Date">
+                      <input type="date" value={r.date} onChange={(e) => { patch(r.key, { date: e.target.value }); clearErr(`d${r.key}`); clearErr('rows'); }} onBlur={() => r.account.trim() && setRows((p) => sortRows(p))} className={`${field} h-10 px-2 text-center ${err(`d${r.key}`)}`} />
+                    </FieldCell>
+                    <FieldCell label="Amount (AED)">
+                      <input
+                        value={r.amount}
+                        onChange={(e) => { patch(r.key, { amount: formatTyping(e.target.value) }); clearErr(`a${r.key}`); clearErr('rows'); }}
+                        onBlur={() => r.amount && patch(r.key, { amount: parseAmount(r.amount) ? formatAmount(parseAmount(r.amount)) : '' })}
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        className={`${field} h-10 px-3 text-center font-black ${err(`a${r.key}`)}`}
+                      />
+                    </FieldCell>
+                    <FieldCell label="Account">
+                      <input list="claim-accounts" value={r.account} onBlur={() => setRows((p) => sortRows(p))} onChange={(e) => { patch(r.key, { account: e.target.value }); clearErr(`c${r.key}`); clearErr('rows'); }} dir="auto" maxLength={120} placeholder="Account" className={`${field} h-10 px-3 text-center ${err(`c${r.key}`)}`} />
+                    </FieldCell>
+                    <FieldCell label="Memo">
+                      <input value={r.memo} onChange={(e) => patch(r.key, { memo: e.target.value })} dir="auto" maxLength={200} placeholder="Memo" className={`${field} h-10 px-3 text-center`} />
+                    </FieldCell>
                     <button type="button" onClick={() => setRows((p) => (p.length > 1 ? p.filter((x) => x.key !== r.key) : [newRow()]))} className="w-9 h-9 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center" title="Delete" aria-label="Delete">
                       <Trash2 className="w-4 h-4" />
                     </button>

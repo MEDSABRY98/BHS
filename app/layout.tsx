@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Geist, Geist_Mono, Space_Mono } from "next/font/google";
 import "./globals.css";
+import "./Responsive/Responsive.css";
+import TableCards from "./Responsive/TableCards";
 import { NotificationContainer } from "@/app/Components/Notification";
-import MobileBlocker from "@/lib/MobileBlocker";
 import ActivityTracker from "@/app/Admin/Audit/ActivityTracker";
 import { AppSessionProvider } from "@/app/Components/Auth/AppSessionProvider";
 
@@ -31,6 +32,8 @@ const spaceMono = Space_Mono({
 export const metadata: Metadata = {
   title: "BHS Analysis",
   description: "Customer debt analysis application",
+  manifest: "/Responsive/Manifest.webmanifest",
+  icons: { apple: "/Responsive/AppIcon.png" },
 };
 
 export default function RootLayout({
@@ -49,9 +52,9 @@ export default function RootLayout({
             {children}
             <NotificationContainer />
             <ActivityTracker />
+            <TableCards />
           </AppSessionProvider>
         </div>
-        <MobileBlocker />
       </body>
     </html>
   );

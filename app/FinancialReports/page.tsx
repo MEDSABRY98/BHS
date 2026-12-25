@@ -301,7 +301,7 @@ export default function MoneyTrackingPage() {
             <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center mr-2">
               <BarChart3 className="w-5 h-5 text-[#D4AF37]" />
             </div>
-            <h1 className="font-black text-slate-800 text-base">BHS FINANCE</h1>
+            <h1 className="font-black text-slate-800 text-base">Financial Reports</h1>
           </div>
           <div className="w-10 h-10 bg-black text-[#D4AF37] rounded-full flex items-center justify-center text-sm font-bold shadow-sm">
             {userInitial}

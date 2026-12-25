@@ -15,6 +15,7 @@ import { fetchFormProducts, type FormProduct } from '../Shared/FormsProductsServ
 import { formatDate, uaeToday } from '../Shared/FormsUtils';
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { INVENTORY_ADJUSTMENT_FORM_ID, diffTotals, formatDiff, formatQty, lineDiff, type InventoryAdjustment } from './InventoryAdjustmentTypes';
+import FieldCell from '@/app/Responsive/FieldCell';
 
 export default function InventoryAdjustmentPage() {
   return (
@@ -269,7 +270,7 @@ function AdjustmentForm({ ctx }: { ctx: FormEditorContext<InventoryAdjustment> }
           </div>
           <div className={`rounded-2xl border border-slate-100 overflow-x-auto ${errors.rows ? 'ring-2 ring-red-300' : ''}`}>
             <div className="min-w-[1100px]">
-              <div className={`${GRID} bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
+              <div className={`${GRID} max-sm:hidden bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
                 <span>Move</span>
                 <span>#</span>
                 <span>Barcode</span>
@@ -293,19 +294,29 @@ function AdjustmentForm({ ctx }: { ctx: FormEditorContext<InventoryAdjustment> }
                       </button>
                     </div>
                     <span className="text-xs font-black text-slate-400 text-center">{i + 1}</span>
-                    <ProductInput mode="barcode" products={products} value={r.barcode} onChange={(v) => patch(r.key, { barcode: v }, `b${r.key}`)} onPick={(p) => fillProduct(r.key, p)} placeholder="Barcode" className={`${field} h-10 px-3 text-center font-mono ${err(`b${r.key}`)}`} />
-                    <ProductInput mode="name" products={products} value={r.name} onChange={(v) => patch(r.key, { name: v }, `n${r.key}`)} onPick={(p) => fillProduct(r.key, p)} dir="auto" placeholder="Product name" className={`${field} h-10 px-3 ${err(`n${r.key}`)}`} />
-                    <input value={r.system} onChange={(e) => patch(r.key, { system: cleanQty(e.target.value) }, `s${r.key}`)} inputMode="decimal" placeholder="0" className={`${field} h-10 px-3 text-center font-black ${err(`s${r.key}`)}`} />
-                    <input value={r.actual} onChange={(e) => patch(r.key, { actual: cleanQty(e.target.value) }, `a${r.key}`)} inputMode="decimal" placeholder="0" className={`${field} h-10 px-3 text-center font-black ${err(`a${r.key}`)}`} />
-                    <span className={`h-10 rounded-xl flex items-center justify-center text-sm font-black ${d === null ? 'text-slate-300' : d > 0 ? 'bg-emerald-50 text-emerald-700' : d < 0 ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-500'}`}>
-                      {d === null ? '—' : formatDiff(d)}
-                    </span>
+                    <FieldCell label="Barcode">
+                      <ProductInput mode="barcode" products={products} value={r.barcode} onChange={(v) => patch(r.key, { barcode: v }, `b${r.key}`)} onPick={(p) => fillProduct(r.key, p)} placeholder="Barcode" className={`${field} h-10 px-3 text-center font-mono ${err(`b${r.key}`)}`} />
+                    </FieldCell>
+                    <FieldCell label="Product Name">
+                      <ProductInput mode="name" products={products} value={r.name} onChange={(v) => patch(r.key, { name: v }, `n${r.key}`)} onPick={(p) => fillProduct(r.key, p)} dir="auto" placeholder="Product name" className={`${field} h-10 px-3 ${err(`n${r.key}`)}`} />
+                    </FieldCell>
+                    <FieldCell label="System Qty">
+                      <input value={r.system} onChange={(e) => patch(r.key, { system: cleanQty(e.target.value) }, `s${r.key}`)} inputMode="decimal" placeholder="0" className={`${field} h-10 px-3 text-center font-black ${err(`s${r.key}`)}`} />
+                    </FieldCell>
+                    <FieldCell label="Actual Qty">
+                      <input value={r.actual} onChange={(e) => patch(r.key, { actual: cleanQty(e.target.value) }, `a${r.key}`)} inputMode="decimal" placeholder="0" className={`${field} h-10 px-3 text-center font-black ${err(`a${r.key}`)}`} />
+                    </FieldCell>
+                    <FieldCell label="Difference">
+                      <span className={`h-10 rounded-xl flex items-center justify-center text-sm font-black ${d === null ? 'text-slate-300' : d > 0 ? 'bg-emerald-50 text-emerald-700' : d < 0 ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-500'}`}>
+                        {d === null ? '—' : formatDiff(d)}
+                      </span>
+                    </FieldCell>
                     <button type="button" onClick={() => setRows((p) => (p.length > 1 ? p.filter((x) => x.key !== r.key) : [newRow()]))} className="w-9 h-9 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center" title="Remove line">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-[4.5rem] shrink-0 text-center text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Reason</span>
+                  <div className="flex items-center gap-2 max-sm:block">
+                    <span className="max-sm:block max-sm:!w-full max-sm:mb-1 w-[4.5rem] shrink-0 text-center text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Reason</span>
                     <input value={r.reason} onChange={(e) => patch(r.key, { reason: e.target.value }, `r${r.key}`)} dir="auto" maxLength={200} placeholder="Reason (required)" className={`${field} h-10 px-3 ${err(`r${r.key}`)}`} />
                   </div>
                   </div>

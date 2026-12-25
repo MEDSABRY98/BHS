@@ -14,8 +14,11 @@ function renderMonthTick(props: { x?: number; y?: number; payload?: { value?: st
 
   return (
     <g transform={`translate(${x},${y})`}>
-      <text x={0} y={16} dy={0} textAnchor="middle" fill="#374151" fontSize={13} fontWeight={600}>
+      <text className="month-full" x={0} y={16} dy={0} textAnchor="middle" fill="#374151" fontSize={13} fontWeight={600}>
         {month}
+      </text>
+      <text className="month-short" x={0} y={16} dy={0} textAnchor="middle" fill="#374151" fontSize={13} fontWeight={600}>
+        {month.slice(0, 3)}
       </text>
     </g>
   );

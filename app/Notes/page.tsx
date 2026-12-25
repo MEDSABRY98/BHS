@@ -1,5 +1,7 @@
 'use client';
 
+import { Menu } from 'lucide-react';
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
@@ -350,12 +352,19 @@ export default function NotesPage() {
   const pane = (view: MobileView) => (mobileView === view ? 'flex' : 'hidden') + ' lg:flex';
 
   return (
-    <div className="flex h-screen bg-[#F8F9FA] text-black overflow-hidden">
-      <aside className={`${pane('tree')} flex-col w-full lg:w-72 shrink-0 border-r border-slate-200 shadow-[4px_0_24px_-8px_rgba(0,0,0,0.08)] z-10`}>
+    <div className="notes-page flex flex-col lg:flex-row h-screen bg-[#F8F9FA] text-black overflow-hidden">
+      <header className="lg:hidden shrink-0 h-16 px-4 flex items-center bg-white border-b border-slate-200 shadow-sm">
+        <button type="button" onClick={() => setMobileView('tree')} aria-label="Open Sidebar" className="p-2.5 -ml-2.5 text-slate-600 rounded-xl hover:bg-slate-100">
+          <Menu className="w-6 h-6" />
+        </button>
+        <span className="ml-3 text-lg font-extrabold text-slate-800 tracking-tight">Notes</span>
+      </header>
+
+      <aside className={`${pane('tree')} flex-col min-h-0 max-lg:flex-1 w-full lg:w-72 shrink-0 border-r border-slate-200 shadow-[4px_0_24px_-8px_rgba(0,0,0,0.08)] z-10`}>
         <NotesTree folders={folders} notes={notes} filter={filter} onFilter={chooseFilter} onCreate={onCreateFolder} onRename={onRenameFolder} onDelete={onDeleteFolder} onNewNote={() => void onNewNote()} />
       </aside>
 
-      <section className={`${pane('list')} flex-col w-full lg:w-80 shrink-0 border-r border-slate-200`}>
+      <section className={`${pane('list')} flex-col min-h-0 max-lg:flex-1 w-full lg:w-80 shrink-0 border-r border-slate-200`}>
         <NotesList
           title={filterTitle}
           notes={visible}
@@ -372,7 +381,7 @@ export default function NotesPage() {
         />
       </section>
 
-      <main className={`${pane('editor')} flex-col flex-1 min-w-0`}>
+      <main className={`${pane('editor')} flex-col min-h-0 max-lg:flex-1 flex-1 min-w-0`}>
         {selected ? (
           <NoteEditor
             key={selected.id}

@@ -96,12 +96,12 @@ export default function CustomersList({
   return (
     <div className="flex-1 overflow-y-auto p-8 animate-in fade-in duration-300">
       <div className="max-w-[1450px] mx-auto">
-        <div className="relative z-30 bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="bg-[#D4AF37]/10 p-3 rounded-2xl">
+        <div className="relative z-30 bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4 mb-8 max-lg:grid max-lg:grid-cols-3 max-lg:gap-2 max-lg:p-3 max-lg:mb-3">
+          <div className="flex items-center gap-3 w-full sm:w-auto max-lg:contents">
+            <div className="bg-[#D4AF37]/10 p-3 rounded-2xl max-lg:hidden">
               <User className="w-6 h-6 text-[#D4AF37]" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2 max-lg:col-span-3 max-lg:justify-center max-lg:order-1">
               Customers List
               <span className="text-gray-400 text-lg">({finalFilteredCustomers.length})</span>
             </h2>
@@ -110,7 +110,7 @@ export default function CustomersList({
                 type="button"
                 onClick={() => void downloadAllTaxRebateEmlsZip()}
                 disabled={downloadingEmailsZip || safeCustomers.length === 0}
-                className="inline-flex items-center justify-center w-10 h-10 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-xl transition-all disabled:opacity-50 shadow-sm shrink-0"
+                className="inline-flex items-center justify-center w-10 h-10 max-lg:order-3 max-lg:w-full max-lg:h-12 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 rounded-xl transition-all disabled:opacity-50 shadow-sm shrink-0"
                 title="Download all tax rebate email drafts (ZIP)"
                 aria-label="Download all email drafts as ZIP"
               >
@@ -126,7 +126,7 @@ export default function CustomersList({
                 type="button"
                 onClick={() => void onAutoSettleClearedMonths()}
                 disabled={autoSettling || safeCustomers.length === 0}
-                className="inline-flex items-center justify-center w-10 h-10 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-all disabled:opacity-50 shadow-sm shrink-0"
+                className="inline-flex items-center justify-center w-10 h-10 max-lg:order-3 max-lg:w-full max-lg:h-12 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-all disabled:opacity-50 shadow-sm shrink-0"
                 title="Auto-settle past months with zero open balance"
                 aria-label="Auto-settle cleared months"
               >
@@ -139,8 +139,8 @@ export default function CustomersList({
             )}
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="relative w-full sm:w-64">
+          <div className="flex items-center gap-3 w-full sm:w-auto max-lg:contents">
+            <div className="relative w-full sm:w-64 max-lg:col-span-3 max-lg:order-2">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 <Search className="h-5 w-5 text-gray-400" />
               </div>
@@ -156,7 +156,7 @@ export default function CustomersList({
             <button
               onClick={() => setExportModalOpen(true)}
               disabled={exporting || safeCustomers.length === 0}
-              className="flex items-center justify-center p-3.5 bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 rounded-2xl transition-all disabled:opacity-50 shadow-sm shrink-0"
+              className="flex items-center justify-center p-3.5 max-lg:order-3 max-lg:w-full max-lg:h-12 bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 rounded-2xl transition-all disabled:opacity-50 shadow-sm shrink-0"
               title="Export to Excel"
             >
               {exporting ? <Loader2 className="w-5 h-5 animate-spin" /> : <FileSpreadsheet className="w-5 h-5" />}
@@ -182,7 +182,7 @@ export default function CustomersList({
               <div
                 key={c.customerId}
                 onClick={() => handleSelectCustomer(c)}
-                className={`bg-white rounded-3xl p-5 border border-gray-100 shadow-sm hover:shadow-lg transition-all cursor-pointer group flex flex-col h-full ${borderClass}`}
+                className={`bg-white rounded-3xl p-5 border border-gray-100 shadow-sm hover:shadow-lg transition-all cursor-pointer group flex flex-col h-full max-sm:h-auto ${borderClass}`}
               >
                 <div className="flex justify-between items-start mb-4">
                   <div className="bg-[#D4AF37]/10 p-2.5 rounded-2xl group-hover:bg-[#D4AF37]/20 transition-colors">
@@ -222,7 +222,7 @@ export default function CustomersList({
                     </span>
                   </div>
                 </div>
-                <h3 className="text-lg font-bold text-gray-800 mb-1 group-hover:text-[#D4AF37] transition-colors leading-snug">{c.customerName}</h3>
+                <h3 className="text-lg max-sm:text-sm max-sm:break-words font-bold text-gray-800 mb-1 group-hover:text-[#D4AF37] transition-colors leading-snug">{c.customerName}</h3>
                 <p className="text-sm text-gray-500 flex items-center gap-2 mb-5">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
                   {c.city}

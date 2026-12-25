@@ -1,0 +1,1909 @@
+/*
+ * Responsive rules for the whole system.
+ * Every rule sits inside a max-width query, so wide desktop screens are not affected.
+ */
+
+/* Narrower than a full desktop window: tables stay tables and scroll sideways */
+@media screen and (max-width: 1279px) {
+  .app-main-wrapper div:has(> table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app-main-wrapper .flex-1 {
+    min-width: 0;
+  }
+}
+
+/* Small windows, tablets in portrait */
+@media screen and (max-width: 767px) {
+  .app-main-wrapper .flex.justify-between {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  /* dialogs never go past the screen */
+  .app-main-wrapper .fixed.inset-0 > :not(.absolute) {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
+}
+
+/* Phones. Below 640px no sm/md/lg class is active, so these only replace fixed column counts */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper .grid-cols-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-main-wrapper .grid-cols-4,
+  .app-main-wrapper .grid-cols-5,
+  .app-main-wrapper .grid-cols-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* stops iOS from zooming in when a field is focused */
+  .app-main-wrapper input,
+  .app-main-wrapper select,
+  .app-main-wrapper textarea {
+    font-size: 16px;
+  }
+}
+
+/* Sidebar drawer: "Back Home" gets narrower and the close (X) button sits beside it */
+@media screen and (max-width: 1023px) {
+  button[title='Close Sidebar'] {
+    top: 25px;
+  }
+
+  button[title='Close Sidebar'] + div {
+    padding-right: 4rem;
+  }
+}
+
+/* ── Data modules (:is(.ca-tables, [data-rs]): Customers Analysis, Purchase Price Tracking) ── */
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='min-w-[2'],
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='min-w-[3'] {
+    min-width: 0;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex:not(.flex-col):is(.gap-3, .gap-4, .gap-6) {
+    flex-wrap: wrap;
+  }
+}
+
+/* Phones: every table row is a card (labels come from TableCards.tsx) */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='max-w-[95%]'] {
+    max-width: 100%;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards],
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tbody,
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tfoot,
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > thead {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > colgroup {
+    display: none;
+  }
+
+  /* the header becomes a swipeable strip, so sorting still works */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > thead > tr {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > thead th {
+    display: block;
+    flex: none;
+    position: static !important;
+    width: auto !important;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tbody > tr,
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tfoot > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 10px 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tbody > tr > td:not(.hidden),
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tfoot > tr > td:not(.hidden) {
+    display: block;
+    position: static !important;
+    width: auto !important;
+    min-width: 0;
+    padding: 8px 10px;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 0;
+    border-bottom: 1px solid #eef1f6;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] td[data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] td[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] td[data-label='#'] {
+    display: none !important;
+  }
+}
+
+/* Toolbars of the data modules: wrap, and let wide search boxes shrink */
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) :is([class*='min-w-[2'], [class*='min-w-[3'], [class*='min-w-[4'], [class*='min-w-[5'], [class*='min-w-[6']):not(table) {
+    min-width: 0;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex:not(.flex-col):not(.overflow-x-auto):is(.gap-2, .gap-3, .gap-4, .gap-6) {
+    flex-wrap: wrap;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='min-w-[4'],
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='min-w-[3'] {
+    flex: 1 1 100%;
+  }
+}
+
+/* View switchers (segmented buttons): stay on one line and swipe */
+@media screen and (max-width: 767px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.p-1:not(.flex-col) {
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.p-1 > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class~='w-[1px]'] {
+    display: none;
+  }
+}
+
+/* Debit Insights: cards in rows, charts swipe sideways instead of squeezing */
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='grid-cols-[repeat(5'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='grid-cols-[repeat(5'] .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* the two filter buttons take a full row */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='grid-cols-[repeat(5'] > :last-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    min-height: 44px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div:has(> .recharts-responsive-container) {
+    overflow-x: auto;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .recharts-responsive-container {
+    min-width: 700px;
+  }
+}
+
+/* phones: the values over the bars overlap, tapping a bar still shows them */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .recharts-label-list,
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .recharts-bar text {
+    display: none;
+  }
+}
+
+/* customer details: summary boxes become a grid instead of one squeezed row */
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.flex-nowrap:has(> label) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.flex-nowrap:has(> label) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* customer details: the tab bar swipes sideways */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.w-full.border-b.overflow-hidden:has(> button) {
+    overflow-x: auto;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.w-full.border-b.overflow-hidden > button {
+    flex: 1 0 auto;
+    padding: 12px 14px;
+    white-space: nowrap;
+  }
+}
+
+/* half-screen: customer filter bar stacks, search on top and filters wrapping under it */
+@media screen and (min-width: 768px) and (max-width: 1279px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.gap-6:has(> [class~='md:w-96']) {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.gap-6 > [class~='md:w-96'] {
+    width: 100%;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.gap-6:has(> [class~='md:w-96']) > [class~='w-px'] {
+    display: none;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.gap-6 > [class~='md:w-96'] ~ div.flex {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+/* debit insights between phone and desktop: 3 cards a row, no crowded bar values */
+@media screen and (min-width: 640px) and (max-width: 1023px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='grid-cols-[repeat(5'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class*='grid-cols-[repeat(5'] > :last-child {
+    grid-column: auto;
+    flex-direction: column;
+  }
+}
+
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .recharts-label-list,
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .recharts-bar text,
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .recharts-wrapper text[font-weight='800'] {
+    display: none;
+  }
+}
+
+/* phones: the customers view switcher shows all choices on two lines */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.p-1.shrink-0:not(.flex-col) {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+/* phones: use the full width, and fit three values on a card line with no empty slots */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div[class*='max-w-[95%]'] {
+    max-width: 100%;
+    padding: 8px 4px 24px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class~='p-6'] {
+    padding: 4px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tbody > tr,
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tfoot > tr {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 6px 4px;
+    border-radius: 12px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tbody > tr > td:not(.hidden),
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tfoot > tr > td:not(.hidden) {
+    flex: 1 1 30%;
+    padding: 5px 4px;
+    font-size: 13px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tbody > tr > td[data-wide]:not(.hidden),
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tfoot > tr > td[data-wide]:not(.hidden) {
+    flex-basis: 100%;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] td[data-label]:not([data-label=''])::before {
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    margin-bottom: 0;
+  }
+}
+
+/* phones: the thin divider in the toolbar only adds an empty line */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class~='w-px'],
+  .app-main-wrapper :is(.ca-tables, [data-rs]) [class~='w-[1px]'] {
+    display: none;
+  }
+}
+
+/* =====================================================================
+   Phones: symmetrical toolbars. Same widths, same heights, same edges.
+   ===================================================================== */
+@media screen and (max-width: 639px) {
+  /* page titles and counters centred, counters equal */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .p-6.font-sans > div:first-child {
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .p-6.font-sans > div:first-child > div:first-child {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .p-6.font-sans > div:first-child > div:first-child > div.flex {
+    width: 100%;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .p-6.font-sans > div:first-child > div:first-child > div.flex > span {
+    flex: 1 1 0;
+    text-align: center;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .p-6.font-sans > div:first-child > div:last-child {
+    width: 100%;
+  }
+
+  /* view switchers: full width, equal buttons */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-1:has(> button):not(.flex-col) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-1:not(.flex-col) > button {
+    width: auto;
+    min-height: 36px;
+    padding-left: 4px;
+    padding-right: 4px;
+    white-space: normal;
+  }
+
+  /* five choices: three on the first line, two on the second, both lines full */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-1:has(> button:nth-child(5)):not(.flex-col) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-1:has(> button:nth-child(5)) > button {
+    grid-column: span 2;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-1:has(> button:nth-child(5)) > button:nth-child(n + 4):nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+
+  /* switcher on its own line, export buttons share the next one equally */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.w-full:has(> div.p-1):has(> button) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.w-full:has(> button) > div.p-1 {
+    flex: 1 1 100%;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.w-full:has(> div.p-1) > button {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  /* search / from / to / type box */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4.flex-wrap:has(input[type='date']) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4:has(input[type='date']) > div {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4 > div.flex:has(> div > input[type='date']) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4 div.flex:has(> input[type='date']),
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4 div.flex:has(> span + select) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    text-align: center;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4 :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+  }
+
+  /* customers list toolbar */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.py-2:has(> .w-10.shrink-0) > .w-10 {
+    display: none;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.py-2:has(> .w-10.shrink-0) > div {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.py-2:has(> .w-10.shrink-0) > div > span {
+    flex: 1 1 40%;
+    text-align: center;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.py-2:has(> .w-10.shrink-0) > div > div {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.py-2:has(> .w-10.shrink-0) > div > button {
+    flex: 1 1 40%;
+    display: flex;
+    justify-content: center;
+    height: 42px;
+    align-items: center;
+  }
+
+  /* ages: city and search side by side, exports side by side */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.mb-4.justify-center:has(> input) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.mb-4.justify-center:has(> input) > * {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.mb-4.justify-center:has(> input) > .relative > button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* summaries: search on top, two lists side by side, export full width */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4.items-center:has(> div > input.max-w-md) {
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4.items-center > div:has(> input.max-w-md) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4.items-center > div > input.max-w-md {
+    grid-column: 1 / -1;
+    max-width: none;
+    height: 42px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4.items-center > div:has(> input.max-w-md) > div {
+    min-width: 0;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4.items-center > div:has(> input.max-w-md) > div > button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4.items-center > div:has(> input.max-w-md) + div {
+    width: 100%;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-4.items-center > div:has(> input.max-w-md) + div > button {
+    flex: 1 1 0;
+    width: auto;
+  }
+}
+
+/* phones: every card value centred under its title, the same in all tabs */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tbody > tr > td,
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tfoot > tr > td {
+    text-align: center !important;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tbody > tr > td > div {
+    justify-content: center;
+    text-align: center;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > tbody > tr > td > div.flex-col {
+    align-items: center;
+  }
+}
+
+/* chart months: full names on the computer, three letters on narrower screens */
+.month-short {
+  display: none;
+}
+
+@media screen and (max-width: 1279px) {
+  .month-full {
+    display: none;
+  }
+
+  .month-short {
+    display: inline;
+    font-size: 11px;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .recharts-responsive-container {
+    min-width: 560px;
+  }
+}
+
+/* recharts writes min-width inline, so this one needs !important */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .recharts-responsive-container {
+    min-width: 560px !important;
+  }
+}
+
+/* home page header on narrow screens: brand centred, search full width, user row same width */
+@media screen and (max-width: 639px) {
+  .home-header > div:first-child {
+    justify-content: center;
+    width: 100%;
+    gap: 12px;
+  }
+
+  .home-header > div:first-child > div:has(> input) {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .home-header > div:first-child > div > input {
+    height: 44px;
+  }
+
+  .home-header > div:nth-child(2) {
+    align-self: stretch;
+    width: 100%;
+    gap: 12px;
+  }
+
+  .home-header > div:nth-child(2) > div {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 44px;
+    justify-content: center;
+    border-radius: 12px;
+  }
+
+  .home-header > div:nth-child(2) > button {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* card grids of the modules (Admin and alike): content centred, equal cards */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] .grid > :is(button, div).flex-col[class*='rounded-3xl'] {
+    align-items: center;
+    text-align: center;
+    padding: 14px 8px;
+  }
+
+  .app-main-wrapper [data-rs] .grid > :is(button, div).flex-col[class*='rounded-3xl'] > .mt-auto {
+    width: 100%;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .app-main-wrapper [data-rs] .grid > button.flex-col[class*='rounded-3xl'] > .mt-auto > svg {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* header actions: every control takes the whole line */
+  .app-main-wrapper [data-rs] header.rounded-3xl > div > div:last-child:not(:first-child) > * {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* one-column card lists: compact and centred */
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:has(> [class*='rounded-3xl'].flex-col) {
+    gap: 8px;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-1 > [class*='rounded-3xl'].flex-col {
+    min-height: 0;
+    gap: 8px;
+    text-align: center;
+    padding: 12px;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-1 > [class*='rounded-3xl'].flex-col > .flex {
+    justify-content: center;
+    align-items: center;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-1 > [class*='rounded-3xl'].flex-col > .mt-auto {
+    margin-top: 0;
+  }
+
+  /* user cards: two equal cards a row */
+  .app-main-wrapper [data-rs] .grid:has(> [class*='rounded-[2.5rem]']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .app-main-wrapper [data-rs] .grid > [class*='rounded-[2.5rem]'] {
+    border-radius: 24px;
+    padding: 12px;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .app-main-wrapper [data-rs] .grid > [class*='rounded-[2.5rem]'] > div:first-child > div:first-child {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .app-main-wrapper [data-rs] .grid > [class*='rounded-[2.5rem]'] > div:first-child > div:first-child > div:last-child {
+    align-items: center;
+  }
+
+  .app-main-wrapper [data-rs] .grid > [class*='rounded-[2.5rem]'] > div:last-child {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  /* an odd last stat card fills its row */
+  .app-main-wrapper [data-rs] .grid.grid-cols-2:has(> :nth-child(3):last-child) > :last-child,
+  .app-main-wrapper [data-rs] .grid.grid-cols-2:has(> :nth-child(5):last-child) > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- shared by all modules (phones) ---- */
+@media screen and (max-width: 639px) {
+  /* "title + actions" headers: title centred, actions fill equal widths under it */
+  .app-main-wrapper [data-rs] div.justify-between:has(> h1) {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .app-main-wrapper [data-rs] div.justify-between > h1 + div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-self: stretch;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .app-main-wrapper [data-rs] div.justify-between > h1 + div > :is(button, span, a, label) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 28%;
+    width: auto;
+    min-height: 42px;
+  }
+
+  /* from / to: two equal fields side by side */
+  .app-main-wrapper [data-rs] div.flex:has(> input[type='date'] ~ input[type='date']) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] div.flex:has(> input[type='date'] ~ input[type='date']) > span {
+    display: none;
+  }
+
+  .app-main-wrapper [data-rs] div.flex > input[type='date'] {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* page titles in the middle */
+  .app-main-wrapper [data-rs] :is(h1, h2):is([class*='text-2xl'], [class*='text-3xl']):not(aside *, header *) {
+    text-align: center;
+    justify-content: center;
+  }
+
+  .app-main-wrapper [data-rs] div:has(> :is(h1, h2):is([class*='text-2xl'], [class*='text-3xl'])):not(aside *, header *) {
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* number cards: two equal cards a row instead of one tall column */
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:is(.gap-5, .gap-6):has(> :is(button, div)[class*='rounded-']):not(:has(input, select, textarea, table, .recharts-responsive-container)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:is(.gap-5, .gap-6):not(:has(input, select, textarea, table, .recharts-responsive-container)) > :is(button, div)[class*='rounded-'] {
+    min-width: 0;
+    padding: 12px 8px;
+    text-align: center;
+    gap: 6px;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:is(.gap-5, .gap-6):not(:has(input, select, textarea, table, .recharts-responsive-container)) > [class*='rounded-'] div.flex {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:is(.gap-5, .gap-6):not(:has(input, select, textarea, table, .recharts-responsive-container)) > [class*='rounded-'] [class*='text-3xl'],
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:is(.gap-5, .gap-6):not(:has(input, select, textarea, table, .recharts-responsive-container)) > [class*='rounded-'] [class*='text-2xl'] {
+    font-size: 17px;
+    line-height: 24px;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* all segmented switchers: equal parts, text never spills into the neighbour */
+  .app-main-wrapper [data-rs] div.flex.p-1:has(> button + button):not(.flex-col) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.p-1:not(.flex-col) > button {
+    width: auto;
+    min-width: 0;
+    gap: 3px;
+    padding-left: 2px;
+    padding-right: 2px;
+    justify-content: center;
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.p-1:has(> button:nth-child(4)) > button > svg {
+    display: none;
+  }
+
+  /* big total boxes: two a row, centred */
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:has(> div > span[class*='text-3xl']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-1 > div:has(> span[class*='text-3xl']) {
+    align-items: center;
+    text-align: center;
+    padding: 10px 6px;
+    min-width: 0;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-1 > div > span[class*='text-3xl'] {
+    font-size: 18px;
+    line-height: 26px;
+    overflow-wrap: anywhere;
+  }
+
+  /* numbers inside table cards stay on one line */
+  .app-main-wrapper [data-rs] table[data-cards] > tbody > tr > td:not([data-wide]) *,
+  .app-main-wrapper [data-rs] table[data-cards] > tfoot > tr > td:not([data-wide]) * {
+    font-size: 12px;
+  }
+}
+
+/* a totals pill inside a header takes its own line */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] div.justify-between > h1 + div > span {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+
+/* phones: modules with an always-visible icon sidebar and wide inner padding */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] [class~='p-8'] {
+    padding: 8px 6px;
+  }
+
+  .app-main-wrapper [data-rs] [class~='p-6'][class*='rounded-3xl'] {
+    padding: 10px;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:is(.gap-5, .gap-6) > [class~='p-5'] {
+    padding: 8px;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* Documents Tracking: four totals in a 2 x 2 grid */
+  .app-main-wrapper .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .app-main-wrapper .stats-bar > .stat {
+    align-items: center;
+    text-align: center;
+    min-width: 0;
+    padding: 8px 4px;
+  }
+
+  /* hub pages (Database and alike): two cards a row */
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:has(> :is(a, button, div)[class*='rounded-'] h3):not(:has(input, table, > * button)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* a lone last stat card takes the whole row */
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:is(.gap-5, .gap-6):not(:has(> :nth-child(10))) > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* pill tab bars (Mail Center and alike): full line, equal tabs */
+  .app-main-wrapper [data-rs] .flex.flex-wrap:has(> .inline-flex[class~='p-1'] > button) {
+    flex-basis: 100%;
+  }
+
+  .app-main-wrapper [data-rs] .inline-flex[class~='p-1']:has(> button.w-44) {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] .inline-flex[class~='p-1'] > button.w-44 {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 0 2px;
+    font-size: 12px;
+  }
+
+  .app-main-wrapper [data-rs] .inline-flex[class~='p-1']:has(> button.w-44) + .ml-auto {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .app-main-wrapper [data-rs] .inline-flex[class~='p-1']:has(> button.w-44) + .ml-auto > button {
+    flex: 1 1 0;
+    width: auto;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* Forms: each entry line on two or three rows instead of a sideways table */
+  .app-main-wrapper [data-rs] [class*='min-w-[']:has(> :is([class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'], [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'], [class*='grid-cols-[4.5rem_2rem_11rem'])) { min-width: 0; }
+
+  .app-main-wrapper [data-rs] :is([class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'], [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'], [class*='grid-cols-[4.5rem_2rem_11rem']) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding-left: 4px; padding-right: 4px; }
+
+  .app-main-wrapper [data-rs] :is([class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'], [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'], [class*='grid-cols-[4.5rem_2rem_11rem']) :is(input, select, button) { min-width: 0; max-width: 100%; }
+
+  .app-main-wrapper [data-rs] :is([class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'], [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'], [class*='grid-cols-[4.5rem_2rem_11rem']) > * { min-width: 0; }
+
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'] > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'] > :nth-child(2) { grid-column: 2; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'] > :nth-child(3) { grid-column: 3 / 6; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'] > :nth-child(4) { grid-column: 1 / 3; grid-row: 2; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'] > :nth-child(5) { grid-column: 3 / 5; grid-row: 2; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'] > :nth-child(6) { grid-column: 5 / 7; grid-row: 2; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_9rem'] > :nth-child(7) { grid-column: 6; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'] > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'] > :nth-child(2) { grid-column: 2; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'] > :nth-child(3) { grid-column: 3 / 6; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'] > :nth-child(4) { grid-column: 1 / 3; grid-row: 2; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'] > :nth-child(5) { grid-column: 3 / 7; grid-row: 2; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'] > :nth-child(6) { grid-column: 1 / 4; grid-row: 3; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'] > :nth-child(7) { grid-column: 4 / 7; grid-row: 3; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_9.5rem_7rem'] > :nth-child(8) { grid-column: 6; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_11rem'] > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_11rem'] > :nth-child(2) { grid-column: 2; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_11rem'] > :nth-child(3) { grid-column: 3 / 6; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_11rem'] > :nth-child(4) { grid-column: 1 / 7; grid-row: 2; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_11rem'] > :nth-child(5) { grid-column: 1 / 3; grid-row: 3; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_11rem'] > :nth-child(6) { grid-column: 3 / 5; grid-row: 3; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_11rem'] > :nth-child(7) { grid-column: 5 / 7; grid-row: 3; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_11rem'] > :nth-child(8) { grid-column: 6; grid-row: 1; }
+}
+
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] [class*='max-w-[90%]'] {
+    max-width: 100%;
+  }
+}
+
+/* search box and its export button stay on one line */
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.gap-3:not(.flex-col):has(> .relative > input):has(> button:last-child:nth-child(2)) {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.gap-3:not(.flex-col):has(> button:last-child:nth-child(2)) > .relative:has(> input) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* Forms: labelled boxes; the move buttons and number line up with the boxes */
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_'] { align-items: end; }
+
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_'] > :nth-child(-n + 2) { display: flex; height: 2.5rem; align-items: center; justify-content: center; }
+
+  /* Monthly Accrual */
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_1fr_1fr_9rem'] { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding-left: 4px; padding-right: 4px; }
+
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_1fr_1fr_9rem'] > * { min-width: 0; }
+
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_1fr_1fr_9rem'] > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_1fr_1fr_9rem'] > :nth-child(2) { grid-column: 2; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_1fr_1fr_9rem'] > :nth-child(3) { grid-column: 3 / 6; grid-row: 1; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_1fr_1fr_9rem'] > :nth-child(4) { grid-column: 1 / 4; grid-row: 2; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_1fr_1fr_9rem'] > :nth-child(5) { grid-column: 4 / 7; grid-row: 2; }
+  .app-main-wrapper [data-rs] [class*='grid-cols-[4.5rem_2rem_1fr_1fr_9rem'] > :nth-child(6) { grid-column: 6; grid-row: 1; }
+}
+
+/* card tables: the header strip stays only for what can be pressed (sorting, select all) */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > thead:not(:has([class*='cursor-pointer'], button, input, select)) {
+    display: none;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] > thead th:not([class*='cursor-pointer']):not(:has(button, input, select, [class*='cursor-pointer'])) {
+    display: none;
+  }
+}
+
+/* Petty Cash: the new-form toolbar in equal boxes */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper div.flex:has(> .relative > [title^='The employee']) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .app-main-wrapper div.flex:has(> .relative > [title^='The employee']) > div {
+    grid-column: 1 / -1;
+    width: 100% !important;
+  }
+
+  .app-main-wrapper div.flex:has(> .relative > [title^='The employee']) > span {
+    justify-content: center;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .app-main-wrapper div.flex:has(> div > div > .relative > [title^='The employee']) {
+    width: 100%;
+  }
+
+  .app-main-wrapper div.flex:has(> div > div > .relative > [title^='The employee']) > div {
+    width: 100%;
+  }
+}
+
+/* page action buttons (clear, save, print): equal halves of the line */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] .flex.flex-col.justify-between > .flex.items-center.gap-2:has(> button[title='Clear'], > button[title='Clear form']) {
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] .flex.flex-col.justify-between > .flex.items-center.gap-2:has(> button[title='Clear'], > button[title='Clear form']) > button {
+    flex: 1 1 0;
+    width: auto;
+    justify-content: center;
+  }
+}
+
+/* Petty Cash list: action buttons 2 x 2, status tabs three equal */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] div.flex.flex-wrap.gap-2:has(> button:nth-child(4)):not(:has(> button:nth-child(5))):has(> button.h-10.rounded-xl.border) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.flex-wrap.gap-2:has(> button:nth-child(4)):has(> button.h-10.rounded-xl.border) > button {
+    justify-content: center;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.flex-wrap.gap-2:has(> button.w-36) > button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 0 4px;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* From / To date fields side by side */
+  .app-main-wrapper [data-rs] .grid.grid-cols-1:has(> div:first-child:nth-last-child(2) input[type='date']):has(> div:last-child input[type='date']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* ROI customer cards: full name, then three equal buttons */
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-3:has(> button[title='Download PDF (details)']) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-3:has(> button[title='Download PDF (details)']) > div.flex-1 {
+    flex-basis: calc(100% - 48px);
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-3:has(> button[title='Download PDF (details)']) > button {
+    flex: 1 1 0;
+  }
+
+  /* Suppliers list: centred title, three equal buttons under it */
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-3:has(> #export-suppliers-excel) {
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-3:has(> #export-suppliers-excel) > h2 {
+    flex-basis: 100%;
+    text-align: center;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-3:has(> #export-suppliers-excel) > button {
+    flex: 1 1 0;
+  }
+}
+
+@media screen and (max-width: 1023px) {
+  /* five stat cards in two columns: the last one spans the row */
+  .app-main-wrapper [data-rs] .grid.grid-cols-2[class*='grid-cols-5'] > :nth-child(5):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* Filter dialog period: From | To, inputs equal, Apply full width */
+  div.flex.flex-wrap.items-center.gap-2:has(> svg.lucide-calendar-days):has(> input[type='date'] ~ input[type='date']) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+
+  div.flex.flex-wrap.items-center.gap-2:has(> svg.lucide-calendar-days):has(> input[type='date'] ~ input[type='date']) > svg {
+    display: none;
+  }
+
+  div.flex.flex-wrap.items-center.gap-2:has(> svg.lucide-calendar-days):has(> input[type='date'] ~ input[type='date']) > span {
+    display: block;
+    text-align: center;
+    grid-row: 1;
+  }
+
+  div.flex.flex-wrap.items-center.gap-2:has(> svg.lucide-calendar-days):has(> input[type='date'] ~ input[type='date']) > input {
+    grid-row: 2;
+    min-width: 0;
+    width: 100%;
+  }
+
+  div.flex.flex-wrap.items-center.gap-2:has(> svg.lucide-calendar-days):has(> input[type='date'] ~ input[type='date']) > :is(span:nth-of-type(1), input:nth-of-type(1)) {
+    grid-column: 1;
+  }
+
+  div.flex.flex-wrap.items-center.gap-2:has(> svg.lucide-calendar-days):has(> input[type='date'] ~ input[type='date']) > :is(span:nth-of-type(2), input:nth-of-type(2)) {
+    grid-column: 2;
+  }
+
+  div.flex.flex-wrap.items-center.gap-2:has(> svg.lucide-calendar-days):has(> input[type='date'] ~ input[type='date']) > button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* room for the customer / salesperson list inside the filter dialog */
+  div.fixed.inset-0 > div.max-w-2xl:has(input[type='date']) {
+    min-height: 80vh;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* chart-type switchers with 4+ long labels: equal cells, two per row */
+  .app-main-wrapper [data-rs] div.flex.gap-1.p-1.rounded-xl:has(> button.truncate:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-main-wrapper [data-rs] div.flex.gap-1.p-1.rounded-xl:has(> button.truncate:nth-child(4)) > button {
+    white-space: normal;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.gap-1.p-1.rounded-xl:has(> button.truncate:nth-child(4)) > button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* stat cards: icon above the label in every card */
+  .app-main-wrapper [data-rs] .grid.grid-cols-2 > div.flex.flex-col:has(> div.flex.items-center > h3) {
+    align-items: center;
+    text-align: center;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-2 > div.flex.flex-col > div.flex.items-center:has(> h3) {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-2 > div.flex.flex-col:has(> div.flex.items-center > h3) > div {
+    justify-content: center;
+    max-width: 100%;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* chart switcher with five labels: three equal + two equal */
+  .app-main-wrapper [data-rs] div.flex.gap-1.p-1.rounded-xl:has(> button.truncate:nth-child(5)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.gap-1.p-1.rounded-xl:has(> button.truncate:nth-child(5)) > button {
+    grid-column: span 2 !important;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.gap-1.p-1.rounded-xl:has(> button.truncate:nth-child(5)) > button:nth-child(n + 4) {
+    grid-column: span 3 !important;
+  }
+}
+
+@media screen and (max-width: 1023px) {
+  /* drawer footer: all action buttons on one centred line */
+  div.mt-auto.flex.flex-wrap:has(> button[title='Collapse Sidebar']) {
+    display: flex !important;
+    justify-content: center;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* chart switcher with four labels: 2 x 2 */
+  .app-main-wrapper [data-rs] div.flex.gap-1.p-1.rounded-xl:has(> button.truncate:nth-child(4)):not(:has(> button:nth-child(5))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.gap-1.p-1.rounded-xl:has(> button.truncate:nth-child(4)):not(:has(> button:nth-child(5))) > button {
+    grid-column: auto !important;
+  }
+}
+
+/* A4 preview fits the screen width (screen only, print is untouched) */
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper [style*='210mm'][style*='--a4-fit'] {
+    zoom: var(--a4-fit);
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* From | To side by side, the two export buttons equal under them */
+  .app-main-wrapper [data-rs] div.flex.flex-wrap:has(> label:nth-of-type(2) input[type='date']):has(> label + label + button + button) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.flex-wrap:has(> label + label + button + button) > label {
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.flex-wrap:has(> label + label + button + button) > label > input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.flex-wrap:has(> label + label + button + button) > button {
+    width: 100%;
+  }
+
+  /* report cards with their own download button: one per line */
+  .app-main-wrapper [data-rs] .grid.grid-cols-2:has(> div.flex.justify-between[class*='border-t-']) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+/* Documents Tracking: new-cheque row as a card with a label above each box */
+@media screen and (max-width: 767px) {
+  .doc-tracking-container, .doc-tracking-container .main.wide, .doc-tracking-container .form-section.row-mode {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .doc-tracking-container .form-section.row-mode .form-row-header { display: none !important; }
+
+  .doc-tracking-container .form-section.row-mode .form-row-inputs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+    padding: 10px !important;
+    margin-bottom: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+  }
+
+  .doc-tracking-container .form-row-inputs > * { min-width: 0 !important; width: 100% !important; }
+  .doc-tracking-container .form-row-inputs input { width: 100% !important; min-width: 0 !important; }
+
+  .doc-tracking-container .form-row-inputs > :nth-child(-n + 7)::before {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #94a3b8;
+    text-align: center;
+  }
+
+  .doc-tracking-container .form-row-inputs > :nth-child(1)::before { content: 'صاحب الشيك'; }
+  .doc-tracking-container .form-row-inputs > :nth-child(2)::before { content: 'تاريخ الاستلام'; }
+  .doc-tracking-container .form-row-inputs > :nth-child(3)::before { content: 'تاريخ الشيك'; }
+  .doc-tracking-container .form-row-inputs > :nth-child(4)::before { content: 'رقم الشيك'; }
+  .doc-tracking-container .form-row-inputs > :nth-child(5)::before { content: 'مبلغ الشيك (د.إ)'; }
+  .doc-tracking-container .form-row-inputs > :nth-child(6)::before { content: 'مستلم من مين؟'; }
+  .doc-tracking-container .form-row-inputs > :nth-child(7)::before { content: 'ملاحظات'; }
+  .doc-tracking-container .form-row-inputs > :nth-child(n + 7) { grid-column: 1 / -1; }
+}
+
+/* Inventory Counting overview: cards only as tall as their content when stacked */
+@media screen and (max-width: 1279px) {
+  .app-main-wrapper .grid.auto-rows-fr { grid-auto-rows: auto; }
+}
+
+@media screen and (max-width: 639px) {
+  .app-main-wrapper .grid.auto-rows-fr > section { padding: 16px; gap: 16px; }
+}
+
+@media screen and (max-width: 639px) {
+  /* Petty Cash accounts / beneficiaries card: tick box on top, then two even rows */
+  .app-main-wrapper [data-rs] table[data-cards] > tbody > tr:has(> td:first-child > button.w-5.rounded):has(> td:nth-child(5):last-child) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .app-main-wrapper [data-rs] table[data-cards] > tbody > tr:has(> td:nth-child(5):last-child) > td:first-child:has(> button.w-5.rounded) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  /* search + two header buttons: search on its own line, buttons equal */
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2.w-full:has(> div.relative > input):has(> div.relative + button.h-11 + button.h-11) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2.w-full:has(> div.relative + button.h-11 + button.h-11) > div.relative {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2.w-full:has(> div.relative + button.h-11 + button.h-11) > button {
+    justify-content: center;
+  }
+}
+
+/* Documents Tracking: cheques list as cards */
+@media screen and (max-width: 767px) {
+  .doc-tracking-container .table-container { overflow: visible !important; min-width: 0 !important; }
+
+  /* header strip keeps only "select all" */
+  .doc-tracking-container .table-header-row {
+    display: flex !important;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-width: 0 !important;
+    position: static !important;
+  }
+
+  .doc-tracking-container .table-header-row > .th:not(:first-child) { display: none !important; }
+  .doc-tracking-container .table-header-row > .th:first-child { width: auto !important; }
+  .doc-tracking-container .table-header-row > .th:first-child::after { content: 'تحديد الكل'; margin-inline-start: 8px; }
+
+  .doc-tracking-container .checks-list,
+  .doc-tracking-container .group-date-row { min-width: 0 !important; }
+
+  .doc-tracking-container .check-row {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    min-width: 0 !important;
+    margin: 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .doc-tracking-container .check-row > .td {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 8px 6px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #eef1f6 !important;
+    text-align: center !important;
+    justify-content: center;
+    align-items: center;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  .doc-tracking-container .check-row > .td:nth-child(n + 3):nth-child(-n + 8)::before {
+    display: block;
+    width: 100%;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #94a3b8;
+  }
+
+  .doc-tracking-container .check-row > .td:nth-child(3)::before { content: 'تاريخ الاستلام'; }
+  .doc-tracking-container .check-row > .td:nth-child(4)::before { content: 'تاريخ الشيك'; }
+  .doc-tracking-container .check-row > .td:nth-child(5)::before { content: 'رقم الشيك'; }
+  .doc-tracking-container .check-row > .td:nth-child(6)::before { content: 'صاحب الشيك'; }
+  .doc-tracking-container .check-row > .td:nth-child(7)::before { content: 'المبلغ'; }
+  .doc-tracking-container .check-row > .td:nth-child(8)::before { content: 'مستلم من مين'; }
+
+  /* first line: tick box, number, actions */
+  .doc-tracking-container .check-row > .td:nth-child(1) { grid-area: 1 / 1 / 2 / 3; }
+  .doc-tracking-container .check-row > .td:nth-child(2) { grid-area: 1 / 3 / 2 / 5; }
+  .doc-tracking-container .check-row > .td:nth-child(9) { grid-area: 1 / 5 / 2 / 7; }
+  .doc-tracking-container .check-row > .td:nth-child(6) { grid-area: 2 / 1 / 3 / 7; }
+  .doc-tracking-container .check-row > .td:nth-child(3) { grid-area: 3 / 1 / 4 / 4; }
+  .doc-tracking-container .check-row > .td:nth-child(4) { grid-area: 3 / 4 / 4 / 7; }
+  .doc-tracking-container .check-row > .td:nth-child(5) { grid-area: 4 / 1 / 5 / 4; }
+  .doc-tracking-container .check-row > .td:nth-child(7) { grid-area: 4 / 4 / 5 / 7; }
+  .doc-tracking-container .check-row > .td:nth-child(8) { grid-area: 5 / 1 / 6 / 7; border-bottom: 0 !important; }
+}
+
+/* Documents Tracking: three equal filter buttons, search and export on one line */
+@media screen and (max-width: 767px) {
+  .doc-tracking-container .filters {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-items: center;
+  }
+
+  .doc-tracking-container .filters > span { display: none !important; }
+
+  .doc-tracking-container .filters > .filter-btn {
+    grid-column: span 2;
+    width: 100% !important;
+    height: 40px;
+    margin: 0 !important;
+    padding: 0 4px !important;
+    white-space: nowrap;
+    justify-content: center;
+  }
+
+  .doc-tracking-container .filters > .search-box {
+    grid-column: 1 / 6;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 40px;
+    margin: 0 !important;
+  }
+
+  .doc-tracking-container .filters > .search-box + button { grid-column: 6 / 7; width: 100%; }
+}
+
+/* Sales KPI cards: icon above, label and value centred, same in every card */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] .grid.grid-cols-2:has(> div[class*='min-h-[120px]']) {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-2 > div[class*='min-h-[120px]'] {
+    padding: 14px 8px;
+    text-align: center;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-2 > div[class*='min-h-[120px]'] > div.flex.justify-between {
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .app-main-wrapper [data-rs] .grid.grid-cols-2 > div[class*='min-h-[120px]'] > div.flex.justify-between > div:last-child {
+    margin: 0;
+  }
+}
+
+/* ---- Sales Analysis (phones) ---- */
+@media screen and (max-width: 639px) {
+  /* search + small export button on one line */
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-3:has(> div.relative.flex-1 > input):has(> div.relative + button.w-10) > button.w-10 {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-3:has(> div.relative + button.w-10) > div.relative {
+    flex: 1 1 0 !important;
+  }
+
+  /* comparison: period on its own line, then search + export */
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2:has(> div.relative.w-48 + div.relative.flex-1) {
+    flex-wrap: wrap;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2:has(> div.relative.w-48 + div.relative.flex-1) > div.w-48 {
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2:has(> div.relative.w-48 + div.relative.flex-1) > div.w-48 > * {
+    width: 100%;
+  }
+
+  /* six filter chips: three and three */
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.p-1:has(> button:nth-child(6):last-child) > button {
+    grid-column: span 2 !important;
+  }
+
+  /* Top 10: full labels, export button across the line */
+  .app-main-wrapper [data-rs] div.flex.flex-col > div.p-1[class*='sm:w-[480px]'] > button {
+    white-space: normal !important;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.flex-col > div.p-1[class*='sm:w-[480px]'] > button :is(span, p) {
+    white-space: normal !important;
+    overflow: visible;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.flex-col > div.p-1[class*='sm:w-[480px]'] + button {
+    width: 100%;
+  }
+}
+
+/* Categories Financials: sort list and Excel button share one line */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2.flex-wrap:has(> div.relative + div.relative + button[class*='bg-emerald']) > div.relative:nth-child(2) {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: calc(100% - 77px) !important;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2.flex-wrap:has(> div.relative + div.relative + button[class*='bg-emerald']) > div.relative:nth-child(2) > * {
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2.flex-wrap:has(> div.relative + div.relative + button[class*='bg-emerald']) > div.relative:first-child,
+  .app-main-wrapper [data-rs] div.flex.items-center.gap-2.flex-wrap:has(> div.relative + div.relative + button[class*='bg-emerald']) > div.relative:first-child > input {
+    width: 100%;
+  }
+}
+
+/* four filter chips on Sales tabs: two and two */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] div.inline-flex.p-1:has(> button:nth-child(4):last-child) {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    grid-auto-flow: row !important;
+    width: 100% !important;
+  }
+
+  .app-main-wrapper [data-rs] div.inline-flex.p-1:has(> button:nth-child(4):last-child) > button {
+    grid-column: auto !important;
+    justify-content: center;
+  }
+}
+
+/* Financial Overview stat cards: icon above title, everything centred */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] div.grid > div.rounded-2xl.p-6.group > div.relative.z-10 { text-align: center; }
+  .app-main-wrapper [data-rs] div.grid > div.rounded-2xl.p-6.group > div.relative.z-10 > div.flex.items-center.gap-3:first-child {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+  .app-main-wrapper [data-rs] div.grid > div.rounded-2xl.p-6.group > div.relative.z-10 > div.flex { justify-content: center; flex-wrap: wrap; }
+}
+
+/* Sales Overview ten KPI cards: no lonely card at in-between widths */
+@media screen and (min-width: 640px) and (max-width: 899px) {
+  .app-main-wrapper [data-rs] .grid:has(> div[class*='min-h-[120px]']:nth-child(10):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media screen and (min-width: 900px) and (max-width: 1279px) {
+  .app-main-wrapper [data-rs] .grid:has(> div[class*='min-h-[120px]']:nth-child(10):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+
+  .app-main-wrapper [data-rs] .grid:has(> div[class*='min-h-[120px]']:nth-child(10):last-child) > div {
+    padding: 14px 10px;
+  }
+}
+
+/* One top bar for every module below 1024px: menu button on the left, module name beside it, stays on top */
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper div[class*='lg:ml-'] > :is(header, div)[class*='lg:hidden'][class*='border-b'] {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 64px;
+    padding: 0 16px !important;
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+
+  .app-main-wrapper div[class*='lg:ml-'] > :is(header, div)[class*='lg:hidden'][class*='border-b'] > :is(div, button, span, h1) {
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .app-main-wrapper div[class*='lg:ml-'] > :is(header, div)[class*='lg:hidden'][class*='border-b'] > div {
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .app-main-wrapper div[class*='lg:ml-'] > :is(header, div)[class*='lg:hidden'][class*='border-b'] > div:only-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* bars built as button, icon + name, avatar: name sits beside the button, avatar at the far end */
+  .app-main-wrapper div[class*='lg:ml-'] > header[class*='lg:hidden'] > button + div {
+    margin-left: 4px;
+  }
+
+  .app-main-wrapper div[class*='lg:ml-'] > header[class*='lg:hidden'] > button + div > div[class*='bg-black'] {
+    display: none;
+  }
+
+  .app-main-wrapper div[class*='lg:ml-'] > header[class*='lg:hidden'] > button + div + div {
+    margin-left: auto;
+  }
+
+  .app-main-wrapper div[class*='lg:ml-'] > :is(header, div)[class*='lg:hidden'][class*='border-b'] button:has(> svg.lucide-menu) {
+    padding: 10px;
+    margin-left: -10px;
+  }
+
+  .app-main-wrapper div[class*='lg:ml-'] > :is(header, div)[class*='lg:hidden'][class*='border-b'] :is(span, h1) {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1e293b;
+  }
+}
+
+/* Notes: the top bar already has the menu button */
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper .notes-page section button:has(> svg.lucide-menu) { display: none; }
+}
+
+/* Database pages: action buttons in one line, all the same size */
+@media screen and (max-width: 767px) {
+  .app-main-wrapper [data-rs] div[class*='md:flex-row'][class*='items-start'][class*='gap-4']:has(> button, > label) {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .app-main-wrapper [data-rs] div[class*='md:flex-row'][class*='items-start'][class*='gap-4']:has(> button, > label) > :is(button, label) {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 12px 4px;
+  }
+}
+
+/* Inventory Transfer / any entry table: handled by cards, give the product field the full line */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] table[data-cards] td[data-label='Product']:has(input) {
+    grid-column: 1 / -1;
+  }
+
+  .app-main-wrapper [data-rs] table[data-cards] td[data-label='Product'] input { width: 100%; }
+}
+
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] table[data-cards] tr > td[data-label='Product']:has(input) {
+    order: -1;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+  }
+
+  /* Documents Tracking: the whole date fits in its box */
+  .app-main-wrapper [data-rs] .date-input-wrapper input[type='text'] {
+    padding-left: 4px !important;
+    padding-right: 26px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* Order details: long values wrap inside their card, header and buttons organised */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper [data-rs] div.grid > div.rounded-3xl[class*='md:col-span-2'] { grid-column: 1 / -1; }
+
+  .app-main-wrapper [data-rs] div.grid > div.rounded-3xl h4.truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+  }
+
+  [data-rs].space-y-8.pb-20 > div.flex.items-center.justify-between:first-child,
+  .app-main-wrapper [data-rs] .space-y-8.pb-20 > div.flex.items-center.justify-between:first-child {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .app-main-wrapper [data-rs] .space-y-8.pb-20 > div.flex.justify-between:first-child > div.flex:first-child {
+    display: grid;
+    grid-template-columns: 46px 1fr 46px;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .app-main-wrapper [data-rs] .space-y-8.pb-20 > div.flex.justify-between:first-child h1 {
+    font-size: 20px;
+    grid-column: 2;
+  }
+
+  .app-main-wrapper [data-rs] .space-y-8.pb-20 > div.flex.justify-between:first-child > div.flex:last-child:not(:first-child) {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .app-main-wrapper [data-rs] .space-y-8.pb-20 > div.flex.justify-between:first-child > div.flex:last-child:not(:first-child) > button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    justify-content: center;
+    padding: 12px 4px;
+  }
+}
+
+/* one-column form grids must not grow wider than their card (long select options) */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.grid[class*='sm:grid-cols-']:not([class*=' grid-cols-']):not([class^='grid-cols-']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.grid[class*='sm:grid-cols-'] > * { min-width: 0; }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.grid[class*='sm:grid-cols-'] :is(select, input, label > div, label > button) {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+/* stacked entry rows: the square add button becomes a full-width one */
+@media screen and (max-width: 1023px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.grid.grid-cols-1[class*='items-end'] > button[class*='w-[68px]'] {
+    width: 100%;
+    height: 52px;
+  }
+}
+
+/* combobox field: name, clear and arrow stay on one line */
+@media screen and (max-width: 1279px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.group.cursor-pointer[class*='h-[56px]'] {
+    flex-wrap: nowrap !important;
+    padding-inline: 16px;
+    gap: 8px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.group.cursor-pointer[class*='h-[56px]'] > div:first-child {
+    flex: 1 1 0 !important;
+    min-width: 0;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.group.cursor-pointer[class*='h-[56px]'] > div:last-child {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    flex-wrap: nowrap !important;
+    gap: 4px;
+  }
+}
+
+/* bulk actions bar for selected customers: one even row */
+@media screen and (max-width: 1279px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.bg-blue-600[class*='shrink-0']:has(> button[title='Clear selection']) {
+    display: flex !important;
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.bg-blue-600[class*='shrink-0']:has(> button[title='Clear selection']) > button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* progress bar + percent inside a narrow card cell */
+@media screen and (max-width: 767px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] td > div[class*='min-w-[110px]'] {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) table[data-cards] td > div[class*='min-w-[110px]'] > div:first-child {
+    width: auto;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* fixed-width segmented buttons share the line equally */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.bg-slate-100:has(> button[class*='w-32']) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.bg-slate-100 > button[class*='w-32'] {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+}
+
+/* dialogs keep their own breathing room (the tighter page padding is not for them) */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .fixed.inset-0 [class~='p-6'] {
+    padding: 16px;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .fixed.inset-0 select {
+    min-height: 48px;
+    padding-block: 8px;
+  }
+}
+
+/* long one-line texts stop at their card */
+@media screen and (max-width: 767px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .grid > * { min-width: 0; }
+  .app-main-wrapper :is(.ca-tables, [data-rs]) .grid div.flex-col > p.truncate { max-width: 100%; min-width: 0; }
+}
+
+/* mail center: send + attachment settings take a full line, the long label is shortened */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex.flex-1.min-w-0:has(button[title='Main settings']) {
+    flex: 1 0 100%;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) div.flex:has(> button[title='Main settings']) {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+
+  .app-main-wrapper :is(.ca-tables, [data-rs]) button[title='Main settings'] {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 10px;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}
+
+/* documents tracking: the three tabs share one line equally */
+@media screen and (max-width: 639px) {
+  .app-main-wrapper div.sub-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .app-main-wrapper div.sub-tabs > button.sub-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 4px;
+    font-size: 12px;
+    text-align: center;
+    white-space: normal;
+  }
+}

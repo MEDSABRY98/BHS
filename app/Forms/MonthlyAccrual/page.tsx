@@ -11,6 +11,7 @@ import { formatAmount, round2, uaeToday } from '../Shared/FormsUtils';
 import type { FormEditorContext, FormRecord } from '../Shared/FormsArchiveTypes';
 import { listFormRecords } from '../Shared/FormsArchiveService';
 import { MONTHLY_ACCRUAL_FORM_ID, monthLabel, rowsTotal, type MonthlyAccrual } from './MonthlyAccrualTypes';
+import FieldCell from '@/app/Responsive/FieldCell';
 
 export default function MonthlyAccrualPage() {
   return (
@@ -181,7 +182,7 @@ function MonthlyAccrualForm({ ctx }: { ctx: FormEditorContext<MonthlyAccrual> })
               </button>
             </div>
             <div className={`rounded-2xl border border-slate-100 overflow-hidden ${errors.rows ? 'ring-2 ring-red-300' : ''}`}>
-              <div className={`${GRID} bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
+              <div className={`${GRID} max-sm:hidden bg-[#F5F7FB] px-3 py-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 text-center`}>
                 <span>Move</span>
                 <span>#</span>
                 <span>Category</span>
@@ -200,16 +201,22 @@ function MonthlyAccrualForm({ ctx }: { ctx: FormEditorContext<MonthlyAccrual> })
                     </button>
                   </div>
                   <span className="text-xs font-black text-slate-400 text-center">{i + 1}</span>
-                  <input value={r.category} onChange={(e) => { patch(r.key, { category: e.target.value }); clearErr(`c${r.key}`); clearErr('rows'); }} dir="auto" maxLength={80} placeholder="Category" className={`${field} h-10 px-3 text-center ${err(`c${r.key}`)}`} />
-                  <input value={r.expense} onChange={(e) => patch(r.key, { expense: e.target.value })} dir="auto" maxLength={120} placeholder="Expense" className={`${field} h-10 px-3 text-center`} />
-                  <input
-                    value={r.amount}
-                    onChange={(e) => { patch(r.key, { amount: formatTyping(e.target.value) }); clearErr(`a${r.key}`); clearErr('rows'); }}
-                    onBlur={() => r.amount && patch(r.key, { amount: parseAmount(r.amount) ? formatAmount(parseAmount(r.amount)) : '' })}
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    className={`${field} h-10 px-3 text-center font-black ${err(`a${r.key}`)}`}
-                  />
+                  <FieldCell label="Category">
+                    <input value={r.category} onChange={(e) => { patch(r.key, { category: e.target.value }); clearErr(`c${r.key}`); clearErr('rows'); }} dir="auto" maxLength={80} placeholder="Category" className={`${field} h-10 px-3 text-center ${err(`c${r.key}`)}`} />
+                  </FieldCell>
+                  <FieldCell label="Expense">
+                    <input value={r.expense} onChange={(e) => patch(r.key, { expense: e.target.value })} dir="auto" maxLength={120} placeholder="Expense" className={`${field} h-10 px-3 text-center`} />
+                  </FieldCell>
+                  <FieldCell label="Amount (AED)">
+                    <input
+                      value={r.amount}
+                      onChange={(e) => { patch(r.key, { amount: formatTyping(e.target.value) }); clearErr(`a${r.key}`); clearErr('rows'); }}
+                      onBlur={() => r.amount && patch(r.key, { amount: parseAmount(r.amount) ? formatAmount(parseAmount(r.amount)) : '' })}
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      className={`${field} h-10 px-3 text-center font-black ${err(`a${r.key}`)}`}
+                    />
+                  </FieldCell>
                   <button type="button" onClick={() => setRows((p) => (p.length > 1 ? p.filter((x) => x.key !== r.key) : [newRow()]))} className="w-9 h-9 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center" title="Delete" aria-label="Delete">
                     <Trash2 className="w-4 h-4" />
                   </button>
