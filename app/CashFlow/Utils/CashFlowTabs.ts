@@ -5,7 +5,7 @@ import type { CashFlowTab } from '../Context/CashFlowContext';
 // the permission id stays 'expected-cash' so the saved permissions / module admins keep working
 export const CASH_FLOW_SYSTEM_ID = 'expected-cash';
 
-export const CASH_FLOW_TABS: { id: CashFlowTab; label: string; icon: typeof Wallet }[] = [
+export const CASH_FLOW_TABS: { id: CashFlowTab; label: string; sidebarLabel?: string; icon: typeof Wallet }[] = [
   { id: 'summary', label: 'Forecast In & Out', icon: LayoutList },
   { id: 'actual', label: 'Actual In & Out', icon: ArrowLeftRight },
   { id: 'expenses', label: 'Other Expenses', icon: Receipt },
