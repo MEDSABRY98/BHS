@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Download, Trash2, Upload, X } from 'lucide-react';
+import { AlertCircle, Download, PackageSearch, Trash2, Upload, X } from 'lucide-react';
 import {
   clearLotStock,
   fetchLotStockSummary,
@@ -9,7 +9,6 @@ import {
   type LotStockSummary,
 } from './LotsStockService';
 import { downloadLotStockTemplate, parseLotStockExcel } from './LotsStockExcel';
-import { useICTabInitialLoading } from '../Utils/ICPageLoading';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 
 type Busy = '' | 'template' | 'upload' | 'delete';
@@ -23,11 +22,10 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  useICTabInitialLoading('lots_stock', summary === null && errors.length === 0);
 
   const loadSummary = useCallback(async () => {
     window.dispatchEvent(
-      new CustomEvent('inventory-counting-refresh-state', { detail: { activeTab: 'lots_stock', isRefreshing: true } }),
+      new CustomEvent('inventory-counting-refresh-state', { detail: { activeTab: 'overview', isRefreshing: true } }),
     );
     try {
       setSummary(await fetchLotStockSummary());
@@ -35,7 +33,7 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
       setErrors([e instanceof Error ? e.message : 'Could not load the lots stock.']);
     } finally {
       window.dispatchEvent(
-        new CustomEvent('inventory-counting-refresh-state', { detail: { activeTab: 'lots_stock', isRefreshing: false } }),
+        new CustomEvent('inventory-counting-refresh-state', { detail: { activeTab: 'overview', isRefreshing: false } }),
       );
     }
   }, []);
@@ -47,7 +45,7 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
   // sidebar refresh button
   useEffect(() => {
     const onRefresh = (e: Event) => {
-      if ((e as CustomEvent).detail?.activeTab === 'lots_stock') void loadSummary();
+      if ((e as CustomEvent).detail?.activeTab === 'overview') void loadSummary();
     };
     window.addEventListener('inventory-counting-trigger-refresh', onRefresh);
     return () => window.removeEventListener('inventory-counting-trigger-refresh', onRefresh);
@@ -107,9 +105,9 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
     'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed';
 
   return (
-    <div className="space-y-6">
+    <div className="h-full flex flex-col gap-6">
       {errors.length > 0 && (
-        <div className="flex items-start gap-3 bg-red-50 border border-red-100 text-red-700 rounded-2xl px-5 py-4 text-sm font-bold max-w-4xl mx-auto">
+        <div className="flex items-start gap-3 bg-red-50 border border-red-100 text-red-700 rounded-2xl px-5 py-4 text-sm font-bold">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="flex-1 space-y-1">
             {errors.length > 1 && <p>Nothing was saved. Fix these rows and upload again:</p>}
@@ -128,7 +126,7 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] p-8 max-w-4xl mx-auto text-center space-y-8">
+      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] flex-1 flex flex-col p-8 text-center gap-6">
         <input
           ref={fileRef}
           type="file"
@@ -136,14 +134,17 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
           className="hidden"
           onChange={(e) => void onFile(e.target.files?.[0])}
         />
-        <div>
+        <div className="flex flex-col items-center">
+          <div className="w-11 h-11 bg-gradient-to-br from-[#D4AF37] to-[#B8860B] rounded-2xl flex items-center justify-center mb-3 shadow-lg shadow-[#D4AF37]/30">
+            <PackageSearch className="w-5 h-5 text-white" />
+          </div>
           <h2 className="text-lg font-black text-slate-900">Lots Stock</h2>
           <p className="text-xs font-bold text-slate-400 mt-1">
             Stock per lot used as the expected quantity when a count starts in the mobile app
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 max-w-xl mx-auto">
+        <div className="grid grid-cols-3 gap-3 w-full max-w-xl mx-auto mt-auto">
           {[
             ['Lots', summary?.lots],
             ['Products', summary?.products],

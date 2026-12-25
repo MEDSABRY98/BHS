@@ -224,3 +224,20 @@ export async function deleteICEntry(entryId: number): Promise<void> {
   const { error } = await bhs_supabase.from(ENTRIES_TABLE).delete().eq('ID', entryId);
   if (error) throw new Error(`${ENTRIES_TABLE}: ${error.message}`);
 }
+
+/** Deletes one CLOSED count session with its records and expected stock. */
+export async function deleteICSession(sessionId: number): Promise<void> {
+  await requireSession();
+  const { data: session, error } = await bhs_supabase.from(SESSIONS_TABLE).select('STATUS').eq('ID', sessionId).maybeSingle();
+  if (error) throw new Error(`${SESSIONS_TABLE}: ${error.message}`);
+  if (!session) throw new Error('This count session was not found.');
+  if (text(session.STATUS).toUpperCase() !== 'CLOSED') throw new Error('Only a closed count can be deleted.');
+
+  for (const table of [ENTRIES_TABLE, SESSION_STOCK_TABLE]) {
+    const { error: childError } = await bhs_supabase.from(table).delete().eq('SESSION_ID', sessionId);
+    if (childError) throw new Error(`${table}: ${childError.message}`);
+  }
+  const { count, error: deleteError } = await bhs_supabase.from(SESSIONS_TABLE).delete({ count: 'exact' }).eq('ID', sessionId);
+  if (deleteError) throw new Error(`${SESSIONS_TABLE}: ${deleteError.message}`);
+  if (!count) throw new Error('The count could not be deleted (check the table permissions).');
+}

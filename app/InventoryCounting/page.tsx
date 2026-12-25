@@ -67,8 +67,8 @@ export default function InventoryCountingPage() {
   useSyncLiveUser(setCurrentUser);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<InventoryCountingTabId>('total_count');
-  const [visitedTabs, setVisitedTabs] = useState<Set<InventoryCountingTabId>>(new Set(['total_count']));
+  const [activeTab, setActiveTab] = useState<InventoryCountingTabId>('overview');
+  const [visitedTabs, setVisitedTabs] = useState<Set<InventoryCountingTabId>>(new Set(['overview']));
 
   const allowedTabs = useMemo(() => getAllowedCountingTabs(), [isAuthenticated, isAllowed, currentUser]);
 

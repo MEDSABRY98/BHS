@@ -4,11 +4,8 @@ import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 import type { InventoryCountingTabId } from '@/app/InventoryCounting/Utils/Sidebar';
 
 export const INVENTORY_COUNTING_TAB_LABELS: Record<InventoryCountingTabId, string> = {
-  total_count: 'Total Count',
-  user_comparison: 'User Comparison',
+  overview: 'Overview',
   record: 'Record',
-  archive: 'Archive',
-  lots_stock: 'Lots Stock',
   reports: 'Reports',
 };
 

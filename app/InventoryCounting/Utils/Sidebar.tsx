@@ -3,24 +3,25 @@ import { SidebarFooter, SidebarCollapseButton, SidebarRefreshButton } from '@/ap
 
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect } from 'react';
-import { ArrowLeft, ChevronRight, ClipboardList, FileText, History, Archive, Layers, PackageSearch, Users, X, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ClipboardList, FileText, History, Layers, X, type LucideIcon } from 'lucide-react';
 
-export type InventoryCountingTabId = 'total_count' | 'user_comparison' | 'record' | 'archive' | 'lots_stock' | 'reports';
+export type InventoryCountingTabId = 'overview' | 'record' | 'reports';
+
+// sections of the Overview page; each keeps its own permission id
+const OVERVIEW_SECTIONS = ['total_count', 'user_comparison', 'lots_stock', 'archive'];
 
 const INVENTORY_COUNTING_TABS: {
   id: InventoryCountingTabId;
   label: string;
   icon: LucideIcon;
 }[] = [
-  { id: 'total_count', label: 'Total Count', icon: Layers },
-  { id: 'user_comparison', label: 'User Comparison', icon: Users },
+  { id: 'overview', label: 'Overview', icon: Layers },
   { id: 'record', label: 'Record', icon: History },
-  { id: 'archive', label: 'Archive', icon: Archive },
-  { id: 'lots_stock', label: 'Lots Stock', icon: PackageSearch },
   { id: 'reports', label: 'Reports', icon: FileText },
 ];
 
 export function isCountingTabAllowed(tabId: string): boolean {
+  if (tabId === 'overview') return OVERVIEW_SECTIONS.some((id) => isCountingTabAllowed(id));
   try {
     const savedUser = localStorage.getItem('currentUser');
     const currentUser = savedUser ? JSON.parse(savedUser) : null;
