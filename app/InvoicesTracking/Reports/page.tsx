@@ -15,6 +15,9 @@ type ReportTab = 'pending' | 'pending-customer' | 'delivered' | 'handover';
 export default function ReportsPage() {
   const [activeTab, setActiveTab] = useState<ReportTab>('pending');
   useInvoicesTrackingReportsTabAudit(activeTab);
+  // a report is built the first time it is opened, then stays (so its choices are kept)
+  const [opened, setOpened] = useState<ReportTab[]>(['pending']);
+  if (!opened.includes(activeTab)) setOpened([...opened, activeTab]);
   const { loading } = useInvoicesTrackingData();
 
   // Loader only (no header / report buttons) until the LPO data is loaded
@@ -84,16 +87,16 @@ export default function ReportsPage() {
 
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className={activeTab === 'pending' ? '' : 'hidden'}>
-          <PendingDriverInvoices />
+          {opened.includes('pending') && <PendingDriverInvoices />}
         </div>
         <div className={activeTab === 'pending-customer' ? '' : 'hidden'}>
-          <PendingCustomerInvoices />
+          {opened.includes('pending-customer') && <PendingCustomerInvoices />}
         </div>
         <div className={activeTab === 'delivered' ? '' : 'hidden'}>
-          <DeliveredDriverInvoices />
+          {opened.includes('delivered') && <DeliveredDriverInvoices />}
         </div>
         <div className={activeTab === 'handover' ? '' : 'hidden'}>
-          <HandoverReports />
+          {opened.includes('handover') && <HandoverReports />}
         </div>
       </div>
     </div>

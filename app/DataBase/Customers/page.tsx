@@ -1,5 +1,6 @@
 'use client';
 
+import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useState, useEffect, useRef } from 'react';
 import { searchOrFilters } from '@/app/DataBase/Utils/SearchUtils';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
@@ -72,7 +73,7 @@ export default function CustomersPage() {
     }
     const handler = setTimeout(() => {
       fetchCustomers(searchTerm, currentPage);
-    }, searchChanged ? 250 : 0);
+    }, 0);
     return () => clearTimeout(handler);
   }, [searchTerm, currentPage]);
 
@@ -650,11 +651,11 @@ export default function CustomersPage() {
       <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-4">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
+          <SearchInput
             type="text"
             placeholder="Search by customer name, ID, city, or tag..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onSearch={setSearchTerm}
             className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all"
           />
         </div>

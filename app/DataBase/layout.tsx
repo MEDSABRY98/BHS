@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
+import TabLoader from '@/app/Components/Loading/TabLoader';
 import {
   Menu,
   X,
@@ -103,7 +104,18 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
   // The LAST sidebar click wins: when a slow tab finishes loading after the user already clicked another one,
   // Next can land on the slow one. Remember the last click and go back to it if the path ends up somewhere else.
   const intendedRef = useRef<{ href: string; at: number } | null>(null);
+  // the tab that was clicked but whose page is not on screen yet: its button lights up at once
+  const [clickedHref, setClickedHref] = useState<string | null>(null);
+  const isAt = (href: string) => pathname === href || (href !== '/DataBase' && pathname.startsWith(`${href}/`));
+  const isSwitching = clickedHref !== null && !isAt(clickedHref);
+  const currentPath = isSwitching ? clickedHref : pathname;
+  useEffect(() => {
+    if (!isSwitching) return;
+    const timer = setTimeout(() => setClickedHref(null), 15000); // never leave the loader up for good
+    return () => clearTimeout(timer);
+  }, [isSwitching, clickedHref]);
   const markIntent = (href: string) => {
+    setClickedHref(isAt(href) ? null : href);
     intendedRef.current = { href, at: Date.now() };
   };
   useEffect(() => {
@@ -112,6 +124,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
     const reached = pathname === intent.href || pathname.startsWith(`${intent.href}/`);
     if (reached || Date.now() - intent.at > 30000) {
       intendedRef.current = null;
+      setClickedHref(null);
       return;
     }
     // landed on a different tab than the one clicked last -> go to the clicked one
@@ -204,7 +217,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
             <NavItem
               key={item.href}
               {...item}
-              isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+              isActive={currentPath === item.href || currentPath.startsWith(`${item.href}/`)}
               isCollapsed={isCollapsed}
               onClick={() => markIntent(item.href)}
             />
@@ -284,7 +297,7 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
                   <NavItem
                     key={item.href}
                     {...item}
-                    isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+                    isActive={currentPath === item.href || currentPath.startsWith(`${item.href}/`)}
                     onClick={() => { markIntent(item.href); setIsSidebarOpen(false); }}
                   />
                 ))}
@@ -296,7 +309,10 @@ export default function DatabaseLayout({ children }: { children: React.ReactNode
         {/* Content Wrapper */}
         <main className="flex-grow p-6 sm:p-8 lg:p-12 overflow-y-auto">
           <div className="max-w-[1600px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <Fragment key={reloadKey}>{children}</Fragment>
+            {isSwitching && <TabLoader />}
+            <div className={isSwitching ? 'hidden' : undefined}>
+              <Fragment key={reloadKey}>{children}</Fragment>
+            </div>
           </div>
         </main>
       </div>

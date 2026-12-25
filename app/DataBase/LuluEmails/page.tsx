@@ -1,5 +1,6 @@
 'use client';
 
+import SearchInput from '@/app/Components/Layout/SearchInput';
 import React, { useState, useEffect } from 'react';
 import { matchesSearch } from '@/app/DataBase/Utils/SearchUtils';
 import { Plus, Edit2, Trash2, Search, FileSpreadsheet } from 'lucide-react';
@@ -161,11 +162,11 @@ export default function LuluEmailsDatabasePage() {
         <div className="p-4 border-b border-gray-100">
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
+            <SearchInput
               type="text"
               placeholder="Search by Customer ID, Code, or TO..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onSearch={setSearch}
               className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
             />
           </div>

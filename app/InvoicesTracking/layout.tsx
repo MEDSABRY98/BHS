@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
+import TabLoader from '@/app/Components/Loading/TabLoader';
 import { useInvoicesTrackingRouteAudit } from '@/app/Admin/Audit/Model/InvoicesTrackingTabAudit';
 import { InvoicesTrackingDataProvider, useInvoicesTrackingData } from './Context/InvoicesTrackingDataContext';
 import { LayoutDashboard, ShoppingCart, Menu, X, ReceiptText, ChevronRight, FileText, ArrowLeft, FileX2, UserCog } from 'lucide-react';
@@ -52,17 +53,22 @@ interface NavItemProps {
   label: string;
   isActive: boolean;
   onClick?: () => void;
+  /** the tab was clicked: light it up at once, before its page is ready */
+  onSelect?: (href: string) => void;
   isCollapsed?: boolean;
   /** collapsed sidebar: show the tab name in a tooltip (same as the other modules) */
   onHover?: (hovered: { label: string; top: number } | null) => void;
 }
 
-function NavItem({ href, icon: Icon, label, isActive, onClick, isCollapsed, onHover }: NavItemProps) {
+function NavItem({ href, icon: Icon, label, isActive, onClick, onSelect, isCollapsed, onHover }: NavItemProps) {
   return (
     <Link
       href={href}
       replace
-      onClick={onClick}
+      onClick={(e) => {
+        if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey) onSelect?.(href);
+        onClick?.();
+      }}
       onMouseEnter={(e) => {
         if (isCollapsed && onHover) {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -151,6 +157,11 @@ function getFilteredNavItems(user: any) {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  // the tab that was clicked but whose page is not on screen yet
+  const [clickedHref, setClickedHref] = useState<string | null>(null);
+  const isSwitching = clickedHref !== null && clickedHref !== pathname;
+  const currentPath = isSwitching ? clickedHref : pathname;
+  useEffect(() => setClickedHref(null), [pathname]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [hoveredTab, setHoveredTab] = useState<{ label: string; top: number } | null>(null);
@@ -255,7 +266,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <NavItem
               key={item.href}
               {...item}
-              isActive={pathname === item.href || (item.href !== '/InvoicesTracking' && pathname.startsWith(item.href))}
+              isActive={currentPath === item.href || (item.href !== '/InvoicesTracking' && currentPath.startsWith(item.href))}
+              onSelect={setClickedHref}
               isCollapsed={isCollapsed}
               onHover={setHoveredTab}
             />
@@ -334,7 +346,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <NavItem
                 key={item.href}
                 {...item}
-                isActive={pathname === item.href}
+                isActive={currentPath === item.href}
+                onSelect={setClickedHref}
                 onClick={() => setIsSidebarOpen(false)}
               />
             ))}
@@ -348,7 +361,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <main className="flex-1 p-4 md:p-8 lg:p-8">
           <div className={`${(pathname === '/InvoicesTracking' || pathname === '/InvoicesTracking/Orders' || pathname === '/InvoicesTracking/CreateOrders' || pathname.startsWith('/DataBase')) ? 'max-w-[1700px]' : 'max-w-7xl'} mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500`}>
-            <InvoicesTrackingDataGate>{children}</InvoicesTrackingDataGate>
+            {isSwitching && <TabLoader />}
+            <div className={isSwitching ? 'hidden' : undefined}>
+              <InvoicesTrackingDataGate>{children}</InvoicesTrackingDataGate>
+            </div>
           </div>
         </main>
       </div>

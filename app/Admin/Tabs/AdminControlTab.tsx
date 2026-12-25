@@ -1,5 +1,6 @@
 'use client';
 
+import SearchInput from '@/app/Components/Layout/SearchInput';
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -961,15 +962,13 @@ export default function AdminControlTab() {
                 >
                     <div className="relative flex-1 sm:min-w-[280px]">
                         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-                        <input
+                        <SearchInput
+                            key={view}
                             type="text"
                             placeholder={view === 'users' ? 'Search users...' : 'Search modules...'}
                             className={HEADER_INPUT}
                             value={view === 'users' ? search : systemSearch}
-                            onChange={(e) => {
-                                if (view === 'users') setSearch(e.target.value);
-                                else setSystemSearch(e.target.value);
-                            }}
+                            onSearch={view === 'users' ? setSearch : setSystemSearch}
                         />
                     </div>
                     {view === 'modules' && selectedUser && (

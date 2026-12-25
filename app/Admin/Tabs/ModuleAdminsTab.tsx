@@ -4,6 +4,7 @@
 // Every module (A-Z) as a card; click a card → popup to pick a user and tick Edit / Delete. A module admin is treated like the
 // admin inside that module (everyone's data, all tabs); Edit / Delete decide what he may change.
 
+import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Loader2, Pencil, Search, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
@@ -125,7 +126,7 @@ export default function ModuleAdminsTab() {
       >
         <div className="relative w-full lg:w-80">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search module or user..." className={HEADER_INPUT} />
+          <SearchInput value={search} onSearch={setSearch} placeholder="Search module or user..." className={HEADER_INPUT} />
         </div>
       </AdminHeader>
 

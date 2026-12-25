@@ -3,6 +3,7 @@
 // Admin → Signatories: the people who may sign the PDFs (position + name).
 // When a PDF is exported you choose from this list who signs and in which order.
 
+import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
@@ -101,7 +102,7 @@ export default function SignatoriesTab() {
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3">
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search position or name…" dir="auto" className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]" />
+          <SearchInput value={search} onSearch={setSearch} placeholder="Search position or name…" dir="auto" className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]" />
         </div>
       </div>
 

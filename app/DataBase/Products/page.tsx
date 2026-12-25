@@ -1,5 +1,6 @@
 'use client';
 
+import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useState, useEffect, useRef } from 'react';
 import { searchOrFilters } from '@/app/DataBase/Utils/SearchUtils';
 import { useDataBaseProductsTabAudit } from '@/app/Admin/Audit/Model/DataBaseTabAudit';
@@ -55,7 +56,6 @@ export default function ProductsPage() {
   const [itemCode, setItemCode] = useState<string>('');
   const [productCategory, setProductCategory] = useState('');
   const [productCost, setProductCost] = useState<string>('');
-  const [stockQuantity, setStockQuantity] = useState<string>('0');
   const [qtyInBox, setQtyInBox] = useState<string>('0');
   const [isCountable, setIsCountable] = useState<boolean>(false);
   const [isActive, setIsActive] = useState<boolean>(true);
@@ -82,7 +82,7 @@ export default function ProductsPage() {
     }
     const handler = setTimeout(() => {
       fetchProducts(searchTerm, currentPage);
-    }, searchChanged ? 250 : 0);
+    }, 0);
     return () => clearTimeout(handler);
   }, [searchTerm, currentPage, activeTab]);
 
@@ -134,7 +134,6 @@ export default function ProductsPage() {
     setItemCode(product ? (product["ITEM CODE"] ?? '').toString() : '');
     setProductCategory(product ? product["PRODUCT CATEGORY"] || '' : '');
     setProductCost(product ? formatProductCost(product["PRODUCT COST"]) : '');
-    setStockQuantity(product ? (product["STOCK QUANTITY"] ?? '0').toString() : '0');
     setQtyInBox(product ? (product["QTY IN BOX"] ?? '0').toString() : '0');
     setIsCountable(product ? (product["IS_COUNTABLE"] ?? false) : false);
     setIsActive(product ? (product["IS_ACTIVE"] ?? true) : true);
@@ -218,7 +217,6 @@ export default function ProductsPage() {
             "ITEM CODE": itemCodeValue,
             "PRODUCT CATEGORY": productCategory,
             "PRODUCT COST": costValue,
-            "STOCK QUANTITY": stockQuantity !== '' ? Number(stockQuantity) : 0,
             "QTY IN BOX": qtyInBox !== '' ? Number(qtyInBox) : 0,
             "IS_COUNTABLE": isCountable,
             "IS_ACTIVE": isActive
@@ -271,7 +269,6 @@ export default function ProductsPage() {
             "ITEM CODE": itemCodeValue,
             "PRODUCT CATEGORY": productCategory,
             "PRODUCT COST": costValue,
-            "STOCK QUANTITY": stockQuantity !== '' ? Number(stockQuantity) : 0,
             "QTY IN BOX": qtyInBox !== '' ? Number(qtyInBox) : 0,
             "IS_COUNTABLE": isCountable,
             "IS_ACTIVE": isActive
@@ -431,14 +428,13 @@ export default function ProductsPage() {
         'PRODUCT CATEGORY': p['PRODUCT CATEGORY'],
         'ITEM CODE': p['ITEM CODE'],
         'PRODUCT COST': roundProductCost(p['PRODUCT COST']),
-        'STOCK QUANTITY': p['STOCK QUANTITY'] || 0,
         'QTY IN BOX': p['QTY IN BOX'] || 0,
         'IS_COUNTABLE': p['IS_COUNTABLE'] ? 'Yes' : 'No',
         'STATUS': p['IS_ACTIVE'] === false ? 'Inactive' : 'Active'
       }));
 
       await exportDatabaseExcel(exportData, `Products_Database_${new Date().toISOString().split('T')[0]}.xlsx`, {
-        numericColumns: ['PRODUCT COST', 'ITEM CODE', 'QTY IN BOX', 'STOCK QUANTITY'],
+        numericColumns: ['PRODUCT COST', 'ITEM CODE', 'QTY IN BOX'],
         omitColumns: ['ID'],
         columnWidth: 14,
       });
@@ -586,7 +582,6 @@ export default function ProductsPage() {
             row['PRODUCT COST'] !== undefined && row['PRODUCT COST'] !== ''
               ? roundProductCost(row['PRODUCT COST'])
               : 0,
-          'STOCK QUANTITY': row['STOCK QUANTITY'] !== undefined && row['STOCK QUANTITY'] !== '' ? Number(row['STOCK QUANTITY']) : 0,
           'QTY IN BOX': row['QTY IN BOX'] !== undefined && row['QTY IN BOX'] !== '' ? Number(row['QTY IN BOX']) : 0,
           'IS_COUNTABLE': String(row['IS_COUNTABLE'] || '').toLowerCase() === 'yes',
           'IS_ACTIVE': row['STATUS'] ? String(row['STATUS']).toLowerCase() === 'active' : true,
@@ -730,11 +725,11 @@ export default function ProductsPage() {
           <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
+          <SearchInput
             type="text"
             placeholder="Search by name, barcode, ID, or item code..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onSearch={setSearchTerm}
             className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all"
           />
         </div>
@@ -984,6 +979,17 @@ export default function ProductsPage() {
                 </div>
 
                 <div className="space-y-2">
+                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">ITEM CODE</label>
+                  <input
+                    type="number"
+                    value={itemCode}
+                    onChange={(e) => setItemCode(e.target.value)}
+                    placeholder="e.g. 1001"
+                    className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold font-mono"
+                  />
+                </div>
+
+                <div className="space-y-2">
                   <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">BARCODE</label>
                   <div className="relative">
                     <Barcode className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -1021,6 +1027,16 @@ export default function ProductsPage() {
                 </div>
 
                 <div className="space-y-2">
+                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">QTY IN BOX</label>
+                  <input
+                    type="number"
+                    value={qtyInBox}
+                    onChange={(e) => setQtyInBox(e.target.value)}
+                    className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
+                  />
+                </div>
+
+                <div className="space-y-2">
                   <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">PRODUCT CATEGORY</label>
                   <input
                     type="text"
@@ -1047,38 +1063,7 @@ export default function ProductsPage() {
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">STOCK QUANTITY</label>
-                  <input
-                    type="number"
-                    value={stockQuantity}
-                    onChange={(e) => setStockQuantity(e.target.value)}
-                    placeholder="0"
-                    className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">ITEM CODE</label>
-                  <input
-                    type="number"
-                    value={itemCode}
-                    onChange={(e) => setItemCode(e.target.value)}
-                    placeholder="e.g. 1001"
-                    className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold font-mono"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">QTY IN BOX</label>
-                  <input
-                    type="number"
-                    value={qtyInBox}
-                    onChange={(e) => setQtyInBox(e.target.value)}
-                    className="w-full px-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black/5 transition-all text-black font-bold"
-                  />
-                </div>
-
-                <div className="flex items-center gap-6 md:pt-6">
+                <div className="flex items-center justify-center gap-8 md:col-span-2">
                   <div className="flex items-center gap-3">
                     <input
                       type="checkbox"

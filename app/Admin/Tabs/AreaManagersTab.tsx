@@ -5,6 +5,7 @@
 // Salesperson Analysis and Payment Analysis. One card per area manager; Edit picks his salespersons.
 // A salesperson has ONE area manager (picking him for another manager moves him).
 
+import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, MapPinned, Pencil, Search, Trash2, UserPlus, X } from 'lucide-react';
 import TabLoader from '@/app/Components/Loading/TabLoader';
@@ -172,9 +173,9 @@ export default function AreaManagersTab() {
                 </span>
                 <div className="relative mb-2">
                   <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
+                  <SearchInput
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onSearch={setSearch}
                     placeholder="Search…"
                     className="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:border-[#C4A052]"
                   />

@@ -1,5 +1,6 @@
 'use client';
 
+import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useState, useEffect, useRef } from 'react';
 import { cleanSearch } from '@/app/DataBase/Utils/SearchUtils';
 import { parseBoolFlag, toTextBoolFlag } from '@/app/api/Supabase/supabaseShared';
@@ -154,7 +155,7 @@ export default function UsersTab() {
   useEffect(() => {
     const handler = setTimeout(() => {
       fetchUsers(searchTerm);
-    }, 250);
+    }, 0);
     return () => clearTimeout(handler);
   }, [searchTerm]);
 
@@ -304,11 +305,11 @@ export default function UsersTab() {
       <AdminHeader icon={Users} title="Users" subtitle={`${filteredUsers.length.toLocaleString()} users`}>
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-          <input
+          <SearchInput
             type="text"
             placeholder="Search by name or user ID..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onSearch={setSearchTerm}
             className={HEADER_INPUT}
           />
         </div>
