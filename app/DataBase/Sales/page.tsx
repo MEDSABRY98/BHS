@@ -157,7 +157,7 @@ export default function SalesDBPage() {
       1
     ];
 
-    await exportDatabaseExcelTable(headers, [sampleRow], 'Sales_Import_Template.xlsx', { columnWidth: 14 });
+    await exportDatabaseExcelTable(headers, [sampleRow], 'Sales Database Template.xlsx', { columnWidth: 14 });
     toast.success('Template downloaded successfully!');
   };
 
@@ -484,7 +484,7 @@ export default function SalesDBPage() {
         s['AMOUNT'] || 0
       ]);
 
-      const fileName = target ? `Sales_${target.year}_${String(target.month).padStart(2, '0')}_${englishMonths[target.month]}.xlsx` : 'Sales_Data_Full.xlsx';
+      const fileName = target ? `Sales Database ${englishMonths[target.month]} ${target.year}.xlsx` : 'Sales Database.xlsx';
       await exportDatabaseExcelTable(headers, rows, fileName, { columnWidth: 14 });
       toast.success('Excel file exported successfully!');
     } catch (err: any) {

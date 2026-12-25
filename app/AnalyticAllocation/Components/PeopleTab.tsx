@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { GitMerge, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { GitMerge, Loader2, Pencil, Plus, Search, StickyNote, Trash2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import Modal from './Modal';
@@ -31,6 +31,7 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
   const [deleteTarget, setDeleteTarget] = useState<AnalyticPerson | null>(null);
   const [mergeTarget, setMergeTarget] = useState<AnalyticPerson | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [noteOf, setNoteOf] = useState<AnalyticPerson | null>(null);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -150,8 +151,14 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
                         {p.NAME}
                       </button>
                     </td>
-                    <td className="py-3 px-3 text-slate-500 font-semibold max-w-[260px] truncate" dir="auto" title={p.NOTES}>
-                      {p.NOTES || '—'}
+                    <td className="py-3 px-3 text-slate-500 font-semibold">
+                      {p.NOTES.trim() ? (
+                        <button onClick={() => setNoteOf(p)} className="w-9 h-9 mx-auto flex items-center justify-center rounded-lg text-[#C4A052] bg-[#C4A052]/10 hover:bg-[#C4A052]/20" title="Show note" aria-label={`Show the note of ${p.NAME}`}>
+                          <StickyNote className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td className="py-3 px-3 text-slate-500 font-semibold">{p.ACCOUNTS.length}</td>
                     <td className="py-3 px-3">
@@ -251,6 +258,10 @@ export default function PeopleTab({ people, accountNames, projectNames, onChange
             <SplitEditor accounts={accountNames} projects={projectNames} value={draft.ACCOUNTS} onChange={(ACCOUNTS) => setDraft({ ...draft, ACCOUNTS })} />
           </div>
         )}
+      </Modal>
+
+      <Modal open={!!noteOf} title={noteOf?.NAME || ''} subtitle="Notes" onClose={() => setNoteOf(null)} width="max-w-md">
+        <p className="text-base font-semibold text-slate-700 text-center whitespace-pre-wrap break-words" dir="auto">{noteOf?.NOTES}</p>
       </Modal>
 
       <MergeDialog

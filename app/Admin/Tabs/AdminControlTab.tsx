@@ -432,6 +432,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
     'suppliers-analysis': [
         { id: 'suppliers', label: 'Suppliers List' },
+        { id: 'analytics', label: 'Supplier Analytics' },
         { id: 'months', label: 'Months' },
         { id: 'aging', label: 'Aging of Suppliers' },
         // forms that live here (app/SuppliersAnalysis/Supplier*); '<id>-archive' = their saved forms

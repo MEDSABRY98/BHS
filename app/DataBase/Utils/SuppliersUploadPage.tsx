@@ -47,7 +47,7 @@ export default function SuppliersUploadPage({ source }: { source: DebitSource })
 
   const handleDownloadTemplate = async () => {
     const sampleRow = ['2026-06-12', 'INV-001', 'Sample Supplier', 1000, 0, 1000, 'Matched'];
-    await exportDatabaseExcelTable(COLUMNS, [sampleRow], `${SUPPLIER_TABLES[source]}_Template.xlsx`, { columnWidth: 14 });
+    await exportDatabaseExcelTable(COLUMNS, [sampleRow], source === 'ALL' ? 'Suppliers All Data Database Template.xlsx' : 'Suppliers DXB Data Database Template.xlsx', { columnWidth: 14 });
   };
 
   const handleDeleteAll = async () => {

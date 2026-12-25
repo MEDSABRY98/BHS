@@ -258,7 +258,7 @@ export default function SuppliersPage() {
         return;
       }
 
-      await exportDatabaseExcel(exportData, "Suppliers.xlsx", { omitColumns: ['ID'], columnWidth: 14 });
+      await exportDatabaseExcel(exportData, "Suppliers Database.xlsx", { omitColumns: ['ID'], columnWidth: 14 });
       triggerMessage('success', 'Excel file exported successfully!');
     } catch (err: any) {
       console.error(err);

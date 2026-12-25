@@ -433,7 +433,7 @@ export default function ProductsPage() {
         'STATUS': p['IS_ACTIVE'] === false ? 'Inactive' : 'Active'
       }));
 
-      await exportDatabaseExcel(exportData, `Products_Database_${new Date().toISOString().split('T')[0]}.xlsx`, {
+      await exportDatabaseExcel(exportData, 'Products Database.xlsx', {
         numericColumns: ['PRODUCT COST', 'ITEM CODE', 'QTY IN BOX'],
         omitColumns: ['ID'],
         columnWidth: 14,

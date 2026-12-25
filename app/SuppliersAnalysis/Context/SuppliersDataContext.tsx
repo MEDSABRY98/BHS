@@ -11,6 +11,8 @@ import {
 interface SuppliersContextType {
   suppliers: SupplierRecord[];
   transactions: SupplierTransaction[];
+  /** every line, without the sidebar date filter */
+  allTransactions: SupplierTransaction[];
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -67,6 +69,7 @@ export function SuppliersDataProvider({ children, enabled = true }: { children: 
     <SuppliersContext.Provider value={{ 
       suppliers, 
       transactions: filteredTransactions, 
+      allTransactions: transactions,
       loading, 
       error, 
       refresh: loadData,

@@ -48,7 +48,7 @@ export default function PurchaseDetailsPage() {
   const [isUploading, setIsUploading] = useState(false);
 
   const pageTitle = "Purchase Price Tracking DB";
-  const templateFilename = "Purchase_Details_Template.xlsx";
+  const templateFilename = "Purchase Price Tracking Database Template.xlsx";
   const cardLabel = "Purchase Items";
 
   useEffect(() => {

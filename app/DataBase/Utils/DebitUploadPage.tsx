@@ -43,7 +43,7 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
 
   const handleDownloadTemplate = async () => {
     const sampleRow = ['2026-06-12', '2026-07-12', '', 'INV-001', 'Sample Customer', 1000, 0, 1000, 'Matched'];
-    await exportDatabaseExcelTable(COLUMNS, [sampleRow], `${DEBIT_TABLES[source]}_Template.xlsx`, { columnWidth: 14 });
+    await exportDatabaseExcelTable(COLUMNS, [sampleRow], source === 'ALL' ? 'All Data Database Template.xlsx' : 'DXB Data Database Template.xlsx', { columnWidth: 14 });
   };
 
   const handleDeleteAll = async () => {

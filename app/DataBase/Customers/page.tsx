@@ -375,7 +375,7 @@ export default function CustomersPage() {
         return;
       }
 
-      await exportDatabaseExcel(exportData, "Customers_Data.xlsx", { omitColumns: ['ID'], columnWidth: 14 });
+      await exportDatabaseExcel(exportData, "Customers Database.xlsx", { omitColumns: ['ID'], columnWidth: 14 });
       triggerMessage('success', 'Excel file exported successfully!');
     } catch (err: any) {
       console.error(err);

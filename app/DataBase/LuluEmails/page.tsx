@@ -68,7 +68,7 @@ export default function LuluEmailsDatabasePage() {
       'CC': item['CC:'] || ''
     }));
 
-    await exportStyledExcel(exportData, `LuluEmails_DB_${new Date().toISOString().split('T')[0]}.xlsx`);
+    await exportStyledExcel(exportData, 'Lulu Emails Database.xlsx');
   };
 
   const handleOpenModal = (item: any = null) => {

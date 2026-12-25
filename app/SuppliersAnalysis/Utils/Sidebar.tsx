@@ -2,7 +2,7 @@
 import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from '@/app/Components/Layout/SidebarFooter';
 
 import { useState } from 'react';
-import { Users, CalendarDays, CalendarRange, LayoutDashboard, ArrowLeft, ChevronRight, X, ShieldCheck, Banknote, GitCompareArrows, Archive, FilePlus2 } from 'lucide-react';
+import { Users, CalendarDays, CalendarRange, LayoutDashboard, ArrowLeft, ChevronRight, X, ShieldCheck, Banknote, GitCompareArrows, Archive, FilePlus2, TrendingUp } from 'lucide-react';
 import { useSuppliersData } from '../Context/SuppliersDataContext';
 import GlobalFiltersModal from './GlobalFiltersModal';
 
@@ -20,6 +20,7 @@ interface SidebarProps {
 
 const navItems = [
   { id: 'suppliers', label: 'Suppliers List', icon: Users },
+  { id: 'analytics', label: 'Supplier Analytics', icon: TrendingUp },
   { id: 'months', label: 'Months', icon: CalendarRange },
   { id: 'aging', label: 'Aging of Suppliers', icon: CalendarDays },
   // the forms of the module: each one is its entry then its archive

@@ -64,7 +64,7 @@ export default function EmailsDatabasePage() {
       'Email Name': item['EMAIL_NAME'] || ''
     }));
 
-    await exportStyledExcel(exportData, `Emails_DB_${new Date().toISOString().split('T')[0]}.xlsx`);
+    await exportStyledExcel(exportData, 'Emails Database.xlsx');
   };
 
   const handleOpenModal = (item: any = null) => {
