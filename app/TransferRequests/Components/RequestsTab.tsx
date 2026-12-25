@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, FileText, MessageSquareText, Pencil, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, ChevronLeft, ChevronRight, FileText, MessageSquareText, Pencil, Search, Trash2, X } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
@@ -20,6 +20,7 @@ import {
   type TransferType,
 } from '../Utils/TransferTypes';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import MultiSelect from '@/app/Reports/Scheduled/Components/MultiSelect';
 
 const PAGE_SIZE = 50;
 type TypeFilter = 'ALL' | 'INTERNAL' | 'IC';
@@ -164,22 +165,22 @@ export default function RequestsTab({ requests, banks, beneficiaries, viewAll, c
             className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/40"
           />
         </div>
-        <div className="flex rounded-xl bg-slate-100 p-1">
-          {(
-            [
-              ['ALL', 'All'],
-              ['INTERNAL', 'Internal'],
-              ['IC', 'Al Ain ↔ Dubai'],
-            ] as [TypeFilter, string][]
-          ).map(([v, l]) => (
-            <button
-              key={v}
-              onClick={() => setTypeFilter(v)}
-              className={`px-4 h-9 rounded-lg text-sm font-bold whitespace-nowrap transition-all ${typeFilter === v ? 'bg-[#0a0f1d] text-white shadow' : 'text-slate-500 hover:text-slate-800'}`}
-            >
-              {l}
-            </button>
-          ))}
+        <div style={{ width: 208, flex: 'none' }}>
+          <MultiSelect
+            single
+            hideSearch
+            matchWidth
+            hideFooter
+            value={typeFilter === 'ALL' ? [] : [typeFilter]}
+            options={[
+              { value: 'INTERNAL', label: 'Internal' },
+              { value: 'IC', label: 'Al Ain ↔ Dubai' },
+            ]}
+            onChange={(v) => setTypeFilter((v[0] as TypeFilter) || 'ALL')}
+            allLabel="All"
+            allHint=""
+            icon={<ArrowLeftRight className="w-4 h-4 shrink-0 text-slate-500" />}
+          />
         </div>
         <div className="flex items-center gap-2">
           <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-11 px-3 rounded-xl border border-slate-200 text-sm" title="From date" />

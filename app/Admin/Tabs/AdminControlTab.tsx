@@ -487,8 +487,6 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'db-suppliers-dxb', label: 'Suppliers DXB Data DB' },
         { id: 'db-data-source-suppliers', label: 'Data Source (Suppliers)' },
         { id: 'db-purchase-price-tracking', label: 'Purchase Price Tracking DB' },
-        { id: 'db-app-versions', label: 'App Versions DB' },
-        { id: 'db-signatories', label: 'Signatories DB' },
     ],
     'purchase-price-tracking': [
         { id: 'product-history', label: 'Product History' },

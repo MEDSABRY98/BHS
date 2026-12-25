@@ -1,6 +1,6 @@
 'use client';
 
-// Signatories DB: the people who may sign the PDFs (position + name).
+// Admin → Signatories: the people who may sign the PDFs (position + name).
 // When a PDF is exported you choose from this list who signs and in which order.
 
 import { useCallback, useEffect, useState } from 'react';
@@ -11,7 +11,6 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { canEditSignatories, deleteSignatory, listSignatories, saveSignatory } from '@/app/Components/Signatures/SignatureService';
 import type { Signatory } from '@/app/Components/Signatures/SignatureTypes';
-import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
 
 /** Alphabetical by name (people without a name last, by position) — same as the server list */
 const byNameThenTitle = (a: Signatory, b: Signatory) => {
@@ -25,8 +24,8 @@ const byNameThenTitle = (a: Signatory, b: Signatory) => {
 type Draft = { ID?: string; TITLE: string; NAME: string; IS_ACTIVE: boolean };
 const field = 'w-full h-11 px-4 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]';
 
-export default function SignatoriesPage() {
-  const rights = useDatabaseRights();
+export default function SignatoriesTab() {
+  const rights = { canEdit: true, canDelete: true }; // the Admin module is for admins only
   const [rows, setRows] = useState<Signatory[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [canEdit, setCanEdit] = useState(false);
@@ -90,7 +89,7 @@ export default function SignatoriesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-4xl font-normal text-black tracking-tighter flex items-center gap-3">
-          Signatories DB <span className="text-lg font-black text-gray-600 bg-gray-100 px-4 py-1.5 rounded-full border border-gray-200">{rows.length}</span>
+          Signatories <span className="text-lg font-black text-gray-600 bg-gray-100 px-4 py-1.5 rounded-full border border-gray-200">{rows.length}</span>
         </h1>
         {canEdit && (
           <button onClick={() => setDraft({ TITLE: '', NAME: '', IS_ACTIVE: true })} className="ml-auto h-11 px-4 rounded-xl bg-black text-[#C4A052] text-sm font-bold flex items-center gap-1.5 shadow-sm">

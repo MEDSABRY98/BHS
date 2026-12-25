@@ -1,10 +1,11 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, FolderOpen, Loader2, Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Copy, FolderOpen, Layers, Loader2, Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import SuggestInput from './SuggestInput';
 import EmployeePicker from './EmployeePicker';
+import MultiSelect from '@/app/Reports/Scheduled/Components/MultiSelect';
 import {
   getAccountHints,
   getMyOpenPettyCash,
@@ -61,17 +62,20 @@ const emptyRow = (base?: Partial<FormRow>): FormRow => ({
   LINE_ID: base?.LINE_ID,
 });
 
-const NO_ACCOUNT = 'No Account';
-/** edit mode = the printed order: grouped by account (A→Z, "No Account" last), inside each account by invoice date (oldest first) */
-const byAccountThenDate = (a: PettyCashLine, b: PettyCashLine) => {
-  const ka = String(a.ACCOUNT || '').trim() || NO_ACCOUNT;
-  const kb = String(b.ACCOUNT || '').trim() || NO_ACCOUNT;
-  if (ka !== kb) return ka === NO_ACCOUNT ? 1 : kb === NO_ACCOUNT ? -1 : ka.localeCompare(kb, undefined, { sensitivity: 'base', numeric: true });
+type GroupBy = 'account' | 'beneficiary';
+const noneLabel = (by: GroupBy) => (by === 'account' ? 'No Account' : 'No Beneficiary');
+const groupValue = (x: { ACCOUNT?: string | null; BENEFICIARY?: string | null }, by: GroupBy) => String((by === 'account' ? x.ACCOUNT : x.BENEFICIARY) || '').trim() || noneLabel(by);
+/** the printed order: grouped by account / beneficiary (A→Z, the "No …" group last), inside each group by invoice date (oldest first) */
+const byGroupThenDate = (by: GroupBy) => (a: PettyCashLine, b: PettyCashLine) => {
+  const none = noneLabel(by);
+  const ka = groupValue(a, by);
+  const kb = groupValue(b, by);
+  if (ka !== kb) return ka === none ? 1 : kb === none ? -1 : ka.localeCompare(kb, undefined, { sensitivity: 'base', numeric: true });
   return compareByDate(a, b);
 };
 
-const rowsFrom = (p: PettyCash): FormRow[] =>
-  [...p.LINES].sort(byAccountThenDate).map((l) =>
+const rowsFrom = (p: PettyCash, by: GroupBy = 'account'): FormRow[] =>
+  [...p.LINES].sort(byGroupThenDate(by)).map((l) =>
     emptyRow({
       INVOICE_DATE: l.INVOICE_DATE,
       DESCRIPTION: l.DESCRIPTION,
@@ -82,6 +86,22 @@ const rowsFrom = (p: PettyCash): FormRow[] =>
       LINE_ID: l.ID,
     }),
   );
+
+/** the rows on screen, re-ordered by the chosen group (stable: rows of the same group and date keep their order) */
+const sortFormRows = (list: FormRow[], by: GroupBy): FormRow[] => {
+  const none = noneLabel(by);
+  return list
+    .map((r, i) => ({ r, i }))
+    .sort((x, y) => {
+      const ka = groupValue(x.r, by);
+      const kb = groupValue(y.r, by);
+      if (ka !== kb) return ka === none ? 1 : kb === none ? -1 : ka.localeCompare(kb, undefined, { sensitivity: 'base', numeric: true });
+      const da = x.r.INVOICE_DATE || '9999-99-99';
+      const db = y.r.INVOICE_DATE || '9999-99-99';
+      return da === db ? x.i - y.i : da < db ? -1 : 1;
+    })
+    .map((x) => x.r);
+};
 
 const parseAmount = (v: string) => round2(Number(String(v).replace(/,/g, '')) || 0);
 
@@ -143,6 +163,8 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
   const showAccount = true; // everybody records the account (filled automatically from the description / beneficiary)
   const maxRows = isEdit ? MAX_OPEN_LINES : MAX_LINES;
   const [openPc, setOpenPc] = useState<{ ID: string; LINES_COUNT: number; TOTAL_AMOUNT: number } | null | undefined>(undefined);
+  const [groupBy, setGroupBy] = useState<GroupBy>('account'); // how the rows are grouped on screen
+  const [grouped, setGrouped] = useState(false); // new rows: headers appear once the user picks a grouping (edit mode always shows them)
   const [rows, setRows] = useState<FormRow[]>(() => (editItem && editItem.LINES.length ? rowsFrom(editItem) : [emptyRow()]));
   const [notes, setNotes] = useState(editItem?.NOTES || '');
   const [accounts, setAccounts] = useState<string[]>([]);
@@ -244,7 +266,7 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
   };
 
   const reset = () => {
-    setRows(editItem && editItem.LINES.length ? rowsFrom(editItem) : [emptyRow()]);
+    setRows(editItem && editItem.LINES.length ? rowsFrom(editItem, groupBy) : [emptyRow()]);
     setNotes(editItem?.NOTES || '');
     setEmployeeInput(editItem?.EMPLOYEE_NAME || '');
     setErrors({});
@@ -310,8 +332,9 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
   };
 
   const err = (key: number, field: keyof RowErrors) => (errors[key]?.[field] ? 'border-red-400 bg-red-50/40' : 'border-slate-200');
-  // edit mode: a header above every run of rows of the same account and its subtotal under it (like the print)
-  const accountKey = (r: FormRow) => r.ACCOUNT.trim() || NO_ACCOUNT;
+  // edit mode (or once a grouping is picked): a header above every run of rows of the same account / beneficiary and its subtotal under it (like the print)
+  const showGroups = isEdit || grouped;
+  const accountKey = (r: FormRow) => groupValue(r, groupBy);
   const runOf = (i: number) => {
     const key = accountKey(rows[i]);
     let from = i;
@@ -323,7 +346,7 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
   };
   const COLS = showAccount ? 8 : 7;
   const groupHead = (i: number) => {
-    if (!isEdit || (i > 0 && accountKey(rows[i - 1]) === accountKey(rows[i]))) return null;
+    if (!showGroups || (i > 0 && accountKey(rows[i - 1]) === accountKey(rows[i]))) return null;
     const g = runOf(i);
     return (
       <tr key={`h-${rows[i].key}`} className="bg-[#FBF8EE] border-t-2 border-[#D4AF37]/40">
@@ -334,7 +357,7 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
     );
   };
   const groupFoot = (i: number) => {
-    if (!isEdit || (i < rows.length - 1 && accountKey(rows[i + 1]) === accountKey(rows[i]))) return null;
+    if (!showGroups || (i < rows.length - 1 && accountKey(rows[i + 1]) === accountKey(rows[i]))) return null;
     const g = runOf(i);
     return (
       <tr key={`f-${rows[i].key}`} className="bg-slate-50">
@@ -393,6 +416,27 @@ export default function PettyCashForm({ onSaved, editItem = null, onCancelEdit, 
               placeholder={editItem ? editItem.EMPLOYEE_NAME || editItem.CREATED_BY : 'Myself'}
             />
           )}
+          <div style={{ width: 190, flex: 'none' }}>
+            <MultiSelect
+              single
+              hideSearch
+              hideFooter
+              hideAll
+              matchWidth
+              value={[groupBy]}
+              options={[
+                { value: 'account', label: 'Group by Account' },
+                { value: 'beneficiary', label: 'Group by Beneficiary' },
+              ]}
+              onChange={(v) => {
+                const by = (v[0] as GroupBy) || 'account';
+                setGroupBy(by);
+                setGrouped(true);
+                setRows((prev) => sortFormRows(prev, by));
+              }}
+              icon={<Layers className="w-4 h-4 shrink-0 text-slate-500" />}
+            />
+          </div>
           <span className="h-10 px-2 inline-flex items-center text-sm font-bold text-slate-700">
             <span className="text-slate-400 mr-1.5">Rows</span>
             {filled.length}

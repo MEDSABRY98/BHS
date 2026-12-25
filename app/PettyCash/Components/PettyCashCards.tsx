@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, BarChart3, Check, CheckCheck, FileSpreadsheet, FileText, Loader2, Pencil, Plus, Receipt, Search, Send, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Layers, Check, CheckCheck, FileSpreadsheet, FileText, Loader2, Pencil, Plus, Receipt, Search, Send, Trash2, X } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import EmployeeSelect, { type EmployeeOption } from './EmployeeSelect';
@@ -27,6 +27,7 @@ import {
   type PettyCashStatus,
 } from '../Utils/PettyCashTypes';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import MultiSelect from '@/app/Reports/Scheduled/Components/MultiSelect';
 
 const PAGE_SIZE = 50;
 
@@ -50,6 +51,7 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
   const rights = useModuleRights('petty-cash');
   const [linkPopup, setLinkPopup] = useState<{ p: PettyCash; kind: PettyCashLinkKind } | null>(null);
   const [pdfBusy, setPdfBusy] = useState<string | null>(null);
+  const [groupBy, setGroupBy] = useState<'account' | 'beneficiary'>('account'); // how the admin PDF groups its rows
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'' | PettyCashStatus>('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -178,7 +180,7 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
     setBusy({ id, kind });
     try {
       if (kind === 'analysis') await generatePettyCashAnalysisPdf(list);
-      else if (kind === 'pdf') await generatePettyCashPdf(list, { printedBy: currentUserName, period, showAccount: viewAll });
+      else if (kind === 'pdf') await generatePettyCashPdf(list, { printedBy: currentUserName, period, showAccount: viewAll, groupBy });
       else await exportPettyCashExcel(list, { period, showAccount: viewAll });
     } catch (err: any) {
       toast.error(err?.message || 'Could not create the file');
@@ -229,7 +231,7 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
     setBusy({ id: 'SELECTED', kind });
     try {
       if (kind === 'analysis') await generatePettyCashAnalysisPdf(selectedList);
-      else if (kind === 'pdf') await generatePettyCashPdf(selectedList, { printedBy: currentUserName, period: selectedPeriod, showAccount: viewAll });
+      else if (kind === 'pdf') await generatePettyCashPdf(selectedList, { printedBy: currentUserName, period: selectedPeriod, showAccount: viewAll, groupBy });
       else await exportPettyCashExcel(selectedList, { period: selectedPeriod, showAccount: viewAll });
     } catch (err: any) {
       toast.error(err?.message || 'Could not create the file');
@@ -243,6 +245,24 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-4">
           <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{viewAll ? 'All Petty Cash' : 'My Petty Cash'}</h1>
+          {viewAll && (
+            <div style={{ width: 190, flex: 'none' }}>
+              <MultiSelect
+                single
+                hideSearch
+                hideFooter
+                hideAll
+                matchWidth
+                value={[groupBy]}
+                options={[
+                  { value: 'account', label: 'Group by Account' },
+                  { value: 'beneficiary', label: 'Group by Beneficiary' },
+                ]}
+                onChange={(v) => setGroupBy((v[0] as 'account' | 'beneficiary') || 'account')}
+                icon={<Layers className="w-4 h-4 shrink-0 text-slate-500" />}
+              />
+            </div>
+          )}
           <span className="px-3.5 py-2 rounded-xl bg-white border border-slate-100 shadow-sm text-sm font-bold text-slate-700">
             <span className="text-slate-400 mr-1">{filtered.length} ·</span>AED {formatAmount(total)}
           </span>

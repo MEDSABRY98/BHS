@@ -75,7 +75,7 @@ const safe = (s: string) => (s || '').replace(/[^\w؀-ۿ -]+/g, '').trim().slice
  * One petty cash → claim (PC-0001).
  * Several → statement with all their rows.
  */
-export async function generatePettyCashPdf(items: PettyCash[], opts: { printedBy?: string; period?: string; showAccount?: boolean } = {}) {
+export async function generatePettyCashPdf(items: PettyCash[], opts: { printedBy?: string; period?: string; showAccount?: boolean; groupBy?: 'account' | 'beneficiary' } = {}) {
   if (!items.length) throw new Error('Nothing to export');
   const single = items.length === 1 ? items[0] : null;
 
@@ -184,8 +184,10 @@ export async function generatePettyCashPdf(items: PettyCash[], opts: { printedBy
 
   // Account view (admin export): rows grouped by account — the account name as a header, its rows under it
   // (same date order as before), then the account subtotal. Without accounts the table is the flat list.
-  const accountOf = (l: PettyCashLine) => String(l.ACCOUNT || '').trim();
-  const grouped = !!opts.showAccount && rows.some((l) => accountOf(l));
+  // The admin chooses what the rows are grouped by: Account (default) or Beneficiary.
+  const byBeneficiary = opts.groupBy === 'beneficiary';
+  const accountOf = (l: PettyCashLine) => String(byBeneficiary ? l.BENEFICIARY : l.ACCOUNT || '').trim();
+  const grouped = !!opts.showAccount && (byBeneficiary || rows.some((l) => accountOf(l)));
 
   type Cell = string | { content: string; colSpan?: number; styles?: Record<string, any> };
   const body: Cell[][] = [];
@@ -201,7 +203,7 @@ export async function generatePettyCashPdf(items: PettyCash[], opts: { printedBy
   ];
 
   if (grouped) {
-    const NONE = 'No Account';
+    const NONE = byBeneficiary ? 'No Beneficiary' : 'No Account';
     const map = new Map<string, typeof rows>();
     rows.forEach((l) => {
       const k = accountOf(l) || NONE;

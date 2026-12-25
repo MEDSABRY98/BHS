@@ -214,8 +214,8 @@ function Picker({ reportId, opts, onDone }: { reportId: string; opts: PickOption
                 </>
               )}
             </div>
-            <a href="/DataBase/Signatories" target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-black">
-              <ExternalLink className="w-3.5 h-3.5" /> Manage the list (Data Base → Signatories DB)
+            <a href="/Admin" target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-black">
+              <ExternalLink className="w-3.5 h-3.5" /> Manage the list (Admin → Signatories)
             </a>
           </div>
 

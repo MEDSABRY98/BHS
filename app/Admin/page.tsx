@@ -9,6 +9,8 @@ import AdminControlTab from './Tabs/AdminControlTab';
 import ModuleAdminsTab from './Tabs/ModuleAdminsTab';
 import AreaManagersTab from './Tabs/AreaManagersTab';
 import UsersTab from './Tabs/UsersTab';
+import SignatoriesTab from './Tabs/SignatoriesTab';
+import AppVersionsTab from './Tabs/AppVersionsTab';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import TabPanel from '@/app/Components/Layout/TabPanel';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
@@ -152,6 +154,12 @@ export default function AdminControlPage() {
           </TabPanel>
           <TabPanel tabId="area-managers" activeTab={activeTab} isVisited={visitedTabs.has('area-managers')}>
             <AreaManagersTab />
+          </TabPanel>
+          <TabPanel tabId="signatories" activeTab={activeTab} isVisited={visitedTabs.has('signatories')}>
+            <SignatoriesTab />
+          </TabPanel>
+          <TabPanel tabId="app-versions" activeTab={activeTab} isVisited={visitedTabs.has('app-versions')}>
+            <AppVersionsTab />
           </TabPanel>
           </Fragment>
         </div>

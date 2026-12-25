@@ -24,9 +24,11 @@ interface Props {
   emptyText?: string; // footer text when nothing is picked
   hideFooter?: boolean; // no "N selected" / Done bar
   single?: boolean; // pick one: choosing a row replaces the pick and closes the list
+  hideSearch?: boolean; // no search box (a short list)
+  matchWidth?: boolean; // list as wide as the button
 }
 
-export default function MultiSelect({ value, options, onChange, allLabel = 'All salespersons', allHint = 'The full report', disabled, searchPlaceholder = 'Search...', className = '', noun = 'salespersons', hideAll = false, icon, emptyText = 'Everyone', hideFooter = false, single = false }: Props) {
+export default function MultiSelect({ value, options, onChange, allLabel = 'All salespersons', allHint = 'The full report', disabled, searchPlaceholder = 'Search...', className = '', noun = 'salespersons', hideAll = false, icon, emptyText = 'Everyone', hideFooter = false, single = false, hideSearch = false, matchWidth = false }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [pos, setPos] = useState<{ left: number; top: number; width: number; up: boolean } | null>(null);
@@ -43,7 +45,7 @@ export default function MultiSelect({ value, options, onChange, allLabel = 'All 
   const place = () => {
     const r = btnRef.current?.getBoundingClientRect();
     if (!r) return;
-    const width = Math.max(r.width, 260);
+    const width = matchWidth ? r.width : Math.max(r.width, 260);
     const spaceBelow = window.innerHeight - r.bottom;
     const up = spaceBelow < 340 && r.top > spaceBelow;
     const left = Math.min(Math.max(8, r.left), window.innerWidth - width - 8);
@@ -143,7 +145,7 @@ export default function MultiSelect({ value, options, onChange, allLabel = 'All 
           style={{ position: 'fixed', left: pos.left, width: pos.width, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
           className="z-[300] bg-white rounded-2xl border border-slate-200/80 shadow-[0_16px_48px_-12px_rgba(15,23,42,0.35)] overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         >
-          <div className="p-2 border-b border-slate-100">
+          {!hideSearch && <div className="p-2 border-b border-slate-100">
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
@@ -154,7 +156,7 @@ export default function MultiSelect({ value, options, onChange, allLabel = 'All 
                 className="w-full h-9 pl-9 pr-3 rounded-lg bg-slate-50 border border-slate-100 text-sm font-semibold outline-none focus:border-[#D4AF37]/60"
               />
             </div>
-          </div>
+          </div>}
           <div className="max-h-64 overflow-y-auto p-1.5">
             {!hideAll && !query.trim() && row('__all', all, () => onChange([]), <Users className="w-4 h-4 text-slate-500 shrink-0" />, allLabel, allHint)}
             {filtered.map((o) => row(o.value, value.includes(o.value), () => toggle(o.value), o.icon, o.label, o.hint))}

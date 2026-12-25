@@ -5,9 +5,9 @@ import {
   Building2, Calculator, Calendar, CalendarClock, CalendarDays, ChevronRight,
   CreditCard, DollarSign, FileMinus, FilePlus2, FileSpreadsheet, FileText, Gauge, HandCoins,
   History, Layers, LayoutGrid, LayoutList, LayoutTemplate, LineChart, List, ListChecks,
-  ListOrdered, Mail, MapPinned, Package, PenSquare, Percent, PieChart, Plus, PlusCircle,
+  ListOrdered, Mail, MapPinned, Package, PenLine, PenSquare, Percent, PieChart, Plus, PlusCircle,
   ReceiptText, Scale, Send, Settings, Shield, ShieldCheck, ShoppingCart, Sparkles,
-  Split, Table2, Tag, Tags, TrendingUp, Truck, Upload, UserMinus, UserRound, Users,
+  Smartphone, Split, Table2, Tag, Tags, TrendingUp, Truck, Upload, UserMinus, UserRound, Users,
   Wallet, X, type LucideIcon,
 } from 'lucide-react';
 import { SidebarFooter, SidebarCollapseButton, SidebarFilterButton, SidebarRefreshButton } from './SidebarFooter';
@@ -131,6 +131,8 @@ export const SIDEBAR_MODULES = {
       { id: 'area-managers', label: 'Area Managers', icon: MapPinned },
       { id: 'user-activity', label: 'User Activity', icon: Activity },
       { id: 'users', label: 'Users', icon: Users },
+      { id: 'signatories', label: 'Signatories', icon: PenLine },
+      { id: 'app-versions', label: 'App Versions', icon: Smartphone },
     ],
   },
   reports: {

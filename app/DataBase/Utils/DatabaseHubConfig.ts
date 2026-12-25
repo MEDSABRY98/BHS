@@ -1,11 +1,10 @@
-import { UserCircle, Package, Shuffle, FileSpreadsheet, Building2, Users, Database, Hash, Receipt, Smartphone, PenLine, type LucideIcon } from 'lucide-react';
+import { UserCircle, Package, Shuffle, FileSpreadsheet, Building2, Database, Hash, Receipt, type LucideIcon } from 'lucide-react';
 
 export type DatabaseCategoryId =
   | 'CUSTOMERS_DEBT'
   | 'PRODUCTS_INVENTORY'
   | 'SALES'
-  | 'SUPPLIERS_PURCHASES'
-  | 'SYSTEM_ADMIN';
+  | 'SUPPLIERS_PURCHASES';
 
 export type DatabaseSourceKind = 'transactional' | 'reference';
 
@@ -80,16 +79,6 @@ export const DATABASE_CATEGORIES: DatabaseCategory[] = [
     icon: Building2,
     color: 'from-purple-500 to-purple-600',
     tables: ['Suppliers DB', 'Purchase Price Tracking', 'Suppliers All Data DB', 'Suppliers DXB Data DB'],
-  },
-  {
-    id: 'SYSTEM_ADMIN',
-    title: 'System & Administration',
-    label: 'System & Admin',
-    description: 'App versions and signatories.',
-    href: '/DataBase/Personnel',
-    icon: Users,
-    color: 'from-gray-700 to-gray-900',
-    tables: ['App Versions DB', 'Signatories DB'],
   },
 ];
 
@@ -208,22 +197,6 @@ export const DATABASE_NAV_ITEMS: DatabaseNavItem[] = [
     source: { table: 'web_DATA_SOURCES', kind: 'reference' },
   },
 
-  {
-    id: 'db-signatories',
-    href: '/DataBase/Signatories',
-    icon: PenLine,
-    label: 'Signatories DB',
-    category: 'SYSTEM_ADMIN',
-    source: { table: 'web_SIGNATORIES', kind: 'reference' },
-  },
-  {
-    id: 'db-app-versions',
-    href: '/DataBase/AppVersions',
-    icon: Smartphone,
-    label: 'App Versions DB',
-    category: 'SYSTEM_ADMIN',
-    source: { table: 'app_VERSIONS', kind: 'reference' },
-  },
 ];
 
 export const getDatabaseNavItemsByCategory = (categoryId: DatabaseCategoryId) =>
