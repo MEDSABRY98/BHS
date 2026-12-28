@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Download, Upload, Trash2, AlertTriangle } from 'lucide-react';
+import { Download, Upload, Trash2, AlertTriangle, Wand2 } from 'lucide-react';
+import DebitBridgeModal from './DebitBridgeModal';
 import * as XLSX from 'xlsx';
 import { toast } from '@/app/Components/Notification';
 import { deleteDebitData, getDebitUploadContext, insertDebitChunk, rollbackDebitUpload } from '../Service/database_service';
@@ -20,6 +21,7 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [progress, setProgress] = useState('');
+  const [isBridgeOpen, setIsBridgeOpen] = useState(false);
 
   useEffect(() => {
     fetchCount();
@@ -63,6 +65,145 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
     }
   };
 
+  /** checks the rows and appends them to the table: used by the Excel upload and by the converter bridge */
+  const uploadRows = async (input: any[]): Promise<boolean> => {
+    // copies: the steps below change the rows, and the caller may send them again
+    let data: any[] = input.map((row) => ({ ...row }));
+    setLoading(true);
+    try {
+      // Filter out completely empty rows
+      data = data.filter((row: any) => {
+        return row['CUSTOMER ID'] || row['CUSTOMER NAME'] || row['NUMBER'] || row['DEBIT'] || row['CREDIT'] || row['RESIDUAL AMOUNT'];
+      });
+
+      // Format dates correctly (DD/MM/YYYY -> YYYY-MM-DD)
+      data = data.map((row: any) => {
+        if (row['PAYMENT DATE'] === '') row['PAYMENT DATE'] = null;
+        ['DATE', 'DUE DATE', 'PAYMENT DATE'].forEach(dateCol => {
+           if (row[dateCol]) {
+             if (typeof row[dateCol] === 'string') {
+               // Match DD/MM/YYYY or DD-MM-YYYY
+               const match = row[dateCol].match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+               if (match) {
+                 const day = match[1].padStart(2, '0');
+                 const month = match[2].padStart(2, '0');
+                 const year = match[3];
+                 row[dateCol] = `${year}-${month}-${day}`;
+               }
+             } else if (row[dateCol] instanceof Date) {
+               // Convert JS Date object to YYYY-MM-DD string to avoid timezone offset issues
+               const d = row[dateCol];
+               const year = d.getFullYear();
+               const month = String(d.getMonth() + 1).padStart(2, '0');
+               const day = String(d.getDate()).padStart(2, '0');
+               row[dateCol] = `${year}-${month}-${day}`;
+             }
+           }
+        });
+        return row;
+      });
+      
+      // Ensure data is not empty
+      if (data.length === 0) {
+        toast.error('The uploaded file is empty.');
+        return false;
+      }
+
+      // Validate in the browser, then send in small batches (one big request gets rejected by the host)
+      const reportFailure = (message: string, details?: string) => {
+        toast.error('Upload failed. Downloading error report...');
+        const lines = [message];
+        if (details) lines.push(...details.split('\n'));
+        downloadUploadIssuesReport('Debit_Upload_Issues.txt', 'Debit Upload Error', [
+          { heading: 'Error Details:', lines },
+        ]);
+      };
+
+      // timings are printed in the browser console (F12) so a slow step can be told apart: checking or inserting
+      const t0 = performance.now();
+      const secs = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
+      setProgress('Checking...');
+      const ctx = await getDebitUploadContext(source);
+      console.info(`[Debit upload] check: ${secs(t0)}s (${ctx.success ? ctx.customers.length : 0} customers)`);
+      if (!ctx.success) {
+        reportFailure(ctx.error || 'Failed to prepare the upload');
+        return false;
+      }
+
+      const invalid = resolveReferences(data, 'CUSTOMER ID', 'CUSTOMER NAME', ctx.customers);
+      if (invalid.length > 0) {
+        reportFailure(
+          'Upload stopped! Some Customer Names/IDs do not exist in the Customers database.',
+          `Invalid Entries:\n${invalid.join('\n')}`,
+        );
+        return false;
+      }
+
+      const stamp = new Date().toISOString();
+      const batches = chunkRows(data);
+      let nextNumber = ctx.maxId + 1;
+      let done = 0;
+      try {
+        // every batch has its own fixed R-numbers
+        const starts: number[] = [];
+        batches.forEach((b) => {
+          starts.push(nextNumber);
+          nextNumber += b.length;
+        });
+        // one 1500-row batch at a time (parallel batches fight over the same table), progress moves after every batch
+        const WORKERS = 1;
+        let cursor = 0;
+        let failure = '';
+        setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
+        const worker = async () => {
+          while (!failure && cursor < batches.length) {
+            const idx = cursor++;
+            const tb = performance.now();
+            try {
+              const r = await insertDebitChunk(JSON.stringify(batches[idx]), starts[idx], stamp, source);
+              if (!r.success) {
+                if (!failure) failure = (r as any).error || 'Insert failed';
+                return;
+              }
+              done += batches[idx].length;
+              setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
+              console.info(`[Debit upload] batch ${idx + 1}/${batches.length}: ${secs(tb)}s, ${secs(t0)}s in total`);
+            } catch (e: any) {
+              if (!failure) failure = e?.message || 'Insert failed';
+              return;
+            }
+          }
+        };
+        await Promise.all(Array.from({ length: Math.min(WORKERS, batches.length) }, worker));
+        if (failure) throw new Error(failure);
+        toast.success(`${data.length} rows inserted successfully.`);
+        fetchCount();
+        return true;
+      } catch (err: any) {
+        setProgress('Rolling back...');
+        let rolledBack = false;
+        try {
+          rolledBack = (await rollbackDebitUpload(stamp, source)).success;
+        } catch {
+          rolledBack = false;
+        }
+        reportFailure(
+          `${err?.message || 'Upload failed'} (stopped after ${done.toLocaleString()} of ${data.length.toLocaleString()} rows)`,
+          rolledBack
+            ? 'The rows already uploaded were removed, so the database is unchanged.'
+            : 'WARNING: could not remove the rows already uploaded. Check the database before uploading again.',
+        );
+        return false;
+      }
+    } catch (error: any) {
+      toast.error(error?.message || 'Upload failed');
+      return false;
+    } finally {
+      setLoading(false);
+      setProgress('');
+    }
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -77,136 +218,13 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
         const ws = wb.Sheets[wsname];
         
         // Parse excel to JSON
-        let data = XLSX.utils.sheet_to_json(ws, { defval: null });
+        const data = XLSX.utils.sheet_to_json(ws, { defval: null });
         
-        // Filter out completely empty rows
-        data = data.filter((row: any) => {
-          return row['CUSTOMER ID'] || row['CUSTOMER NAME'] || row['NUMBER'] || row['DEBIT'] || row['CREDIT'] || row['RESIDUAL AMOUNT'];
-        });
-
-        // Format dates correctly (DD/MM/YYYY -> YYYY-MM-DD)
-        data = data.map((row: any) => {
-          if (row['PAYMENT DATE'] === '') row['PAYMENT DATE'] = null;
-          ['DATE', 'DUE DATE', 'PAYMENT DATE'].forEach(dateCol => {
-             if (row[dateCol]) {
-               if (typeof row[dateCol] === 'string') {
-                 // Match DD/MM/YYYY or DD-MM-YYYY
-                 const match = row[dateCol].match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-                 if (match) {
-                   const day = match[1].padStart(2, '0');
-                   const month = match[2].padStart(2, '0');
-                   const year = match[3];
-                   row[dateCol] = `${year}-${month}-${day}`;
-                 }
-               } else if (row[dateCol] instanceof Date) {
-                 // Convert JS Date object to YYYY-MM-DD string to avoid timezone offset issues
-                 const d = row[dateCol];
-                 const year = d.getFullYear();
-                 const month = String(d.getMonth() + 1).padStart(2, '0');
-                 const day = String(d.getDate()).padStart(2, '0');
-                 row[dateCol] = `${year}-${month}-${day}`;
-               }
-             }
-          });
-          return row;
-        });
-        
-        // Ensure data is not empty
-        if (data.length === 0) {
-          toast.error('The uploaded file is empty.');
-          setLoading(false);
-          return;
-        }
-
-        // Validate in the browser, then send in small batches (one big request gets rejected by the host)
-        const reportFailure = (message: string, details?: string) => {
-          toast.error('Upload failed. Downloading error report...');
-          const lines = [message];
-          if (details) lines.push(...details.split('\n'));
-          downloadUploadIssuesReport('Debit_Upload_Issues.txt', 'Debit Upload Error', [
-            { heading: 'Error Details:', lines },
-          ]);
-        };
-
-        // timings are printed in the browser console (F12) so a slow step can be told apart: checking or inserting
-        const t0 = performance.now();
-        const secs = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
-        setProgress('Checking...');
-        const ctx = await getDebitUploadContext(source);
-        console.info(`[Debit upload] check: ${secs(t0)}s (${ctx.success ? ctx.customers.length : 0} customers)`);
-        if (!ctx.success) {
-          reportFailure(ctx.error || 'Failed to prepare the upload');
-          return;
-        }
-
-        const invalid = resolveReferences(data, 'CUSTOMER ID', 'CUSTOMER NAME', ctx.customers);
-        if (invalid.length > 0) {
-          reportFailure(
-            'Upload stopped! Some Customer Names/IDs do not exist in the Customers database.',
-            `Invalid Entries:\n${invalid.join('\n')}`,
-          );
-          return;
-        }
-
-        const stamp = new Date().toISOString();
-        const batches = chunkRows(data);
-        let nextNumber = ctx.maxId + 1;
-        let done = 0;
-        try {
-          // every batch has its own fixed R-numbers
-          const starts: number[] = [];
-          batches.forEach((b) => {
-            starts.push(nextNumber);
-            nextNumber += b.length;
-          });
-          // one 1500-row batch at a time (parallel batches fight over the same table), progress moves after every batch
-          const WORKERS = 1;
-          let cursor = 0;
-          let failure = '';
-          setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
-          const worker = async () => {
-            while (!failure && cursor < batches.length) {
-              const idx = cursor++;
-              const tb = performance.now();
-              try {
-                const r = await insertDebitChunk(JSON.stringify(batches[idx]), starts[idx], stamp, source);
-                if (!r.success) {
-                  if (!failure) failure = (r as any).error || 'Insert failed';
-                  return;
-                }
-                done += batches[idx].length;
-                setProgress(`Uploading ${done.toLocaleString()} / ${data.length.toLocaleString()}`);
-                console.info(`[Debit upload] batch ${idx + 1}/${batches.length}: ${secs(tb)}s, ${secs(t0)}s in total`);
-              } catch (e: any) {
-                if (!failure) failure = e?.message || 'Insert failed';
-                return;
-              }
-            }
-          };
-          await Promise.all(Array.from({ length: Math.min(WORKERS, batches.length) }, worker));
-          if (failure) throw new Error(failure);
-          toast.success(`${data.length} rows inserted successfully.`);
-          fetchCount();
-        } catch (err: any) {
-          setProgress('Rolling back...');
-          let rolledBack = false;
-          try {
-            rolledBack = (await rollbackDebitUpload(stamp, source)).success;
-          } catch {
-            rolledBack = false;
-          }
-          reportFailure(
-            `${err?.message || 'Upload failed'} (stopped after ${done.toLocaleString()} of ${data.length.toLocaleString()} rows)`,
-            rolledBack
-              ? 'The rows already uploaded were removed, so the database is unchanged.'
-              : 'WARNING: could not remove the rows already uploaded. Check the database before uploading again.',
-          );
-        }
+        await uploadRows(data);
       } catch (error: any) {
         toast.error('Error parsing file: ' + error.message);
       } finally {
         setLoading(false);
-        setProgress('');
         e.target.value = ''; // Reset file input
       }
     };
@@ -219,6 +237,18 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
         <div>
           <h1 className="text-4xl font-normal text-black tracking-tighter flex items-center gap-3">{label} DB <span className="text-lg font-black text-gray-600 bg-gray-100 px-4 py-1.5 rounded-full border border-gray-200">{totalCount.toLocaleString()}</span></h1>
         </div>
+        {rights.canEdit && (
+          <button
+            type="button"
+            onClick={() => setIsBridgeOpen(true)}
+            disabled={loading}
+            title="Convert & Upload (Debit Converter)"
+            aria-label="Convert and upload"
+            className="w-11 h-11 shrink-0 rounded-xl bg-black text-[#D4AF37] flex items-center justify-center shadow-lg hover:bg-gray-900 disabled:opacity-50 cursor-pointer"
+          >
+            <Wand2 className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-8">
@@ -299,6 +329,8 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
         )}
 
       </div>
+
+      {isBridgeOpen && <DebitBridgeModal label={label} busy={loading} progress={progress} onUpload={uploadRows} onClose={() => setIsBridgeOpen(false)} />}
 
       {/* Delete Confirmation Modal */}
       {isDeleteModalOpen && (
