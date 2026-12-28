@@ -588,6 +588,34 @@ export async function listSupplierRequestItems(): Promise<SupplierRequestItem[]>
   return supplierRequestItems();
 }
 
+// the people copied (CC) on every supplier statement request: one shared list, kept in web_MAIL_SETTINGS
+const SUPPLIER_CC_KEY = 'SUPPLIER_REQUEST_CC';
+
+async function supplierCc(): Promise<string[]> {
+  const { data, error } = await getSupabaseAdmin().from('web_MAIL_SETTINGS').select('VALUE').eq('KEY', SUPPLIER_CC_KEY).maybeSingle();
+  if (error) throw new Error(error.message);
+  return cleanList(splitStoredEmails(String(data?.VALUE ?? '')));
+}
+
+export async function getSupplierCc(): Promise<ActionResult<string[]>> {
+  return asResult(async () => {
+    await requireTab('supplier-requests');
+    return supplierCc();
+  });
+}
+
+export async function saveSupplierCc(emails: string[]): Promise<ActionResult<string[]>> {
+  return asResult(async () => {
+    await requireTab('supplier-requests');
+    const list = cleanList(emails);
+    checkEmails('CC', list);
+    if (list.length >= MAX_RECIPIENTS) throw new Error(`Up to ${MAX_RECIPIENTS - 1} CC emails`);
+    const { error } = await getSupabaseAdmin().from('web_MAIL_SETTINGS').upsert({ KEY: SUPPLIER_CC_KEY, VALUE: list.join(', ') }, { onConflict: 'KEY' });
+    if (error) throw new Error(error.message);
+    return list;
+  });
+}
+
 /** one supplier: the email that asks him for his statement of account */
 export async function sendSupplierRequest(input: { id: string; templateId?: string | null }): Promise<ActionResult<MailLogRow>> {
   return asResult(async () => {
@@ -598,6 +626,8 @@ export async function sendSupplierRequest(input: { id: string; templateId?: stri
     if (!item) throw new Error('This supplier was not found — refresh the list');
     if (!item.emails.length) throw new Error(`${item.name}: no email saved`);
     checkEmails(item.name, item.emails);
+    const to = item.emails.map((e) => e.toLowerCase());
+    const cc = (await supplierCc()).filter((e) => !to.includes(e.toLowerCase()));
     // the template chosen in the Templates tab: subject, body, and its supplier statement attachment if it has one
     const templateId = String(input?.templateId || '').trim();
     if (!templateId) throw new Error('Choose a template first');
@@ -608,10 +638,10 @@ export async function sendSupplierRequest(input: { id: string; templateId?: stri
     if (att) {
       const spec: AttachmentSpec = { kind: 'supplier-statement', supplierId: item.id, supplierName: item.name, format: att.format, scope: att.scope, dateTo: resolveDateMode(att.dateMode) };
       // the attachment fills {Name} / {Balance} / {AsOfDate}
-      return sendOne(user, { to: item.emails, cc: [], bcc: [], subject: String(data.SUBJECT || ''), body: String(data.BODY ?? ''), attachments: [spec] });
+      return sendOne(user, { to: item.emails, cc, bcc: [], subject: String(data.SUBJECT || ''), body: String(data.BODY ?? ''), attachments: [spec] });
     }
     const vars = { Name: item.name };
-    return sendOne(user, { to: item.emails, cc: [], bcc: [], subject: renderVariables(String(data.SUBJECT || ''), vars), body: renderVariables(String(data.BODY ?? ''), vars), party: item.name, attachments: [] });
+    return sendOne(user, { to: item.emails, cc, bcc: [], subject: renderVariables(String(data.SUBJECT || ''), vars), body: renderVariables(String(data.BODY ?? ''), vars), party: item.name, attachments: [] });
   });
 }
 

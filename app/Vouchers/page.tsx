@@ -6,7 +6,7 @@ import MainLoader from '@/app/Components/Loading/MainLoader';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import NoPermission from '@/app/Components/DataState/NoPermission';
 
-type VouchersTabId = 'new' | 'saved';
+type VouchersTabId = 'in' | 'out' | 'saved';
 import { Menu } from 'lucide-react';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
@@ -29,7 +29,7 @@ export default function VouchersPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   useSyncLiveUser(setCurrentUser);
 
-  const [activeTab, setActiveTab] = useState<VouchersTabId>('new');
+  const [activeTab, setActiveTab] = useState<VouchersTabId>('in');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
@@ -82,7 +82,9 @@ export default function VouchersPage() {
 
   const visibleTabs: VouchersTabId[] = permissions
     ? ([
-        ...(permissions.in.create || permissions.out.create ? ['new'] : []),
+        // a voucher being edited keeps its tab open, even without the right to create that type
+        ...(permissions.in.create || editVoucher?.TYPE === 'IN' ? ['in'] : []),
+        ...(permissions.out.create || editVoucher?.TYPE === 'OUT' ? ['out'] : []),
         ...(permissions.in.view || permissions.out.view ? ['saved'] : []),
       ] as VouchersTabId[])
     : [];
@@ -178,24 +180,30 @@ export default function VouchersPage() {
             <NoPermission message="You don't have permission to use Vouchers." />
           ) : (
             <>
-              {/* both tabs stay mounted: a hidden tab must not draw its DATABASE LOADING over the visible one */}
-              <TabLoaderActiveContext.Provider value={activeTab === 'new'}>
-              <div className={activeTab === 'new' ? 'block' : 'hidden'}>
-                {visibleTabs.includes('new') && (
-                  <VoucherEntry
-                    key={editVoucher?.ID || 'new'}
-                    permissions={permissions}
-                    currentUserName={currentUser?.name || ''}
-                    editVoucher={editVoucher}
-                    onDone={() => {
-                      setEditVoucher(null);
-                      setRefreshTrigger((prev) => prev + 1);
-                      setActiveTab('saved');
-                    }}
-                  />
-                )}
-              </div>
-              </TabLoaderActiveContext.Provider>
+              {/* all tabs stay mounted: a hidden tab must not draw its DATABASE LOADING over the visible one */}
+              {(['in', 'out'] as const).map((tab) => {
+                const type = tab === 'in' ? 'IN' : 'OUT';
+                const editing = editVoucher?.TYPE === type ? editVoucher : null;
+                return (
+                  <TabLoaderActiveContext.Provider key={tab} value={activeTab === tab}>
+                    <div className={activeTab === tab ? 'block' : 'hidden'}>
+                      {visibleTabs.includes(tab) && (
+                        <VoucherEntry
+                          key={editing?.ID || 'new'}
+                          type={type}
+                          currentUserName={currentUser?.name || ''}
+                          editVoucher={editing}
+                          onDone={() => {
+                            setEditVoucher(null);
+                            setRefreshTrigger((prev) => prev + 1);
+                            setActiveTab('saved');
+                          }}
+                        />
+                      )}
+                    </div>
+                  </TabLoaderActiveContext.Provider>
+                );
+              })}
               <TabLoaderActiveContext.Provider value={activeTab === 'saved'}>
               <div className={activeTab === 'saved' ? 'block' : 'hidden'}>
                 {visibleTabs.includes('saved') && (
@@ -205,7 +213,7 @@ export default function VouchersPage() {
                     currentUserName={currentUser?.name || ''}
                     onEdit={(v) => {
                       setEditVoucher(v);
-                      setActiveTab('new');
+                      setActiveTab(v.TYPE === 'IN' ? 'in' : 'out');
                     }}
                     refreshTrigger={refreshTrigger}
                   />

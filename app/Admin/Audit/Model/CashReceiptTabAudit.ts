@@ -2,10 +2,11 @@
 
 import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
 
-export type CashReceiptTabId = 'new' | 'saved' | 'stats';
+export type CashReceiptTabId = 'in' | 'out' | 'saved' | 'stats';
 
 export const CASH_RECEIPT_TAB_LABELS: Record<CashReceiptTabId, string> = {
-  new: 'New Voucher',
+  in: 'Cash In',
+  out: 'Cash Out',
   saved: 'Vouchers Register',
   stats: 'Statistics',
 };

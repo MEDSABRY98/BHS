@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, type MutableRefObject } from 'react';
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportEmployeeHistoryExcel } from '../Utils/StaffEntitlementsExcel';
 import { accrueMonth, fmtDate, money, monthLabel, monthsBetween, round2, type StaffEmployee, type StaffEntSettings } from '../Utils/StaffEntitlementsTypes';
@@ -13,6 +12,7 @@ export interface MonthRow {
   month: string;
   label: string;
   days: string;
+  off: number;
   leave: number;
   eosb: number;
   total: number;
@@ -35,11 +35,9 @@ export function historyOf(e: StaffEmployee, s: StaffEntSettings): { months: Mont
   let cumulative = 0;
   const months: MonthRow[] = list.map((m) => {
     const a = accrueMonth(e, m, s);
-    const [y, mo] = m.split('-').map(Number);
-    const dim = new Date(Date.UTC(y, mo, 0)).getUTCDate();
     const total = round2(a.leave + a.eosb);
     cumulative = round2(cumulative + total);
-    return { month: m, label: monthLabel(m), days: `${Math.round(a.share * dim)} / ${dim}`, leave: a.leave, eosb: a.eosb, total, cumulative };
+    return { month: m, label: monthLabel(m), days: `${a.days} / ${a.dim}`, off: a.off, leave: a.leave, eosb: a.eosb, total, cumulative };
   });
   const byYear = new Map<string, YearRow>();
   for (const m of months) {
@@ -63,9 +61,11 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone: strin
   );
 }
 
-export default function EmployeeHistory({ employee: e, settings, onBack, onEdit, onDelete, exportRef }: { employee: StaffEmployee; settings: StaffEntSettings; onBack: () => void; onEdit: () => void; onDelete?: () => void; exportRef: MutableRefObject<ExportFn> }) {
+/** The Summary tab of one employee. */
+export default function EmployeeHistory({ employee: e, settings, exportRef }: { employee: StaffEmployee; settings: StaffEntSettings; exportRef: MutableRefObject<ExportFn> }) {
   const history = useMemo(() => historyOf(e, settings), [e, settings]);
   const sum = (k: 'leave' | 'eosb' | 'total') => round2(history.months.reduce((a, m) => a + m[k], 0));
+  const offDays = history.months.reduce((a, m) => a + m.off, 0);
 
   useEffect(() => {
     exportRef.current = () => exportEmployeeHistoryExcel(e, history);
@@ -76,36 +76,12 @@ export default function EmployeeHistory({ employee: e, settings, onBack, onEdit,
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <button onClick={onBack} title="Back" aria-label="Back" className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div className="min-w-0">
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight truncate">{e.name}</h2>
-            <div className="text-xs font-bold text-slate-400">
-              {e.code} · {e.dept} · Joined {fmtDate(e.join)}
-              {e.last ? ` · Last day ${fmtDate(e.last)}` : ''}
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button onClick={onEdit} title="Edit" aria-label="Edit" className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
-            <Pencil className="w-4 h-4" />
-          </button>
-          {onDelete && (
-            <button onClick={onDelete} title="Delete" aria-label="Delete" className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50">
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
         <Kpi label="Full Salary" value={money(e.full)} tone="bg-slate-100 text-slate-700" />
         <Kpi label="Basic Salary" value={money(e.basic)} tone="bg-slate-100 text-slate-700" />
         <Kpi label="Annual Leave" value={money(sum('leave'))} tone="bg-sky-50 text-sky-800" />
         <Kpi label="End of Service" value={money(sum('eosb'))} tone="bg-amber-50 text-amber-800" />
+        <Kpi label="No-Allowance Days" value={String(offDays)} tone="bg-rose-50 text-rose-800" />
         <Kpi label="Total Entitlement" value={money(sum('total'))} tone="bg-emerald-50 text-emerald-800" />
       </div>
 
@@ -139,22 +115,23 @@ export default function EmployeeHistory({ employee: e, settings, onBack, onEdit,
 
       <h3 className="text-lg font-black text-slate-900">Monthly</h3>
       <div className={`${CARD} overflow-x-auto`}>
-        <table className="w-full text-sm text-center table-fixed" style={{ minWidth: 760 }}>
+        <table className="w-full text-sm text-center table-fixed" style={{ minWidth: 880 }}>
           <thead>
             <tr className={TH_ROW}>
-              {['Month', 'Days', 'Annual Leave', 'End of Service', 'Total', 'Cumulative'].map((h) => (
+              {['Month', 'Days', 'No-Allowance Days', 'Annual Leave', 'End of Service', 'Total', 'Cumulative'].map((h) => (
                 <th key={h} className={TH}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {history.months.length === 0 ? (
-              <NoData isTable colSpan={6} />
+              <NoData isTable colSpan={7} />
             ) : (
               [...history.months].reverse().map((m) => (
                 <tr key={m.month} className="hover:bg-slate-50">
                   <td className="px-3 py-2 font-bold text-slate-800 whitespace-nowrap">{m.label}</td>
                   <td className="px-3 py-2 tabular-nums text-slate-500">{m.days}</td>
+                  <td className={`px-3 py-2 tabular-nums ${m.off ? 'text-rose-600 font-bold' : 'text-slate-300'}`}>{m.off || '-'}</td>
                   <td className="px-3 py-2 tabular-nums">{money(m.leave)}</td>
                   <td className="px-3 py-2 tabular-nums">{money(m.eosb)}</td>
                   <td className="px-3 py-2 tabular-nums font-black">{money(m.total)}</td>

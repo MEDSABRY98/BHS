@@ -45,10 +45,10 @@ export function usePeriod(data: StaffEntData, lastMonths?: number) {
 
 export function PeriodPicker({ from, to, setFrom, setTo }: { from: string; to: string; setFrom: (v: string) => void; setTo: (v: string) => void }) {
   return (
-    <div className="flex items-center gap-2">
-      <input type="month" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} className={INPUT} />
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <input type="month" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} className={`${INPUT} w-full min-w-0 h-11`} />
       <span className="text-slate-400 font-bold">→</span>
-      <input type="month" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} className={INPUT} />
+      <input type="month" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} className={`${INPUT} w-full min-w-0 h-11`} />
     </div>
   );
 }

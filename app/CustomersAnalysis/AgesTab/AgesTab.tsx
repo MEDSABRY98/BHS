@@ -366,7 +366,7 @@ export default function AgesTab({ data }: AgesTabProps) {
   const handleExportPDF = async (mode: AgesPdfExportMode) => {
     setIsExportingPdf(true);
     try {
-      const agingLabel = agingMode === 'months' ? 'Calendar Months' : 'Exact Days';
+      const agingLabel = agingMode === 'months' ? 'SOA Date' : 'Invoice Date';
       const { generateAgesPDF, generateSingleRegionAgesPDF, generateCombinedTagsAgesPDF } = await import('@/app/CustomersAnalysis/AgesTab/Pdf/AgesUtils');
       const dateStr = new Date().toISOString().split('T')[0];
 

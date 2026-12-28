@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, Hash, Loader2, Plus, Printer, RotateCcw, Trash2, X, Edit } from 'lucide-react';
+import { CalendarDays, Hash, Loader2, Plus, Printer, RotateCcw, Trash2, X, Edit } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import {
   getNextVoucherNumber,
@@ -173,10 +173,9 @@ function InvoiceNumberInput({
   );
 }
 
-type Permissions = { in: { create: boolean }; out: { create: boolean } };
-
 type Props = {
-  permissions: Permissions;
+  /** IN = receipt (استلام), OUT = handover (تسليم): each has its own sidebar tab */
+  type: VoucherType;
   currentUserName: string;
   editVoucher?: CashVoucher | null;
   onDone?: () => void;
@@ -189,9 +188,7 @@ const inputCls =
   'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-[15px] font-semibold text-slate-900 outline-none transition focus:border-[#D4AF37] focus:ring-4 focus:ring-[#D4AF37]/15 placeholder:text-slate-300 placeholder:font-medium';
 const labelCls = 'mb-1.5 block text-[11px] font-black uppercase tracking-[0.14em] text-slate-500';
 
-export default function VoucherEntry({ permissions, currentUserName, editVoucher, onDone }: Props) {
-  const firstAllowed: VoucherType = permissions.in.create ? 'IN' : 'OUT';
-  const [type, setType] = useState<VoucherType>(editVoucher?.TYPE || firstAllowed);
+export default function VoucherEntry({ type, currentUserName, editVoucher, onDone }: Props) {
   const [voucherNo, setVoucherNo] = useState(editVoucher?.ID || '');
   const [date, setDate] = useState(editVoucher?.DATE?.slice(0, 10) || today());
   const [party, setParty] = useState(editVoucher?.PARTY || '');
@@ -269,7 +266,7 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
   const updateLine = (i: number, patch: Partial<LineRow>) =>
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
 
-  const reset = (nextType: VoucherType = type) => {
+  const reset = () => {
     setParty('');
     setVia('');
     setMethod('Cash');
@@ -279,8 +276,7 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
     setLines([]);
     setInvoiceInput('');
     setDate(today());
-    if (nextType !== type) setType(nextType);
-    else getNextVoucherNumber(nextType).then(setVoucherNo).catch(() => {});
+    getNextVoucherNumber(type).then(setVoucherNo).catch(() => {});
   };
 
   const handleSave = async (andPrint: boolean) => {
@@ -319,30 +315,6 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
     }
   };
 
-  const typeButton = (t: VoucherType) => {
-    const allowed = t === 'IN' ? permissions.in.create : permissions.out.create;
-    const active = type === t;
-    const Icon = t === 'IN' ? ArrowDownLeft : ArrowUpRight;
-    return (
-      <button
-        type="button"
-        disabled={!allowed || isEditing}
-        onClick={() => setType(t)}
-        className={`flex flex-1 items-center gap-3 rounded-2xl border px-5 py-4 text-left transition ${
-          active ? 'border-[#0f0f0f] bg-[#0f0f0f] text-white shadow-lg' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
-        } ${!active ? 'disabled:cursor-not-allowed disabled:opacity-40' : 'disabled:cursor-default'}`}
-      >
-        <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${active ? 'bg-[#D4AF37] text-black' : t === 'IN' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
-          <Icon className="h-5 w-5" />
-        </span>
-        <span>
-          <span className="block text-base font-black tracking-tight">{t === 'IN' ? 'Cash In · استلام' : 'Cash Out · تسليم'}</span>
-          <span className={`block text-xs font-semibold ${active ? 'text-[#D4AF37]' : 'text-slate-400'}`}>{VOUCHER_LABELS[t].title}</span>
-        </span>
-      </button>
-    );
-  };
-
   const partyOptions = useMemo(() => Array.from(new Set([...suggestions.parties, ...suggestions.customers])), [suggestions]);
 
   return (
@@ -351,7 +323,7 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-slate-900">
-            {isEditing ? `Edit ${editVoucher!.ID}` : 'New Voucher'}
+            {isEditing ? `Edit ${editVoucher!.ID}` : type === 'IN' ? 'Cash In · استلام' : 'Cash Out · تسليم'}
           </h1>
           <div className="mt-2 h-1 w-16 rounded-full bg-[#D4AF37]" />
         </div>
@@ -373,11 +345,6 @@ export default function VoucherEntry({ permissions, currentUserName, editVoucher
 
       {/* ── Form ─────────────────────────────────────────── */}
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {typeButton('IN')}
-          {typeButton('OUT')}
-        </div>
-
         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 mb-5">
             <div>

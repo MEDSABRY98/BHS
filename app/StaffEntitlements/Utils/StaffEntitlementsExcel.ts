@@ -71,13 +71,14 @@ export async function exportEmployeesExcel(employees: StaffEmployee[]) {
     'Accrual From': fmtDate(e.from),
     'Last Working Day': fmtDate(e.last),
     Notes: e.notes,
+    'No Leave Allowance Periods': e.breaks.map((b) => `${fmtDate(b.from)} - ${fmtDate(b.to)}${b.note ? ` (${b.note})` : ''}`).join(' | '),
   }));
   await exportStyledExcelWorkbook([{ name: 'Employees', data: rows, options: { numericColumns: ['Full Salary', 'Basic Salary'] } }], 'Staff_Entitlements_Employees');
 }
 
 /** One employee: the monthly history and the yearly totals. */
-export async function exportEmployeeHistoryExcel(e: StaffEmployee, history: { months: { label: string; days: string; leave: number; eosb: number; total: number; cumulative: number }[]; years: { year: string; months: number; leave: number; eosb: number; total: number }[] }) {
-  const monthly = history.months.map((m) => ({ Month: m.label, Days: m.days, 'Annual Leave': m.leave, 'End of Service': m.eosb, Total: m.total, Cumulative: m.cumulative }));
+export async function exportEmployeeHistoryExcel(e: StaffEmployee, history: { months: { label: string; days: string; off: number; leave: number; eosb: number; total: number; cumulative: number }[]; years: { year: string; months: number; leave: number; eosb: number; total: number }[] }) {
+  const monthly = history.months.map((m) => ({ Month: m.label, Days: m.days, 'No-Allowance Days': m.off, 'Annual Leave': m.leave, 'End of Service': m.eosb, Total: m.total, Cumulative: m.cumulative }));
   const yearly = history.years.map((y) => ({ Year: y.year, Months: y.months, 'Annual Leave': y.leave, 'End of Service': y.eosb, Total: y.total }));
   const num = ['Annual Leave', 'End of Service', 'Total'];
   await exportStyledExcelWorkbook(

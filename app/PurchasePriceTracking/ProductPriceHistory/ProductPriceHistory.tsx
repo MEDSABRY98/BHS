@@ -371,7 +371,7 @@ export default function ProductPriceHistory({ purchases, products, suppliers, on
       <div className="space-y-8 animate-in fade-in duration-500">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="text-3xl font-black text-slate-900 tracking-tight">Product Price History</h2>
+            <h2 className="text-3xl font-black text-slate-900 tracking-tight">Product History</h2>
           </div>
           <div className="flex items-center gap-3 w-full md:w-auto">
             <div className="relative w-full md:w-96">

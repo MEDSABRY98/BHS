@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { exportEmployeesExcel } from '../Utils/StaffEntitlementsExcel';
-import { Loader2, Pencil, Plus, Save, Settings as SettingsIcon, Trash2, X } from 'lucide-react';
-import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
+import { ArrowLeft, Loader2, Pencil, Plus, Save, Settings as SettingsIcon, Trash2, X } from 'lucide-react';
+import EmployeeInfo, { blank, toDraft, toInput, type Draft } from './EmployeeInfo';
 import SearchBox from '../Utils/SearchBox';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
@@ -12,28 +12,12 @@ import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
 import EmployeeHistory from './EmployeeHistory';
 import { TH, TH_ROW, type ExportFn } from './SummaryTab';
 import { deleteStaffEntEmployee, saveStaffEntEmployee, saveStaffEntSettings } from '../Service/StaffEntitlementsService';
-import { DEPTS, STAFF_ENT_SYSTEM_ID, fmtDate, money, type Dept, type StaffEmployee, type StaffEntData, type StaffEntSettings } from '../Utils/StaffEntitlementsTypes';
+import { STAFF_ENT_SYSTEM_ID, fmtDate, money, type StaffEmployee, type StaffEntData, type StaffEntSettings } from '../Utils/StaffEntitlementsTypes';
 
 // fixed column widths (px): code, name, dept, joined, full, basic, accrual from, last day, actions
 const EMP_COLS = [110, 260, 120, 110, 120, 110, 120, 120, 90];
 const CARD = 'bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
 const INPUT = 'w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]';
-
-interface Draft {
-  id?: string;
-  code: string;
-  name: string;
-  dept: Dept;
-  join: string;
-  full: string;
-  basic: string;
-  from: string;
-  last: string;
-  notes: string;
-}
-
-const blank = (s: StaffEntSettings): Draft => ({ code: '', name: '', dept: 'Operations', join: '', full: '', basic: '', from: s.companyStart, last: '', notes: '' });
-const toDraft = (e: StaffEmployee): Draft => ({ id: e.id, code: e.code, name: e.name, dept: e.dept, join: e.join, full: String(e.full), basic: String(e.basic), from: e.from, last: e.last, notes: e.notes });
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -48,8 +32,13 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
   const rights = useModuleRights(STAFF_ENT_SYSTEM_ID);
   const [q, setQ] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null); // the employee whose history is open
-  const selected = data.employees.find((x) => x.id === selectedId) || null;
+  const [view, setView] = useState<'info' | 'summary'>('summary'); // the tab of the open employee
+  const selected = data.employees.find((x) => x.id === draft?.id) || null;
+  const dirty = !!draft && (!selected || JSON.stringify(toInput(draft)) !== JSON.stringify(toInput(toDraft(selected))));
+  const open = (e: StaffEmployee, tab: 'info' | 'summary') => {
+    setDraft(toDraft(e));
+    setView(tab);
+  };
   const [saving, setSaving] = useState(false);
   const [delAsk, setDelAsk] = useState<StaffEmployee | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -62,34 +51,21 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
   }, [data.employees, q]);
 
   useEffect(() => {
-    if (selectedId) return; // the open employee's history sets its own export
+    if (draft) return; // the open employee's summary sets its own export
     exportRef.current = () => exportEmployeesExcel(rows);
     return () => {
       exportRef.current = null;
     };
-  }, [exportRef, rows, selectedId]);
-
-  const set = (k: keyof Draft, v: string) => setDraft((d) => (d ? { ...d, [k]: v } : d));
+  }, [exportRef, rows, draft, view]);
 
   const save = async () => {
     if (!draft) return;
     setSaving(true);
-    const r = await saveStaffEntEmployee({
-      id: draft.id,
-      code: draft.code,
-      name: draft.name,
-      dept: draft.dept,
-      join: draft.join,
-      full: Number(draft.full),
-      basic: Number(draft.basic),
-      from: draft.from,
-      last: draft.last,
-      notes: draft.notes,
-    });
+    const r = await saveStaffEntEmployee(toInput(draft));
     setSaving(false);
     if (!r.success) return toast.error(r.error);
     toast.success('Saved');
-    setDraft(null);
+    setDraft({ ...draft, id: r.id }); // stay on the employee
     onChanged();
   };
 
@@ -100,6 +76,7 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
     setDeleting(false);
     if (!r.success) return toast.error(r.error);
     toast.success('Deleted');
+    if (draft?.id === delAsk.id) setDraft(null);
     setDelAsk(null);
     onChanged();
   };
@@ -128,36 +105,6 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
 
   const popups = (
     <>
-      {draft && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => !saving && setDraft(null)}>
-          <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-black text-slate-900">{draft.id ? 'Edit employee' : 'New employee'}</h3>
-              <button onClick={() => setDraft(null)} className="p-1.5 rounded-lg hover:bg-slate-100"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Code"><input className={INPUT} value={draft.code} onChange={(e) => set('code', e.target.value)} /></Field>
-              <Field label="Name"><input className={INPUT} value={draft.name} onChange={(e) => set('name', e.target.value)} /></Field>
-              <Field label="Department">
-                <NiceSelect value={draft.dept} onChange={(v) => set('dept', v)} options={DEPTS.map((d) => ({ value: d, label: d }))} />
-              </Field>
-              <Field label="Date of joining"><input type="date" className={INPUT} value={draft.join} onChange={(e) => set('join', e.target.value)} /></Field>
-              <Field label="Full salary"><input type="number" step="0.01" className={INPUT} value={draft.full} onChange={(e) => set('full', e.target.value)} /></Field>
-              <Field label="Basic salary"><input type="number" step="0.01" className={INPUT} value={draft.basic} onChange={(e) => set('basic', e.target.value)} /></Field>
-              <Field label="Accrual from"><input type="date" className={INPUT} value={draft.from} onChange={(e) => set('from', e.target.value)} /></Field>
-              <Field label="Last working day"><input type="date" className={INPUT} value={draft.last} onChange={(e) => set('last', e.target.value)} /></Field>
-              <div className="col-span-2"><Field label="Notes"><input className={INPUT} value={draft.notes} onChange={(e) => set('notes', e.target.value)} /></Field></div>
-            </div>
-            <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setDraft(null)} disabled={saving} className="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
-              <button onClick={save} disabled={saving} className="flex items-center gap-2 px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 disabled:opacity-60">
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {settings && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => !savingSet && setSettings(null)}>
           <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
@@ -193,10 +140,54 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
     </>
   );
 
-  if (selected)
+  if (draft)
     return (
       <>
-        <EmployeeHistory employee={selected} settings={data.settings} onBack={() => setSelectedId(null)} onEdit={() => setDraft(toDraft(selected))} onDelete={rights.canDelete ? () => setDelAsk(selected) : undefined} exportRef={exportRef} />
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-4 min-w-0">
+              <button onClick={() => setDraft(null)} disabled={saving} title="Back" aria-label="Back" className="w-10 h-10 shrink-0 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <div className="min-w-0">
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight truncate">{selected ? selected.name : draft.name || 'New employee'}</h2>
+                {selected && (
+                  <div className="text-xs font-bold text-slate-400">
+                    {selected.code} · {selected.dept} · Joined {fmtDate(selected.join)}
+                    {selected.last ? ` · Last day ${fmtDate(selected.last)}` : ''}
+                  </div>
+                )}
+              </div>
+              {selected && (
+                <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+                  {(['info', 'summary'] as const).map((t) => (
+                    <button key={t} onClick={() => setView(t)} className={`w-32 py-1.5 rounded-lg text-sm font-bold transition ${view === t ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+                      {t === 'info' ? 'Information' : 'Summary'}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {(view === 'info' || !selected) && (
+                <button onClick={save} disabled={saving || !dirty} title="Save" aria-label="Save" className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40">
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                </button>
+              )}
+              {selected && rights.canDelete && (
+                <button onClick={() => setDelAsk(selected)} title="Delete" aria-label="Delete" className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {view === 'summary' && selected ? (
+            <EmployeeHistory employee={selected} settings={data.settings} exportRef={exportRef} />
+          ) : (
+            <EmployeeInfo draft={draft} setDraft={setDraft} breaksReady={data.breaksReady} />
+          )}
+        </div>
         {popups}
       </>
     );
@@ -212,7 +203,10 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
           <button onClick={openSettings} title="Settings" aria-label="Settings" className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
             <SettingsIcon className="w-4 h-4" />
           </button>
-          <button onClick={() => setDraft(blank(data.settings))} title="Add employee" aria-label="Add employee" className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800">
+          <button onClick={() => {
+            setDraft(blank(data.settings));
+            setView('info');
+          }} title="Add employee" aria-label="Add employee" className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800">
             <Plus className="w-4 h-4" />
           </button>
         </div>
@@ -234,7 +228,7 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((e) => (
-              <tr key={e.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedId(e.id)}>
+              <tr key={e.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => open(e, 'summary')}>
                 <td className="px-3 py-2 font-bold text-slate-700 whitespace-nowrap">{e.code}</td>
                 <td className="px-3 py-2 text-slate-800 text-left truncate" title={e.name}>{e.name}</td>
                 <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{e.dept}</td>
@@ -247,7 +241,7 @@ export default function EmployeesTab({ data, onChanged, exportRef }: { data: Sta
                   <button
                     onClick={(ev) => {
                       ev.stopPropagation();
-                      setDraft(toDraft(e));
+                      open(e, 'info');
                     }}
                     title="Edit"
                     aria-label="Edit"

@@ -517,7 +517,7 @@ export default function CityTab({ data }: CityTabProps) {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-normal text-black tracking-tighter flex items-center gap-3">
             <Users className="w-8 h-8 text-blue-500 shrink-0" />
-            Cities Analysis
+            Cities
           </h1>
           <div className="flex flex-wrap gap-2">
             <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-black border border-blue-100 shadow-sm">

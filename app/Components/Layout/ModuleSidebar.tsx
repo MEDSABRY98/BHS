@@ -1,7 +1,7 @@
 'use client';
 import { useState, type ReactNode } from 'react';
 import {
-  Activity, Archive, ArrowLeft, ArrowLeftRight, ArrowUpDown, Award, Banknote, BarChart3, Briefcase,
+  Activity, Archive, ArrowDownLeft, ArrowLeft, ArrowLeftRight, ArrowUpDown, ArrowUpRight, Award, Banknote, BarChart3, Briefcase,
   Building2, Calculator, Calendar, CalendarClock, CalendarDays, ChevronRight,
   CreditCard, DollarSign, FileMinus, FilePlus2, FileSpreadsheet, FileText, Gauge, HandCoins,
   History, Layers, LayoutGrid, LayoutList, LayoutTemplate, LineChart, List, ListChecks,
@@ -157,7 +157,8 @@ export const SIDEBAR_MODULES = {
     title: 'Vouchers',
     icon: DollarSign,
     tabs: [
-      { id: 'new', label: 'New Voucher', icon: PlusCircle },
+      { id: 'in', label: 'Cash In · استلام', icon: ArrowDownLeft },
+      { id: 'out', label: 'Cash Out · تسليم', icon: ArrowUpRight },
       { id: 'saved', label: 'Vouchers Register', icon: List },
     ],
   },

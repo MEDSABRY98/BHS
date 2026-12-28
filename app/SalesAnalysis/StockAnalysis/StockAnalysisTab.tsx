@@ -42,7 +42,7 @@ export default function SalesStockAnalysisTab({ userId, showCosts = true }: Sale
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
-      <h2 className="text-2xl font-medium text-slate-900 tracking-tight">Stock Analysis</h2>
+      <h2 className="text-2xl font-medium text-slate-900 tracking-tight">Stock Report</h2>
       <ByCustomersTab customersData={customersData} subCustomersData={subCustomersData} loading={loading} showCosts={showCosts} />
     </div>
   );

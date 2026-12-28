@@ -278,11 +278,7 @@ export async function generateVoucherPdf(v: CashVoucher, opts: VoucherPdfOptions
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.setTextColor(...C.ink);
-    doc.text(COMPANY.name, M, H - 10.5, { charSpace: 0.4 });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(...C.slate500);
-    doc.text(COMPANY.location, M, H - 6.5);
+    doc.text(COMPANY.name, M, H - 8.5, { charSpace: 0.4 });
   }
 
   const fileName = `${v.ID}_${(v.PARTY || '').replace(/[^\w؀-ۿ -]+/g, '').trim().slice(0, 40) || 'voucher'}.pdf`;

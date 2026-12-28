@@ -200,7 +200,7 @@ export default function SalesDailySalesTab({ userId, showCosts = true }: SalesDa
     <div className="w-full space-y-6">
       {/* Header */}
       <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4 relative">
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight">Sales Daily Sales</h1>
+        <h1 className="text-3xl font-black text-slate-900 tracking-tight">Daily Sales</h1>
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2">

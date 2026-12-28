@@ -185,6 +185,7 @@ export default function RebatesTab({ status, items, onSent, headerEl, active }: 
                   <input type="checkbox" checked={allPicked} onChange={toggleAll} disabled={running || !sendable.length} className="w-4 h-4 accent-[#C4A052] align-middle" title="Tick all with an email" />
                 </th>
                 <th className={`${th} w-14`}>#</th>
+                {group !== 'tags' && <th className={th}>ID</th>}
                 <th className={th}>{group === 'tags' ? 'Group (Tag)' : 'Customer'}</th>
                 <th className={th}>Pending Months</th>
                 <th className={th}>Emails</th>
@@ -192,7 +193,7 @@ export default function RebatesTab({ status, items, onSent, headerEl, active }: 
             </thead>
             <tbody className="divide-y divide-slate-50">
               {rows.length === 0 ? (
-                <NoData isTable colSpan={5} title={search ? 'NO MATCHING CUSTOMERS' : group === 'lulu' ? 'NO LULU CUSTOMERS WITH PENDING MONTHS' : group === 'tags' ? 'NO GROUPS WITH PENDING MONTHS' : 'NO CUSTOMERS WITH PENDING MONTHS'} />
+                <NoData isTable colSpan={group === 'tags' ? 5 : 6} title={search ? 'NO MATCHING CUSTOMERS' : group === 'lulu' ? 'NO LULU CUSTOMERS WITH PENDING MONTHS' : group === 'tags' ? 'NO GROUPS WITH PENDING MONTHS' : 'NO CUSTOMERS WITH PENDING MONTHS'} />
               ) : (
                 rows.map((c, i) => {
                   const months = monthsOf(c);
@@ -210,6 +211,7 @@ export default function RebatesTab({ status, items, onSent, headerEl, active }: 
                         />
                       </td>
                       <td className={`${td} font-bold text-slate-400 tabular-nums`}>{i + 1}</td>
+                      {group !== 'tags' && <td className={`${td} font-mono text-xs font-bold text-slate-500 whitespace-nowrap`}>{c.sub}</td>}
                       <td className={td}>
                         <p className="font-bold text-slate-800" dir="auto">
                           {c.name}
@@ -217,7 +219,7 @@ export default function RebatesTab({ status, items, onSent, headerEl, active }: 
                           {state === 'failed' && <span className="ml-2 px-2 py-0.5 rounded-md bg-red-50 text-red-600 text-[10px] font-black align-middle">FAILED</span>}
                           {!c.emails.length && <span className="ml-2 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-black align-middle">NO EMAIL</span>}
                         </p>
-                        {c.sub && <p className="text-[11px] font-semibold text-slate-400">{c.sub}</p>}
+                        {group === 'tags' && c.sub && <p className="text-[11px] font-semibold text-slate-400">{c.sub}</p>}
                       </td>
                       <td className={td}>
                         <button

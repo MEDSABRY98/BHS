@@ -131,7 +131,7 @@ export default function RequestForm({ editRequest, banks, beneficiaries, onSaved
   return (
     <div className="max-w-4xl mx-auto w-full space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{editRequest ? `Edit ${editRequest.REQUEST_NO}` : 'New Transfer Request'}</h1>
+        <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{editRequest ? `Edit ${editRequest.REQUEST_NO}` : 'New Request'}</h1>
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <span className="flex items-center gap-2 px-4 h-10 rounded-xl bg-white border border-slate-100 shadow-sm text-sm font-bold text-slate-700" title="Request date (automatic)">
             <CalendarDays className="w-4 h-4 text-[#D4AF37]" />

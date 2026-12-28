@@ -344,7 +344,7 @@ export default function SavedReportsTab({ refreshTrigger = 0 }: SavedReportsTabP
     <div className="space-y-8 select-none font-sans text-black">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Saved Reports</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Scrap History</h1>
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto">

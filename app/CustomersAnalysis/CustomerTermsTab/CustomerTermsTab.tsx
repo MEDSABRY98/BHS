@@ -12,7 +12,7 @@ import { toast } from '@/app/Components/Notification';
 import { useDebitData } from '../Context/DebitDataContext';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 
-type StatusFilter = 'ALL' | 'ACTIVE' | 'ON_HOLD' | 'OVER_LIMIT';
+type StatusFilter = 'ALL' | 'ACTIVE' | 'ON_HOLD' | 'OVER_TERM' | 'OVER_LIMIT';
 import CustomerTermsDefaultView from './Views/CustomerTermsDefaultView';
 import CustomerTermsNoTagsView from './Views/CustomerTermsNoTagsView';
 import CustomerTermsTagsView from './Views/CustomerTermsTagsView';
@@ -159,7 +159,10 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
     }
 
     // Status filter
-    if (appliedStatusFilter === 'OVER_LIMIT') {
+    if (appliedStatusFilter === 'OVER_TERM') {
+      // customers who owe money and whose oldest overdue passed their payment term (Exceeded Days > 0)
+      result = result.filter(c => c.netDebt > 0 && c.exceededDays > 0);
+    } else if (appliedStatusFilter === 'OVER_LIMIT') {
       // customers whose net debt went past their credit limit (a limit must be set)
       result = result.filter(c => c.creditLimit > 0 && c.exceededAmount > 0);
     } else if (appliedStatusFilter !== 'ALL') {
@@ -517,9 +520,10 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
                     { value: 'ALL', label: 'All Customers', hint: 'No account status filter' },
                     { value: 'ACTIVE', label: 'Active', hint: 'Can make new transactions' },
                     { value: 'ON_HOLD', label: 'On Hold', hint: 'Suspended accounts' },
+                    { value: 'OVER_TERM', label: 'Over Payment Term', hint: 'Debt is older than the payment term' },
                     { value: 'OVER_LIMIT', label: 'Over Credit Limit', hint: 'Net debt exceeds the credit limit' },
                   ]}
-                  tone={(v) => (v === 'OVER_LIMIT' ? 'accent' : 'default')}
+                  tone={(v) => (v === 'OVER_TERM' || v === 'OVER_LIMIT' ? 'accent' : 'default')}
                 />
               </div>
 

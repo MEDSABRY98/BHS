@@ -2,6 +2,8 @@
 
 import './DataState.css';
 
+// One message for every empty screen in the app. The callers' own title / message are not shown,
+// so all modules and tabs read the same.
 interface NoDataProps {
   title?: string;
   message?: string;
@@ -9,16 +11,11 @@ interface NoDataProps {
   colSpan?: number;
 }
 
-export default function NoData({
-  title = 'NO DATA FOUND',
-  message,
-  isTable = false,
-  colSpan = 1,
-}: NoDataProps) {
+export default function NoData({ isTable = false, colSpan = 1 }: NoDataProps) {
   const content = (
     <div className="data-state-simple data-state-fade-in">
-      <div className="data-state-title">{title}</div>
-      {message ? <div className="data-state-message">{message}</div> : null}
+      <div className="data-state-title">NO DATA</div>
+      <div className="data-state-message">Nothing to show yet, or no filter applied.</div>
     </div>
   );
 

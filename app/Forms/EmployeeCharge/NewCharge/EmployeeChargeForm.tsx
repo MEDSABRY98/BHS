@@ -117,7 +117,7 @@ export default function EmployeeChargeForm({ editItem = null, onSaved, onCancelE
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{isEdit ? `Edit ${editItem!.ID}` : 'New Employee Charge'}</h1>
+        <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{isEdit ? `Edit ${editItem!.ID}` : 'New Charge'}</h1>
         <div className="flex items-center gap-2">
           <button
             type="button"

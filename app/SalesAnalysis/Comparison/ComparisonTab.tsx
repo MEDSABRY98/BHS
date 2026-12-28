@@ -359,7 +359,7 @@ export default function SalesCustomersComparisonTab({ userId }: Props) {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Customers Comparison</h1>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Comparison</h1>
 
           {/* Year badge */}
           <div className="flex items-center gap-1.5 bg-amber-50 border border-[#D4AF37] rounded-xl px-3 py-1.5">

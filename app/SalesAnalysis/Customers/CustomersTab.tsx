@@ -218,7 +218,7 @@ export default function SalesCustomersTab({ userId, onUploadMapping, showCosts =
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Sales Customers</h1>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Customers</h1>
           <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-sm transition-all overflow-hidden">
             <button
               onClick={() => setActiveTab('main')}

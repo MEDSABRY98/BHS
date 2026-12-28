@@ -553,16 +553,16 @@ const FilterModal: React.FC<FilterModalProps> = ({
                         <button
                           onClick={() => updateDraftFilter('agingMode', 'days')}
                           className={`flex-1 px-4 py-2.5 text-sm font-bold rounded-lg transition-colors text-center ${draftFilters.agingMode === 'days' ? 'bg-white text-indigo-700 shadow' : 'text-slate-500 hover:text-slate-700'}`}
-                          title="Calculate aging by exact days from invoice date"
+                          title="Aging counted from the invoice date (plus payment terms)"
                         >
-                          Exact Days
+                          Invoice Date
                         </button>
                         <button
                           onClick={() => updateDraftFilter('agingMode', 'months')}
                           className={`flex-1 px-4 py-2.5 text-sm font-bold rounded-lg transition-colors text-center ${draftFilters.agingMode === 'months' ? 'bg-white text-indigo-700 shadow' : 'text-slate-500 hover:text-slate-700'}`}
-                          title="Calculate aging by payment terms in calendar months"
+                          title="Aging counted from the SOA date: month end of the invoice (plus payment terms)"
                         >
-                          Calendar Months
+                          SOA Date
                         </button>
                       </div>
                     </div>

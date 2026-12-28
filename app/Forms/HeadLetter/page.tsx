@@ -1,7 +1,8 @@
 'use client';
 
 // Head Letter: write the letter like in Word, then print it on a plain white A4 page
-// that fits the company letterhead paper (top / bottom space left empty on every page).
+// that fits the company letterhead paper (top / bottom space left empty on every page),
+// or with the letterhead itself drawn on the page (the "company paper" button).
 // Save puts the letter in the archive (DATA = { HTML, DIR, SIGNATURES, ALIGN }); the draft and
 // the margins also stay in this browser.
 
@@ -18,6 +19,7 @@ import {
   ChevronDown,
   Eraser,
   FileSignature,
+  Image as ImageIcon,
   Italic,
   Languages,
   List,
@@ -38,6 +40,8 @@ import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import {
   DEFAULT_MARGINS,
   FIXED_TOP_MM,
+  LETTERHEAD_BOTTOM_MM,
+  LETTERHEAD_IMAGE,
   LETTER_CONTENT_CSS,
   printLetter,
   type LetterMargins,
@@ -50,6 +54,7 @@ const LETTERHEAD_FORM_ID = 'letterhead';
 
 const DRAFT_KEY = 'companyLetterDraft';
 const MARGINS_KEY = 'companyLetterMargins';
+const PAPER_KEY = 'companyLetterWithPaper';
 const PAGE_H = 297; // mm (A4)
 const FONT_SIZES = [9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32];
 const FONTS = ['Arial', 'Tahoma', 'Times New Roman', 'Calibri', 'Segoe UI'];
@@ -78,7 +83,7 @@ const clampMm = (v: number, max: number) => (Number.isFinite(v) ? Math.min(Math.
 const printWithSignatures = async (opts: Omit<LetterPrintOptions, 'signatures' | 'signatureAlign'>) => {
   const signers = await pickSignatures('letterhead', { title: 'Head Letter' });
   if (!signers) return;
-  printLetter({ ...opts, signatures: signers.map((x, i) => ({ id: String(i), name: x.name, title: x.title })), signatureAlign: 'center' });
+  printLetter({ ...opts, letterhead: readJson<boolean>(PAPER_KEY) === true, signatures: signers.map((x, i) => ({ id: String(i), name: x.name, title: x.title })), signatureAlign: 'center' });
 };
 
 /** first words of the letter, for the archive list ('' when empty) */
@@ -118,6 +123,7 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
   const [dir, setDir] = useState<'rtl' | 'ltr'>('rtl');
   const [margins, setMargins] = useState<LetterMargins>(DEFAULT_MARGINS);
   const [showMargins, setShowMargins] = useState(false);
+  const [withPaper, setWithPaper] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [ready, setReady] = useState(false);
   const [font, setFont] = useState('');
@@ -128,6 +134,7 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
   useEffect(() => {
     const m = readJson<LetterMargins>(MARGINS_KEY);
     if (m) setMargins({ ...DEFAULT_MARGINS, ...m, top: FIXED_TOP_MM });
+    setWithPaper(readJson<boolean>(PAPER_KEY) === true);
     if (ctx.startEmpty) writeJson(DRAFT_KEY, null); // just saved: start a new letter
     const d: Draft | null = saved
       ? { html: saved.HTML || '', dir: saved.DIR }
@@ -212,7 +219,12 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
     });
   });
 
-  const contentH = Math.max(PAGE_H - margins.top - margins.bottom, 20);
+  const bottomMm = withPaper ? Math.max(margins.bottom, LETTERHEAD_BOTTOM_MM) : margins.bottom;
+  const contentH = Math.max(PAGE_H - margins.top - bottomMm, 20);
+  const togglePaper = () => {
+    writeJson(PAPER_KEY, !withPaper);
+    setWithPaper(!withPaper);
+  };
   const tool = 'w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors';
   const keep = (e: React.MouseEvent) => e.preventDefault(); // keep the text selection
 
@@ -236,6 +248,15 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
           title="Paper margins"
         >
           <Ruler className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          onClick={togglePaper}
+          className={`${iconBtn} ${withPaper ? 'bg-[#0f0f0f] text-[#D4AF37]' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+          title={withPaper ? 'Printing WITH the company letterhead - click for pre-printed paper' : 'Printing on pre-printed paper - click to print the company letterhead too'}
+          aria-pressed={withPaper}
+        >
+          <ImageIcon className="w-5 h-5" />
         </button>
       </>, ctx.actionsEl)}
       <style>{`${LETTER_CONTENT_CSS}
@@ -334,12 +355,12 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
 
       {/* the A4 paper */}
       <div className="overflow-x-auto pb-2">
-        <div className="mx-auto bg-white shadow-[0_10px_40px_-12px_rgba(15,23,42,0.25)] border border-slate-200" style={{ width: '210mm', minHeight: `${PAGE_H}mm` }}>
+        <div className="mx-auto bg-white shadow-[0_10px_40px_-12px_rgba(15,23,42,0.25)] border border-slate-200" style={{ width: '210mm', minHeight: `${PAGE_H}mm`, ...(withPaper ? { backgroundImage: `url(${LETTERHEAD_IMAGE})`, backgroundSize: '210mm 297mm', backgroundRepeat: 'repeat-y' } : {}) }}>
           <div
             className="flex items-center justify-center text-[11px] font-black uppercase tracking-[0.2em] text-slate-300 border-b border-dashed border-slate-200"
-            style={{ height: `${margins.top}mm`, background: 'repeating-linear-gradient(135deg,#f8fafc 0 8px,#f1f5f9 8px 16px)' }}
+            style={{ height: `${margins.top}mm`, background: withPaper ? undefined : 'repeating-linear-gradient(135deg,#f8fafc 0 8px,#f1f5f9 8px 16px)' }}
           >
-            Letterhead space
+            {withPaper ? '' : 'Letterhead space'}
           </div>
           <div
             dir={dir}
@@ -361,9 +382,9 @@ function LetterEditor({ ctx }: { ctx: FormEditorContext<LetterData> }) {
           </div>
           <div
             className="flex items-center justify-center text-[11px] font-black uppercase tracking-[0.2em] text-slate-300 border-t border-dashed border-slate-200"
-            style={{ height: `${margins.bottom}mm`, background: 'repeating-linear-gradient(135deg,#f8fafc 0 8px,#f1f5f9 8px 16px)' }}
+            style={{ height: `${bottomMm}mm`, background: withPaper ? undefined : 'repeating-linear-gradient(135deg,#f8fafc 0 8px,#f1f5f9 8px 16px)' }}
           >
-            Footer space
+            {withPaper ? '' : 'Footer space'}
           </div>
         </div>
         <p className="text-center text-[11px] font-semibold text-slate-400 mt-2">

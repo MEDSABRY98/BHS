@@ -38,7 +38,7 @@ export default function StaffEntitlementsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const exportRef = useRef<ExportFn>(null);
   const [exporting, setExporting] = useState(false);
-  const empty = { employees: [], settings: DEFAULT_SETTINGS };
+  const empty = { employees: [], settings: DEFAULT_SETTINGS, breaksReady: true };
   const period = usePeriod(data ?? empty);
   const accrualPeriod = usePeriod(data ?? empty, 3); // Accrual opens on the last 3 months
   const [dept, setDept] = useState<Dept | 'All'>('All');

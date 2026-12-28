@@ -4,7 +4,8 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: calc(100vh - 120px);
+  /* leaves room for the header, tabs and filters, so an empty page does not scroll */
+  min-height: max(220px, calc(100vh - 360px));
   padding: 48px 20px;
   text-align: center;
   box-sizing: border-box;

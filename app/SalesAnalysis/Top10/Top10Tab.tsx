@@ -256,7 +256,7 @@ export default function SalesTop10Tab({ userId }: SalesTop10TabProps) {
     <div className="w-full">
       <div className="mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Sales TOP10</h1>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Top 10</h1>
           <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-sm w-full sm:w-[480px]">
             <button
               onClick={() => setActiveSubTab('main')}

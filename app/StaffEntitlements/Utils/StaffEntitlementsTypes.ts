@@ -13,6 +13,13 @@ export interface StaffEntPermissions {
 export type Dept = 'G&A' | 'Operations';
 export const DEPTS: Dept[] = ['G&A', 'Operations'];
 
+/** A period (both dates included) with no leave allowance: it is taken out of the leave accrual only, not the EOSB. */
+export interface LeaveBreak {
+  from: string; // yyyy-mm-dd
+  to: string; // yyyy-mm-dd
+  note: string;
+}
+
 export interface StaffEmployee {
   id: string;
   code: string;
@@ -24,6 +31,7 @@ export interface StaffEmployee {
   from: string; // accrual from (yyyy-mm-dd)
   last: string; // last working day (yyyy-mm-dd); empty = still working
   notes: string;
+  breaks: LeaveBreak[];
 }
 
 export interface StaffEntSettings {
@@ -37,6 +45,7 @@ export interface StaffEntSettings {
 export interface StaffEntData {
   employees: StaffEmployee[];
   settings: StaffEntSettings;
+  breaksReady: boolean; // false until the LEAVE_BREAKS column exists in the database
 }
 
 export const DEFAULT_SETTINGS: StaffEntSettings = {
@@ -75,28 +84,39 @@ export function monthsBetween(from: string, to: string): string[] {
 export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const monthLabel = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 
-/** Share of the month the employee is accruing (0..1). */
-export function monthShare(e: StaffEmployee, ym: string, s: StaffEntSettings): number {
+/** Days of the month the employee is in service, and how many of them carry no leave allowance. */
+export function monthDays(e: StaffEmployee, ym: string, s: StaffEntSettings): { dim: number; days: number; off: number } {
   const [y, m] = ym.split('-').map(Number);
   const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const first = dayNo(`${ym}-01`);
   const end = dayNo(`${ym}-${String(dim).padStart(2, '0')}`);
-  const eff = Math.max(dayNo(e.join), dayNo(e.from), dayNo(s.companyStart));
-  const days = Math.max(0, Math.min(end, e.last ? dayNo(e.last) : end) - Math.max(first, eff) + 1);
-  return days / dim;
+  const start = Math.max(first, dayNo(e.join), dayNo(e.from), dayNo(s.companyStart));
+  const stop = Math.min(end, e.last ? dayNo(e.last) : end);
+  const breaks = e.breaks.map((b) => [dayNo(b.from), dayNo(b.to)]);
+  let off = 0;
+  // day by day, so overlapping periods are not counted twice
+  for (let d = start; d <= stop; d++) if (breaks.some(([f, t]) => d >= f && d <= t)) off++;
+  return { dim, days: Math.max(0, stop - start + 1), off };
 }
 
 export interface MonthAccrual {
-  share: number;
+  share: number; // share of the month in service (0..1)
+  dim: number;
+  days: number;
+  off: number; // days with no leave allowance
   leave: number; // annual leave on the full salary
   eosb: number; // end of service on the basic salary
 }
 
 export function accrueMonth(e: StaffEmployee, ym: string, s: StaffEntSettings): MonthAccrual {
-  const share = monthShare(e, ym, s);
+  const { dim, days, off } = monthDays(e, ym, s);
+  const share = days / dim;
   return {
     share,
-    leave: round2(((e.full * 12) / s.daysBasis) * (s.leaveDays / 12) * share),
+    dim,
+    days,
+    off,
+    leave: round2(((e.full * 12) / s.daysBasis) * (s.leaveDays / 12) * ((days - off) / dim)),
     eosb: round2((e.basic / s.gratuityDivisor) * (s.gratuityDays / 12) * share),
   };
 }

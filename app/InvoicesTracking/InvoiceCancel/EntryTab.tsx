@@ -324,7 +324,7 @@ export default function InvoiceCancelEntryTab() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <h1 className="text-4xl font-normal text-black tracking-tighter flex items-center gap-3">
           <FileX2 className="w-9 h-9 text-red-500" />
-          Cancellation Entry
+          Invoice Cancel
         </h1>
         <div className="flex items-center gap-3">
           <button

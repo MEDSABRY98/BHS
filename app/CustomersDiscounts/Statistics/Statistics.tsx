@@ -93,7 +93,7 @@ export default function Statistics({ customers }: StatisticsProps) {
               <BarChart3 className="w-8 h-8 text-[#D4AF37]" />
             </div>
             <div>
-              <h2 className="text-3xl font-black text-gray-900">Statistics & Insights</h2>
+              <h2 className="text-3xl font-black text-gray-900">Statistics</h2>
             </div>
          </div>
 

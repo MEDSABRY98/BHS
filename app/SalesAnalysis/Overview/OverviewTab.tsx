@@ -299,7 +299,7 @@ export default function SalesOverviewTab({ userId, showCosts = true }: SalesOver
     <div className="w-full">
       {/* Header */}
       <div className="mb-8 flex items-center gap-3">
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight">Sales Overview</h1>
+        <h1 className="text-3xl font-black text-slate-900 tracking-tight">Overview</h1>
       </div>
 
 

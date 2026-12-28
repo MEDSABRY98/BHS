@@ -142,7 +142,7 @@ export default function RequestsTab({ requests, banks, beneficiaries, viewAll, c
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{viewAll ? 'All Requests' : 'My Requests'}</h1>
+        <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">Requests</h1>
         <div className="flex flex-wrap gap-2">
           {totals.map(([cur, t]) => (
             <span key={cur} className="px-3.5 py-2 rounded-xl bg-white border border-slate-100 shadow-sm text-sm font-bold text-slate-700">

@@ -298,6 +298,7 @@ export default function StatementsTab({ status, customers, templates, onSent, he
                   <input type="checkbox" checked={allPicked} onChange={toggleAll} disabled={running || !sendable.length} className="w-4 h-4 accent-[#C4A052] align-middle" title="Tick all with an email" />
                 </th>
                 <th className={`${th} w-14`}>#</th>
+                {group !== 'tags' && <th className={th}>ID</th>}
                 <th className={th}>{group === 'tags' ? 'Group (Tag)' : 'Customer'}</th>
                 <th className={th}>Balance</th>
                 <th className={th}>Emails</th>
@@ -306,7 +307,7 @@ export default function StatementsTab({ status, customers, templates, onSent, he
             </thead>
             <tbody className="divide-y divide-slate-50">
               {rows.length === 0 ? (
-                <NoData isTable colSpan={6} title={search ? 'NO MATCHING CUSTOMERS' : group === 'lulu' ? 'NO LULU CUSTOMERS WITH EMAILS' : group === 'tags' ? 'NO GROUPS WITH EMAILS' : 'NO CUSTOMERS WITH EMAILS'} />
+                <NoData isTable colSpan={group === 'tags' ? 6 : 7} title={search ? 'NO MATCHING CUSTOMERS' : group === 'lulu' ? 'NO LULU CUSTOMERS WITH EMAILS' : group === 'tags' ? 'NO GROUPS WITH EMAILS' : 'NO CUSTOMERS WITH EMAILS'} />
               ) : (
                 rows.map((c, i) => {
                   const s = setupOf(c.key);
@@ -324,13 +325,14 @@ export default function StatementsTab({ status, customers, templates, onSent, he
                         />
                       </td>
                       <td className={`${td} font-bold text-slate-400 tabular-nums`}>{i + 1}</td>
+                      {group !== 'tags' && <td className={`${td} font-mono text-xs font-bold text-slate-500 whitespace-nowrap`}>{c.sub}</td>}
                       <td className={td}>
                         <p className="font-bold text-slate-800" dir="auto">
                           {c.name}
                           {state === 'ok' && <span className="ml-2 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-black align-middle">SENT</span>}
                           {state === 'failed' && <span className="ml-2 px-2 py-0.5 rounded-md bg-red-50 text-red-600 text-[10px] font-black align-middle">FAILED</span>}
                         </p>
-                        {c.sub && <p className="text-[11px] font-semibold text-slate-400">{c.sub}</p>}
+                        {group === 'tags' && c.sub && <p className="text-[11px] font-semibold text-slate-400">{c.sub}</p>}
                       </td>
                       <td className={`${td} font-black text-slate-900 whitespace-nowrap tabular-nums`}>{formatAmount(c.balance)}</td>
                       <td className={td}>

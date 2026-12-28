@@ -140,7 +140,7 @@ export default function InvoiceCancelArchiveTab() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <h1 className="text-4xl font-normal text-black tracking-tighter flex items-center gap-3">
           <FileX2 className="w-9 h-9 text-red-500" />
-          Cancellation Archive
+          Invoice Cancel
         </h1>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-3 bg-white h-11 px-4 rounded-xl border border-slate-200 shadow-sm w-full md:w-96 focus-within:border-[#D4AF37] focus-within:ring-4 focus-within:ring-[#D4AF37]/10 transition-all">

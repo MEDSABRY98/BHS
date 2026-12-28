@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, ChevronRight, FileSpreadsheet, FileText, Loader2, Pencil, Save, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Eye, EyeOff, FileSpreadsheet, FileText, Loader2, Pencil, Save, Search, Trash2, X } from 'lucide-react';
 import Dropdown from '../Utils/Dropdown';
 import { exportStaffAdvanceStatementExcel, exportStaffAdvanceStatementPdf, type StatementScope } from '../Utils/StaffAdvancesStatement';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -29,13 +29,16 @@ interface Props {
 export default function SummaryTab({ data, canDeleteLines, canDeletePayments, onChanged }: Props) {
   const [search, setSearch] = useState('');
   const [showSettled, setShowSettled] = useState(false);
+  const [showNegative, setShowNegative] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
 
   const { rows, cats } = useMemo(() => {
     const by = new Map<string, Map<string, number>>();
     for (const l of data.lines) {
       const m = by.get(l.employee) || new Map<string, number>();
-      m.set(l.category || 'OTHER', round2((m.get(l.category || 'OTHER') || 0) + l.open));
+      // UNCLASSIFIED is not one of the module's categories (it only exists on stored lines), so it counts under OTHER
+      const cat = !l.category || l.category === 'UNCLASSIFIED' ? 'OTHER' : l.category;
+      m.set(cat, round2((m.get(cat) || 0) + l.open));
       by.set(l.employee, m);
     }
     const catSet = new Set<string>();
@@ -55,7 +58,7 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
     };
   }, [data.lines]);
 
-  const shown = rows.filter((r) => (showSettled || !isZero(r.total) || cats.some((c) => !isZero(r.byCat.get(c) || 0))) && r.employee.toLowerCase().includes(search.trim().toLowerCase()));
+  const shown = rows.filter((r) => (showNegative || r.total >= 0 || isZero(r.total)) && (showSettled || !isZero(r.total) || cats.some((c) => !isZero(r.byCat.get(c) || 0))) && r.employee.toLowerCase().includes(search.trim().toLowerCase()));
   const grand = round2(shown.reduce((s, r) => s + r.total, 0));
 
   const grandAmount = round2(shown.reduce((s, r) => s + r.amount, 0));
@@ -76,13 +79,14 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
 
   const exportExcel = async () => {
     const tableRows = shown.map((r) => ({ Employee: r.employee, 'Total Amount': r.amount, 'Open Amount': r.total, 'Open Lines': r.openCount }));
+    const sheetCats = cats.filter((c) => shown.some((r) => !isZero(r.byCat.get(c) || 0))).sort((a, b) => a.localeCompare(b));
     const sheetRows = shown.map((r) => {
       const o: Record<string, string | number> = { Employee: r.employee };
-      cats.forEach((c) => (o[c] = r.byCat.get(c) || 0));
+      sheetCats.forEach((c) => (o[c] = r.byCat.get(c) || 0));
       o['Total Open'] = r.total;
       return o;
     });
-    await exportStyledExcelWorkbook([{ name: 'Summary', data: tableRows, options: { numericColumns: ['Total Amount', 'Open Amount'] } }, { name: 'Open by Category', data: sheetRows, options: { numericColumns: [...cats, 'Total Open'] } }], 'Staff_Advances_Open_Balance');
+    await exportStyledExcelWorkbook([{ name: 'Summary', data: tableRows, options: { numericColumns: ['Total Amount', 'Open Amount'] } }, { name: 'Open by Category', data: sheetRows, options: { numericColumns: [...sheetCats, 'Total Open'] } }], 'Staff_Advances_Open_Balance');
   };
 
   if (selected) return <EmployeeView employee={selected} data={data} canDeleteLines={canDeleteLines} canDeletePayments={canDeletePayments} onBack={() => setSelected(null)} onChanged={onChanged} onRenamed={setSelected} />;
@@ -90,7 +94,18 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Summary</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Summary</h2>
+          <button
+            type="button"
+            onClick={() => setShowNegative((v) => !v)}
+            aria-pressed={!showNegative}
+            className={`h-10 w-40 shrink-0 flex items-center justify-center gap-2 rounded-xl border text-xs font-black transition-all shadow-sm ${showNegative ? 'bg-white border-slate-200 text-slate-600 hover:border-[#D4AF37]' : 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800'}`}
+          >
+            {showNegative ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {showNegative ? 'Hide negative' : 'Show negative'}
+          </button>
+        </div>
         <div className="flex items-center gap-2 flex-wrap">
           <label className="flex items-center gap-2 text-xs font-bold text-slate-500 select-none cursor-pointer">
             <input type="checkbox" checked={showSettled} onChange={(e) => setShowSettled(e.target.checked)} className="accent-[#B8860B]" /> Show settled

@@ -69,7 +69,7 @@ export default function CustomerGroupsTab({ userId }: { userId: string }) {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Customers by {label}</h1>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Class &amp; Tags</h1>
           <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             {([['class', 'Class', Layers], ['tag', 'Tags', Tag]] as const).map(([id, text, Icon]) => (
               <button key={id} onClick={() => { setBy(id); setOpen(null); setSearch(''); }}

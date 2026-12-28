@@ -11,6 +11,7 @@ import {
   DEPTS,
   STAFF_ENT_SYSTEM_ID,
   type Dept,
+  type LeaveBreak,
   type StaffEmployee,
   type StaffEntData,
   type StaffEntPermissions,
@@ -52,6 +53,15 @@ export async function getStaffEntPermissions(): Promise<StaffEntPermissions> {
   return permissionsOf(user);
 }
 
+const BASE_COLS = 'ID, CODE, NAME, DEPARTMENT, JOIN_DATE, FULL_SALARY, BASIC_SALARY, ACCRUAL_FROM, LAST_DAY, NOTES';
+const BREAKS_SQL = 'Run this once in the Supabase SQL editor: alter table "web_STAFF_ENTITLEMENTS_EMPLOYEES" add column "LEAVE_BREAKS" jsonb not null default \'[]\'::jsonb;';
+const missingBreaks = (e: { message: string } | null) => !!e && e.message.includes('LEAVE_BREAKS');
+
+const toBreaks = (v: unknown): LeaveBreak[] =>
+  (Array.isArray(v) ? v : [])
+    .map((b: any) => ({ from: String(b?.from || ''), to: String(b?.to || ''), note: String(b?.note || '') }))
+    .filter((b) => DATE_RE.test(b.from) && DATE_RE.test(b.to));
+
 const num = (v: unknown) => Number(v) || 0;
 const day = (v: unknown) => String(v || '').slice(0, 10);
 
@@ -61,10 +71,14 @@ export async function getStaffEntData(): Promise<StaffEntData> {
   if (permissionsOf(user).tabs.length === 0) throw new UnauthorizedError("You don't have permission for this module.");
 
   const db = getSupabaseAdmin();
-  const [emp, set] = await Promise.all([
-    db.from(EMPLOYEES).select('ID, CODE, NAME, DEPARTMENT, JOIN_DATE, FULL_SALARY, BASIC_SALARY, ACCRUAL_FROM, LAST_DAY, NOTES').order('CODE', { ascending: true }).range(0, 4999),
+  const list = (cols: string) => db.from(EMPLOYEES).select(cols).order('CODE', { ascending: true }).range(0, 4999);
+  let [emp, set] = await Promise.all([
+    list(`${BASE_COLS}, LEAVE_BREAKS`),
     db.from(SETTINGS).select('LEAVE_DAYS, DAYS_BASIS, GRATUITY_DAYS, GRATUITY_DIVISOR, COMPANY_START').eq('ID', 1).maybeSingle(),
   ]);
+  // the module keeps working before the column is added; only the periods are unavailable
+  const breaksReady = !missingBreaks(emp.error);
+  if (!breaksReady) emp = await list(BASE_COLS);
   if (emp.error) throw new Error(emp.error.message);
   if (set.error) throw new Error(set.error.message);
 
@@ -79,6 +93,7 @@ export async function getStaffEntData(): Promise<StaffEntData> {
     from: day(r.ACCRUAL_FROM),
     last: day(r.LAST_DAY),
     notes: String(r.NOTES || ''),
+    breaks: toBreaks(r.LEAVE_BREAKS),
   }));
   employees.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }) || a.code.localeCompare(b.code));
   const s: any = set.data;
@@ -91,7 +106,7 @@ export async function getStaffEntData(): Promise<StaffEntData> {
         companyStart: day(s.COMPANY_START) || DEFAULT_SETTINGS.companyStart,
       }
     : DEFAULT_SETTINGS;
-  return { employees, settings };
+  return { employees, settings, breaksReady };
 }
 
 export type EmployeeInput = Omit<StaffEmployee, 'id'> & { id?: string };
@@ -107,6 +122,10 @@ function validateEmployee(e: EmployeeInput): string | null {
   if (!(e.full >= 0) || !(e.basic >= 0)) return 'Salaries must be zero or more.';
   if (e.basic > e.full) return 'Basic salary cannot be more than the full salary.';
   if (e.last && e.last < e.from) return 'Last working day is before the accrual start.';
+  for (const b of e.breaks) {
+    if (!DATE_RE.test(b.from) || !DATE_RE.test(b.to)) return 'Each no-allowance period needs both dates.';
+    if (b.to < b.from) return 'A no-allowance period ends before it starts.';
+  }
   return null;
 }
 
@@ -126,14 +145,23 @@ export async function saveStaffEntEmployee(input: EmployeeInput): Promise<Result
       LAST_DAY: input.last || null,
       NOTES: input.notes.trim() || null,
     };
+    const full = { ...row, LEAVE_BREAKS: input.breaks.map((b) => ({ from: b.from, to: b.to, note: b.note.trim() })) };
     const db = getSupabaseAdmin();
     if (input.id) {
-      const { data, error } = await db.from(EMPLOYEES).update(row).eq('ID', input.id).select('ID');
+      let { data, error } = await db.from(EMPLOYEES).update(full).eq('ID', input.id).select('ID');
+      if (missingBreaks(error)) {
+        if (input.breaks.length) return { success: false, error: BREAKS_SQL };
+        ({ data, error } = await db.from(EMPLOYEES).update(row).eq('ID', input.id).select('ID'));
+      }
       if (error) return { success: false, error: error.message };
       if (!data || data.length === 0) return { success: false, error: 'Not saved: the employee was not found.' };
       return { success: true, id: input.id };
     }
-    const { data, error } = await db.from(EMPLOYEES).insert(row).select('ID').single();
+    let { data, error } = await db.from(EMPLOYEES).insert(full).select('ID').single();
+    if (missingBreaks(error)) {
+      if (input.breaks.length) return { success: false, error: BREAKS_SQL };
+      ({ data, error } = await db.from(EMPLOYEES).insert(row).select('ID').single());
+    }
     if (error) return { success: false, error: error.message.includes('duplicate') ? 'This employee code already exists.' : error.message };
     return { success: true, id: String((data as any).ID) };
   } catch (e: any) {
