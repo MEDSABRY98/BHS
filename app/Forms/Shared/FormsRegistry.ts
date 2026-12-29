@@ -109,6 +109,27 @@ export const FORMS: FormDefinition[] = [
     path: '/Forms/InventoryAdjustment',
     prefix: 'IA',
   },
+  {
+    id: 'payment-request',
+    title: 'Payment Request',
+    description: 'Payment requisition on the company paper form: employee, amount, request type, payment method and purpose; PDF with approvals and disbursement boxes.',
+    path: '/Forms/PaymentRequest',
+    prefix: 'PR',
+  },
+  {
+    id: 'expense-declaration',
+    title: 'Expense Declaration',
+    description: 'Employee declaration for an expense with no invoice: expense details, supporting evidence and the signed declaration.',
+    path: '/Forms/ExpenseDeclaration',
+    prefix: 'ED',
+  },
+  {
+    id: 'custody-settlement',
+    title: 'Custody Settlement',
+    description: 'Settle a custody: the period, the total amount spent and the employee acknowledgment, with approval boxes.',
+    path: '/Forms/CustodySettlement',
+    prefix: 'CS',
+  },
 ];
 
 export const formById = (id: string) => FORMS.find((f) => f.id === id);

@@ -398,6 +398,12 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
         { id: 'grv-without-receiving-archive', label: 'GRV Without Receiving · Archive' },
         { id: 'inventory-adjustment', label: 'Inventory Adjustment' },
         { id: 'inventory-adjustment-archive', label: 'Inventory Adjustment · Archive' },
+        { id: 'payment-request', label: 'Payment Request' },
+        { id: 'payment-request-archive', label: 'Payment Request · Archive' },
+        { id: 'expense-declaration', label: 'Expense Declaration' },
+        { id: 'expense-declaration-archive', label: 'Expense Declaration · Archive' },
+        { id: 'custody-settlement', label: 'Custody Settlement' },
+        { id: 'custody-settlement-archive', label: 'Custody Settlement · Archive' },
     ],
     // Templates: each id opens its page (app/Templates/ToolsRegistry.ts)
     'templates': [

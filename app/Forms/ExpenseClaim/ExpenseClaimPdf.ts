@@ -124,7 +124,9 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim, refNo?: string
     styles: { font: 'helvetica', fontSize: 9.5, halign: 'center', valign: 'middle', cellPadding: 3, lineColor: C.border, lineWidth: { top: 0.2, bottom: 0.2, left: 0, right: 0 }, overflow: 'linebreak' },
     headStyles: { fillColor: C.navy, textColor: C.accent, fontStyle: 'bold', fontSize: 8.5, lineWidth: 0 },
     footStyles: { fillColor: C.navy, textColor: C.white, fontStyle: 'bold', fontSize: 10, lineWidth: 0 },
-    columnStyles: { 0: { cellWidth: 12, textColor: C.grey }, 1: { cellWidth: 32 }, [cols - 1]: { cellWidth: 46, fontStyle: 'bold' } },
+    tableWidth: CW,
+    // with no Beneficiary / Memo column the date takes the rest, so the table always fills the page
+    columnStyles: { 0: { cellWidth: 12, textColor: C.grey }, 1: { cellWidth: cols === 3 ? CW - 12 - 46 : 32 }, [cols - 1]: { cellWidth: 46, fontStyle: 'bold' } },
     didParseCell: (data: any) => {
       if ((data.section === 'body' || data.section === 'foot') && hasArabic(String(data.cell.text?.join(' ') || ''))) {
         data.cell.styles.font = 'Amiri';
