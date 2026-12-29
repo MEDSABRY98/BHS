@@ -1,21 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { InvoiceRow } from '@/types';
 import { parseDate } from '../CustomersTab/CstomersUtils';
-import { 
-  Settings2, 
-  CalendarDays, 
-  Users, 
-  Tags, 
-  Clock, 
-  CalendarClock, 
-  X, 
-  Check,
-  ChevronDown,
-  RotateCcw,
-  Filter,
-  CheckCircle2,
-  Wallet
-} from 'lucide-react';
+import { Eye, Settings2, CalendarDays, Users, Tags, Clock, CalendarClock, X, Check, ChevronDown, RotateCcw, Filter, CheckCircle2, Wallet, EyeOff, CircleSlash, CircleMinus, FileText, CalendarCheck } from 'lucide-react';
 import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
 
 interface FilterModalProps {
@@ -116,6 +102,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
     hideZeroBalanceOnly: false,
     hideNegativeBalanceOnly: false,
     agingMode: 'months' as 'days' | 'months',
+    hideMeatInvoices: false,
   });
 
   useEffect(() => {
@@ -134,6 +121,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
         hideZeroBalanceOnly: filters.hideZeroBalanceOnly || false,
         hideNegativeBalanceOnly: filters.hideNegativeBalanceOnly || false,
         agingMode: filters.agingMode || 'months',
+        hideMeatInvoices: filters.hideMeatInvoices || false,
       });
     }
   }, [isOpen, filters]);
@@ -321,6 +309,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
       hideZeroBalanceOnly: false,
       hideNegativeBalanceOnly: false,
       agingMode: 'months',
+      hideMeatInvoices: false,
     });
   };
 
@@ -340,6 +329,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
       hideZeroBalanceOnly: draftFilters.hideZeroBalanceOnly,
       hideNegativeBalanceOnly: draftFilters.hideNegativeBalanceOnly,
       agingMode: draftFilters.agingMode,
+      hideMeatInvoices: draftFilters.hideMeatInvoices,
     });
     onClose();
   };
@@ -365,6 +355,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
       case 'BALANCES':
         if (draftFilters.hideZeroAndNegativeBalance || draftFilters.hideZeroBalanceOnly || draftFilters.hideNegativeBalanceOnly) c++;
         if (draftFilters.agingMode !== 'months') c++;
+        if (draftFilters.hideMeatInvoices) c++;
         return c;
       case 'DATES':
         if (draftFilters.dateFrom) c++;
@@ -460,7 +451,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
               {activeTab === 'GENERAL' && (
                 <div className="space-y-8 max-w-2xl">
                   <div>
-                    <h4 className="text-lg font-bold text-slate-800 mb-6">General Settings</h4>
+                    <h4 className="text-lg font-bold text-slate-800 mb-6">General</h4>
                     <div className="space-y-5">
                       <CustomSelect
                         label="Customer Rating"
@@ -493,79 +484,67 @@ const FilterModal: React.FC<FilterModalProps> = ({
 
               
               {activeTab === 'BALANCES' && (
-                <div className="space-y-8 max-w-2xl">
+                <div className="space-y-8">
                   <div>
-                    <h4 className="text-lg font-bold text-slate-800 mb-6">Balance Filters</h4>
-                    <div className="space-y-4">
-                      {/* Hide Zero and Negative */}
-                      <label className="flex items-center justify-between cursor-pointer group bg-white border-2 border-slate-100 hover:border-indigo-200 p-4 rounded-2xl transition-all shadow-sm hover:shadow-md">
-                        <div>
-                          <p className="text-sm font-bold text-slate-800">Hide Zero & Negative Balance</p>
-                        </div>
-                        <div className="relative inline-flex items-center">
-                          <input
-                            type="checkbox"
-                            className="sr-only"
-                            checked={draftFilters.hideZeroAndNegativeBalance}
-                            onChange={(e) => updateDraftFilter('hideZeroAndNegativeBalance', e.target.checked)}
-                          />
-                          <div className={`w-12 h-6 rounded-full transition-colors duration-300 ${draftFilters.hideZeroAndNegativeBalance ? 'bg-indigo-500' : 'bg-slate-200'}`}></div>
-                          <div className={`absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-300 shadow-sm ${draftFilters.hideZeroAndNegativeBalance ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                        </div>
-                      </label>
-
-                      {/* Hide Zero Only */}
-                      <label className="flex items-center justify-between cursor-pointer group bg-white border-2 border-slate-100 hover:border-indigo-200 p-4 rounded-2xl transition-all shadow-sm hover:shadow-md">
-                        <div>
-                          <p className="text-sm font-bold text-slate-800">Hide Zero Balance Only</p>
-                        </div>
-                        <div className="relative inline-flex items-center">
-                          <input
-                            type="checkbox"
-                            className="sr-only"
-                            checked={draftFilters.hideZeroBalanceOnly}
-                            onChange={(e) => updateDraftFilter('hideZeroBalanceOnly', e.target.checked)}
-                          />
-                          <div className={`w-12 h-6 rounded-full transition-colors duration-300 ${draftFilters.hideZeroBalanceOnly ? 'bg-indigo-500' : 'bg-slate-200'}`}></div>
-                          <div className={`absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-300 shadow-sm ${draftFilters.hideZeroBalanceOnly ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                        </div>
-                      </label>
-
-                      {/* Hide Negative Only */}
-                      <label className="flex items-center justify-between cursor-pointer group bg-white border-2 border-slate-100 hover:border-indigo-200 p-4 rounded-2xl transition-all shadow-sm hover:shadow-md">
-                        <div>
-                          <p className="text-sm font-bold text-slate-800">Hide Negative Balance Only</p>
-                        </div>
-                        <div className="relative inline-flex items-center">
-                          <input
-                            type="checkbox"
-                            className="sr-only"
-                            checked={draftFilters.hideNegativeBalanceOnly}
-                            onChange={(e) => updateDraftFilter('hideNegativeBalanceOnly', e.target.checked)}
-                          />
-                          <div className={`w-12 h-6 rounded-full transition-colors duration-300 ${draftFilters.hideNegativeBalanceOnly ? 'bg-indigo-500' : 'bg-slate-200'}`}></div>
-                          <div className={`absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-300 shadow-sm ${draftFilters.hideNegativeBalanceOnly ? 'translate-x-6' : 'translate-x-0'}`}></div>
-                        </div>
-                      </label>
+                    <h4 className="text-lg font-bold text-slate-800 mb-6">Balances</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      {([
+                        { key: 'hideZeroAndNegativeBalance', label: 'Hide Zero & Negative Balance', icon: EyeOff },
+                        { key: 'hideZeroBalanceOnly', label: 'Hide Zero Balance Only', icon: CircleSlash },
+                        { key: 'hideNegativeBalanceOnly', label: 'Hide Negative Balance Only', icon: CircleMinus },
+                      ] as const).map(({ key, label, icon: Icon }) => {
+                        const on = Boolean(draftFilters[key]);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => updateDraftFilter(key, !on)}
+                            className={`relative flex flex-col items-center justify-center gap-3 h-36 px-3 rounded-2xl border-2 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 active:scale-95 ${on ? 'bg-indigo-50 border-indigo-500 shadow-lg shadow-indigo-100' : 'bg-white border-slate-100 shadow-sm hover:border-indigo-200 hover:shadow-md'}`}
+                          >
+                            <span className={`absolute top-3 right-3 flex items-center justify-center w-5 h-5 rounded-full transition-all ${on ? 'bg-indigo-600 text-white scale-100' : 'border-2 border-slate-200 scale-90'}`}>
+                              {on && <Check className="w-3 h-3" strokeWidth={4} />}
+                            </span>
+                            <span className={`flex items-center justify-center w-12 h-12 rounded-2xl transition-colors ${on ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                              <Icon className="w-6 h-6" />
+                            </span>
+                            <span className={`text-sm font-bold text-center leading-snug ${on ? 'text-indigo-800' : 'text-slate-700'}`}>{label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                     <div className="mt-8 pt-6 border-t border-slate-200">
-                      <h4 className="text-[11px] font-bold text-slate-400 mb-4 tracking-wider uppercase">Aging Calculation Mode</h4>
-                      <div className="flex bg-slate-100 p-1 rounded-xl shadow-sm border border-slate-200 w-full sm:w-96">
-                        <button
-                          onClick={() => updateDraftFilter('agingMode', 'days')}
-                          className={`flex-1 px-4 py-2.5 text-sm font-bold rounded-lg transition-colors text-center ${draftFilters.agingMode === 'days' ? 'bg-white text-indigo-700 shadow' : 'text-slate-500 hover:text-slate-700'}`}
-                          title="Aging counted from the invoice date (plus payment terms)"
-                        >
-                          Invoice Date
-                        </button>
-                        <button
-                          onClick={() => updateDraftFilter('agingMode', 'months')}
-                          className={`flex-1 px-4 py-2.5 text-sm font-bold rounded-lg transition-colors text-center ${draftFilters.agingMode === 'months' ? 'bg-white text-indigo-700 shadow' : 'text-slate-500 hover:text-slate-700'}`}
-                          title="Aging counted from the SOA date: month end of the invoice (plus payment terms)"
-                        >
-                          SOA Date
-                        </button>
+                      <h4 className="text-[11px] font-bold text-slate-400 mb-4 tracking-wider uppercase text-center">Aging Calculation Mode</h4>
+                      <div className="grid grid-cols-2 gap-4">
+                        {([
+                          { mode: 'days', label: 'Invoice Date', icon: FileText, title: 'Aging counted from the invoice date (plus payment terms)' },
+                          { mode: 'months', label: 'SOA Date', icon: CalendarCheck, title: 'Aging counted from the SOA date: month end of the invoice (plus payment terms)' },
+                        ] as const).map(({ mode, label, icon: Icon, title }) => {
+                          const on = draftFilters.agingMode === mode;
+                          return (
+                            <button
+                              key={mode}
+                              type="button"
+                              aria-pressed={on}
+                              title={title}
+                              onClick={() => updateDraftFilter('agingMode', mode)}
+                              className={`flex items-center justify-center gap-3 h-16 rounded-2xl border-2 text-sm font-bold cursor-pointer transition-all duration-200 active:scale-95 ${on ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-white border-slate-100 text-slate-600 shadow-sm hover:border-indigo-200 hover:text-indigo-700'}`}
+                            >
+                              <Icon className="w-5 h-5" />
+                              {label}
+                            </button>
+                          );
+                        })}
                       </div>
+                      <button
+                        type="button"
+                        aria-pressed={draftFilters.hideMeatInvoices}
+                        onClick={() => updateDraftFilter('hideMeatInvoices', !draftFilters.hideMeatInvoices)}
+                        className={`mt-4 w-full flex items-center justify-center gap-3 h-16 rounded-2xl border-2 text-sm font-bold cursor-pointer transition-all duration-200 active:scale-95 ${draftFilters.hideMeatInvoices ? 'bg-rose-600 border-rose-600 text-white shadow-lg shadow-rose-200' : 'bg-white border-slate-100 text-slate-600 shadow-sm hover:border-rose-200 hover:text-rose-700'}`}
+                      >
+                        {draftFilters.hideMeatInvoices ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        {draftFilters.hideMeatInvoices ? 'Meat Invoices Hidden' : 'Meat Invoices Shown'}
+                      </button>
                     </div>
 
                   </div>
@@ -575,7 +554,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
               {activeTab === 'DATES' && (
                 <div className="space-y-8 max-w-2xl">
                   <div>
-                    <h4 className="text-lg font-bold text-slate-800 mb-6">Time Period</h4>
+                    <h4 className="text-lg font-bold text-slate-800 mb-6">Dates</h4>
                     <div className="grid grid-cols-2 gap-5">
                       <div className="relative">
                         <label className="block text-[11px] font-bold text-slate-400 mb-2 tracking-wider uppercase">Date From</label>
@@ -606,7 +585,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                 <div className="space-y-6">
                   <div className="flex justify-between items-end mb-6">
                     <div>
-                      <h4 className="text-lg font-bold text-slate-800">Customer Classes</h4>
+                      <h4 className="text-lg font-bold text-slate-800">Classes</h4>
                     </div>
                     <div className="flex items-center space-x-2">
                       <button
@@ -656,7 +635,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                 <div className="space-y-6">
                   <div className="flex justify-between items-end mb-6">
                     <div>
-                      <h4 className="text-lg font-bold text-slate-800">Customer Tags</h4>
+                      <h4 className="text-lg font-bold text-slate-800">Tags</h4>
                     </div>
                     <div className="flex items-center space-x-2">
                       <button
@@ -706,7 +685,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                 <div className="space-y-6">
                   <div className="flex justify-between items-end mb-6">
                     <div>
-                      <h4 className="text-lg font-bold text-slate-800">Overdue Years</h4>
+                      <h4 className="text-lg font-bold text-slate-800">Years</h4>
                     </div>
                     <div className="flex items-center space-x-2">
                       <button
@@ -756,7 +735,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
                 <div className="space-y-6">
                   <div className="flex justify-between items-end mb-6">
                     <div>
-                      <h4 className="text-lg font-bold text-slate-800">Overdue Months</h4>
+                      <h4 className="text-lg font-bold text-slate-800">Months</h4>
                     </div>
                     <div className="flex items-center space-x-2">
                       <button

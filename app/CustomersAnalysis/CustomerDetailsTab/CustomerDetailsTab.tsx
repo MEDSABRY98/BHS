@@ -140,8 +140,9 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
 
   // PDF Export State
   const [showExportModal, setShowExportModal] = useState(false);
+  const [pdfSpin, setPdfSpin] = useState(false); // half turn of the PDF icon before the export window opens
   const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
-  const [pdfExportType, setPdfExportType] = useState<'all' | 'net'>('all');
+  const [pdfExportType, setPdfExportType] = useState<'all' | 'net'>('net');
   const [exportScope, setExportScope] = useState<'custom' | 'view' | 'selection'>('custom');
   const [exportFormat, setExportFormat] = useState<'pdf' | 'excel'>('pdf');
   const [shortenInvoiceNumbers, setShortenInvoiceNumbers] = useState(true);
@@ -558,10 +559,26 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
     });
   }, [invoices, selectedMatchingFilter, availableMatchingsWithResidual]);
 
-  // Initialize selected months with all available months
+  // Months offered in the export window: with Open Transactions, only months that still have open items
+  const exportMonths = useMemo(() => {
+    if (pdfExportType !== 'net') return availableMonths;
+    const monthsSet = new Set<string>();
+    toNetOnlyOpenInvoices(invoicesWithNetDebt).forEach(inv => {
+      const date = inv.date ? new Date(inv.date) : null;
+      if (date && !isNaN(date.getTime())) monthsSet.add(monthYearLabel(date));
+    });
+    return Array.from(monthsSet).sort((a, b) => new Date(`1 ${b}`).getTime() - new Date(`1 ${a}`).getTime());
+  }, [pdfExportType, availableMonths, invoicesWithNetDebt]);
+
+  const exportYears = useMemo(
+    () => Array.from(new Set(exportMonths.map(m => m.split(' ')[1]).filter(Boolean))).sort().reverse(),
+    [exportMonths],
+  );
+
+  // Initialize selected months with all the months offered
   useEffect(() => {
-    setSelectedMonths(availableMonths);
-  }, [availableMonths]);
+    setSelectedMonths(exportMonths);
+  }, [exportMonths]);
 
   // Reset selected months if they're no longer available in the filtered list
   useEffect(() => {
@@ -582,7 +599,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   }, [availableMonths]);
 
   const toggleYearSelection = (year: string) => {
-    const monthsInYear = availableMonths.filter(m => m.endsWith(year));
+    const monthsInYear = exportMonths.filter(m => m.endsWith(year));
     // Check if ALL months in this year are currently selected
     const allSelected = monthsInYear.every(m => selectedMonths.includes(m));
 
@@ -1643,10 +1660,10 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   };
 
   const toggleAllMonths = () => {
-    if (selectedMonths.length === availableMonths.length) {
+    if (selectedMonths.length === exportMonths.length) {
       setSelectedMonths([]);
     } else {
-      setSelectedMonths(availableMonths);
+      setSelectedMonths(exportMonths);
     }
   };
 
@@ -1745,8 +1762,8 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         }
       }
 
-      // Apply Net Only filter/transformation if selected
-      if (pdfExportType === 'net') {
+      // Open Transactions: keep what is still open (hand-picked rows are exported as they are)
+      if (pdfExportType === 'net' && exportScope !== 'selection') {
         finalInvoices = toNetOnlyOpenInvoices(finalInvoices);
         if (!monthsLabel.includes('(Net Only)')) {
           monthsLabel += ' (Net Only)';
@@ -2111,8 +2128,8 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
           setPdfExportType={setPdfExportType}
           shortenInvoiceNumbers={shortenInvoiceNumbers}
           setShortenInvoiceNumbers={setShortenInvoiceNumbers}
-          availableYears={availableYears}
-          availableMonths={availableMonths}
+          availableYears={exportYears}
+          availableMonths={exportMonths}
           selectedMonths={selectedMonths}
           setSelectedMonths={setSelectedMonths}
           filteredInvoices={filteredInvoices}
@@ -2141,8 +2158,8 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
             <button onClick={onBack} className="p-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center" title="Back to Customers">
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <button onClick={() => setShowExportModal(true)} className="h-10 w-10 flex items-center justify-center bg-rose-600 text-white rounded-xl hover:bg-rose-700 transition-all shadow-sm group" title="Export Report (Combined)">
-              <FileText className="h-5 w-5 transition-transform group-hover:scale-110" />
+            <button onClick={() => { setPdfSpin(true); setTimeout(() => { setShowExportModal(true); setPdfSpin(false); }, 300); }} className="h-10 w-10 flex items-center justify-center bg-rose-600 text-white rounded-xl hover:bg-rose-700 transition-all shadow-sm group" title="Export Report (Combined)">
+              <FileText className={`h-5 w-5 transition-transform duration-300 group-hover:scale-110 ${pdfSpin ? 'rotate-180' : ''}`} />
             </button>
             {customerEmails.length > 0 && (
               <>

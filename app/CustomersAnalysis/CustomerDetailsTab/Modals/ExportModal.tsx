@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, FileSpreadsheet, ListFilter, CheckSquare, Calendar, Settings2 } from 'lucide-react';
+import { FileText, FileSpreadsheet, ListFilter, CheckSquare, Calendar, Settings2, Loader2 } from 'lucide-react';
 
 interface InvoiceDetailModalProps {
   selectedInvoice: any;
@@ -63,7 +63,7 @@ interface ExportModalProps {
   selectedMonths: string[];
   setSelectedMonths: React.Dispatch<React.SetStateAction<string[]>>;
   filteredInvoices: any[];
-  handleExport: () => void;
+  handleExport: () => void | Promise<void>;
   toggleAllMonths: () => void;
   toggleMonthSelection: (month: string) => void;
   toggleYearSelection: (year: string) => void;
@@ -75,6 +75,20 @@ export function ExportModal({
   availableYears, availableMonths, selectedMonths,
   filteredInvoices, handleExport, toggleAllMonths, toggleMonthSelection, toggleYearSelection
 }: ExportModalProps) {
+  // a spinner on the export button until the file is made
+  const [exporting, setExporting] = React.useState(false);
+  const exportWithSpinner = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      // long enough to be seen: a small file is made at once
+      await new Promise((resolve) => window.setTimeout(resolve, 600));
+      await handleExport();
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (!show) return null;
 
   return (
@@ -171,7 +185,7 @@ export function ExportModal({
                           : 'bg-white text-gray-600 hover:bg-gray-50'
                           }`}
                       >
-                        <span>{type === 'all' ? 'Full Transactions' : 'Net Only (Unmatched)'}</span>
+                        <span>{type === 'all' ? 'Full Transactions' : 'Open Transactions'}</span>
                         {pdfExportType === type && <span className="text-blue-500">●</span>}
                       </button>
                     ))}
@@ -315,13 +329,14 @@ export function ExportModal({
             Cancel
           </button>
           <button
-            onClick={handleExport}
+            onClick={exportWithSpinner}
             className={`px-8 py-2.5 rounded-xl text-white font-bold shadow-lg shadow-green-200 transition-all transform active:scale-95 flex items-center gap-2 ${selectedMonths.length === 0 && exportScope === 'custom'
               ? 'bg-gray-300 cursor-not-allowed shadow-none'
               : 'bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700'
               }`}
-            disabled={selectedMonths.length === 0 && exportScope === 'custom'}
+            disabled={exporting || (selectedMonths.length === 0 && exportScope === 'custom')}
           >
+            {exporting && <Loader2 className="w-4 h-4 animate-spin" />}
             Export {exportFormat === 'pdf' ? 'PDF' : 'Excel'}
             {(exportScope === 'custom' && selectedMonths.length > 0) && (
               <span className="bg-white/20 px-2 py-0.5 rounded text-xs">

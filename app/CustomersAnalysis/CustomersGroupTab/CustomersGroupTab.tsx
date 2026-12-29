@@ -662,7 +662,14 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
     const statementTitle = viewMode === 'overdue' ? 'Group Overdue Statement' : 'Group Account Statement';
     try {
       const { generateGroupStatementPDF } = await import('./Pdf/GroupStatementUtils');
-      await generateGroupStatementPDF(statementTitle, groupCustomers, invoicesForSummary, isPrint);
+      // a tag stands for its customers in the heading; a customer with no tag keeps the name
+      const tagOf = new Map<string, string>();
+      data.forEach((r) => {
+        const tag = r.customerTag?.trim();
+        if (tag) tagOf.set(r.customerName, tag);
+      });
+      const heading = groupCustomers.length > 1 ? Array.from(new Set(groupCustomers.map((c) => tagOf.get(c) || c))) : groupCustomers;
+      await generateGroupStatementPDF(statementTitle, heading, invoicesForSummary, isPrint);
     } catch (error) {
       console.error('Error generating PDF:', error);
       alert('Error generating PDF.');

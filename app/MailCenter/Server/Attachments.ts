@@ -188,13 +188,12 @@ async function groupStatement(spec: Extract<AttachmentSpec, { kind: 'group-state
   );
   if (!list.length) throw new Error(`${spec.tag}: nothing to send for this choice`);
   const sorted = sortInvoicesByDateThenNumber(list);
-  const used = names.filter((n) => sorted.some((r) => r.customerName === n));
 
   const balance = round2(sorted.reduce((s, r) => s + (r.difference || 0), 0));
   const base = `${fileSafe(spec.tag)}_Group_Statement`;
   const files: MailFile[] = [];
   if (spec.format !== 'excel') {
-    const doc = await buildGroupStatementDoc('Group Account Statement', used, sorted, addArabicFontServer);
+    const doc = await buildGroupStatementDoc('Group Account Statement', [spec.tag], sorted, addArabicFontServer);
     files.push({ filename: `${base}.pdf`, content: Buffer.from(doc.output('arraybuffer')), contentType: PDF });
   }
   if (spec.format !== 'pdf') files.push({ filename: `${base}.xlsx`, content: await groupExcel(spec.tag, sorted), contentType: XLSX });

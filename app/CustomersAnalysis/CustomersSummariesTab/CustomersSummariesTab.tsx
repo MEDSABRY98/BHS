@@ -10,7 +10,7 @@ import {
   createColumnHelper,
   SortingState,
 } from '@tanstack/react-table';
-import { FileSpreadsheet, MapPin, ChevronDown, Search, Check, Loader2 } from 'lucide-react';
+import { FileSpreadsheet, Database, MapPin, ChevronDown, Search, Check, Loader2 } from 'lucide-react';
 import { InvoiceRow } from '@/types';
 import { useDebitData } from '../Context/DebitDataContext';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -414,22 +414,21 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
     () => [
       columnHelper.accessor('customerName', {
         header: 'Customer Name',
-        cell: (info) => {
-          const city = info.row.original.city;
-          return (
-            <div className="flex items-start justify-center gap-2 w-full">
-              <span className="font-medium text-gray-900 whitespace-normal break-words leading-snug text-center min-w-0">
-                {info.getValue()}
-              </span>
-              {city && (
-                <span className="inline-flex items-center gap-1 shrink-0 text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md uppercase tracking-wide mt-0.5">
-                  <MapPin className="w-3 h-3" />
-                  {city}
-                </span>
-              )}
-            </div>
-          );
-        },
+        cell: (info) => (
+          <span className="block font-medium text-gray-900 whitespace-normal break-words leading-snug">{info.getValue()}</span>
+        ),
+      }),
+      columnHelper.accessor('city', {
+        header: 'City',
+        cell: (info) =>
+          info.getValue() ? (
+            <span className="inline-flex max-w-full items-center gap-1 text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md uppercase tracking-wide">
+              <MapPin className="w-3 h-3 shrink-0" />
+              <span className="truncate">{info.getValue()}</span>
+            </span>
+          ) : (
+            <span className="text-slate-300">-</span>
+          ),
       }),
       columnHelper.accessor('netSalesPrev', {
         header: formatNetSalesHeader(previousYear),
@@ -508,23 +507,29 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
   return (
     <div className="p-6 space-y-6 max-w-[1700px] mx-auto w-full">
       <TabHeader tabId="customers-summaries" />
-      <div className="flex items-center bg-white p-4 rounded-xl shadow-sm border border-slate-200 relative gap-4 z-40">
-        <div className="flex-1 flex justify-center items-center gap-3 flex-wrap">
-          <input
-            type="text"
-            placeholder="Search by customer or city..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-slate-50 transition-all focus:bg-white text-center"
-          />
+      <div className="relative z-40 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_15rem_15rem_3rem] gap-3 bg-white p-3 rounded-2xl shadow-sm border border-slate-200">
+          <div className="relative min-w-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search by customer or city..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              dir="auto"
+              className="w-full h-12 pl-11 pr-4 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 placeholder:font-medium placeholder:text-slate-400 transition-all focus:outline-none focus:bg-white focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+            />
+          </div>
 
-          <div className="relative min-w-[200px] shrink-0" ref={salesSourceDropdownRef}>
+          <div className="relative min-w-0" ref={salesSourceDropdownRef}>
             <button
               type="button"
               onClick={() => setSalesSourceOpen((open) => !open)}
-              className="w-full whitespace-nowrap px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-semibold text-slate-700 flex items-center justify-between gap-3 transition-all hover:bg-white hover:border-slate-300 shadow-sm"
+              className="w-full h-12 whitespace-nowrap px-4 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-semibold text-slate-700 flex items-center justify-between gap-3 transition-all hover:bg-white hover:border-slate-300 shadow-sm"
             >
-              <span className="text-sm truncate">{selectedSalesSourceLabel}</span>
+              <span className="inline-flex items-center gap-2 flex-1 min-w-0">
+                <Database className="w-4 h-4 text-blue-500 shrink-0" />
+                <span className="text-sm truncate">{selectedSalesSourceLabel}</span>
+              </span>
               {salesLoading ? (
                 <Loader2 className="w-4 h-4 text-blue-500 animate-spin shrink-0" />
               ) : (
@@ -561,11 +566,11 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
             )}
           </div>
 
-          <div className="relative min-w-[220px] shrink-0" ref={cityDropdownRef}>
+          <div className="relative min-w-0" ref={cityDropdownRef}>
             <button
               type="button"
               onClick={() => setCityDropdownOpen((open) => !open)}
-              className="w-full min-w-[220px] whitespace-nowrap px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-semibold text-slate-700 flex items-center justify-between gap-3 transition-all hover:bg-white hover:border-slate-300 shadow-sm"
+              className="w-full h-12 whitespace-nowrap px-4 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-semibold text-slate-700 flex items-center justify-between gap-3 transition-all hover:bg-white hover:border-slate-300 shadow-sm"
             >
               <span className="inline-flex items-center gap-2 flex-1 min-w-0">
                 <MapPin className="w-4 h-4 text-blue-500 shrink-0" />
@@ -647,16 +652,14 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
               </div>
             )}
           </div>
-        </div>
-        <div className="shrink-0 flex items-center gap-2">
           <button
+            type="button"
             onClick={exportToExcel}
-            className="flex items-center justify-center h-10 w-10 bg-emerald-600 text-white rounded-xl shadow-sm hover:bg-emerald-700 transition-colors"
+            className="flex items-center justify-center h-12 w-full bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-xl hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all cursor-pointer"
             title="Export to Excel"
           >
             <FileSpreadsheet className="h-5 w-5" />
           </button>
-        </div>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200">
@@ -671,7 +674,8 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
                     {headerGroup.headers.map((header) => {
                       const id = header.column.id;
                       let width = '8%';
-                      if (id === 'customerName') width = '26%';
+                      if (id === 'customerName') width = '20%';
+                      if (id === 'city') width = '9%';
                       if (id === 'growth') width = '7%';
                       return (
                         <th
@@ -698,7 +702,8 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
                     {row.getVisibleCells().map((cell) => {
                       const id = cell.column.id;
                       let width = '8%';
-                      if (id === 'customerName') width = '26%';
+                      if (id === 'customerName') width = '20%';
+                      if (id === 'city') width = '9%';
                       if (id === 'growth') width = '7%';
                       return (
                         <td
@@ -724,9 +729,10 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
 
                   return (
                     <tr className="bg-slate-800 text-white font-bold border-t-2 border-slate-900">
-                      <td className="px-4 py-4 text-center whitespace-normal align-top" style={{ width: '26%' }}>
+                      <td className="px-4 py-4 text-center whitespace-normal align-top" style={{ width: '20%' }}>
                         TOTAL
                       </td>
+                      <td className="px-4 py-4" />
                       <td className="px-4 py-4 text-center whitespace-nowrap text-emerald-400">
                         {totalNetPrev.toLocaleString('en-US')}
                       </td>

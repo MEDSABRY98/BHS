@@ -28,16 +28,8 @@ const C = {
 const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const short = (n: number) => new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
-export async function generateMonthlyChartPdf({ name, term, year, months, cards }: MonthlyPdfData) {
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  enableArabicBidi(doc);
-  if (hasArabicText(name)) {
-    try {
-      await addArabicFont(doc);
-    } catch {
-      // continue without the Arabic font
-    }
-  }
+/** One supplier on the current page. */
+function drawSupplierPage(doc: jsPDF, { name, term, year, months, cards }: MonthlyPdfData) {
   const W = 297;
   const M = 12;
   const text = (value: string, x: number, y: number, size: number, color: RGB, bold = false, align: 'left' | 'center' | 'right' = 'left') => {
@@ -107,7 +99,36 @@ export async function generateMonthlyChartPdf({ name, term, year, months, cards 
     doc.rect(x as number, 196, 3.5, 3.5, 'F');
     text(label as string, (x as number) + 5, 199, 8.5, C.grey, true);
   });
+}
 
-  const safeName = name.replace(/[\\/:*?"<>|]+/g, ' ').trim();
-  saveTrackedPdf(doc, `${safeName} Monthly Purchases ${year - 1}-${year}.pdf`);
+async function createDoc(names: string[]) {
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  enableArabicBidi(doc);
+  if (names.some(hasArabicText)) {
+    try {
+      await addArabicFont(doc);
+    } catch {
+      // continue without the Arabic font
+    }
+  }
+  return doc;
+}
+
+export async function generateMonthlyChartPdf(data: MonthlyPdfData) {
+  const doc = await createDoc([data.name]);
+  drawSupplierPage(doc, data);
+  const safeName = data.name.replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  saveTrackedPdf(doc, `${safeName} Monthly Purchases ${data.year - 1}-${data.year}.pdf`);
+}
+
+/** One file, a page for each supplier, in the order given. */
+export async function generateAllMonthlyChartsPdf(list: MonthlyPdfData[]) {
+  if (!list.length) return;
+  const doc = await createDoc(list.map((d) => d.name));
+  list.forEach((data, i) => {
+    if (i) doc.addPage();
+    drawSupplierPage(doc, data);
+  });
+  const { year } = list[0];
+  saveTrackedPdf(doc, `Suppliers Monthly Purchases ${year - 1}-${year}.pdf`);
 }

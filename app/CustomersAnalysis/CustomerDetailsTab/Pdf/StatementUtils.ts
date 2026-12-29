@@ -2,15 +2,7 @@
 
 import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
-import { sortInvoicesByDateThenNumber } from '@/app/CustomersAnalysis/CustomerDetailsTab/Utils';
-import {
-  addPageNumbers,
-  buildAccountStatementDoc,
-  drawStatementFooter,
-  drawStatementHeader,
-  generateTableData,
-  getTableOptions,
-} from './StatementCore';
+import { addPageNumbers, buildAccountStatementDoc, drawAccountStatement } from './StatementCore';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 
 // The drawing lives in StatementCore.ts (also used on the server by Mail Center).
@@ -57,36 +49,11 @@ export async function generateBulkCustomerStatementsPDF(
   doc.setProperties({ title: 'Bulk_Statements' });
   await addArabicFont(doc);
 
-  const margin = 8;
-  const pageWidth = doc.internal.pageSize.getWidth();
-
-  for (let i = 0; i < statements.length; i++) {
-    const { customerName, invoices: rawInvoices } = statements[i];
-    const sortedInvoices = sortInvoicesByDateThenNumber(rawInvoices);
-    
+  statements.forEach(({ customerName, invoices }, i) => {
     if (i > 0) doc.addPage();
-    
-    let yPosition = drawStatementHeader(doc, customerName, sortedInvoices, margin, pageWidth);
-    
-    const tableData = generateTableData(sortedInvoices, shortenInvoiceNumbers);
-    const tableOptions = getTableOptions(tableData, sortedInvoices, yPosition, margin, pageWidth);
+    drawAccountStatement(doc, autoTable, customerName, invoices, shortenInvoiceNumbers);
+  });
+  addPageNumbers(doc);
 
-    if (typeof (doc as any).autoTable === 'function') {
-      (doc as any).autoTable(tableOptions);
-    } else if (typeof autoTable === 'function') {
-      autoTable(doc, tableOptions as any);
-    }
-
-    const finalY = (doc as any).lastAutoTable?.finalY || yPosition + 10;
-    
-    const totalDebit = sortedInvoices.reduce((sum, inv) => sum + inv.debit, 0);
-    const totalCredit = sortedInvoices.reduce((sum, inv) => sum + inv.credit, 0);
-    const totalNetDebt = totalDebit - totalCredit;
-
-    drawStatementFooter(doc, sortedInvoices.length, totalNetDebt, finalY, margin, pageWidth);
-  }
-  
-  addPageNumbers(doc, pageWidth, margin);
-  
   return doc.output('blob');
 }

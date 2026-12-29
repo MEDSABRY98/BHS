@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { FileDown, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { SupplierTransaction } from '../Service/suppliers_service';
-import { buildMonthly, changePercent, round2 } from './AnalyticsData';
+import { buildMonthly, monthlyCards } from './AnalyticsData';
 import { generateMonthlyChartPdf } from './MonthlyChartPdf';
 
 interface Props {
@@ -22,22 +22,8 @@ const barLabel = (v: unknown) => (Number(v) ? short(Number(v)) : '');
 /** Net purchases of one supplier, January → December: last year beside this year. */
 export default function MonthlyChartModal({ supplier, transactions, year, onClose }: Props) {
   const months = useMemo(() => buildMonthly(transactions, supplier.id, year), [transactions, supplier.id, year]);
-  const total = (key: 'previous' | 'current') => months.reduce((s, m) => s + m[key], 0);
-
-  const previous = round2(total('previous'));
-  const current = round2(total('current'));
-  const difference = round2(current - previous);
-  const percent = changePercent(previous, current);
-  const tone = (n: number | null) => (!n ? 'text-slate-900' : n > 0 ? 'text-emerald-600' : 'text-rose-600');
-  // the running year is averaged over the months that have started, a finished one over 12
-  const now = new Date();
-  const elapsed = year === now.getFullYear() ? now.getMonth() + 1 : 12;
-  const cards: { label: string; value: string; color: string; average?: number }[] = [
-    { label: `Purchases ${year - 1}`, value: money(previous), color: 'text-slate-900', average: previous / 12 },
-    { label: `Purchases ${year}`, value: money(current), color: 'text-slate-900', average: current / elapsed },
-    { label: 'Difference', value: money(difference), color: tone(difference) },
-    { label: 'Change %', value: percent === null ? '—' : `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`, color: tone(percent) },
-  ];
+  const cards = useMemo(() => monthlyCards(months, year), [months, year]);
+  const tone = (n?: number | null) => (!n ? 'text-slate-900' : n > 0 ? 'text-emerald-600' : 'text-rose-600');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -76,7 +62,7 @@ export default function MonthlyChartModal({ supplier, transactions, year, onClos
             {cards.map((c) => (
               <div key={c.label} className="rounded-2xl border border-slate-100 bg-slate-50 p-4 text-center">
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{c.label}</p>
-                <p className={`mt-1 text-xl font-black ${c.color}`}>{c.value}</p>
+                <p className={`mt-1 text-xl font-black ${tone(c.sign)}`}>{c.value}</p>
                 {c.average !== undefined && (
                   <p className="mt-1 text-xs font-bold text-slate-500">Monthly Avg: {money(c.average)}</p>
                 )}

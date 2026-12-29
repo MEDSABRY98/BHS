@@ -1,12 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, FileSpreadsheet, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, FileSpreadsheet, FileText, Loader2, Search } from 'lucide-react';
 import NoData from '../../Components/DataState/NoDataTab';
 import { exportStyledExcel } from '../../Components/Export/ExcelExport';
 import { useSuppliersData } from '../Context/SuppliersDataContext';
-import { buildAnalytics, changePercent, round2, type AnalyticsRow } from './AnalyticsData';
+import { buildAnalytics, buildMonthly, changePercent, monthlyCards, round2, type AnalyticsRow } from './AnalyticsData';
 import MonthlyChartModal from './MonthlyChartModal';
+import { generateAllMonthlyChartsPdf } from './MonthlyChartPdf';
 
 type SortKey = 'name' | 'term' | 'previous' | 'current' | 'difference' | 'percent';
 
@@ -20,6 +21,7 @@ export default function AnalyticsTab() {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'name', desc: false });
   const [chartOf, setChartOf] = useState<{ id: string; name: string; term: AnalyticsRow['term'] } | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const year = new Date().getFullYear();
 
   const all = useMemo(() => buildAnalytics(suppliers, allTransactions, year), [suppliers, allTransactions, year]);
@@ -75,6 +77,24 @@ export default function AnalyticsTab() {
     );
   };
 
+  // the suppliers on screen (same search and order), a page each
+  const exportToPdf = async () => {
+    if (!rows.length || pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      // let the spinner show before the pages are drawn
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await generateAllMonthlyChartsPdf(
+        rows.map((r) => {
+          const months = buildMonthly(allTransactions, r.id, year);
+          return { name: r.name, term: r.term, year, months, cards: monthlyCards(months, year) };
+        }),
+      );
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -82,6 +102,9 @@ export default function AnalyticsTab() {
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">Supplier Analytics</h2>
           <button type="button" onClick={() => void exportToExcel()} title="Export to Excel" className="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer">
             <FileSpreadsheet className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={() => void exportToPdf()} disabled={pdfBusy || !rows.length} title="Download PDF (a page for each supplier)" className="flex items-center justify-center w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-default">
+            {pdfBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
           </button>
         </div>
         <div className="relative">

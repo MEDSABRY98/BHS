@@ -4,6 +4,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { getCustomerEmails, getLuluCustomerEmails } from '@/app/Emails/Service/email_service';
 import { getDebitData, getDebitMetadata } from '../Service/debit_service';
 import { buildInvoicesByCustomer } from '../Utils/DebitIndexes';
+import { withoutMeatInvoices } from '../Utils/MeatInvoices';
+import { getSalesInvoiceKeys } from '@/app/Reports/MairDebit/MairDebitService';
+import { invoiceKey, SPLIT } from '@/app/Reports/MairDebit/MairDebitData';
 import { InvoiceRow } from '@/types';
 import { toast } from '@/app/Components/Notification';
 
@@ -28,6 +31,7 @@ export interface GlobalDebitFilters {
   hideZeroBalanceOnly: boolean;
   hideNegativeBalanceOnly: boolean;
   agingMode: 'days' | 'months';
+  hideMeatInvoices?: boolean;
 }
 
 export interface DebitDataContextValue {
@@ -76,7 +80,7 @@ export function DebitDataProvider({
   children: React.ReactNode;
   enabled: boolean;
 }) {
-  const [data, setData] = useState<InvoiceRow[]>([]);
+  const [allData, setData] = useState<InvoiceRow[]>([]);
   const [metaLoading, setMetaLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [dataReady, setDataReady] = useState(false);
@@ -106,6 +110,31 @@ export function DebitDataProvider({
   const fullDataRequestId = useRef(0);
   const fullDataPromiseRef = useRef<Promise<void> | null>(null);
   const emailsLoadedRef = useRef(false);
+
+  // the invoice numbers of the Sales DB, needed only to tell the meat invoices apart
+  const [salesKeys, setSalesKeys] = useState<Set<string> | null>(null);
+  const hideMeat = Boolean(globalFilters.hideMeatInvoices);
+  useEffect(() => {
+    if (!hideMeat) return;
+    let cancelled = false;
+    const giveUp = (message: string) => {
+      if (cancelled) return;
+      toast.error(message);
+      setGlobalFilters((f) => ({ ...f, hideMeatInvoices: false }));
+    };
+    getSalesInvoiceKeys(SPLIT)
+      .then((keys) => {
+        // with no sales at all every Mair invoice would look like meat
+        if (!keys.length) return giveUp("No sales invoices found, so the meat invoices can't be told apart");
+        if (!cancelled) setSalesKeys(new Set(keys.map(invoiceKey)));
+      })
+      .catch(() => giveUp('Could not load the sales invoices, meat invoices are still shown'));
+    return () => {
+      cancelled = true;
+    };
+  }, [hideMeat, dataVersion]);
+
+  const data = useMemo(() => (hideMeat && salesKeys ? withoutMeatInvoices(allData, salesKeys) : allData), [allData, hideMeat, salesKeys]);
 
   const invoicesByCustomer = useMemo(() => buildInvoicesByCustomer(data), [data]);
 

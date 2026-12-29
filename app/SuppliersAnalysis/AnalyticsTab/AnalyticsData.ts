@@ -50,6 +50,26 @@ export function buildMonthly(transactions: SupplierTransaction[], supplierId: st
   return months.map((m) => ({ ...m, previous: round2(m.previous), current: round2(m.current) }));
 }
 
+/** The four figures above a supplier's monthly chart (`sign` colours the difference). */
+export function monthlyCards(months: { previous: number; current: number }[], year: number) {
+  const total = (key: 'previous' | 'current') => round2(months.reduce((s, m) => s + m[key], 0));
+  const previous = total('previous');
+  const current = total('current');
+  const difference = round2(current - previous);
+  const percent = changePercent(previous, current);
+  const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // the running year is averaged over the months that have started, a finished one over 12
+  const now = new Date();
+  const elapsed = year === now.getFullYear() ? now.getMonth() + 1 : 12;
+  const cards: { label: string; value: string; sign?: number | null; average?: number }[] = [
+    { label: `Purchases ${year - 1}`, value: money(previous), average: previous / 12 },
+    { label: `Purchases ${year}`, value: money(current), average: current / elapsed },
+    { label: 'Difference', value: money(difference), sign: difference },
+    { label: 'Change %', value: percent === null ? '—' : `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%`, sign: percent },
+  ];
+  return cards;
+}
+
 /** Net purchases (invoices − returns) of each supplier in `year - 1` and `year`. */
 export function buildAnalytics(suppliers: SupplierRecord[], transactions: SupplierTransaction[], year: number): AnalyticsRow[] {
   const sums = new Map<string, { previous: number; current: number }>();

@@ -164,7 +164,7 @@ export default function DebitSidebar({
 
       <SidebarFooter isCollapsed={isCollapsed}>
         <SidebarCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
-        <SidebarFilterButton onClick={() => setIsFilterModalOpen(true)} active={(globalFilters.customerRating !== 'ALL' || globalFilters.selectedSalesRep !== 'ALL' || globalFilters.emailFilter !== 'ALL' || globalFilters.overdueMonth.length > 0 || globalFilters.overdueYear.length > 0 || globalFilters.selectedCustomerTags.length > 0 || globalFilters.selectedCustomerClasses.length > 0 || globalFilters.dateTo !== '' || globalFilters.dateFrom !== '' || globalFilters.hideZeroAndNegativeBalance || globalFilters.hideZeroBalanceOnly || globalFilters.hideNegativeBalanceOnly)} title="Global Filters" />
+        <SidebarFilterButton onClick={() => setIsFilterModalOpen(true)} active={(globalFilters.customerRating !== 'ALL' || globalFilters.selectedSalesRep !== 'ALL' || globalFilters.emailFilter !== 'ALL' || globalFilters.overdueMonth.length > 0 || globalFilters.overdueYear.length > 0 || globalFilters.selectedCustomerTags.length > 0 || globalFilters.selectedCustomerClasses.length > 0 || globalFilters.dateTo !== '' || globalFilters.dateFrom !== '' || globalFilters.hideZeroAndNegativeBalance || globalFilters.hideZeroBalanceOnly || globalFilters.hideNegativeBalanceOnly || Boolean(globalFilters.hideMeatInvoices))} title="Global Filters" />
         <SidebarRefreshButton onClick={onRefresh} refreshing={isRefreshing} />
       </SidebarFooter>
 
