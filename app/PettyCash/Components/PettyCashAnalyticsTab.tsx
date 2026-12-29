@@ -326,6 +326,7 @@ export default function PettyCashAnalyticsTab({ items }: { items: PettyCash[] })
         <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">Analytics</h1>
         <div className="w-56 shrink-0">
           <MultiSelect
+            matchWidth
             value={employees}
             options={employeeOptions}
             onChange={(v) => {
@@ -342,6 +343,7 @@ export default function PettyCashAnalyticsTab({ items }: { items: PettyCash[] })
         </div>
         <div className="w-56 shrink-0">
           <MultiSelect
+            matchWidth
             value={claims}
             options={claimOptions}
             onChange={setClaims}
