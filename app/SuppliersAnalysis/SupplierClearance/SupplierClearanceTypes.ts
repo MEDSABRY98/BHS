@@ -50,11 +50,25 @@ export interface ClearanceItem {
 
 export interface SupplierClearance {
   DATE: string; // yyyy-mm-dd
+  PERIOD?: string; // yyyy-mm (forms saved before it existed have none)
   SUPPLIER_NAME: string;
   ITEMS: ClearanceItem[];
   DECISION: ClearanceDecision;
   NOTES: string;
 }
+
+// the period a clearance covers: by default the month before its date
+export const previousMonth = (date: string) => {
+  const [y, m] = date.split('-').map(Number);
+  if (!y || !m) return '';
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+};
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const periodLabel = (period: string) => {
+  const [y, m] = period.split('-').map(Number);
+  return y && MONTHS[m - 1] ? `${MONTHS[m - 1]} ${y}` : '';
+};
 
 export const decisionLabel = (d: ClearanceDecision) => DECISIONS.find((x) => x.id === d)?.label || d;
 export const answerLabel = (a: ClearanceAnswer) => ANSWERS.find((x) => x.id === a)?.label || (a === 'na' ? 'N/A' : a);

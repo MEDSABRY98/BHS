@@ -13,6 +13,7 @@ import FormShell from '@/app/Forms/Shared/FormShell';
 import { formatDate, uaeToday } from '@/app/Forms/Shared/FormsUtils';
 import type { FormTabId, FormEditorContext } from '@/app/Forms/Shared/FormsArchiveTypes';
 import {
+  previousMonth,
   ANSWERS,
   CHECKPOINTS,
   DECISIONS,
@@ -57,6 +58,8 @@ function SupplierClearanceForm({ ctx }: { ctx: FormEditorContext<SupplierClearan
   const savedItem = (id: string) => init?.ITEMS?.find((i) => i.ID === id);
 
   const [date, setDate] = useState(init?.DATE || uaeToday());
+  const [pickedPeriod, setPickedPeriod] = useState(init?.PERIOD || '');
+  const period = pickedPeriod || previousMonth(date);
   const [supplier, setSupplier] = useState(init?.SUPPLIER_NAME || '');
   const [suppliers, setSuppliers] = useState<ClearanceSupplier[] | null>(null);
   const [answers, setAnswers] = useState<Record<string, ClearanceAnswer | ''>>(() =>
@@ -101,6 +104,7 @@ function SupplierClearanceForm({ ctx }: { ctx: FormEditorContext<SupplierClearan
 
   const reset = () => {
     setDate(uaeToday());
+    setPickedPeriod('');
     setSupplier('');
     setAnswers(Object.fromEntries(CHECKPOINTS.map((c) => [c.id, ''])));
     setDecision('');
@@ -128,6 +132,7 @@ function SupplierClearanceForm({ ctx }: { ctx: FormEditorContext<SupplierClearan
     }
     return {
       DATE: date,
+      PERIOD: period,
       SUPPLIER_NAME: supplier.trim(),
       ITEMS: CHECKPOINTS.map((c) => ({ ID: c.id, SECTION: c.section, TEXT: c.text, ANSWER: answers[c.id] as ClearanceAnswer, REMARK: '' })),
       DECISION: decision as ClearanceDecision,
@@ -175,13 +180,19 @@ function SupplierClearanceForm({ ctx }: { ctx: FormEditorContext<SupplierClearan
         <div className="h-[2px] bg-[#C4A052]" />
 
         <div className="p-5 sm:p-7 space-y-6">
-          {/* Date · Supplier */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Date · Period · Supplier */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <label className={`rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3 block cursor-pointer focus-within:border-[#C4A052] focus-within:ring-4 focus-within:ring-[#C4A052]/15 transition-all ${err('date')}`}>
               <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 flex items-center gap-1.5">
                 <CalendarDays className="w-3 h-3" /> Date
               </span>
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 w-full bg-transparent text-base font-black text-slate-900 focus:outline-none" />
+            </label>
+            <label className="rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3 block cursor-pointer focus-within:border-[#C4A052] focus-within:ring-4 focus-within:ring-[#C4A052]/15 transition-all">
+              <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 flex items-center gap-1.5">
+                <CalendarDays className="w-3 h-3" /> Period
+              </span>
+              <input type="month" value={period} onChange={(e) => setPickedPeriod(e.target.value)} className="mt-1 w-full bg-transparent text-base font-black text-slate-900 focus:outline-none" />
             </label>
             <div className="sm:col-span-2">
               <label className={labelCls}>Supplier Name *</label>

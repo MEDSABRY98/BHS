@@ -11,7 +11,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { drawSignatures, signaturesHeight } from '@/app/Components/Signatures/DrawSignatures';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { COMPANY_NAME, formatLongDate } from '@/app/Forms/Shared/FormsUtils';
-import { answerLabel, decisionLabel, type ClearanceDecision, type SupplierClearance } from './SupplierClearanceTypes';
+import { answerLabel, decisionLabel, periodLabel, previousMonth, type ClearanceDecision, type SupplierClearance } from './SupplierClearanceTypes';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 type RGB = [number, number, number];
@@ -104,12 +104,12 @@ export async function generateSupplierClearancePdf(form: SupplierClearance) {
     doc.text(t1, W - M - (doc.getTextWidth(t1) + sp * (t1.length - 1)), 18.5, { charSpace: sp });
     doc.text(t2, W - M - (doc.getTextWidth(t2) + sp * (t2.length - 1)), 25, { charSpace: sp });
 
-    // ── Date + Supplier in one row (the name gets the wider box) ──
+    // ── Date + Period + Supplier in one row (the name gets the wider box) ──
     let y = 36;
     const rowH = 19;
-    const dateW = 50;
+    const dateW = 42;
     const gapW = 6;
-    const supW = CW - dateW - gapW;
+    const supW = CW - (dateW + gapW) * 2;
 
     doc.setDrawColor(...C.border);
     doc.setLineWidth(0.3);
@@ -121,7 +121,16 @@ export async function generateSupplierClearancePdf(form: SupplierClearance) {
     doc.setTextColor(...C.ink);
     doc.text(formatLongDate(form.DATE), M + 6, y + 13.8);
 
-    const sx = M + dateW + gapW;
+    const px = M + dateW + gapW;
+    doc.setFillColor(...C.soft);
+    doc.roundedRect(px, y, dateW, rowH, 2.5, 2.5, 'FD');
+    label('Period', px + 6, y + 6.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.6);
+    doc.setTextColor(...C.ink);
+    doc.text(periodLabel(form.PERIOD || previousMonth(form.DATE)), px + 6, y + 13.8);
+
+    const sx = px + dateW + gapW;
     doc.setDrawColor(...C.border);
     doc.setFillColor(...C.white);
     doc.roundedRect(sx, y, supW, rowH, 2.5, 2.5, 'FD');
