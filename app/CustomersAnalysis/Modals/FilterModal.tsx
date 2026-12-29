@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   Wallet
 } from 'lucide-react';
+import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
 
 interface FilterModalProps {
   isOpen: boolean;
@@ -114,7 +115,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
     hideZeroAndNegativeBalance: false,
     hideZeroBalanceOnly: false,
     hideNegativeBalanceOnly: false,
-    agingMode: 'days' as 'days' | 'months',
+    agingMode: 'months' as 'days' | 'months',
   });
 
   useEffect(() => {
@@ -132,7 +133,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
         hideZeroAndNegativeBalance: filters.hideZeroAndNegativeBalance || false,
         hideZeroBalanceOnly: filters.hideZeroBalanceOnly || false,
         hideNegativeBalanceOnly: filters.hideNegativeBalanceOnly || false,
-        agingMode: filters.agingMode || 'days',
+        agingMode: filters.agingMode || 'months',
       });
     }
   }, [isOpen, filters]);
@@ -175,7 +176,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
             const invNetDebt = inv.debit - inv.credit;
             if (invNetDebt <= 0.01) return;
             const targetDate = inv.dueDate ? parseDate(inv.dueDate) : (inv.date ? parseDate(inv.date) : null);
-            if (targetDate && targetDate < today) {
+            if (targetDate && computeDaysOverdue(inv.dueDate, inv.date, today, inv.paymentTerm, filters.agingMode || 'months') > 0) {
               const label = formatMonthYear(targetDate);
               if (!monthsMap.has(label)) {
                 monthsMap.set(label, new Date(targetDate.getFullYear(), targetDate.getMonth(), 1));
@@ -187,7 +188,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
           let maxDebit = -1;
           group.forEach(inv => { if (inv.debit > maxDebit) { maxDebit = inv.debit; firstInv = inv; } });
           const targetDate = firstInv.dueDate ? parseDate(firstInv.dueDate) : (firstInv.date ? parseDate(firstInv.date) : null);
-          if (targetDate && targetDate < today) {
+          if (targetDate && computeDaysOverdue(firstInv.dueDate, firstInv.date, today, firstInv.paymentTerm, filters.agingMode || 'months') > 0) {
             const label = formatMonthYear(targetDate);
             if (!monthsMap.has(label)) {
               monthsMap.set(label, new Date(targetDate.getFullYear(), targetDate.getMonth(), 1));
@@ -200,7 +201,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
     return Array.from(monthsMap.entries())
       .sort((a, b) => a[1].getTime() - b[1].getTime())
       .map(entry => entry[0]);
-  }, [data]);
+  }, [data, filters.agingMode]);
 
   const uniqueYears = useMemo(() => {
     const years = new Set<string>();
@@ -319,7 +320,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
       hideZeroAndNegativeBalance: false,
       hideZeroBalanceOnly: false,
       hideNegativeBalanceOnly: false,
-      agingMode: 'days',
+      agingMode: 'months',
     });
   };
 
@@ -363,7 +364,7 @@ const FilterModal: React.FC<FilterModalProps> = ({
         return c;
       case 'BALANCES':
         if (draftFilters.hideZeroAndNegativeBalance || draftFilters.hideZeroBalanceOnly || draftFilters.hideNegativeBalanceOnly) c++;
-        if (draftFilters.agingMode !== 'days') c++;
+        if (draftFilters.agingMode !== 'months') c++;
         return c;
       case 'DATES':
         if (draftFilters.dateFrom) c++;

@@ -1,4 +1,5 @@
 import { InvoiceRow } from '@/types';
+import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
 
 export interface OpenInvoiceRow {
   rowKey: string;
@@ -20,7 +21,7 @@ function normalizeCustomer(name: string): string {
 export function buildOpenInvoiceRows(
   data: InvoiceRow[],
   customerNames: string[],
-  options?: { includeAll?: boolean },
+  options?: { includeAll?: boolean; agingMode?: 'days' | 'months'; },
 ): OpenInvoiceRow[] {
   const list: OpenInvoiceRow[] = [];
   if (customerNames.length === 0) return list;
@@ -66,17 +67,11 @@ export function buildOpenInvoiceRows(
 
       if (!includeAll && Math.abs(openAmount) <= 0.01) return;
 
-      let daysOverdue = 0;
-      let targetDate = inv.dueDate ? new Date(inv.dueDate) : inv.parsedDate || null;
-      if (targetDate && !Number.isNaN(targetDate.getTime()) && Math.abs(openAmount) > 0.01) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        targetDate.setHours(0, 0, 0, 0);
-        daysOverdue = Math.max(
-          0,
-          Math.ceil((today.getTime() - targetDate.getTime()) / (1000 * 60 * 60 * 24)),
-        );
-      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const daysOverdue = Math.abs(openAmount) > 0.01
+        ? Math.max(0, computeDaysOverdue(inv.dueDate, inv.date, today, inv.paymentTerm, options?.agingMode ?? 'months'))
+        : 0;
 
       list.push({
         rowKey: `${custName}::${inv.number || ''}::${inv.date || ''}::${index}`,

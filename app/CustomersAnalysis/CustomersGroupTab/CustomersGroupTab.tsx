@@ -18,6 +18,9 @@ import FilterBar from '../CustomerDetailsTab/FilterBar';
 import { sortInvoicesByDateThenNumber } from '../CustomerDetailsTab/Utils';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import CustomerTagsPickerModal from '../Modals/CustomerTagsPickerModal';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
+import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
+import { useDebitData } from '@/app/CustomersAnalysis/Context/DebitDataContext';
 
 interface CustomersGroupTabProps {
   data: InvoiceRow[];
@@ -40,6 +43,7 @@ interface GroupOverdueRow {
 const columnHelper = createColumnHelper<GroupOverdueRow>();
 
 export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
+  const { agingMode } = useDebitData().globalFilters;
   const [groupCustomers, setGroupCustomers] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'overdue' | 'all'>('overdue');
   const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState(false);
@@ -227,15 +231,11 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
           }
         }
 
-        let daysOverdue = 0;
-        let targetDate = inv.dueDate ? new Date(inv.dueDate) : (inv.parsedDate || null);
-        if (targetDate && !isNaN(targetDate.getTime()) && Math.abs(difference) > 0.01) {
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          targetDate.setHours(0, 0, 0, 0);
-          const diffTime = today.getTime() - targetDate.getTime();
-          daysOverdue = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        }
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const daysOverdue = Math.abs(difference) > 0.01
+          ? computeDaysOverdue(inv.dueDate, inv.date, today, inv.paymentTerm, agingMode)
+          : 0;
 
         const adjustedCredit = viewMode === 'overdue' ? (inv.debit - difference) : inv.credit;
 
@@ -257,7 +257,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
     });
 
     return list;
-  }, [data, groupCustomers, viewMode]);
+  }, [data, groupCustomers, viewMode, agingMode]);
 
   // Get matchings with residual for filtering
   const availableMatchingsWithResidual = useMemo(() => {
@@ -914,6 +914,7 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
 
   return (
     <div className="p-6 space-y-6">
+      <TabHeader tabId="customers-group" />
 
       {/* Top Header Card */}
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl p-6 shadow-sm flex flex-col">

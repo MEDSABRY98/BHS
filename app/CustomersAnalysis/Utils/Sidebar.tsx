@@ -7,6 +7,7 @@ import { Users, Layers, FileText, Activity, FileSpreadsheet, UserCheck, Hourglas
 import { useDebitData } from '../Context/DebitDataContext';
 import FilterModal from '../Modals/FilterModal';
 import { useGlobalDebitFilter } from '../Hooks/useGlobalDebitFilter';
+import { allTabs } from './sidebarTabs';
 
 interface DebitSidebarProps {
   activeTab: string;
@@ -20,21 +21,6 @@ interface DebitSidebarProps {
   isRefreshing?: boolean;
 }
 
-const allTabs = [
-  { id: 'customers', label: 'Customers', icon: Users },
-  { id: 'customers-summaries', label: 'Customers Summaries', icon: FileSpreadsheet },
-  { id: 'debit-insights', label: 'Debit Insights', icon: PieChart },
-  { id: 'credit-limit', label: 'Customer Terms', icon: ShieldAlert },
-  { id: 'customers-group', label: 'Customers Group', icon: Layers },
-  { id: 'payment-reconciliation', label: 'Payment Reconciliation', icon: ClipboardCheck },
-  { id: 'payment-months', label: 'Payment Months', icon: CalendarCheck },
-  { id: 'all-transactions', label: 'All Transactions', icon: FileText },
-  { id: 'customers-open-matches', label: 'Open Transactions', icon: Activity },
-  { id: 'cities', label: 'Cities', icon: UserCheck },
-
-  { id: 'ages', label: 'Ages', icon: Hourglass },
-  { id: 'make-statement', label: 'Make Statement', icon: FileText },
-];
 
 export function isDebitTabAllowed(tabId: string, allowedTabs?: string[]): boolean {
   if (!allowedTabs) return true;

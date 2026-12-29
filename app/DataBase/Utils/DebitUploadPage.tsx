@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { Download, Upload, Trash2, AlertTriangle, Wand2 } from 'lucide-react';
-import DebitBridgeModal from './DebitBridgeModal';
+import DebitBridgeModal, { type SyncPlan } from './DebitBridgeModal';
 import * as XLSX from 'xlsx';
 import { toast } from '@/app/Components/Notification';
-import { deleteDebitData, getDebitUploadContext, insertDebitChunk, rollbackDebitUpload } from '../Service/database_service';
-import { chunkRows, resolveReferences } from '../Utils/UploadBatch';
+import { deleteDebitData, deleteDebitRows, getDebitRowHashes, getDebitUploadContext, insertDebitChunk, rollbackDebitUpload } from '../Service/database_service';
+import { chunkRows, diffByHash, resolveReferences, rowHash } from '../Utils/UploadBatch';
 import { bhs_supabas } from '@/app/api/Supabase/secureDb';
 import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '../Utils/ExcelUploadUtils';
@@ -65,12 +65,19 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
     }
   };
 
-  /** checks the rows and appends them to the table: used by the Excel upload and by the converter bridge */
-  const uploadRows = async (input: any[]): Promise<boolean> => {
+  const reportFailure = (message: string, details?: string) => {
+    toast.error('Upload failed. Downloading error report...');
+    const lines = [message];
+    if (details) lines.push(...details.split('\n'));
+    downloadUploadIssuesReport('Debit_Upload_Issues.txt', 'Debit Upload Error', [
+      { heading: 'Error Details:', lines },
+    ]);
+  };
+
+  /** cleans and checks the rows and gives each one its fingerprint; null = a problem was already reported */
+  const prepareRows = async (input: any[]) => {
     // copies: the steps below change the rows, and the caller may send them again
     let data: any[] = input.map((row) => ({ ...row }));
-    setLoading(true);
-    try {
       // Filter out completely empty rows
       data = data.filter((row: any) => {
         return row['CUSTOMER ID'] || row['CUSTOMER NAME'] || row['NUMBER'] || row['DEBIT'] || row['CREDIT'] || row['RESIDUAL AMOUNT'];
@@ -106,28 +113,14 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
       // Ensure data is not empty
       if (data.length === 0) {
         toast.error('The uploaded file is empty.');
-        return false;
+        return null;
       }
 
-      // Validate in the browser, then send in small batches (one big request gets rejected by the host)
-      const reportFailure = (message: string, details?: string) => {
-        toast.error('Upload failed. Downloading error report...');
-        const lines = [message];
-        if (details) lines.push(...details.split('\n'));
-        downloadUploadIssuesReport('Debit_Upload_Issues.txt', 'Debit Upload Error', [
-          { heading: 'Error Details:', lines },
-        ]);
-      };
-
-      // timings are printed in the browser console (F12) so a slow step can be told apart: checking or inserting
-      const t0 = performance.now();
-      const secs = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
       setProgress('Checking...');
       const ctx = await getDebitUploadContext(source);
-      console.info(`[Debit upload] check: ${secs(t0)}s (${ctx.success ? ctx.customers.length : 0} customers)`);
       if (!ctx.success) {
         reportFailure(ctx.error || 'Failed to prepare the upload');
-        return false;
+        return null;
       }
 
       const invalid = resolveReferences(data, 'CUSTOMER ID', 'CUSTOMER NAME', ctx.customers);
@@ -136,12 +129,21 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
           'Upload stopped! Some Customer Names/IDs do not exist in the Customers database.',
           `Invalid Entries:\n${invalid.join('\n')}`,
         );
-        return false;
+        return null;
       }
 
+      for (const row of data) row.ROW_HASH = await rowHash(row);
+      return { data, maxId: ctx.maxId };
+  };
+
+  /** adds the rows in batches; on a failure the rows already added are removed again */
+  const insertRows = async (data: any[], maxId: number): Promise<boolean> => {
+      // timings are printed in the browser console (F12) so a slow step can be told apart
+      const t0 = performance.now();
+      const secs = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
       const stamp = new Date().toISOString();
       const batches = chunkRows(data);
-      let nextNumber = ctx.maxId + 1;
+      let nextNumber = maxId + 1;
       let done = 0;
       try {
         // every batch has its own fixed R-numbers
@@ -176,8 +178,6 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
         };
         await Promise.all(Array.from({ length: Math.min(WORKERS, batches.length) }, worker));
         if (failure) throw new Error(failure);
-        toast.success(`${data.length} rows inserted successfully.`);
-        fetchCount();
         return true;
       } catch (err: any) {
         setProgress('Rolling back...');
@@ -195,10 +195,76 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
         );
         return false;
       }
+  };
+
+  /** appends the file's rows to the table: used by the Excel upload */
+  const uploadRows = async (input: any[]): Promise<boolean> => {
+    setLoading(true);
+    try {
+      const prepared = await prepareRows(input);
+      if (!prepared) return false;
+      const ok = await insertRows(prepared.data, prepared.maxId);
+      if (ok) {
+        toast.success(`${prepared.data.length} rows inserted successfully.`);
+        fetchCount();
+      }
+      return ok;
     } catch (error: any) {
       toast.error(error?.message || 'Upload failed');
       return false;
     } finally {
+      setLoading(false);
+      setProgress('');
+    }
+  };
+
+  /** converter, step 1: what has to change so the table matches the file (nothing is written) */
+  const planSync = async (input: any[]): Promise<SyncPlan | null> => {
+    setLoading(true);
+    try {
+      const prepared = await prepareRows(input);
+      if (!prepared) return null;
+      setProgress('Comparing...');
+      const stored = await getDebitRowHashes(source);
+      if (!stored.success) {
+        reportFailure(stored.error);
+        return null;
+      }
+      return { ...diffByHash(prepared.data, stored.rows), stored: stored.rows.length, maxId: prepared.maxId };
+    } catch (error: any) {
+      toast.error(error?.message || 'Upload failed');
+      return null;
+    } finally {
+      setLoading(false);
+      setProgress('');
+    }
+  };
+
+  /** converter, step 2: add the new rows first, then remove the old ones, so the table is never empty */
+  const applySync = async (plan: SyncPlan): Promise<boolean> => {
+    setLoading(true);
+    try {
+      if (plan.toInsert.length > 0 && !(await insertRows(plan.toInsert, plan.maxId))) return false;
+      let removed = 0;
+      for (const ids of chunkRows(plan.toDelete, 500)) {
+        const r = await deleteDebitRows(ids, source);
+        if (!r.success) {
+          reportFailure(
+            `${r.error} (removed ${removed.toLocaleString()} of ${plan.toDelete.length.toLocaleString()} old rows)`,
+            'The new rows were added but some old rows are still there. Upload the same file again to finish.',
+          );
+          return false;
+        }
+        removed += ids.length;
+        setProgress(`Removing old rows ${removed.toLocaleString()} / ${plan.toDelete.length.toLocaleString()}`);
+      }
+      toast.success(`Done: ${plan.toInsert.length.toLocaleString()} added, ${plan.toDelete.length.toLocaleString()} removed.`);
+      return true;
+    } catch (error: any) {
+      toast.error(error?.message || 'Upload failed');
+      return false;
+    } finally {
+      fetchCount();
       setLoading(false);
       setProgress('');
     }
@@ -330,7 +396,7 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
 
       </div>
 
-      {isBridgeOpen && <DebitBridgeModal label={label} busy={loading} progress={progress} onUpload={uploadRows} onClose={() => setIsBridgeOpen(false)} />}
+      {isBridgeOpen && <DebitBridgeModal label={label} busy={loading} progress={progress} canDelete={rights.canDelete} onPlan={planSync} onApply={applySync} onClose={() => setIsBridgeOpen(false)} />}
 
       {/* Delete Confirmation Modal */}
       {isDeleteModalOpen && (

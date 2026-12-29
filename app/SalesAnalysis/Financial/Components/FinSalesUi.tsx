@@ -11,7 +11,7 @@ export function PageHeader({ title, children }: { title: string; subtitle?: stri
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
-        <h2 className="text-2xl font-black text-slate-900 tracking-tight">{title}</h2>
+        <h1 className="text-3xl font-black text-slate-900 tracking-tight">{title}</h1>
       </div>
       {children && <div className="flex items-center gap-2 flex-wrap">{children}</div>}
     </div>

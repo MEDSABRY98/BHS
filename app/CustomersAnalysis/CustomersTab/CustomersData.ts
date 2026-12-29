@@ -4,10 +4,10 @@ import { parseDate, calculateDebtRating, generateCustomerAnalysis } from './Csto
 import { useDebitData } from '../Context/DebitDataContext';
 
 export const useCustomerData = (data: InvoiceRow[] = [], filters: any, mode: any, yearlySorting: any) => {
-  const { customersWithEmails, luluEmails, invoicesByCustomer } = useDebitData();
+  const { customersWithEmails, luluEmails, invoicesByCustomer, globalFilters } = useDebitData();
   const customerAnalysis = useMemo(() => {
-    return generateCustomerAnalysis(data);
-  }, [data]);
+    return generateCustomerAnalysis(data, globalFilters.agingMode);
+  }, [data, globalFilters.agingMode]);
 
   const baseFilteredData = useMemo(() => {
     let result = customerAnalysis;

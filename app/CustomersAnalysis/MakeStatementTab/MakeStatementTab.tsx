@@ -6,6 +6,7 @@ import { Download, Upload, FileText, Loader2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { generateStatementPDF } from './Pdf/SummaryUtils';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 
 export interface UploadedRow {
@@ -153,9 +154,9 @@ export default function MakeStatementTab() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-        <h2 className="text-xl font-black text-black">Make Statement</h2>
+    <div className="p-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex items-center justify-between gap-4">
+        <TabHeader tabId="make-statement" />
         <div className="flex items-center gap-3">
           <button
             onClick={handleDownloadTemplate}

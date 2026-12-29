@@ -70,7 +70,7 @@ export default function CategoriesTab() {
 
   return (
     <div className={PAGE}>
-      <PageHeader title="Categories Financials" subtitle="Click a category for the full financial analysis">
+      <PageHeader title="Fin_Categories" subtitle="Click a category for the full financial analysis">
         <SearchBox value={search} onChange={setSearch} placeholder="Search category..." />
         <Select value={custom ? 'custom' : preset} minWidth={260} onChange={v => { setCustom(null); setPreset(v); }}
           options={[...(custom ? [{ value: 'custom', label: 'Custom (column header)' }] : []), ...PRESETS.filter(p => showCosts || !p.needsCost).map(p => ({ value: p.id, label: p.label }))]} />

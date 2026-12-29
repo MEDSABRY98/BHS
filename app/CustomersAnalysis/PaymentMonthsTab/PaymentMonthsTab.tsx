@@ -12,6 +12,7 @@ import type { InvoiceRow } from '@/types';
 import { getInvoiceType } from '../Utils/InvoiceType';
 import { paymentKey, type MonthPart, type PaymentMonth } from '../Utils/PaymentMonths';
 import { getPaymentMonths, savePaymentMonths } from '../Service/payment_months_service';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 const TH = 'px-4 py-3 text-center text-[11px] font-black uppercase tracking-wider';
 const INPUT = 'px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#D4AF37]';
@@ -137,9 +138,9 @@ export default function PaymentMonthsTab({ data }: { data: InvoiceRow[] }) {
   if (loadError) return <NoData title="Payment Months is not ready" message={loadError} />;
 
   return (
-    <div className="space-y-5">
+    <div className="p-6 space-y-5">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Payment Months</h2>
+        <TabHeader tabId="payment-months" />
         <div className="flex items-center gap-3 flex-wrap">
           <label className="flex items-center gap-2 text-xs font-bold text-slate-500 select-none cursor-pointer">
             <input type="checkbox" checked={openOnly} onChange={(e) => { setOpenOnly(e.target.checked); setLimit(PAGE); }} className="accent-[#B8860B]" /> Without month only

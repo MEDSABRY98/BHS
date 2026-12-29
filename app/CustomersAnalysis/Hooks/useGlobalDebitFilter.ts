@@ -3,6 +3,7 @@ import { InvoiceRow, CustomerAnalysis } from '@/types';
 import { buildInvoicesByCustomer } from '../Utils/DebitIndexes';
 import { GlobalDebitFilters, LuluEmailRecord } from '../Context/DebitDataContext';
 import { parseDate, calculateDebtRating, generateCustomerAnalysis, buildInvoicesWithNetDebtForExport, toNetOnlyOpenInvoicesForExport } from '../CustomersTab/CstomersUtils';
+import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
 
 export function useGlobalDebitFilter(
   data: InvoiceRow[],
@@ -40,8 +41,8 @@ export function useGlobalDebitFilter(
 
   // First, calculate CustomerAnalysis to know rating, sales reps, etc.
   const customerAnalysis = useMemo(() => {
-    return generateCustomerAnalysis(dateFilteredData);
-  }, [dateFilteredData]);
+    return generateCustomerAnalysis(dateFilteredData, globalFilters.agingMode);
+  }, [dateFilteredData, globalFilters.agingMode]);
 
   const validCustomers = useMemo(() => {
     let result = customerAnalysis;
@@ -121,7 +122,7 @@ export function useGlobalDebitFilter(
               const invNetDebt = inv.debit - inv.credit;
               if (invNetDebt <= 0.01) return;
               const targetDate = inv.dueDate ? parseDate(inv.dueDate) : (inv.date ? parseDate(inv.date) : null);
-              if (targetDate && targetDate < today) {
+              if (targetDate && computeDaysOverdue(inv.dueDate, inv.date, today, inv.paymentTerm, globalFilters.agingMode) > 0) {
                 if (overdueMonth.includes(formatMonthYearLocal(targetDate))) {
                   hasOverdueInMonth = true;
                 }
@@ -132,7 +133,7 @@ export function useGlobalDebitFilter(
             let maxDebit = -1;
             group.forEach(inv => { if (inv.debit > maxDebit) { maxDebit = inv.debit; firstInv = inv; } });
             const targetDate = firstInv.dueDate ? parseDate(firstInv.dueDate) : (firstInv.date ? parseDate(firstInv.date) : null);
-            if (targetDate && targetDate < today) {
+            if (targetDate && computeDaysOverdue(firstInv.dueDate, firstInv.date, today, firstInv.paymentTerm, globalFilters.agingMode) > 0) {
               if (overdueMonth.includes(formatMonthYearLocal(targetDate))) {
                 hasOverdueInMonth = true;
               }
@@ -170,7 +171,7 @@ export function useGlobalDebitFilter(
               const invNetDebt = inv.debit - inv.credit;
               if (invNetDebt <= 0.01) return;
               const targetDate = inv.dueDate ? parseDate(inv.dueDate) : (inv.date ? parseDate(inv.date) : null);
-              if (targetDate && targetDate < today) {
+              if (targetDate && computeDaysOverdue(inv.dueDate, inv.date, today, inv.paymentTerm, globalFilters.agingMode) > 0) {
                 if (overdueYear.includes(targetDate.getFullYear().toString())) {
                   hasOverdueInYear = true;
                 }
@@ -181,7 +182,7 @@ export function useGlobalDebitFilter(
             let maxDebit = -1;
             group.forEach(inv => { if (inv.debit > maxDebit) { maxDebit = inv.debit; firstInv = inv; } });
             const targetDate = firstInv.dueDate ? parseDate(firstInv.dueDate) : (firstInv.date ? parseDate(firstInv.date) : null);
-            if (targetDate && targetDate < today) {
+            if (targetDate && computeDaysOverdue(firstInv.dueDate, firstInv.date, today, firstInv.paymentTerm, globalFilters.agingMode) > 0) {
               if (overdueYear.includes(targetDate.getFullYear().toString())) {
                 hasOverdueInYear = true;
               }

@@ -12,6 +12,15 @@ import { downloadPlainExcel } from '@/app/Templates/Shared/plainExcel';
 type Slot = 'journal' | 'payments' | 'contacts' | 'invoiceMap';
 type Picked = { name: string; rows: Record<string, any>[] };
 
+/** what has to change so the table matches the file */
+export type SyncPlan = {
+  toInsert: any[];
+  toDelete: string[];
+  unchanged: number;
+  stored: number;
+  maxId: number;
+};
+
 const SLOTS: { id: Slot; title: string; optional?: boolean }[] = [
   { id: 'journal', title: 'Journal items statement' },
   { id: 'payments', title: 'Payments file', optional: true },
@@ -23,25 +32,33 @@ export default function DebitBridgeModal({
   label,
   busy,
   progress,
-  onUpload,
+  canDelete,
+  onPlan,
+  onApply,
   onClose,
 }: {
   label: string;
   busy: boolean;
   progress: string;
-  /** resolves to true when every row reached the database */
-  onUpload: (rows: Record<string, unknown>[]) => Promise<boolean>;
+  /** removing old rows needs the delete permission */
+  canDelete: boolean;
+  /** compares the rows with the table, writes nothing; null = a problem was already reported */
+  onPlan: (rows: Record<string, unknown>[]) => Promise<SyncPlan | null>;
+  /** resolves to true when the table matches the file */
+  onApply: (plan: SyncPlan) => Promise<boolean>;
   onClose: () => void;
 }) {
   const [files, setFiles] = useState<Partial<Record<Slot, Picked>>>({});
   const [result, setResult] = useState<DebitResult | null>(null);
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
+  const [plan, setPlan] = useState<SyncPlan | null>(null);
 
   // every new file converts again, so what is shown is always what will be uploaded
   const pick = async (slot: Slot, file: File) => {
     setError('');
     setResult(null);
+    setPlan(null);
     setReading(true);
     const next = { ...files };
     try {
@@ -64,10 +81,19 @@ export default function DebitBridgeModal({
 
   const upload = async () => {
     if (!result) return;
-    if (await onUpload(result.rows)) onClose();
+    if (!plan) {
+      setPlan(await onPlan(result.rows));
+      return;
+    }
+    if (await onApply(plan)) onClose();
+    else setPlan(null); // the table may have changed: compare again
   };
 
   const locked = busy || reading;
+  const nothingToDo = !!plan && !plan.toInsert.length && !plan.toDelete.length;
+  const notAllowed = !!plan && plan.toDelete.length > 0 && !canDelete;
+  // many removals usually mean a file of one company only
+  const bigRemoval = !!plan && plan.toDelete.length > plan.stored * 0.2;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm animate-in fade-in">
@@ -144,15 +170,35 @@ export default function DebitBridgeModal({
               {result.unmatchedRules.length > 0 && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800">{result.unmatchedRules.length} rows of the invoice changes file matched nothing.</p>}
             </>
           )}
+
+          {plan && (
+            <div className="space-y-3 rounded-2xl border border-[#C4A052] p-4">
+              <div className="grid grid-cols-3 gap-4 text-center">
+                {[
+                  ['Will be added', plan.toInsert.length],
+                  ['Will be removed', plan.toDelete.length],
+                  ['Unchanged', plan.unchanged],
+                ].map(([text, value]) => (
+                  <div key={text}>
+                    <p className="text-lg font-black text-gray-900 tabular-nums">{Number(value).toLocaleString()}</p>
+                    <p className="text-[11px] font-bold text-gray-400">{text}</p>
+                  </div>
+                ))}
+              </div>
+              {nothingToDo && <p className="text-center text-sm font-bold text-gray-600">The database already matches this file.</p>}
+              {bigRemoval && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800">A large part of the database will be removed. Make sure the file includes all companies.</p>}
+              {notAllowed && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">This update removes rows and you do not have the delete permission.</p>}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50">
           <button type="button" onClick={onClose} disabled={busy} className="h-11 rounded-xl border border-gray-200 bg-white text-sm font-bold text-gray-600 hover:bg-gray-100 disabled:opacity-50">
             Cancel
           </button>
-          <button type="button" onClick={() => void upload()} disabled={!result || locked} className="h-11 rounded-xl bg-black text-[#D4AF37] text-sm font-black flex items-center justify-center gap-2 disabled:opacity-50">
+          <button type="button" onClick={() => void upload()} disabled={!result || locked || nothingToDo || notAllowed} className="h-11 rounded-xl bg-black text-[#D4AF37] text-sm font-black flex items-center justify-center gap-2 disabled:opacity-50">
             {locked ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            {progress || 'Upload to database'}
+            {progress || (plan ? 'Confirm update' : 'Upload to database')}
           </button>
         </div>
       </div>

@@ -34,6 +34,8 @@ import { buildOpenInvoiceRows, getUniqueCustomerNames, OpenInvoiceRow } from '..
 import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
 import { generatePaymentReconciliationPDF } from './Pdf/PaymentReconciliationUtils';
 import CustomerTagsPickerModal from '../Modals/CustomerTagsPickerModal';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
+import { useDebitData } from '@/app/CustomersAnalysis/Context/DebitDataContext';
 
 interface PaymentReconciliationTabProps {
   data: InvoiceRow[];
@@ -110,6 +112,7 @@ function ApplyAmountInput({
 export default function PaymentReconciliationTab({
   data = [],
 }: PaymentReconciliationTabProps) {
+  const { agingMode } = useDebitData().globalFilters;
   const safeData = Array.isArray(data) ? data : [];
 
   const [groupCustomers, setGroupCustomers] = useState<string[]>([]);
@@ -176,8 +179,8 @@ export default function PaymentReconciliationTab({
   }, [allCustomers, customerSearchQuery]);
 
   const openRows = useMemo(
-    () => buildOpenInvoiceRows(safeData, groupCustomers),
-    [safeData, groupCustomers],
+    () => buildOpenInvoiceRows(safeData, groupCustomers, { agingMode }),
+    [safeData, groupCustomers, agingMode],
   );
 
   const availableOverdueMonths = useMemo(() => {
@@ -584,12 +587,8 @@ export default function PaymentReconciliationTab({
 
   return (
     <div className="p-6 space-y-6">
-      <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-2xl p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <Wallet className="w-6 h-6 text-emerald-600 shrink-0" />
-            <h1 className="text-xl font-bold text-slate-800">Payment Reconciliation</h1>
-          </div>
+      <div className="flex items-center justify-between gap-3">
+        <TabHeader tabId="payment-reconciliation" />
           <button
             type="button"
             onClick={handleStartNew}
@@ -599,7 +598,8 @@ export default function PaymentReconciliationTab({
           >
             <Plus className="w-4 h-4" />
           </button>
-        </div>
+      </div>
+      <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-2xl p-6 shadow-sm">
 
         <div className="space-y-4">
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-end">

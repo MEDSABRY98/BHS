@@ -17,6 +17,7 @@ import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { InvoiceRow } from '@/types';
 import { useDebitData } from '../Context/DebitDataContext';
 import NoData from '@/app/Components/DataState/NoDataTab';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 interface AgesTabProps {
   data: InvoiceRow[];
@@ -493,6 +494,7 @@ export default function AgesTab({ data }: AgesTabProps) {
 
   return (
     <div className="p-6">
+      <div className="mb-6"><TabHeader tabId="ages" /></div>
 
       <div className="mb-4 flex justify-center items-center gap-3 flex-wrap">
         <div className="relative" ref={cityDropdownRef}>

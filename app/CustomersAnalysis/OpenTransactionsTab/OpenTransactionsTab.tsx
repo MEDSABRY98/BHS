@@ -16,6 +16,7 @@ import { collectOpenSales, exportOpenSalesPdf } from './OpenSalesPdf';
 import { InvoiceRow } from '@/types';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { useDebouncedValue } from '../Hooks/useDebouncedValue';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 interface CustomersOpenMatchesTabProps {
   data: InvoiceRow[];
@@ -422,10 +423,7 @@ export default function OpenTransactionsTab({ data }: CustomersOpenMatchesTabPro
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-normal text-black tracking-tighter flex items-center gap-3">
-            <Activity className="w-8 h-8 text-blue-500 shrink-0" />
-            Open Transactions
-          </h1>
+          <TabHeader tabId="customers-open-matches" />
           <div className="flex flex-wrap gap-2">
             <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-black border border-blue-100 shadow-sm">
               {filteredItems.length.toLocaleString()} {debouncedSearch && `of ${openMatches.length.toLocaleString()}`} Items

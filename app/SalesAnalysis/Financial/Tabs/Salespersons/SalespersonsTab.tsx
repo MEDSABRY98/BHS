@@ -85,7 +85,7 @@ export default function SalespersonsTab() {
 
   return (
     <div className={PAGE}>
-      <PageHeader title="Salespersons Profitability" subtitle="Which salesperson brings the sales — and the profit — across the categories">
+      <PageHeader title="Fin_Salespersons" subtitle="Which salesperson brings the sales — and the profit — across the categories">
         <SearchBox value={search} onChange={setSearch} placeholder="Search salesperson..." />
         <ExcelButton onClick={exportExcel} />
       </PageHeader>

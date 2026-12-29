@@ -40,6 +40,7 @@ const TABS_NEEDING_FULL_DATA = new Set([
   'payment-months',
   'all-transactions',
   'customers-open-matches',
+  'cities',
   'payment-tracker',
   'salesreps',
 

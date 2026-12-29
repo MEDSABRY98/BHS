@@ -12,6 +12,7 @@ import {
 import { InvoiceRow, CityAnalysis, CustomerAnalysis } from '@/types';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { Users } from 'lucide-react';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 interface CityTabProps {
   data: InvoiceRow[];
@@ -515,10 +516,7 @@ export default function CityTab({ data }: CityTabProps) {
     <div className="p-6 font-sans">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-normal text-black tracking-tighter flex items-center gap-3">
-            <Users className="w-8 h-8 text-blue-500 shrink-0" />
-            Cities
-          </h1>
+          <TabHeader tabId="cities" />
           <div className="flex flex-wrap gap-2">
             <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-black border border-blue-100 shadow-sm">
               {filteredData.length} {searchQuery && `of ${cityAnalysis.length}`} Cities

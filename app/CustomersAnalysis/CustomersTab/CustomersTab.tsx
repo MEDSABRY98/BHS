@@ -31,6 +31,7 @@ import { useDebouncedValue } from '../Hooks/useDebouncedValue';
 import { useDebitData } from '../Context/DebitDataContext';
 import { buildInvoicesByCustomer } from '../Utils/DebitIndexes';
 import { COMPANY_LEGAL_NAME } from '@/app/Components/Company/Company';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 interface CustomersTabProps {
   data: InvoiceRow[];
@@ -835,6 +836,7 @@ export default function CustomersTab({
 
   return (
     <div className="p-6 flex flex-col h-full">
+      <div className="mb-3"><TabHeader tabId="customers" /></div>
       {/* Header Toolbar */}
       <div className="py-2 flex items-center gap-3 overflow-x-auto no-scrollbar">
         <div className="w-10 shrink-0">
@@ -874,12 +876,12 @@ export default function CustomersTab({
           <div className="h-6 w-px bg-gray-200 mx-1 shrink-0"></div>
 
           {/* View Mode Toggle */}
-          <div className="bg-gray-100 p-1 rounded-xl flex items-center shrink-0">
+          <div className="bg-gray-100 p-1 rounded-xl grid grid-cols-5 items-center shrink-0">
             {(['DEFAULT', 'SUMMARY', 'YEARLY', 'NO TAGS', 'TAGS ONLY'] as const).map(m => (
               <button
                 key={m}
                 onClick={() => setViewMode(m)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${viewMode === m ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                className={`w-full px-3 py-1.5 rounded-lg text-xs font-black text-center whitespace-nowrap transition-all ${viewMode === m ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'
                   }`}
               >
                 {m === 'NO TAGS' ? 'No Tags' : m === 'TAGS ONLY' ? 'Tags Only' : m.charAt(0) + m.slice(1).toLowerCase()}

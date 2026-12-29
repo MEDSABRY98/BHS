@@ -85,7 +85,6 @@ export default function CustomersExcelButton({
                 <label className="flex items-center justify-between p-3 bg-green-50/50 border border-green-100 rounded-xl cursor-pointer hover:bg-green-50 transition-colors">
                   <div>
                     <span className="block font-bold text-green-900">Include Negative Balances</span>
-                    <span className="block text-xs text-green-700 mt-0.5">Includes customers whose balance is negative.</span>
                   </div>
                   <div className="relative">
                     <input
@@ -160,16 +159,15 @@ export default function CustomersExcelButton({
               </div>
 
               <div className="pt-4 border-t border-gray-100 mt-2">
-                <label className="flex items-start gap-3 p-3 bg-blue-50/50 border border-blue-100 rounded-xl cursor-pointer hover:bg-blue-50 transition-colors">
+                <label className="flex items-center gap-3 p-3 bg-blue-50/50 border border-blue-100 rounded-xl cursor-pointer hover:bg-blue-50 transition-colors">
                   <input
                     type="checkbox"
                     checked={options.groupByRegion}
                     onChange={() => toggleOption('groupByRegion')}
-                    className="w-5 h-5 text-blue-600 rounded border-blue-300 focus:ring-blue-500 mt-0.5"
+                    className="w-5 h-5 text-blue-600 rounded border-blue-300 focus:ring-blue-500"
                   />
                   <div>
                     <span className="block font-bold text-blue-900">Group by Region</span>
-                    <span className="block text-xs text-blue-700 mt-0.5">Creates separate sheets for each region.</span>
                   </div>
                 </label>
               </div>

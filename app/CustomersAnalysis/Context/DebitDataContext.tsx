@@ -100,7 +100,7 @@ export function DebitDataProvider({
     hideZeroAndNegativeBalance: false,
     hideZeroBalanceOnly: false,
     hideNegativeBalanceOnly: false,
-      agingMode: 'days',
+      agingMode: 'months',
   });
   const metaRequestId = useRef(0);
   const fullDataRequestId = useRef(0);

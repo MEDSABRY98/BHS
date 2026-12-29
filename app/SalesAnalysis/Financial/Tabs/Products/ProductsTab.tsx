@@ -90,7 +90,7 @@ export default function ProductsTab() {
 
   return (
     <div className={PAGE}>
-      <PageHeader title="Products Financials" subtitle="Every product across all categories — ABC class, margin and red flags">
+      <PageHeader title="Fin_Products" subtitle="Every product across all categories — ABC class, margin and red flags">
         <SearchBox value={search} onChange={setSearch} placeholder="Search product..." />
         <Select value={catKey} onChange={setCatKey} minWidth={220}
           options={[{ value: 'all', label: 'All categories' }, ...[...cats].sort((a, b) => a.name.localeCompare(b.name)).map(c => ({ value: c.key, label: c.name }))]} />

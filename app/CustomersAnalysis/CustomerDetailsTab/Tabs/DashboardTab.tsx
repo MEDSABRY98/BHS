@@ -1,7 +1,49 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell, LabelList } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell, LabelList, Legend } from 'recharts';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { SharedTabProps } from '../Types';
 import { isPaymentTxn, getPaymentAmount } from '../Utils';
+
+const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+type YearPoint = { monthLabel: string; current: number; previous: number };
+
+const emptyYear = (): YearPoint[] => MONTH_NAMES.map((monthLabel) => ({ monthLabel, current: 0, previous: 0 }));
+
+// Short label above each bar; the tooltip shows the full figure
+const shortAmount = (value: any) => {
+  const n = Number(value);
+  if (!n) return '';
+  return Math.abs(n) >= 1000 ? `${(n / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })}k` : n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+};
+
+function YearCompareChart({ title, data, currentYear, color }: { title: string; data: YearPoint[]; currentYear: number; color: string }) {
+  return (
+    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mt-6">
+      <h3 className="text-lg font-bold text-gray-800 mb-4">{title}</h3>
+      <div className="h-80 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 24, right: 10, left: 10, bottom: 5 }} barCategoryGap="16%" barGap={3}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" opacity={0.5} />
+            <XAxis dataKey="monthLabel" tick={{ fontSize: 14, fill: '#374151', fontWeight: 700 }} axisLine={false} tickLine={false} interval={0} />
+            <YAxis tick={{ fontSize: 12, fill: '#6B7280' }} tickFormatter={(value) => `${value / 1000}k`} axisLine={false} tickLine={false} />
+            <RechartsTooltip
+              formatter={(value: number) => value.toLocaleString('en-US')}
+              contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)', padding: '12px', backgroundColor: 'white' }}
+              cursor={{ fill: 'rgba(0, 0, 0, 0.05)' }}
+            />
+            <Legend />
+            <Bar dataKey="previous" name={String(currentYear - 1)} fill="#CBD5E1" radius={[6, 6, 0, 0]} maxBarSize={34}>
+              <LabelList dataKey="previous" position="top" formatter={shortAmount} style={{ fontSize: '11px', fill: '#64748B', fontWeight: 700 }} />
+            </Bar>
+            <Bar dataKey="current" name={String(currentYear)} fill={color} radius={[6, 6, 0, 0]} maxBarSize={34}>
+              <LabelList dataKey="current" position="top" formatter={shortAmount} style={{ fontSize: '11px', fill: '#1F2937', fontWeight: 700 }} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
 
 export default function DashboardTab(props: SharedTabProps) {
   const {
@@ -9,9 +51,29 @@ export default function DashboardTab(props: SharedTabProps) {
     totalNetDebt,
     dashboardMetrics,
     agingData,
-    monthlyPaymentsTrendData,
-    monthlySalesTrendData
+    monthlyDebt
   } = props;
+
+  const currentYear = new Date().getFullYear();
+
+  // January to December, current year beside the previous one
+  const paymentsByYear = emptyYear();
+  filteredInvoices.forEach((inv) => {
+    if (!isPaymentTxn(inv)) return;
+    const date = inv.parsedDate || (inv.date ? new Date(inv.date) : null);
+    if (!date || isNaN(date.getTime())) return;
+    const year = date.getFullYear();
+    if (year !== currentYear && year !== currentYear - 1) return;
+    paymentsByYear[date.getMonth()][year === currentYear ? 'current' : 'previous'] += getPaymentAmount(inv);
+  });
+
+  const salesByYear = emptyYear();
+  monthlyDebt.forEach((row) => {
+    const year = Number(row.year);
+    const month = new Date(`${row.month} 1, ${row.year}`).getMonth();
+    if (isNaN(month) || (year !== currentYear && year !== currentYear - 1)) return;
+    salesByYear[month][year === currentYear ? 'current' : 'previous'] += row.debit;
+  });
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -326,82 +388,8 @@ export default function DashboardTab(props: SharedTabProps) {
               </div>
             </div>
 
-            {/* Monthly Payments Trend Chart */}
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mt-6">
-              <h3 className="text-lg font-bold text-gray-800 mb-4">Payments (Last 12 Months)</h3>
-              <div className="h-80 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={monthlyPaymentsTrendData}
-                    margin={{ top: 30, right: 30, left: 20, bottom: 5 }}
-                    barCategoryGap="12%"
-                  >
-                    <defs>
-                      <linearGradient id="colorPaymentsPositive" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10B981" stopOpacity={1} />
-                        <stop offset="50%" stopColor="#34D399" stopOpacity={1} />
-                        <stop offset="100%" stopColor="#6EE7B7" stopOpacity={1} />
-                      </linearGradient>
-                      <linearGradient id="colorPaymentsNegative" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#EC4899" stopOpacity={1} />
-                        <stop offset="50%" stopColor="#F472B6" stopOpacity={1} />
-                        <stop offset="100%" stopColor="#F9A8D4" stopOpacity={1} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" opacity={0.5} />
-                    <XAxis
-                      dataKey="monthLabel"
-                      tick={{ fontSize: 14, fill: '#374151', fontWeight: 700 }}
-                      axisLine={false}
-                      tickLine={false}
-                      interval={0}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 12, fill: '#6B7280' }}
-                      tickFormatter={(value) => `${value / 1000}k`}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <RechartsTooltip
-                      formatter={(value: number) => value.toLocaleString('en-US')}
-                      labelFormatter={(label) => `Month: ${label}`}
-                      contentStyle={{
-                        borderRadius: '12px',
-                        border: 'none',
-                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-                        padding: '12px',
-                        backgroundColor: 'white'
-                      }}
-                      cursor={{ fill: 'rgba(0, 0, 0, 0.05)' }}
-                    />
-                    <Bar
-                      dataKey="credit"
-                      name="Payments"
-                      radius={[10, 10, 0, 0]}
-                      barSize={58}
-                    >
-                      {monthlyPaymentsTrendData.map((entry: any, index: number) => {
-                        const isPositive = entry.credit >= 0;
-                        return (
-                          <Cell
-                            key={`cell-${index}`}
-                            fill={isPositive ? "url(#colorPaymentsPositive)" : "url(#colorPaymentsNegative)"}
-                            stroke="none"
-                          />
-                        );
-                      })}
-                      <LabelList
-                        dataKey="credit"
-                        position="top"
-                        formatter={(value: any) => typeof value === 'number' ? value.toLocaleString('en-US') : String(value)}
-                        style={{ fontSize: '14px', fill: '#1F2937', fontWeight: 700 }}
-                        offset={10}
-                      />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+            {/* Payments: this year against last year */}
+            <YearCompareChart title="Payments" data={paymentsByYear} currentYear={currentYear} color="#10B981" />
           </div>
 
           {/* Section 2: Sales & Performance */}
@@ -457,96 +445,8 @@ export default function DashboardTab(props: SharedTabProps) {
               </div>
             </div>
 
-            {/* Monthly Sales Trend - Moved here */}
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mt-6">
-              <h3 className="text-lg font-bold text-gray-800 mb-4">Net Sales (Last 12 Months)</h3>
-              <div className="h-80 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={monthlySalesTrendData}
-                    margin={{ top: 30, right: 30, left: 20, bottom: 5 }}
-                    barCategoryGap="12%"
-                  >
-                    <defs>
-                      <linearGradient id="colorSalesPositive" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#10B981" stopOpacity={1} />
-                        <stop offset="50%" stopColor="#34D399" stopOpacity={1} />
-                        <stop offset="100%" stopColor="#6EE7B7" stopOpacity={1} />
-                      </linearGradient>
-                      <linearGradient id="colorSalesNegative" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#EC4899" stopOpacity={1} />
-                        <stop offset="50%" stopColor="#F472B6" stopOpacity={1} />
-                        <stop offset="100%" stopColor="#F9A8D4" stopOpacity={1} />
-                      </linearGradient>
-                      <linearGradient id="barGlowPositive" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#10B981" stopOpacity="0.3" />
-                        <stop offset="50%" stopColor="#34D399" stopOpacity="0.5" />
-                        <stop offset="100%" stopColor="#10B981" stopOpacity="0.3" />
-                      </linearGradient>
-                      <linearGradient id="barGlowNegative" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#EC4899" stopOpacity="0.3" />
-                        <stop offset="50%" stopColor="#F472B6" stopOpacity="0.5" />
-                        <stop offset="100%" stopColor="#EC4899" stopOpacity="0.3" />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" opacity={0.5} />
-                    <XAxis
-                      dataKey="monthLabel"
-                      tick={{ fontSize: 14, fill: '#374151', fontWeight: 700 }}
-                      axisLine={false}
-                      tickLine={false}
-                      interval={0}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 12, fill: '#6B7280' }}
-                      tickFormatter={(value) => `${value / 1000}k`}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <RechartsTooltip
-                      formatter={(value: number, name: string, props: any) => {
-                        // Always show the original value in tooltip
-                        const originalValue = props.payload?.originalDebit ?? value;
-                        return originalValue.toLocaleString('en-US');
-                      }}
-                      labelFormatter={(label) => `Month: ${label}`}
-                      contentStyle={{
-                        borderRadius: '12px',
-                        border: 'none',
-                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-                        padding: '12px',
-                        backgroundColor: 'white'
-                      }}
-                      cursor={{ fill: 'rgba(0, 0, 0, 0.05)' }}
-                    />
-                    <Bar
-                      dataKey="displayDebit"
-                      name="Sales"
-                      radius={[10, 10, 0, 0]}
-                      barSize={58}
-                    >
-                      {monthlySalesTrendData.map((entry: any, index: number) => {
-                        const isPositive = (entry.originalDebit ?? entry.debit ?? 0) >= 0;
-                        return (
-                          <Cell
-                            key={`cell-${index}`}
-                            fill={isPositive ? "url(#colorSalesPositive)" : "url(#colorSalesNegative)"}
-                            stroke="none"
-                          />
-                        );
-                      })}
-                      <LabelList
-                        dataKey="originalDebit"
-                        position="top"
-                        formatter={(value: any) => typeof value === 'number' ? value.toLocaleString('en-US') : String(value)}
-                        style={{ fontSize: '14px', fill: '#1F2937', fontWeight: 700 }}
-                        offset={10}
-                      />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+            {/* Net sales: this year against last year */}
+            <YearCompareChart title="Net Sales" data={salesByYear} currentYear={currentYear} color="#4F46E5" />
           </div>
 
         </>

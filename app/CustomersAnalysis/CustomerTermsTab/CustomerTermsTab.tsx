@@ -16,6 +16,7 @@ type StatusFilter = 'ALL' | 'ACTIVE' | 'ON_HOLD' | 'OVER_TERM' | 'OVER_LIMIT';
 import CustomerTermsDefaultView from './Views/CustomerTermsDefaultView';
 import CustomerTermsNoTagsView from './Views/CustomerTermsNoTagsView';
 import CustomerTermsTagsView from './Views/CustomerTermsTagsView';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 interface CustomerTermsTabProps {
   data: InvoiceRow[];
@@ -295,10 +296,7 @@ export default function CustomerTermsTab({ data }: CustomerTermsTabProps) {
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-normal text-black tracking-tighter flex items-center gap-3">
-            <FileText className="w-8 h-8 text-blue-500 shrink-0" />
-            Customer Terms
-          </h1>
+          <TabHeader tabId="credit-limit" />
           <div className="flex flex-wrap gap-2">
             <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-black border border-blue-100 shadow-sm">
               {filteredCustomers.length} Customers

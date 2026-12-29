@@ -88,7 +88,7 @@ export default function CustomersTab() {
 
   return (
     <div className={PAGE}>
-      <PageHeader title="Customers Profitability" subtitle="Who brings the sales — and who brings the profit — across the categories">
+      <PageHeader title="Fin_Customers" subtitle="Who brings the sales — and who brings the profit — across the categories">
         <SearchBox value={search} onChange={setSearch} placeholder="Search customer..." />
         <Select value={area} onChange={setArea} minWidth={180} options={[{ value: 'all', label: 'All areas' }, ...areas.map(a => ({ value: a, label: a }))]} />
         <ExcelButton onClick={exportExcel} />

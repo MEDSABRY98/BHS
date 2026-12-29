@@ -55,11 +55,10 @@ export function computeDaysOverdue(
   if (!parsedTarget) return 0;
   
   // Clone to avoid mutating the potentially cached Date object from parseDate
-  const targetDate = new Date(parsedTarget);
+  let targetDate = new Date(parsedTarget);
   if (useInvoiceDate) {
     const monthsToAdd = Math.round((paymentTerm || 0) / 30);
-    targetDate.setMonth(targetDate.getMonth() + monthsToAdd + 1);
-    targetDate.setDate(1);
+    targetDate = new Date(targetDate.getFullYear(), targetDate.getMonth() + monthsToAdd + 1, 1);
   }
   targetDate.setHours(0, 0, 0, 0);
   return Math.ceil((referenceDate.getTime() - targetDate.getTime()) / (1000 * 60 * 60 * 24));

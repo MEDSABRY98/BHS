@@ -2,6 +2,7 @@ import { InvoiceRow, CustomerAnalysis } from '@/types';
 import { getInvoiceType } from './ExportInvoiceType';
 import { exportToPDF as exportToPDFUtil } from '@/app/CustomersAnalysis/CustomersTab/Pdf/AnalysisAllCustomersUtils';
 import { exportStyledExcelWorkbook as exportDebitExcelWorkbook, recordsFromTable } from '@/app/Components/Export/ExcelExport';
+import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
 
 // Helper function to copy text to clipboard
 export const copyToClipboard = async (text: string): Promise<boolean> => {
@@ -480,12 +481,8 @@ export function generateCustomerAnalysis(data: InvoiceRow[], agingMode: 'days' |
       } else {
         return;
       }
-      let daysOverdue = 0;
-      const targetDate = inv.dueDate ? parseDate(inv.dueDate) : (inv.date ? parseDate(inv.date) : null);
-      if (targetDate) {
-        const today = new Date(); today.setHours(0, 0, 0, 0); targetDate.setHours(0, 0, 0, 0);
-        daysOverdue = Math.ceil((today.getTime() - targetDate.getTime()) / (1000 * 60 * 60 * 24));
-      }
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const daysOverdue = computeDaysOverdue(inv.dueDate, inv.date, today, inv.paymentTerm, agingMode);
       if (daysOverdue > 0) maxOverdueDays = Math.max(maxOverdueDays, daysOverdue);
       if (daysOverdue <= 30) agingBreakdown.oneToThirty += openAmount;
       else if (daysOverdue <= 60) agingBreakdown.thirtyOneToSixty += openAmount;

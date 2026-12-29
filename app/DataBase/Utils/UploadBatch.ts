@@ -61,3 +61,64 @@ export function resolveReferences(
   }
   return Array.from(invalid);
 }
+
+// ------------------------------------------------------------------------------------------------
+// Upload the difference only: every stored row carries a fingerprint (ROW_HASH) of its data.
+// ------------------------------------------------------------------------------------------------
+
+// not part of the row's data: numbers and stamps given by the system, and the name used only to find the ID
+const NOT_HASHED = new Set(['ID', 'id', 'CUSTOMER NAME', 'CREATED_AT', 'ROW_HASH']);
+
+/** the same data always gives the same text: keys in one order, empty values alike, float noise removed */
+function canonicalRow(row: Record<string, any>): string {
+  return JSON.stringify(
+    Object.keys(row)
+      .filter((key) => !NOT_HASHED.has(key))
+      .sort()
+      .map((key) => {
+        const v = row[key];
+        if (v === null || v === undefined || v === '') return [key, ''];
+        return [key, typeof v === 'number' ? String(Number(v.toFixed(6))) : String(v)];
+      }),
+  );
+}
+
+// Plain JavaScript on purpose: crypto.subtle does not exist when the site is opened over http (a network IP).
+function hash53(text: string, seed: number): string {
+  let h1 = 0xdeadbeef ^ seed;
+  let h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+
+export function rowHash(row: Record<string, any>): string {
+  const text = canonicalRow(row);
+  return hash53(text, 1) + hash53(text, 2);
+}
+
+/**
+ * Compares the file with the table. Identical rows are counted, so two equal lines in the file need two in the table.
+ * Rows stored without a fingerprint (uploaded before it existed) match nothing and are replaced.
+ */
+export function diffByHash<T extends { ROW_HASH: string }>(fileRows: T[], stored: { id: string; hash: string | null }[]) {
+  const byHash = new Map<string, string[]>();
+  for (const s of stored) {
+    const key = s.hash || '';
+    const ids = byHash.get(key);
+    if (ids) ids.push(s.id);
+    else byHash.set(key, [s.id]);
+  }
+  const toInsert: T[] = [];
+  let unchanged = 0;
+  for (const row of fileRows) {
+    if (byHash.get(row.ROW_HASH)?.pop() !== undefined) unchanged++;
+    else toInsert.push(row);
+  }
+  return { toInsert, toDelete: Array.from(byHash.values()).flat(), unchanged };
+}

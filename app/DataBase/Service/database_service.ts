@@ -557,6 +557,44 @@ export async function deleteDebitData(source: DebitSource) {
 // from the server" on large files).
 // ------------------------------------------------------------------------------------------------
 
+/** Number and fingerprint of every stored row, to work out what changed. */
+export async function getDebitRowHashes(source: DebitSource) {
+  await requireSession();
+  try {
+    const table = debitTableOf(source);
+    const pageSize = 1000;
+    const rows: { id: string; hash: string | null }[] = [];
+    for (let from = 0; ; from += pageSize) {
+      const { data, error } = await bhs_supabase
+        .from(table)
+        .select('ID, ROW_HASH')
+        .order('ID')
+        .range(from, from + pageSize - 1);
+      if (error) throw new Error('Failed to read the existing rows: ' + error.message);
+      if (!data || data.length === 0) break;
+      for (const r of data as any[]) rows.push({ id: String(r.ID), hash: r.ROW_HASH ?? null });
+      if (data.length < pageSize) break;
+    }
+    return { success: true as const, rows };
+  } catch (error: any) {
+    console.error('Row hashes error:', error);
+    return { success: false as const, error: error.message as string };
+  }
+}
+
+/** Removes one batch of rows that are no longer in the uploaded file. */
+export async function deleteDebitRows(ids: string[], source: DebitSource) {
+  await requireSession();
+  try {
+    const { error } = await bhs_supabase.from(debitTableOf(source)).delete().in('ID', ids);
+    if (error) throw error;
+    return { success: true as const };
+  } catch (error: any) {
+    console.error('Delete rows error:', error);
+    return { success: false as const, error: (error?.message as string) || 'Delete failed' };
+  }
+}
+
 /** Everything the browser needs before uploading: known customers + the highest R-#### number. */
 export async function getDebitUploadContext(source: DebitSource) {
   await requireSession();

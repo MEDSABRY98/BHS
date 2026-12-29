@@ -65,6 +65,7 @@ import InvoiceDetailModal from './Modals/InvoiceDetailModal';
 import FilterBar from './FilterBar';
 import TabsNav from './TabsNav';
 import { COMPANY_LEGAL_NAME } from '@/app/Components/Company/Company';
+import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
 
 const invoiceColumnHelper = createColumnHelper<InvoiceWithNetDebt>();
 const overdueColumnHelper = createColumnHelper<OverdueInvoice>();
@@ -617,18 +618,10 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         difference = inv.residual;
       }
 
-      // Calculate Days Overdue
-      let daysOverdue = 0;
-      // Try Due Date first, then Invoice Date
-      let targetDate = parseInvoiceDate(inv.dueDate) || inv.parsedDate;
-
-      if (targetDate && !isNaN(targetDate.getTime())) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        targetDate.setHours(0, 0, 0, 0);
-        const diffTime = today.getTime() - targetDate.getTime();
-        daysOverdue = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      }
+      // Calculate Days Overdue (follows the Aging Calculation Mode filter)
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const daysOverdue = computeDaysOverdue(inv.dueDate, inv.date, today, (inv as any).paymentTerm, globalFilters.agingMode);
 
       // Adjust Credit for display (Debit - Credit = Difference)
       const adjustedCredit = inv.debit - difference;
@@ -641,7 +634,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
         daysOverdue
       } as OverdueInvoice;
     });
-  }, [invoicesWithNetDebt]);
+  }, [invoicesWithNetDebt, globalFilters.agingMode]);
 
   // Get available overdue months for filtering
   const availableOverdueMonths = useMemo(() => {

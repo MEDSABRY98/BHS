@@ -47,7 +47,7 @@ export default function LeakageTab() {
 
   return (
     <div className={PAGE}>
-      <PageHeader title="Free Goods & Returns" subtitle="Where margin leaks: products given away and goods sent back">
+      <PageHeader title="Fin_Free Goods & Returns" subtitle="Where margin leaks: products given away and goods sent back">
         <SearchBox value={search} onChange={setSearch} placeholder="Search category..." />
         <Select value={group} onChange={setGroup} minWidth={170} options={[{ value: 'all', label: 'All sections' }, ...GROUP_ORDER.filter(g => cats.some(c => c.group === g)).map(g => ({ value: g, label: g }))]} />
         <ExcelButton onClick={exportExcel} />

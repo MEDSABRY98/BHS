@@ -65,7 +65,7 @@ export default function TrendsTab() {
 
   return (
     <div className={PAGE}>
-      <PageHeader title="Trends & Heatmap" subtitle="How every category moved month by month" />
+      <PageHeader title="Fin_Trends" subtitle="How every category moved month by month" />
 
       <Panel title="Total Trend" subtitle={`Last 3 months · ${monthLabel(monthKeys[0])} – ${monthLabel(monthKeys[2])}`}>
         <div className="h-72">

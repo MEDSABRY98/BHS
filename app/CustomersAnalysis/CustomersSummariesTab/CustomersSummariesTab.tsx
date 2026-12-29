@@ -22,6 +22,7 @@ import type {
 } from './Utils/SummariesTypes';
 import { fetchSummariesSalesOverlayForYears } from './Service/summaries_service';
 import { applyCustomerSalesOverlay } from './Utils/SalesSourceOverlay';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 interface CustomersSummariesTabProps {
   data: InvoiceRow[];
@@ -249,7 +250,7 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
     });
 
     return summaries.sort((a, b) => b.totalAging - a.totalAging);
-  }, [data, currentYear, previousYear]);
+  }, [data, currentYear, previousYear, agingMode]);
 
   useEffect(() => {
     if (salesSource !== 'sales') {
@@ -505,7 +506,8 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
     SALES_SOURCE_OPTIONS.find((opt) => opt.value === salesSource)?.label ?? 'Debit Ledger';
 
   return (
-    <div className="space-y-6 max-w-[1700px] mx-auto w-full">
+    <div className="p-6 space-y-6 max-w-[1700px] mx-auto w-full">
+      <TabHeader tabId="customers-summaries" />
       <div className="flex items-center bg-white p-4 rounded-xl shadow-sm border border-slate-200 relative gap-4 z-40">
         <div className="flex-1 flex justify-center items-center gap-3 flex-wrap">
           <input

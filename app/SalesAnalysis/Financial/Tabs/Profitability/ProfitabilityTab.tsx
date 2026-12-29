@@ -52,7 +52,7 @@ export default function ProfitabilityTab() {
   }, [rs, full]);
   const topGp = useMemo(() => [...cats].sort((a, b) => b.gp - a.gp), [cats]);
   if (!showCosts) {
-    return <div className={PAGE}><PageHeader title="Profitability Matrix" /><div className={`${CARD} p-10 text-center text-slate-400 font-semibold`}>Cost data is hidden for your account, so profitability cannot be shown.</div></div>;
+    return <div className={PAGE}><PageHeader title="Fin_Profitability" /><div className={`${CARD} p-10 text-center text-slate-400 font-semibold`}>Cost data is hidden for your account, so profitability cannot be shown.</div></div>;
   }
 
   const groups = (Object.keys(Q) as Cat['quadrant'][]).map(k => ({ k, items: rs.filter(c => c.quadrant === k).sort((a, b) => b.gp - a.gp) }));
@@ -94,7 +94,7 @@ export default function ProfitabilityTab() {
 
   return (
     <div className={PAGE}>
-      <PageHeader title="Profitability Matrix" subtitle="Every category placed by its sales weight and gross margin (bubble size = gross profit)" />
+      <PageHeader title="Fin_Profitability" subtitle="Every category placed by its sales weight and gross margin (bubble size = gross profit)" />
 
       <Panel title="Top Profit Contributors" subtitle="All categories ranked by gross profit">
         <div className="mb-5 grid grid-cols-3 gap-3 bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl p-4 text-center">

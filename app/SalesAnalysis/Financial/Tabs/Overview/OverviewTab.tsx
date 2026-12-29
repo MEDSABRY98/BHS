@@ -54,7 +54,7 @@ export default function OverviewTab() {
 
   return (
     <div className={PAGE}>
-      <PageHeader title="Financial Sales Overview" subtitle="Net sales, gross profit and leakage across all product categories" />
+      <PageHeader title="Fin_Overview" subtitle="Net sales, gross profit and leakage across all product categories" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Kpi label="Net Sales" value={f0(t.sales)} icon={Wallet} tone="emerald" sub={prev ? `vs ${monthLabel(prev.m)}` : `${cats.length} categories`}

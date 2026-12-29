@@ -18,6 +18,7 @@ import CollectionsTrendChart from './Charts/CollectionsTrendChart';
 import CollectionRateChart from './Charts/CollectionRateChart';
 import AgingBreakdownChart from './Charts/AgingBreakdownChart';
 import { getInsightsSalesOverlay } from './Service/insights_sales_service';
+import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 export type DebitInsightsChromeState = {
   filtersActive: boolean;
@@ -248,7 +249,8 @@ export default function DebitInsightsDashboard({
 
 
   return (
-    <div className="space-y-4 max-w-[1700px] mx-auto w-full">
+    <div className="p-6 space-y-4 max-w-[1700px] mx-auto w-full">
+      <TabHeader tabId="debit-insights" />
       <InsightsFiltersPanel
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
