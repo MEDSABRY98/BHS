@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { Archive, ClipboardList, Download, FileSpreadsheet, Layers, Loader2, Trash2, User, Users, type LucideIcon } from 'lucide-react';
+import { Archive, ClipboardList, Download, FileSpreadsheet, Layers, Loader2, PackageSearch, Trash2, User, Users, type LucideIcon } from 'lucide-react';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { exportStyledExcelTable } from '@/app/Components/Export/ExcelExport';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
@@ -43,7 +43,7 @@ function Empty({ children }: { children: ReactNode }) {
   return <p className="text-sm font-bold text-slate-400 text-center m-auto">{children}</p>;
 }
 
-/** Total Count, Users, Lots Stock and Archive on one page. Each section keeps its own permission. */
+/** Total Count, Users, Lots Stock and Archive as tabs in one row. Each one keeps its own permission. */
 export default function OverviewTab({ active = true }: { active?: boolean }) {
   useICTabRefresh('overview');
   const rights = useModuleRights('inventory-counting');
@@ -56,6 +56,15 @@ export default function OverviewTab({ active = true }: { active?: boolean }) {
   const showUsers = isCountingTabAllowed('user_comparison');
   const showStock = isCountingTabAllowed('lots_stock');
   const showArchive = isCountingTabAllowed('archive');
+
+  const tabs = [
+    { key: 'total', label: 'Total Count', icon: Layers, show: showTotal },
+    { key: 'users', label: 'Users', icon: Users, show: showUsers },
+    { key: 'stock', label: 'Lots Stock', icon: PackageSearch, show: showStock },
+    { key: 'archive', label: 'Archive', icon: Archive, show: showArchive },
+  ].filter((t) => t.show);
+  const [tab, setTab] = useState('total');
+  const current = tabs.some((t) => t.key === tab) ? tab : tabs[0]?.key;
 
   const lots = data?.lots ?? [];
   const totals = useMemo(
@@ -142,7 +151,24 @@ export default function OverviewTab({ active = true }: { active?: boolean }) {
       )}
       {error && <TabFetchError message={error} onRetry={() => void refresh()} />}
 
-      {(showTotal || showUsers) && sessions.length > 0 && (
+      {tabs.length > 1 && (
+        <div role="tablist" className={`${cardCls} grid grid-cols-2 md:grid-flow-col md:auto-cols-fr md:grid-cols-none gap-2 p-2`}>
+          {tabs.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={current === key}
+              onClick={() => setTab(key)}
+              className={`${btnCls} justify-center !py-3 ${current === key ? 'bg-[#0f0f0f] text-[#D4AF37] shadow-lg' : 'text-slate-500 hover:bg-slate-100'}`}
+            >
+              <Icon className="w-4 h-4" /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {(current === 'total' || current === 'users') && sessions.length > 0 && (
         <div className="flex justify-center">
           <ModernSelect
             className="w-full max-w-md"
@@ -159,9 +185,9 @@ export default function OverviewTab({ active = true }: { active?: boolean }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 auto-rows-fr gap-6">
-        {showTotal && (
-          <section className={`${cardCls} h-full flex flex-col p-8 gap-6`}>
+      <div>
+        {current === 'total' && (
+          <section className={`${cardCls} min-h-80 flex flex-col p-8 gap-6`}>
             <SectionHeader icon={Layers} title="Total Count" hint="Expected vs counted, per lot" />
             {!data ? (
               <Empty>{loading ? 'Loading...' : 'No open count. Start one from the BHS mobile app.'}</Empty>
@@ -183,8 +209,8 @@ export default function OverviewTab({ active = true }: { active?: boolean }) {
           </section>
         )}
 
-        {showUsers && (
-          <section className={`${cardCls} h-full flex flex-col p-8 gap-6`}>
+        {current === 'users' && (
+          <section className={`${cardCls} min-h-80 flex flex-col p-8 gap-6`}>
             <SectionHeader icon={Users} title="Users" hint="Click a name to download that user's Excel" />
             {users.length === 0 ? (
               <Empty>{loading ? 'Loading...' : 'Nobody counted yet.'}</Empty>
@@ -207,15 +233,20 @@ export default function OverviewTab({ active = true }: { active?: boolean }) {
           </section>
         )}
 
-        {showStock && <LotsStockTab active={active} />}
+        {/* stays mounted so its numbers and any upload errors survive a tab change */}
+        {showStock && (
+          <div className={current === 'stock' ? 'grid min-h-80' : 'hidden'}>
+            <LotsStockTab active={active} />
+          </div>
+        )}
 
-        {showArchive && (
-          <section className={`${cardCls} h-full flex flex-col p-8 gap-6`}>
+        {current === 'archive' && (
+          <section className={`${cardCls} min-h-80 flex flex-col p-8 gap-6`}>
             <SectionHeader icon={Archive} title="Archive" hint="Closed counts" />
             {archive.length === 0 ? (
               <Empty>A count appears here once it is closed.</Empty>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-52 overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto">
                 {archive.map((s) => (
                   <div key={s.id} className="bg-slate-50 rounded-2xl p-4 flex flex-col gap-3">
                     <div className="min-w-0">
