@@ -1,5 +1,7 @@
 // Shared (client + server safe) types and helpers for cash vouchers.
 
+import { COMPANY_NAME } from '@/app/Components/Company/Company';
+
 export type VoucherType = 'IN' | 'OUT';
 
 export type VoucherLine = {
@@ -56,8 +58,8 @@ export const VOUCHER_LABELS: Record<VoucherType, { title: string; short: string;
 export const PAYMENT_METHODS = ['Cash', 'Cheque', 'Bank Transfer'] as const;
 
 export const COMPANY = {
-  name: 'ALMARAI ALARABIA TRADING',
-  shortName: 'ALMARAI ALARABIA TRADING',
+  name: COMPANY_NAME,
+  shortName: COMPANY_NAME,
   location: 'Al Ain, United Arab Emirates',
   currency: 'AED',
 };

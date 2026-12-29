@@ -1,5 +1,7 @@
 // Shared (client + server safe) types and helpers for the Employee Charge form.
 
+import { COMPANY_NAME } from '@/app/Components/Company/Company';
+
 export const EMPLOYEE_CHARGE_FORM_ID = 'employee-charge';
 
 export type EmployeeChargeTabId = 'new' | 'records';
@@ -33,7 +35,7 @@ export type EmployeeChargeInput = {
   DESCRIPTION: string;
 };
 
-export const COMPANY_NAME = 'ALMARAI ALARABIA TRADING';
+export { COMPANY_NAME };
 
 export const ACKNOWLEDGEMENT =
   'I, the undersigned employee, acknowledge that the amount stated above is charged to me, and I agree to settle it as described in this form.';

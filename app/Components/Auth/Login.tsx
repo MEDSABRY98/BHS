@@ -5,6 +5,7 @@ import { User, Lock, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { verifyUserCredentials } from '@/app/DataBase/Service/database_service';
 import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
 import './Login.css';
+import { LOGOS } from '@/app/Components/Company/Company';
 
 interface LoginProps {
   onLogin: (user: any) => void;
@@ -60,8 +61,8 @@ export default function Login({ onLogin }: LoginProps) {
       <main className="lg-page">
         {/* the company letterhead header: Swiftline on black, Al Marai on the orange cut */}
         <header className="lg-paper">
-          <img className="lg-swift" src="/Logo-Swiftline-Light.png" alt="Swiftline FMCG, Brand Builders" />
-          <img className="lg-marai" src="/Logo-AlMarai-White.png" alt="Al Marai Al Arabia Trading, Dubai" />
+          <img className="lg-swift" src={LOGOS.swiftlineLight} alt="Swiftline FMCG, Brand Builders" />
+          <img className="lg-marai" src={LOGOS.alMaraiWhite} alt="Al Marai Al Arabia Trading, Dubai" />
         </header>
 
         <form className="lg-form" onSubmit={handleSubmit}>

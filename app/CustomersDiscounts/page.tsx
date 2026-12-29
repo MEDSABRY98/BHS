@@ -33,6 +33,7 @@ import {
 } from "./Service/discounts_service";
 import { useCustomersDiscountsTabAudit } from '@/app/Admin/Audit/Model/CustomersDiscountsTabAudit';
 import NoPermission from '@/app/Components/DataState/NoPermission';
+import { COMPANY_LEGAL_NAME } from '@/app/Components/Company/Company';
 
 export type { MonthGroup } from "./Utils/settlementUtils";
 
@@ -101,7 +102,7 @@ function buildTaxRebateEmlContent(input: {
   if (sections.length === 0 || toEmails.length === 0) return null;
 
   const subject =
-    "Request for Outstanding Tax Rebate Invoices - Al Marai Al Arabia Trading Sole Proprietorship L.L.C";
+    `Request for Outstanding Tax Rebate Invoices - ${COMPANY_LEGAL_NAME}`;
 
   const customersHtml = sections
     .map((c) => {
@@ -130,7 +131,7 @@ ${monthsHtml}
   <p>${intro}</p>
   ${customersHtml}
   <p>Please share the pending Tax Rebate Invoices at your earliest convenience so we can reconcile and update our accounts.</p>
-  <p>Best regards,<br><br>Accounts Department<br>Al Marai Al Arabia Trading Sole Proprietorship L.L.C</p>
+  <p>Best regards,<br><br>Accounts Department<br>${COMPANY_LEGAL_NAME}</p>
 </div>
   `.trim();
 

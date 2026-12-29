@@ -1,5 +1,7 @@
 // Shared (client + server safe) types and helpers for Petty Cash.
 
+import { COMPANY_NAME } from '@/app/Components/Company/Company';
+
 export const PETTY_CASH_SYSTEM_ID = 'petty-cash';
 export const MAX_LINES = 50;        // rows per save
 export const MAX_OPEN_LINES = 200;  // rows in one petty cash
@@ -72,7 +74,7 @@ export type PettyCashInput = {
   LINES: PettyCashLineInput[];
 };
 
-export const COMPANY_NAME = 'ALMARAI ALARABIA TRADING';
+export { COMPANY_NAME };
 
 export function round2(n: number): number {
   return Math.round((Number(n) || 0) * 100) / 100;

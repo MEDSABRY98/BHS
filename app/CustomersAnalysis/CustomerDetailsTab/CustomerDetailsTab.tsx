@@ -64,6 +64,7 @@ import { ExportModal } from './Modals/ExportModal';
 import InvoiceDetailModal from './Modals/InvoiceDetailModal';
 import FilterBar from './FilterBar';
 import TabsNav from './TabsNav';
+import { COMPANY_LEGAL_NAME } from '@/app/Components/Company/Company';
 
 const invoiceColumnHelper = createColumnHelper<InvoiceWithNetDebt>();
 const overdueColumnHelper = createColumnHelper<OverdueInvoice>();
@@ -301,7 +302,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
 
       const cleanName = customerName.replace(/[^a-zA-Z0-9\u0600-\u06FF \-_]/g, '').trim();
       const boundary = "----=_NextPart_000_0001_01C2A9A1.12345678";
-      const subject = 'Statement of Account - Al Marai Al Arabia Trading Sole Proprietorship L.L.C';
+      const subject = `Statement of Account - ${COMPANY_LEGAL_NAME}`;
       let asOfText = '';
       if (effectiveDate && globalFilters.dateFrom) {
         asOfText = ` (from ${formatDmy(new Date(globalFilters.dateFrom))} to ${formatDmy(new Date(effectiveDate))})`;
@@ -318,7 +319,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   <p>Please find attached your account statement.</p>
   <p><strong style="color: #dc2626; font-size: 15px;">Your current balance${asOfText} is: ${netDebt.toLocaleString('en-US')} AED</strong></p>
   <p>Kindly provide us with your statement of account and any Tax-Rebeat invoices for reconciliation.</p>
-  <p>Best regards,<br><br>Accounts<br>Al Marai Al Arabia Trading Sole Proprietorship L.L.C</p>
+  <p>Best regards,<br><br>Accounts<br>${COMPANY_LEGAL_NAME}</p>
 </div>
       `.trim();
 

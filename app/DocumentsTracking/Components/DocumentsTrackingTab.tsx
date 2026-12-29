@@ -33,6 +33,7 @@ import { getDocumentsTracking, updateDocumentTrackingRecord, deleteDocumentTrack
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
+import { COMPANY_NAME } from '@/app/Components/Company/Company';
 
 const DOCUMENTS_TRACKING_TAB_IDS = ['register', 'list', 'receivers'] as const;
 
@@ -307,7 +308,7 @@ export default function DocumentsTrackingTab({ currentUser }: { currentUser?: an
             doc.setTextColor(255, 255, 255);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(12.5);
-            doc.text('ALMARAI ALARABIA TRADING', M + 22, 15.6, { charSpace: 0.4 });
+            doc.text(COMPANY_NAME, M + 22, 15.6, { charSpace: 0.4 });
 
             // 4. title, right aligned
             const rightText = (text: string, yy: number, size: number, color: [number, number, number], spacing: number) => {

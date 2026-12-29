@@ -5,6 +5,7 @@
 
 import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import { formatDate } from './FormsUtils';
+import { LOGOS } from '@/app/Components/Company/Company';
 
 /** true while the sheet is drawn for the PDF (plain read-only text, no input look) */
 const PrintCtx = createContext(false);
@@ -22,7 +23,7 @@ export function PaperSheet({ titleEn, titleAr, children, print = false }: { titl
       >
         <div style={{ background: PAPER_NAVY, height: 108, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 40px', flex: 'none' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-lockup-light.png" alt="Al Marai Al Arabia · Swiftline FMCG" style={{ height: 62, width: 'auto' }} />
+          <img src={LOGOS.lockupLight} alt="Al Marai Al Arabia · Swiftline FMCG" style={{ height: 62, width: 'auto' }} />
           <div style={{ textAlign: 'right', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: 1.5, lineHeight: 1.25, paddingBottom: 5, marginBottom: 5, borderBottom: '1px solid #6f8fb0', whiteSpace: 'nowrap' }}>{titleEn}</div>
             <div dir="rtl" lang="ar" style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.35 }}>{titleAr}</div>

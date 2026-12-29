@@ -6,6 +6,7 @@ import { addArabicFont } from '@/app/Components/Pdf/shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
 import { saveTrackedPdf, trackFileDownload } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY, VOUCHER_LABELS, formatAED, linesTotal, type CashVoucher } from './voucherTypes';
+import { LOGOS } from '@/app/Components/Company/Company';
 
 type RGB = [number, number, number];
 const C = {
@@ -22,13 +23,13 @@ const C = {
   white: [255, 255, 255] as RGB,
 };
 
-// company logo (public/logo-lockup.png), loaded once and reused for every voucher
+// company logo (LOGOS.lockup), loaded once and reused for every voucher
 let logoCache: Promise<{ data: string; ratio: number } | null> | null = null;
 function loadLogo() {
   if (!logoCache) {
     logoCache = (async () => {
       try {
-        const res = await fetch('/logo-lockup.png');
+        const res = await fetch(LOGOS.lockup);
         if (!res.ok) return null;
         const blob = await res.blob();
         const data = await new Promise<string>((resolve, reject) => {

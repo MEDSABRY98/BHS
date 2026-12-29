@@ -2,6 +2,8 @@
 // Emails go out from the connected Zoho mailbox (finance), attachments are made on the server
 // from the modules (customer / supplier statement), every email is kept in web_MAIL_LOG.
 
+import { COMPANY_LEGAL_NAME } from '@/app/Components/Company/Company';
+
 export const MAIL_SYSTEM_ID = 'mail-center';
 
 export type MailTabId = 'compose' | 'statements' | 'rebates' | 'supplier-requests' | 'bulk' | 'templates' | 'sent' | 'settings';
@@ -143,7 +145,7 @@ const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<'
 
 /** the "request the outstanding Tax Rebate invoices" email (same wording as the EML draft of Customers Discounts) */
 export function buildRebateEmail(item: Pick<RebateItem, 'name' | 'tag' | 'sections'>): { subject: string; text: string; html: string } {
-  const subject = 'Request for Outstanding Tax Rebate Invoices - Al Marai Al Arabia Trading Sole Proprietorship L.L.C';
+  const subject = `Request for Outstanding Tax Rebate Invoices - ${COMPANY_LEGAL_NAME}`;
   const who = item.tag ? `customers under tag ${item.tag}` : item.name;
   const intro = item.tag
     ? `We are writing to kindly request the outstanding Tax Rebate Invoices (Discounts) for customers under tag ${item.tag} for the following pending periods:`
@@ -161,7 +163,7 @@ export function buildRebateEmail(item: Pick<RebateItem, 'name' | 'tag' | 'sectio
     '',
     'Best regards,',
     'Accounts Department',
-    'Al Marai Al Arabia Trading Sole Proprietorship L.L.C',
+    COMPANY_LEGAL_NAME,
   ].join('\n');
   void who;
   const introHtml = item.tag
@@ -175,7 +177,7 @@ export function buildRebateEmail(item: Pick<RebateItem, 'name' | 'tag' | 'sectio
           .join('')}</ul>`,
     )
     .join('');
-  const html = `<div dir="auto" style="font-family: Arial, sans-serif; font-size: 14px; color: #333; line-height: 1.6;"><p>Dear Team,</p><p>We hope this email finds you well.</p><p>${introHtml}</p>${sections}<p>Please share the pending Tax Rebate Invoices at your earliest convenience so we can reconcile and update our accounts.</p><p>Best regards,<br><br>Accounts Department<br>Al Marai Al Arabia Trading Sole Proprietorship L.L.C</p></div>`;
+  const html = `<div dir="auto" style="font-family: Arial, sans-serif; font-size: 14px; color: #333; line-height: 1.6;"><p>Dear Team,</p><p>We hope this email finds you well.</p><p>${introHtml}</p>${sections}<p>Please share the pending Tax Rebate Invoices at your earliest convenience so we can reconcile and update our accounts.</p><p>Best regards,<br><br>Accounts Department<br>${COMPANY_LEGAL_NAME}</p></div>`;
   return { subject, text, html };
 }
 
@@ -271,4 +273,4 @@ Kindly provide us with your statement of account for reconciliation.
 
 Best regards,
 Finance Department
-Al Marai Al Arabia Trading Sole Proprietorship L.L.C`;
+${COMPANY_LEGAL_NAME}`;

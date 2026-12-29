@@ -1,7 +1,9 @@
 // Shared (client + server safe) types and helpers for Analytic Allocation.
 
+import { COMPANY_NAME } from '@/app/Components/Company/Company';
+
 export const ANALYTIC_SYSTEM_ID = 'analytic-allocation';
-export const COMPANY_NAME = 'ALMARAI ALARABIA TRADING';
+export { COMPANY_NAME };
 
 export type AnalyticTabId = 'accounts' | 'projects' | 'people' | 'allocate' | 'archive' | 'expenses';
 

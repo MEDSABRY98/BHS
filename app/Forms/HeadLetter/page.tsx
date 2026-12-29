@@ -48,7 +48,7 @@ import {
   type LetterSignature,
   type LetterPrintOptions,
   type SignatureAlign,
-} from './LetterPrint';
+} from '@/app/Components/Letterhead/LetterPrint';
 
 const LETTERHEAD_FORM_ID = 'letterhead';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, BarChart3, Layers, Check, CheckCheck, FileSpreadsheet, FileText, Loader2, Pencil, Plus, Receipt, Search, Send, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Check, CheckCheck, FileSpreadsheet, FileText, Loader2, Pencil, Plus, Receipt, Search, Send, Trash2, X } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
 import EmployeeSelect, { type EmployeeOption } from './EmployeeSelect';
@@ -27,7 +27,6 @@ import {
   type PettyCashStatus,
 } from '../Utils/PettyCashTypes';
 import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
-import MultiSelect from '@/app/Reports/Scheduled/Components/MultiSelect';
 
 const PAGE_SIZE = 50;
 
@@ -51,7 +50,7 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
   const rights = useModuleRights('petty-cash');
   const [linkPopup, setLinkPopup] = useState<{ p: PettyCash; kind: PettyCashLinkKind } | null>(null);
   const [pdfBusy, setPdfBusy] = useState<string | null>(null);
-  const [groupBy, setGroupBy] = useState<'account' | 'beneficiary'>('account'); // how the admin PDF groups its rows
+  const [pdfAsk, setPdfAsk] = useState<{ make: (groupBy: 'account' | 'beneficiary') => void } | null>(null); // admin: every PDF asks how to group
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'' | PettyCashStatus>('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -176,7 +175,8 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
   const filtersActive = !!(search || status || employee || dateFrom || dateTo);
   const period = dateFrom || dateTo ? `${dateFrom ? formatDate(dateFrom) : '…'} – ${dateTo ? formatDate(dateTo) : '…'}` : 'All';
 
-  const run = async (id: string, kind: Kind, list: PettyCash[]) => {
+  const run = async (id: string, kind: Kind, list: PettyCash[], groupBy?: 'account' | 'beneficiary') => {
+    if (kind === 'pdf' && viewAll && !groupBy) return setPdfAsk({ make: (g) => void run(id, kind, list, g) });
     setBusy({ id, kind });
     try {
       if (kind === 'analysis') await generatePettyCashAnalysisPdf(list);
@@ -227,7 +227,8 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
   }, [selectedList]);
   const allFilteredSelected = filtered.length > 0 && filtered.every((p) => selected.has(p.ID));
 
-  const runSelected = async (kind: Kind) => {
+  const runSelected = async (kind: Kind, groupBy?: 'account' | 'beneficiary') => {
+    if (kind === 'pdf' && viewAll && !groupBy) return setPdfAsk({ make: (g) => void runSelected(kind, g) });
     setBusy({ id: 'SELECTED', kind });
     try {
       if (kind === 'analysis') await generatePettyCashAnalysisPdf(selectedList);
@@ -245,24 +246,6 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-4">
           <h1 className="text-3xl sm:text-4xl font-normal text-black tracking-tighter">{viewAll ? 'All Petty Cash' : 'My Petty Cash'}</h1>
-          {viewAll && (
-            <div style={{ width: 190, flex: 'none' }}>
-              <MultiSelect
-                single
-                hideSearch
-                hideFooter
-                hideAll
-                matchWidth
-                value={[groupBy]}
-                options={[
-                  { value: 'account', label: 'Group by Account' },
-                  { value: 'beneficiary', label: 'Group by Beneficiary' },
-                ]}
-                onChange={(v) => setGroupBy((v[0] as 'account' | 'beneficiary') || 'account')}
-                icon={<Layers className="w-4 h-4 shrink-0 text-slate-500" />}
-              />
-            </div>
-          )}
           <span className="px-3.5 py-2 rounded-xl bg-white border border-slate-100 shadow-sm text-sm font-bold text-slate-700">
             <span className="text-slate-400 mr-1">{filtered.length} ·</span>AED {formatAmount(total)}
           </span>
@@ -701,6 +684,34 @@ export default function PettyCashCards({ items, viewAll, canEditTab, onEdit, cur
         onConfirm={() => void confirmStatus()}
         onCancel={() => setStatusAction(null)}
       />
+
+      {/* which way to group the PDF rows — above the card popup and the selection bar */}
+      {pdfAsk && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setPdfAsk(null)}>
+          <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
+            <p className="text-center text-lg font-black text-slate-900 mb-4">Group the PDF by</p>
+            <div className="grid grid-cols-2 gap-3">
+              {(['account', 'beneficiary'] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => {
+                    const { make } = pdfAsk;
+                    setPdfAsk(null);
+                    make(g);
+                  }}
+                  className="h-12 rounded-xl bg-[#0a0f1d] text-[#D4AF37] text-sm font-black hover:brightness-125"
+                >
+                  {g === 'account' ? 'Account' : 'Beneficiary'}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => setPdfAsk(null)} className="w-full h-10 mt-3 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-50">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         open={!!deleteTarget}

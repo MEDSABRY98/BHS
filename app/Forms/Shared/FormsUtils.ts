@@ -1,6 +1,8 @@
 // Shared helpers for every form (company name, amounts, dates, amount in words).
 
-export const COMPANY_NAME = 'ALMARAI ALARABIA TRADING';
+import { COMPANY_NAME } from '@/app/Components/Company/Company';
+
+export { COMPANY_NAME };
 
 export function round2(n: number): number {
   return Math.round((Number(n) || 0) * 100) / 100;

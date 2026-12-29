@@ -30,6 +30,7 @@ import { generateSingleCustomerExcelBlob } from './CustomersExcelEmails';
 import { useDebouncedValue } from '../Hooks/useDebouncedValue';
 import { useDebitData } from '../Context/DebitDataContext';
 import { buildInvoicesByCustomer } from '../Utils/DebitIndexes';
+import { COMPANY_LEGAL_NAME } from '@/app/Components/Company/Company';
 
 interface CustomersTabProps {
   data: InvoiceRow[];
@@ -272,7 +273,7 @@ export default function CustomersTab({
       const dateLabel = buildStatementLabel(effectiveDate);
       const asOfText = effectiveDate ? ` as of ${formatDmy(new Date(effectiveDate))}` : '';
       const shortInvoice = isShort ?? true;
-      const subject = 'Statement of Account - Al Marai Al Arabia Trading Sole Proprietorship L.L.C';
+      const subject = `Statement of Account - ${COMPANY_LEGAL_NAME}`;
 
       const prepareCustomerExport = async (customerName: string) => {
         const customerInvoices = getCustomerInvoices(customerName);
@@ -453,7 +454,7 @@ export default function CustomersTab({
   ${balanceLines}
   <p><strong style="color: #dc2626; font-size: 15px;">Total balance${asOfText}: ${totalDebt.toLocaleString('en-US')} AED</strong></p>
   <p>Kindly provide us with your statement of account and any Tax-Rebeat invoices for reconciliation.</p>
-  <p>Best regards,<br><br>Accounts<br>Al Marai Al Arabia Trading Sole Proprietorship L.L.C</p>
+  <p>Best regards,<br><br>Accounts<br>${COMPANY_LEGAL_NAME}</p>
 </div>
         `.trim();
 
@@ -477,7 +478,7 @@ export default function CustomersTab({
   <p>Please find attached your account statement.</p>
   <p><strong style="color: #dc2626; font-size: 15px;">Your current balance${asOfText} is: ${item.netDebt.toLocaleString('en-US')} AED</strong></p>
   <p>Kindly provide us with your statement of account and any Tax-Rebeat invoices for reconciliation.</p>
-  <p>Best regards,<br><br>Accounts<br>Al Marai Al Arabia Trading Sole Proprietorship L.L.C</p>
+  <p>Best regards,<br><br>Accounts<br>${COMPANY_LEGAL_NAME}</p>
 </div>
         `.trim();
 
@@ -590,7 +591,7 @@ export default function CustomersTab({
 
         const cleanName = customerName.replace(/[^a-zA-Z0-9\u0600-\u06FF \-_]/g, '').trim();
         const boundary = "----=_NextPart_000_0001_01C2A9A1.12345678";
-        const subject = 'Statement of Account - Al Marai Al Arabia Trading Sole Proprietorship L.L.C';
+        const subject = `Statement of Account - ${COMPANY_LEGAL_NAME}`;
         const htmlBody = `
 <div style="font-family: Arial, sans-serif; font-size: 14px; color: #333; line-height: 1.6;">
   <p>Dear Team,</p>
@@ -598,7 +599,7 @@ export default function CustomersTab({
   <p>Please find attached your account statement.</p>
   <p><strong style="color: #dc2626; font-size: 15px;">Your current balance ${effectiveDate ? 'as of ' + formatDmy(new Date(effectiveDate)) : ''} is: ${netDebt.toLocaleString('en-US')} AED</strong></p>
   <p>Kindly provide us with your statement of account and any Tax-Rebeat invoices for reconciliation.</p>
-  <p>Best regards,<br><br>Accounts<br>Al Marai Al Arabia Trading Sole Proprietorship L.L.C</p>
+  <p>Best regards,<br><br>Accounts<br>${COMPANY_LEGAL_NAME}</p>
 </div>
         `.trim();
 
