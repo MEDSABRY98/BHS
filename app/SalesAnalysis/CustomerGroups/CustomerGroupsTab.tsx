@@ -7,9 +7,9 @@ import { Award, ChevronDown, ChevronRight, FileSpreadsheet, Layers, Search, Tag,
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
-import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/UseSalesTabFetch';
 import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
-import { getCustomerGroupsData, type CustomerGroupBy, type CustomerGroupRow } from '@/app/SalesAnalysis/Service/sales_customer_groups_service';
+import { getCustomerGroupsData, type CustomerGroupBy, type CustomerGroupRow } from '@/app/SalesAnalysis/Service/SalesCustomerGroupsService';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';

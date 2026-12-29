@@ -5,9 +5,9 @@
 
 import { useState } from 'react';
 import { Check, FileSpreadsheet, Loader2, Upload, X } from 'lucide-react';
-import { convertDebit, type DebitResult } from '@/app/Templates/Debit/DebitConverter/debitConverterLogic';
-import { readSheetRecords } from '@/app/Templates/Shared/readSheet';
-import { downloadPlainExcel } from '@/app/Templates/Shared/plainExcel';
+import { convertDebit, type DebitResult } from '@/app/Templates/Debit/DebitConverter/DebitConverterLogic';
+import { readSheetRecords } from '@/app/Templates/Shared/ReadSheet';
+import { downloadPlainExcel } from '@/app/Templates/Shared/PlainExcel';
 
 type Slot = 'journal' | 'payments' | 'contacts' | 'invoiceMap';
 type Picked = { name: string; rows: Record<string, any>[] };

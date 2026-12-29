@@ -3,7 +3,7 @@
 // Which items the current user can open (Admin Control → Templates: the sub-tabs are the item ids).
 // The admin and the module's admins have every tool; a user with no saved permissions has every tool too.
 
-import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
+import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/Session';
 import { TOOLS, TOOLS_SYSTEM_ID } from '../ToolsRegistry';
 
 export async function getAllowedTools(): Promise<string[]> {

@@ -3,8 +3,8 @@
 // Admin → Module Admins: who is admin of which module (table app_MODULE_ADMINS).
 // Only the admin can read or change it. The rights apply on the user's next request.
 
-import { requireAdmin, isAdminUser, toSessionUser } from '@/app/Admin/Utils/session';
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { requireAdmin, isAdminUser, toSessionUser } from '@/app/Admin/Utils/Session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
 
 const TABLE = 'app_MODULE_ADMINS';
 const MODULE_RE = /^[a-z0-9-]{2,60}$/;

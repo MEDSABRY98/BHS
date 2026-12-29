@@ -1,4 +1,4 @@
-import type { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
+import type { SalesInvoice } from '@/app/api/Supabase/SupabaseShared';
 
 export type CustomerDetailsTabId =
   | 'summary'

@@ -6,8 +6,8 @@ import { useState, useMemo } from 'react';
 import { Users, Layers, FileText, Activity, FileSpreadsheet, UserCheck, Hourglass, ArrowLeft, ChevronRight, Wallet, X, ShieldAlert, ClipboardCheck, PieChart, CalendarCheck } from 'lucide-react';
 import { useDebitData } from '../Context/DebitDataContext';
 import FilterModal from '../Modals/FilterModal';
-import { useGlobalDebitFilter } from '../Hooks/useGlobalDebitFilter';
-import { allTabs } from './sidebarTabs';
+import { useGlobalDebitFilter } from '../Hooks/UseGlobalDebitFilter';
+import { allTabs } from './SidebarTabs';
 
 interface DebitSidebarProps {
   activeTab: string;

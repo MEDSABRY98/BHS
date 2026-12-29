@@ -1,7 +1,7 @@
 'use server';
-import { requireSession } from '@/app/Admin/Utils/session';
+import { requireSession } from '@/app/Admin/Utils/Session';
 
-import { bhs_supabas } from '@/app/api/Supabase/supabase';
+import { bhs_supabas } from '@/app/api/Supabase/Supabase';
 
 // ==========================================
 // Types

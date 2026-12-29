@@ -10,7 +10,7 @@ import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import MergeDialog from './MergeDialog';
 import { deleteAnalyticPerson, mergeAnalyticPeople, saveAnalyticPerson } from '../Service/AnalyticService';
 import { byName, formatPct, isFull, resolvePcts, type AnalyticPerson, type SplitItem } from '../Utils/AnalyticTypes';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 interface PeopleTabProps {
   people: AnalyticPerson[];

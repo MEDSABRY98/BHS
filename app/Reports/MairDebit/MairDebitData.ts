@@ -7,6 +7,7 @@
 
 import type { InvoiceRow } from '@/types';
 import { isReturnInvoiceNo, isSalesInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 export type MairVariant = 'al-ain' | 'dxb';
 export type AgingBasis = 'invoice' | 'term';
@@ -107,11 +108,7 @@ export function inGroup(r: InvoiceRow): boolean {
 export function buildOpenLines(rows: InvoiceRow[], salesKeys: Set<string>): OpenLine[] {
   const out: OpenLine[] = [];
   for (const r of rows) {
-    const net = (Number(r.debit) || 0) - (Number(r.credit) || 0);
-    let open: number;
-    if (r.matching) open = Math.abs(Number(r.residualAmount) || 0) > 0.01 ? Number(r.residualAmount) : 0;
-    else open = net;
-    open = round2(open);
+    const open = round2(openAmountOf(r));
     if (Math.abs(open) <= 0.01) continue;
 
     const date = toDay(r.date);

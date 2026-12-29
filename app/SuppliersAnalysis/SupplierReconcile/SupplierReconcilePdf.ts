@@ -4,8 +4,8 @@
 // Then the three tables one after the other: invoices only we have · invoices only the supplier has · invoices with a difference.
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount } from '@/app/Forms/Shared/FormsUtils';
 import { ONE_HEAD, PAIR_HEAD, oneRow, pairRow } from './SupplierReconcileExcel';

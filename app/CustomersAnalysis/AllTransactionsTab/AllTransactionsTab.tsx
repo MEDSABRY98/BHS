@@ -13,7 +13,7 @@ import {
 import { FileSpreadsheet, ListMinus } from 'lucide-react';
 import { InvoiceRow } from '@/types';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { useDebouncedValue } from '../Hooks/useDebouncedValue';
+import { useDebouncedValue } from '../Hooks/UseDebouncedValue';
 import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 interface AllTransactionsTabProps {

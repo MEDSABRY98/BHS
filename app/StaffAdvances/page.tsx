@@ -6,7 +6,7 @@ import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
-import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
+import { restoreSessionUser } from '@/app/Components/Auth/SessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import SummaryTab from './Tabs/SummaryTab';

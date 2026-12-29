@@ -10,7 +10,7 @@ import { NET_SALES_KEY, type Section } from './FinancialReportsTypes';
 import { visibleRowIndexes, type Statement } from './IncomeStatement';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
-import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
+import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
 
 export type ComparisonItem = { month: { id: number; name: string }; st: Statement };
 

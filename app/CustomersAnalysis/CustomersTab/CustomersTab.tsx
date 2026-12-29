@@ -27,7 +27,7 @@ import CustomersExcelButton from './CustomersExcelButton';
 import { useCustomerData } from './CustomersData';
 import { copyToClipboard, formatDmy, calculateCustomerMonthlyBreakdown, calculateDebtRating, buildInvoicesWithNetDebtForExport, toNetOnlyOpenInvoicesForExport, exportToPDF, parseDate } from './CstomersUtils';
 import { generateSingleCustomerExcelBlob } from './CustomersExcelEmails';
-import { useDebouncedValue } from '../Hooks/useDebouncedValue';
+import { useDebouncedValue } from '../Hooks/UseDebouncedValue';
 import { useDebitData } from '../Context/DebitDataContext';
 import { buildInvoicesByCustomer } from '../Utils/DebitIndexes';
 import { COMPANY_LEGAL_NAME } from '@/app/Components/Company/Company';
@@ -676,10 +676,8 @@ export default function CustomersTab({
         const customerRows = getCustomerInvoices(custName);
         if (customerRows.length === 0) continue;
 
-        const invoicesWithNetDebt = buildInvoicesWithNetDebtForExport(customerRows);
-        const netOnlyInvoices = invoicesWithNetDebt
-          .filter(inv => !inv.matching || (inv.residual !== undefined && Math.abs(inv.residual) > 0.01))
-          .map(inv => inv.matching && inv.residual !== undefined ? { ...inv, credit: inv.debit - inv.residual, netDebt: inv.residual } : inv);
+        // same open-transactions rule as the customer page, the ZIP and the emails
+        const netOnlyInvoices = toNetOnlyOpenInvoicesForExport(buildInvoicesWithNetDebtForExport(customerRows));
 
         if (netOnlyInvoices.length === 0) continue;
         statements.push({ customerName: custName, invoices: netOnlyInvoices });

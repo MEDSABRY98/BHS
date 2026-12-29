@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { User, Lock, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
-import { verifyUserCredentials } from '@/app/DataBase/Service/database_service';
-import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
+import { verifyUserCredentials } from '@/app/DataBase/Service/DatabaseService';
+import { restoreSessionUser } from '@/app/Components/Auth/SessionClient';
 import './Login.css';
 import { LOGOS } from '@/app/Components/Company/Company';
 

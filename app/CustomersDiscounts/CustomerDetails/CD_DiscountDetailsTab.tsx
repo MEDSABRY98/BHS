@@ -1,6 +1,6 @@
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { X, Edit2, Trash2, Loader2, Save } from "lucide-react";
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 type Discount = {
   id: string;

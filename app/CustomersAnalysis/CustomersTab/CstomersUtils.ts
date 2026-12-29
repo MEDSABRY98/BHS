@@ -3,6 +3,7 @@ import { getInvoiceType } from './ExportInvoiceType';
 import { exportToPDF as exportToPDFUtil } from '@/app/CustomersAnalysis/CustomersTab/Pdf/AnalysisAllCustomersUtils';
 import { exportStyledExcelWorkbook as exportDebitExcelWorkbook, recordsFromTable } from '@/app/Components/Export/ExcelExport';
 import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
+import { openAmountOf, residualOf, toOpenItems } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 // Helper function to copy text to clipboard
 export const copyToClipboard = async (text: string): Promise<boolean> => {
@@ -88,40 +89,10 @@ export const formatMonthLabel = (key: string) => {
 
 export const calculateCustomerMonthlyBreakdown = (customerName: string, invoices: InvoiceRow[]) => {
   const customerInvoices = invoices.filter(row => row.customerName === customerName);
-  const matchingTotals = new Map<string, number>();
-  const maxDebits = new Map<string, number>();
-  const mainInvoiceIndices = new Map<string, number>();
-
-  customerInvoices.forEach((inv, idx) => {
-    if (inv.matching) {
-      const net = inv.debit - inv.credit;
-      matchingTotals.set(inv.matching, (matchingTotals.get(inv.matching) || 0) + net);
-      const currentMax = maxDebits.get(inv.matching) ?? -1;
-      if (inv.debit > currentMax) {
-        maxDebits.set(inv.matching, inv.debit);
-        mainInvoiceIndices.set(inv.matching, idx);
-      } else if (!mainInvoiceIndices.has(inv.matching)) {
-        maxDebits.set(inv.matching, inv.debit);
-        mainInvoiceIndices.set(inv.matching, idx);
-      }
-    }
-  });
-
   const openItems: { date: Date | null; amount: number }[] = [];
   customerInvoices.forEach((inv, idx) => {
-    const netDebt = inv.debit - inv.credit;
-    let residual: number | undefined;
-    if (inv.matching && mainInvoiceIndices.get(inv.matching) === idx) {
-      const total = matchingTotals.get(inv.matching) || 0;
-      if (Math.abs(total) > 0.01) residual = total;
-    }
-    let amountToUse: number | null = null;
-    if (!inv.matching && Math.abs(netDebt) > 0.01) {
-      amountToUse = netDebt;
-    } else if (residual !== undefined && Math.abs(residual) > 0.01) {
-      amountToUse = residual;
-    }
-    if (amountToUse !== null) {
+    const amountToUse = openAmountOf(inv);
+    if (amountToUse !== 0) {
       const d = parseDate(inv.date);
       openItems.push({ date: d, amount: amountToUse });
     }
@@ -471,16 +442,8 @@ export function generateCustomerAnalysis(data: InvoiceRow[], agingMode: 'days' |
     let hasOBFlag = false;
     let openOBAmount = 0;
     customerInvoices.forEach(inv => {
-      let openAmount = 0;
-      if (!inv.matching) {
-        const net = inv.debit - inv.credit;
-        if (Math.abs(net) <= 0.01) return;
-        openAmount = net;
-      } else if (inv.residualAmount !== undefined && Math.abs(inv.residualAmount) > 0.01) {
-        openAmount = inv.residualAmount;
-      } else {
-        return;
-      }
+      const openAmount = openAmountOf(inv);
+      if (openAmount === 0) return;
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const daysOverdue = computeDaysOverdue(inv.dueDate, inv.date, today, inv.paymentTerm, agingMode);
       if (daysOverdue > 0) maxOverdueDays = Math.max(maxOverdueDays, daysOverdue);
@@ -510,34 +473,14 @@ export function generateCustomerAnalysis(data: InvoiceRow[], agingMode: 'days' |
 
 export const buildInvoicesWithNetDebtForExport = (invList: InvoiceRow[]) => {
   return invList.map((invoice) => {
-    let residual: number | undefined = undefined;
-    if (invoice.matching && invoice.residualAmount !== undefined && Math.abs(invoice.residualAmount) > 0.01) {
-      residual = invoice.residualAmount;
-    }
-    return { ...invoice, netDebt: invoice.debit - invoice.credit, residual };
+    return { ...invoice, netDebt: invoice.debit - invoice.credit, residual: residualOf(invoice) };
   });
 };
 
 /** Keep open invoices only; hide rows where net is exactly zero. */
 export const toNetOnlyOpenInvoicesForExport = (
   invList: ReturnType<typeof buildInvoicesWithNetDebtForExport>,
-) => {
-  return invList
-    .filter((inv) => {
-      if (!inv.matching) return Math.abs(inv.netDebt) > 0.01;
-      return inv.residual !== undefined && Math.abs(inv.residual) > 0.01;
-    })
-    .map((inv) => {
-      if (inv.matching && inv.residual !== undefined) {
-        return {
-          ...inv,
-          credit: inv.debit - inv.residual,
-          netDebt: inv.residual,
-        };
-      }
-      return inv;
-    });
-};
+) => toOpenItems(invList);
 
 export const exportToPDF = async (data: CustomerAnalysis[], filename: string = 'customers_report', groupBy: 'Rep' | 'Tag' = 'Rep') => {
   try {
@@ -643,9 +586,7 @@ export const exportToExcel = async (
       const customerInvoices = invoices.filter(row => row.customerName === customer.customerName);
       if (customerInvoices.length === 0) continue;
       const invoicesWithNetDebt = buildInvoicesWithNetDebtForExport(customerInvoices);
-      const netOnlyInvoices = invoicesWithNetDebt
-        .filter(inv => !inv.matching || (inv.residual !== undefined && Math.abs(inv.residual) > 0.01))
-        .map(inv => inv.matching && inv.residual !== undefined ? { ...inv, credit: inv.debit - inv.residual, netDebt: inv.residual } : inv);
+      const netOnlyInvoices = toOpenItems(invoicesWithNetDebt);
       const tag = getTagsString(customer);
       netOnlyInvoices.forEach(inv => {
         rows.push([customer.customerName, tag, formatDmy(parseDate(inv.date)), getInvoiceType(inv), inv.number || '', (inv.debit || 0).toFixed(2), (inv.credit || 0).toFixed(2), (inv.netDebt || 0).toFixed(2)]);

@@ -4,13 +4,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { Calculator, Calendar, FileSpreadsheet, FileText, ListFilter, Loader2, Search, X } from 'lucide-react';
 import { getSalesByCustomerDay, type DailyCustomerSales } from '../Service/DiscountsSalesService';
-import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/secureDb';
+import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/SecureDb';
 import type { CustomerView } from '../page';
 import { buildNetSalesByCustomerId } from './DiscountValuesNetSales';
 import {
   classifyCustomerMonth,
   getCustomerMonthStats,
-} from '../Utils/settlementUtils';
+} from '../Utils/SettlementUtils';
 import { exportDiscountValuesExcel } from './ExportExcel';
 import { exportDiscountValuesZip } from './ExportPdf';
 import { toast } from '@/app/Components/Notification';

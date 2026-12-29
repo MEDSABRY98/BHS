@@ -2,6 +2,7 @@
 // Same rules as the Expected Collections / Expected Payments tabs (due month = invoice month + payment term,
 // credits used oldest-first), but only the monthly totals are kept.
 import { parseDate } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/DateUtils';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 export type MonthTotals = Record<string, number>; // 'YYYY-MM' → amount
 
@@ -52,43 +53,14 @@ export function collectionsByMonth(data: any[], f: CollectionFilters, onOpen?: (
   });
 
   byCustomer.forEach((invoices) => {
-    const matchingTotals = new Map<string, number>();
-    const maxDebits = new Map<string, number>();
-    const mainIdx = new Map<string, number>();
-
-    invoices.forEach((inv, idx) => {
-      if (!inv.matching) return;
-      const net = inv.debit - inv.credit;
-      matchingTotals.set(inv.matching, (matchingTotals.get(inv.matching) || 0) + net);
-      const currentMax = maxDebits.get(inv.matching) ?? -1;
-      if (inv.debit > currentMax) {
-        maxDebits.set(inv.matching, inv.debit);
-        mainIdx.set(inv.matching, idx);
-      } else if (!mainIdx.has(inv.matching)) {
-        maxDebits.set(inv.matching, inv.debit);
-        mainIdx.set(inv.matching, idx);
-      }
-    });
-
     const open: { amount: number; dueDate: Date; invoiceDate: string | null; customerId: string; customerName: string; include: boolean }[] = [];
     let unappliedCredit = 0;
 
     invoices.forEach((inv, idx) => {
       let amount = 0;
       let process = false;
-      if (!inv.matching) {
-        const net = inv.debit - inv.credit;
-        if (Math.abs(net) > 0.01) {
-          amount = net;
-          process = true;
-        }
-      } else if (mainIdx.get(inv.matching) === idx) {
-        const residual = matchingTotals.get(inv.matching) || 0;
-        if (Math.abs(residual) > 0.01) {
-          amount = residual;
-          process = true;
-        }
-      }
+      amount = openAmountOf(inv);
+      process = amount !== 0;
       if (process && amount < 0) {
         unappliedCredit += -amount;
         return;

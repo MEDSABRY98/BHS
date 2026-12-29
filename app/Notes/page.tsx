@@ -9,7 +9,7 @@ import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
+import { restoreSessionUser } from '@/app/Components/Auth/SessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import NotesTree from './Components/NotesTree';
 import NotesList from './Components/NotesList';

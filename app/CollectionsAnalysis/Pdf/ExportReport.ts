@@ -13,11 +13,11 @@
 // ════════════════════════════════════════════════════════════════
 
 import type { InvoiceRow } from '@/types';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { getPaymentCategory } from '../Utils/PaymentType';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 export type PaymentsReportInput = {
   data: InvoiceRow[];

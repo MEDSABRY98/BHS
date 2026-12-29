@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { Trash2, Calendar, Loader2, FileSpreadsheet, Download, Upload, X, AlertTriangle, RefreshCw } from 'lucide-react';
-import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/useDatabaseRights';
+import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/UseDatabaseRights';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
 import * as XLSX from 'xlsx';
-import { getSalesMonthsCache, deleteSalesMonth, buildSalesCache, deleteAllSalesData } from '@/app/SalesAnalysis/Service/sales_core_service';
+import { getSalesMonthsCache, deleteSalesMonth, buildSalesCache, deleteAllSalesData } from '@/app/SalesAnalysis/Service/SalesCoreService';
 import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport, normalizeExcelId } from '../Utils/ExcelUploadUtils';
 import TabLoader from '@/app/Components/Loading/TabLoader';

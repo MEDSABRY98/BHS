@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/UseModuleTabAudit';
 import { TrackModuleSubTab } from '@/app/Admin/Audit/ActivityQueue';
 import {
   findDatabaseNavItemByPath,

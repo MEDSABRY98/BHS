@@ -1,7 +1,7 @@
 'use client';
 
 import { CustomerAnalysis } from '@/types';
-import { applyArabicFont, loadArabicFontData } from '@/app/Components/Pdf/shared';
+import { applyArabicFont, loadArabicFontData } from '@/app/Components/Pdf/Shared';
 
 const formatDmy = (date?: Date | null) => {
   if (!date) return '';

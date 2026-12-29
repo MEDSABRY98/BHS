@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { exportStyledExcelWorkbook as exportDebitExcelWorkbook } from '@/app/Components/Export/ExcelExport';
-import { useDebouncedValue } from '../Hooks/useDebouncedValue';
+import { useDebouncedValue } from '../Hooks/UseDebouncedValue';
 import {
   useReactTable,
   getCoreRowModel,
@@ -18,6 +18,7 @@ import { InvoiceRow } from '@/types';
 import { useDebitData } from '../Context/DebitDataContext';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 interface AgesTabProps {
   data: InvoiceRow[];
@@ -160,17 +161,8 @@ export default function AgesTab({ data }: AgesTabProps) {
         let amountToAge = 0;
         let shouldAge = false;
 
-        if (!inv.matching) {
-          const net = inv.debit - inv.credit;
-          if (Math.abs(net) > 0.01) {
-            amountToAge = net;
-            shouldAge = true;
-          }
-        } else if (inv.residualAmount !== undefined && Math.abs(inv.residualAmount) > 0.01) {
-          // Matched: the open amount is the residual from the sheet (same as the customer's Overdue tab)
-          amountToAge = inv.residualAmount;
-          shouldAge = true;
-        }
+        amountToAge = openAmountOf(inv);
+        shouldAge = amountToAge !== 0;
 
         if (shouldAge) {
           // Calculate days overdue

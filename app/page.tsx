@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import HomeSelection from '@/app/Components/Layout/HomeSelection';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
-import { restoreSessionUser, logoutEverywhere } from '@/app/Components/Auth/sessionClient';
+import { restoreSessionUser, logoutEverywhere } from '@/app/Components/Auth/SessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 
 export default function Home() {

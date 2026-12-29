@@ -20,7 +20,7 @@ import { BuildSalespersonData, LoadSalespersonInputs } from '@/app/SalespersonAn
 import { listAllSalespersons } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 import { addArabicFontServer } from '../Server/ServerFont';
 import { attachmentName, change, esc, money as moneyText, periodText, scopeLabel, type Builder } from './Shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 const TOP = 10;
 export const ALL_SALESPERSONS_ID = '__ALL__';

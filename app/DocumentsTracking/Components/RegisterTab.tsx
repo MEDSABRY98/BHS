@@ -8,8 +8,8 @@ import {
     toDisplayDate,
     applyDateMask,
     normalizeDate
-} from './types';
-import { addDocumentsTrackingRecords, getCustomers, getDeliveryPersonnel } from '../Service/documents_tracking_service';
+} from './Types';
+import { addDocumentsTrackingRecords, getCustomers, getDeliveryPersonnel } from '../Service/DocumentsTrackingService';
 import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
 
 interface RegisterTabProps {

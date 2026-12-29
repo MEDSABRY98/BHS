@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
+import { SalesInvoice } from '@/app/api/Supabase/SupabaseShared';
 import { DollarSign, Package, TrendingUp, BarChart3 } from 'lucide-react';
 import {
   ComposedChart,

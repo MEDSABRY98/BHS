@@ -1,7 +1,7 @@
 // Server-side helpers for Financial Categories: the customers' discount / rent configs.
 // (Not a 'use server' file: plain helpers used by the services.)
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
-import { parseSettlementId } from '@/app/CustomersDiscounts/Utils/settlementUtils';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
+import { parseSettlementId } from '@/app/CustomersDiscounts/Utils/SettlementUtils';
 
 const DISCOUNTS_TABLE = 'web_CUSTOMERS_DISCOUNTS';
 const SETTLEMENTS_TABLE = 'web_CUSTOMERS_DISCOUNTS_SETTLEMENTS';

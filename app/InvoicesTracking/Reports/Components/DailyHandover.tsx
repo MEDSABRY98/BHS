@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
 import { useInvoicesTrackingData } from '../../Context/InvoicesTrackingDataContext';
 import SearchSelect from '../../Components/DropDownList';
 import { FileText, Download, Printer } from 'lucide-react';

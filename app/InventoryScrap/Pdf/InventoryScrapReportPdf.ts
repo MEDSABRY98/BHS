@@ -2,7 +2,7 @@ import autoTable from 'jspdf-autotable';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
-import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
+import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
 
 /** Fixed signatures of every scrap report, in this order (not selectable). */
 const SCRAP_SIGNERS: Signer[] = [

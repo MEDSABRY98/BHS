@@ -1,9 +1,9 @@
 'use client';
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { addPageNumbers, buildAccountStatementDoc, drawAccountStatement } from './StatementCore';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 // The drawing lives in StatementCore.ts (also used on the server by Mail Center).
 

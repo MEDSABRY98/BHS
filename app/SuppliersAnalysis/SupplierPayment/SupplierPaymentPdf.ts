@@ -5,8 +5,8 @@
 // period + due date, amount box + amount in words, notes, signatures.
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi, wrapText } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi, wrapText } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount, formatDate, formatLongDate } from '@/app/Forms/Shared/FormsUtils';
 import { amountWordsIn, currencyOf } from '@/app/Forms/Shared/FormsCurrency';

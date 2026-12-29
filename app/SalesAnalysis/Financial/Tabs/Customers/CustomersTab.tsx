@@ -5,7 +5,7 @@ import { Users, UserX, PieChart as PieIcon, TrendingUp, ChevronRight } from 'luc
 import CustomerDetailsView from './Details/CustomerDetailsView';
 import { useFinSales } from '@/app/SalesAnalysis/Financial/Context/FinSalesContext';
 import { getFinSalesCustomers } from '@/app/SalesAnalysis/Financial/Service/FinancialSalesService';
-import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/UseSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';

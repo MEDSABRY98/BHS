@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { printPdfInSameTab } from './DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
-import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
+import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
 
 const CANCELLED_ROW_FILL: [number, number, number] = [255, 235, 235];
 

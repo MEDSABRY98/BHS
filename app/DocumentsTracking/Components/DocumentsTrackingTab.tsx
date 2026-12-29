@@ -11,7 +11,7 @@ import { toast } from '@/app/Components/Notification';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import './DocumentsTrackingTab.css';
 
-import { Check, STATUS_LABELS, STATUS_NEXT, formatDate, toDisplayDate } from './types';
+import { Check, STATUS_LABELS, STATUS_NEXT, formatDate, toDisplayDate } from './Types';
 
 // Tab imports
 import RegisterTab from './RegisterTab';
@@ -29,10 +29,10 @@ import TrackingModal from './Modals/TrackingModal';
 import BulkDeliverModal from './Modals/BulkDeliverModal';
 import ReceiverExcelModal from './Modals/ReceiverExcelModal';
 import { exportStyledExcelTable as exportDebitExcelTable } from '@/app/Components/Export/ExcelExport';
-import { getDocumentsTracking, updateDocumentTrackingRecord, deleteDocumentTrackingRecord, bulkUpdateDocumentsTrackingRecords } from '../Service/documents_tracking_service';
+import { getDocumentsTracking, updateDocumentTrackingRecord, deleteDocumentTrackingRecord, bulkUpdateDocumentsTrackingRecords } from '../Service/DocumentsTrackingService';
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import TabLoader from '@/app/Components/Loading/TabLoader';
-import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
+import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
 import { COMPANY_NAME } from '@/app/Components/Company/Company';
 
 const DOCUMENTS_TRACKING_TAB_IDS = ['register', 'list', 'receivers'] as const;

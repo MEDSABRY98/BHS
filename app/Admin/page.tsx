@@ -13,7 +13,7 @@ import SignatoriesTab from './Tabs/SignatoriesTab';
 import AppVersionsTab from './Tabs/AppVersionsTab';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import TabPanel from '@/app/Components/Layout/TabPanel';
-import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
+import { restoreSessionUser } from '@/app/Components/Auth/SessionClient';
 import Login from '@/app/Components/Auth/Login';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 

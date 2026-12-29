@@ -1,6 +1,6 @@
 'use client';
 
-import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/UseModuleTabAudit';
 
 export const PURCHASE_TAB_LABELS: Record<string, string> = {
   'product-history': 'Product Price History',

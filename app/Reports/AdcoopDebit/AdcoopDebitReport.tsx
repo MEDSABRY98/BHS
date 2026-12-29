@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import type { ReportComponentProps } from '../Utils/ReportsRegistry';
-import { getDebitData } from '@/app/CustomersAnalysis/Service/debit_service';
+import { getDebitData } from '@/app/CustomersAnalysis/Service/DebitService';
 import { getSalesInvoiceKeys } from '../MairDebit/MairDebitService';
 import { SPLIT, invoiceKey } from '../MairDebit/MairDebitData';
 import { ADCOOP_CUSTOMERS, buildAdcoopReport } from './AdcoopDebitData';

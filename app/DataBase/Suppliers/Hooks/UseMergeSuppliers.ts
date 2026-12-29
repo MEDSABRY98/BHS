@@ -4,7 +4,7 @@
 // the final name and payment term → confirm. The database moves every SUPPLIER ID reference to the survivor.
 
 import { useState } from 'react';
-import { mergeSuppliersAction } from '../../Service/database_service';
+import { mergeSuppliersAction } from '../../Service/DatabaseService';
 
 export type SupplierRecord = {
   ID: string;

@@ -8,7 +8,7 @@ import { Download, Trash2, X } from 'lucide-react';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import UploadZone from '../../Shared/UploadZone';
 import KpiRow from '../../Shared/KpiRow';
-import { int } from '../../Shared/format';
+import { int } from '../../Shared/Format';
 import {
   buildDriverMap,
   buildOrderRows,
@@ -20,7 +20,7 @@ import {
   readInvoicesFile,
   type DriverFile,
   type InvoiceLine,
-} from './invoiceDriverNameLogic';
+} from './InvoiceDriverNameLogic';
 
 const card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm';
 

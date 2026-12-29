@@ -4,8 +4,8 @@
 // system qty, actual qty, difference, reason), the totals and the chosen signatures.
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatDate } from '../Shared/FormsUtils';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';

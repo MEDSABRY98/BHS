@@ -5,7 +5,7 @@
 //  these functions must not be callable from the browser.
 // ════════════════════════════════════════════════════════════════
 
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
 import type { CustomerStats, DailySalesLine, DailySalesReportData, DailyTotals } from '../Utils/DailyTypes';
 

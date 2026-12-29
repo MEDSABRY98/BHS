@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { X } from 'lucide-react';
-import { SupplierTransaction, SupplierRecord } from '../../Service/suppliers_service';
+import { SupplierTransaction, SupplierRecord } from '../../Service/SuppliersService';
 import NoData from '../../../Components/DataState/NoDataTab';
 
 interface SupplierMonthlyModalProps {

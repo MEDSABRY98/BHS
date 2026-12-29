@@ -6,7 +6,7 @@
 
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { chartScale, costAt, fmt2, fmtInt, fmtMillions, fmtPct2, fmtSignedInt, fmtSignedPct1, tickLabel, type BreakEvenCalc } from './BreakEvenCalc';
-import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
+import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
 
 type RGB = [number, number, number];
 const W = 595.28;

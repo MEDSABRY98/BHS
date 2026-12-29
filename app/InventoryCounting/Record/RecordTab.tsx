@@ -11,7 +11,7 @@ import type { ICEntryRow, ICLotRow } from '../Sessions/ICSessionsService';
 import { DeleteCountEntryModal, EditCountEntryModal } from './EditCountEntryModal';
 import SessionBar, { ExcelIconButton, ModernSelect, formatICDate, formatQty } from '../Sessions/SessionBar';
 import { LotCell, PagerBar, usePaged } from '../Sessions/ICTableParts';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 /** Every count saved in the session (newest first). */
 export default function RecordTab() {

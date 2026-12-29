@@ -5,7 +5,7 @@
 import { Fragment, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, X, XCircle } from 'lucide-react';
-import { updateInvoiceCancellation } from '../Service/invoice_cancel_service';
+import { updateInvoiceCancellation } from '../Service/InvoiceCancelService';
 import { toast } from '@/app/Components/Notification';
 
 export interface EditableCancelForm {

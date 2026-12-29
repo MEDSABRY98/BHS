@@ -2,11 +2,11 @@
 
 // Employee statement (to send to the employee): what he was charged, what he paid, what is still open — as PDF and Excel.
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { CATEGORIES, fmtDate, isZero, money, round2, type AdvData, type AdvLine } from './StaffAdvancesTypes';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 type RGB = [number, number, number];
 const C = {

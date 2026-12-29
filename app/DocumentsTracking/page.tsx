@@ -3,10 +3,10 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import DocumentsTrackingTab from './Components/DocumentsTrackingTab';
-import { useAuditAfterAuth } from '@/app/Admin/Audit/useModuleTabAudit';
+import { useAuditAfterAuth } from '@/app/Admin/Audit/UseModuleTabAudit';
 import { ChevronLeft } from 'lucide-react';
 import MainLoader from '@/app/Components/Loading/MainLoader';
-import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
+import { restoreSessionUser } from '@/app/Components/Auth/SessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 
 export default function DocumentsTrackingPage() {

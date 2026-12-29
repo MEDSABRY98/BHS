@@ -21,6 +21,7 @@ import CustomerTagsPickerModal from '../Modals/CustomerTagsPickerModal';
 import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
 import { useDebitData } from '@/app/CustomersAnalysis/Context/DebitDataContext';
+import { openAmountOf, residualOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 interface CustomersGroupTabProps {
   data: InvoiceRow[];
@@ -200,36 +201,22 @@ export default function CustomersGroupTab({ data }: CustomersGroupTabProps) {
       );
 
       const invoicesWithNet = invoices.map((invoice, index) => {
-        let residual: number | undefined = undefined;
-        const parsedDate = invoice.date ? new Date(invoice.date) : null;
-        if (invoice.matching && invoice.residualAmount !== undefined && Math.abs(invoice.residualAmount) > 0.01) {
-          residual = invoice.residualAmount;
-        }
+                const parsedDate = invoice.date ? new Date(invoice.date) : null;
         return {
           ...invoice,
           netDebt: invoice.debit - invoice.credit,
-          residual,
+          residual: residualOf(invoice),
           originalIndex: index,
           parsedDate
         };
       });
 
       const targetInvoices = viewMode === 'overdue'
-        ? invoicesWithNet.filter(inv => {
-          if (!inv.matching) return true;
-          return inv.residual !== undefined && Math.abs(inv.residual) > 0.01;
-        })
+        ? invoicesWithNet.filter(inv => openAmountOf(inv) !== 0)
         : invoicesWithNet;
 
       const processed = targetInvoices.map((inv, index) => {
-        let difference = inv.netDebt;
-        if (inv.matching) {
-          if (inv.residual !== undefined) {
-            difference = inv.residual;
-          } else {
-            difference = 0;
-          }
-        }
+        const difference = inv.matching ? openAmountOf(inv) : inv.netDebt;
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);

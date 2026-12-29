@@ -1,6 +1,6 @@
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
-import { bhs_supabase, fetchAllData } from "@/app/api/Supabase/secureDb";
-import { parseSettlementId } from "../Utils/settlementUtils";
+import { bhs_supabase, fetchAllData } from "@/app/api/Supabase/SecureDb";
+import { parseSettlementId } from "../Utils/SettlementUtils";
 import type { Worksheet } from 'exceljs';
 import { GOLD_BORDER, LIGHT_ROW_BORDER, NEGATIVE_FILL, NEGATIVE_TEXT } from '@/app/Components/Export/ExcelStyles';
 

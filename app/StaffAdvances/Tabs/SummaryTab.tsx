@@ -10,7 +10,7 @@ import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { deleteStaffAdvanceLine, deleteStaffAdvancePayment, renameStaffAdvanceEmployee, updateStaffAdvanceLine, updateStaffAdvancePayment } from '../Service/StaffAdvancesService';
 import { CATEGORIES, fmtDate, isZero, money, round2, type AdvData, type AdvLine, type AdvPayment } from '../Utils/StaffAdvancesTypes';
 import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 const CARD = 'bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]';
 const TH = 'px-4 py-3 text-center text-[11px] font-black uppercase tracking-wider';

@@ -15,8 +15,9 @@ import { toast } from '@/app/Components/Notification';
 import { collectOpenSales, exportOpenSalesPdf } from './OpenSalesPdf';
 import { InvoiceRow } from '@/types';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { useDebouncedValue } from '../Hooks/useDebouncedValue';
+import { useDebouncedValue } from '../Hooks/UseDebouncedValue';
 import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
+import { toOpenItems } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 interface CustomersOpenMatchesTabProps {
   data: InvoiceRow[];
@@ -85,38 +86,10 @@ export default function OpenTransactionsTab({ data }: CustomersOpenMatchesTabPro
       // Legacy matching index logic removed to strictly respect Google Sheet residualAmount column
       // (Simplified loop to prep for mapping)
 
-      const invoicesWithNetDebt = customerInvoices.map((invoice, index) => {
-        let residual: number | undefined = undefined;
+      const openInvoices = toOpenItems(
+        customerInvoices.map((invoice) => ({ ...invoice, netDebt: invoice.debit - invoice.credit })),
+      ).map((inv) => ({ ...inv, difference: inv.netDebt }));
 
-        // Strictly use residualAmount from Google Sheet if available
-        if (invoice.matching && invoice.residualAmount !== undefined && Math.abs(invoice.residualAmount) > 0.01) {
-          residual = invoice.residualAmount;
-        }
-
-        return {
-          ...invoice,
-          netDebt: invoice.debit - invoice.credit,
-          residual
-        };
-      });
-
-      // Filter for open items (unmatched OR with residual)
-      const openInvoices = invoicesWithNetDebt.filter(inv => {
-        if (!inv.matching) {
-          return Math.abs(inv.netDebt) > 0.01;
-        }
-        return inv.residual !== undefined && Math.abs(inv.residual) > 0.01;
-      }).map(inv => {
-        let difference = inv.residual !== undefined ? inv.residual : inv.netDebt;
-
-        const adjustedCredit = inv.debit - difference;
-
-        return {
-          ...inv,
-          credit: adjustedCredit,
-          difference
-        };
-      });
 
       // Categorize and add open items
       openInvoices.forEach(inv => {
@@ -136,7 +109,7 @@ export default function OpenTransactionsTab({ data }: CustomersOpenMatchesTabPro
         } else if ((num.startsWith('SAL') || num.startsWith('INV'))) {
           // Only show SAL if it's partially closed (has matching and residual)
           // Don't show unmatched SAL (fully open)
-          if (inv.matching && inv.residual !== undefined && Math.abs(inv.residual) > 0.01) {
+          if (inv.matching && inv.residual !== undefined) {
             type = 'Sales';
           }
         } else if ((num.startsWith('RSAL') || num.startsWith('RINV'))) {

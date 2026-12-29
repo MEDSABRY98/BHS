@@ -6,9 +6,9 @@ import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { exportStyledExcelWorkbook as exportSalesExcelWorkbook, recordsFromTable } from '@/app/Components/Export/ExcelExport';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
-import { getCustomersComparisonData } from '../Service/sales_customers_service';
+import { getCustomersComparisonData } from '../Service/SalesCustomersService';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
-import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/UseSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 
 interface Props {

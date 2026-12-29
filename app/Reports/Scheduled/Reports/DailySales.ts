@@ -11,7 +11,7 @@ import type { DailySalesLine, DailySalesReportData, DailyTotals } from '@/app/Sa
 import { buildDailySalesReportData } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 import { addArabicFontServer } from '../Server/ServerFont';
 import { attachmentName, change as changeText, esc, money as moneyText, periodText, salespersonNames, scopeLabel, type Builder } from './Shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 type RGB = [number, number, number];
 const C = {

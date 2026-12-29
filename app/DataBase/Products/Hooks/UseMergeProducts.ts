@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { mergeProductsAction } from '../../Service/database_service';
+import { mergeProductsAction } from '../../Service/DatabaseService';
 
 export type ProductRecord = {
   ID: string;

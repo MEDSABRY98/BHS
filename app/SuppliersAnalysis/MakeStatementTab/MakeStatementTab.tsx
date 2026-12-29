@@ -8,7 +8,7 @@ import * as XLSX from 'xlsx';
 import { Download, FileText, Loader2, Upload, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { buildSupplierStatementDoc } from '../SuppliersTab/Statement/StatementPdfCore';
 import { safeFileName, type SupplierStatementRow } from '../SuppliersTab/Statement/StatementData';

@@ -2,12 +2,12 @@
 import { isSalesInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
+import { SalesInvoice } from '@/app/api/Supabase/SupabaseShared';
 import { ArrowLeft, Search } from 'lucide-react';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
-import { getCategoryDetailsData } from '../Service/sales_products_service';
+import { getCategoryDetailsData } from '../Service/SalesProductsService';
 import { trackSalesCategoryDetailsTab } from '@/app/Admin/Audit/Model/SalesTabAudit';
 
 import DashboardTab from '../ProductDetails/DashboardTab';

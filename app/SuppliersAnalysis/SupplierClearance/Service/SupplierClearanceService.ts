@@ -2,8 +2,8 @@
 
 // Supplier Clearance form — suppliers list for the dropdown (read only, from bhs_SUPPLIERS).
 
-import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/session';
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/Session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
 import { formsOf } from '@/app/Forms/Shared/FormsPermissions';
 import { SUPPLIER_CLEARANCE_FORM_ID } from '../SupplierClearanceTypes';
 

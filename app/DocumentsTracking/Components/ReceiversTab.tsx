@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { Users, FileSpreadsheet, FileCheck, ArrowLeft, Calendar, ChevronRight } from 'lucide-react';
-import { Check } from './types';
+import { Check } from './Types';
 
 export type ReceiverDateGroup = {
     date: string;

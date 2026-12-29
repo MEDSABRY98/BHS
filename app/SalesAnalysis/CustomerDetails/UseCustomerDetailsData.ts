@@ -2,9 +2,9 @@
 import { isSalesInvoiceNo, isReturnInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
+import { SalesInvoice } from '@/app/api/Supabase/SupabaseShared';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
-import { getCustomerDetailsData } from '@/app/SalesAnalysis/Service/sales_customers_service';
+import { getCustomerDetailsData } from '@/app/SalesAnalysis/Service/SalesCustomersService';
 import type { SubCustomerRow, SubCustomerSummaryData } from './Types';
 
 interface UseCustomerDetailsDataArgs {

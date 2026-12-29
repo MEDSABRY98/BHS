@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
 import { useInvoicesTrackingData } from '../Context/InvoicesTrackingDataContext';
 import { TRACKING_TABLE, deliveryUpdate } from '../Utils/TrackingTable';
 import {
@@ -17,7 +17,7 @@ import Link from 'next/link';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import { toast } from '@/app/Components/Notification';
-import { usePermissions } from '../Hooks/usePermissions';
+import { usePermissions } from '../Hooks/UsePermissions';
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { ConfirmModal } from '../Components/ConfirmModal';
 import { exportStyledExcel as exportInvoicesTrackingExcel } from '@/app/Components/Export/ExcelExport';

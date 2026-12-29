@@ -7,10 +7,10 @@ import { Plus, Edit2, Trash2, Search, FileSpreadsheet } from 'lucide-react';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import { fetchNormalEmails, addNormalEmail, updateNormalEmail, deleteNormalEmail } from '../Service/database_service';
+import { fetchNormalEmails, addNormalEmail, updateNormalEmail, deleteNormalEmail } from '../Service/DatabaseService';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
-import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
+import { useDatabaseRights } from '@/app/DataBase/Utils/UseDatabaseRights';
 
 export default function EmailsDatabasePage() {
   const rights = useDatabaseRights();

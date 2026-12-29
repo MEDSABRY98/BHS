@@ -5,9 +5,9 @@ import { Search, ChevronLeft, ChevronRight, FileSpreadsheet, Layers, LayoutGrid,
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';
 import SalesCustomerDetails from '@/app/SalesAnalysis/CustomerDetails/CustomerDetails';
-import { getCustomersData } from '@/app/SalesAnalysis/Service/sales_customers_service';
+import { getCustomersData } from '@/app/SalesAnalysis/Service/SalesCustomersService';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
-import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/UseSalesTabFetch';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';

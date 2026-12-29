@@ -7,13 +7,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { Download, Loader2, Save, Trash2, Upload } from 'lucide-react';
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import { toast } from '@/app/Components/Notification';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { useInvoicesTrackingData } from '../Context/InvoicesTrackingDataContext';
-import { usePermissions } from '../Hooks/usePermissions';
+import { usePermissions } from '../Hooks/UsePermissions';
 import { TRACKING_TABLE, deliveryUpdate } from '../Utils/TrackingTable';
 import NoPermission from '@/app/Components/DataState/NoPermission';
 

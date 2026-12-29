@@ -1,4 +1,5 @@
 import { parseInvoiceDate } from '@/app/CustomersAnalysis/CustomerDetailsTab/Utils';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 export type OpenBalanceInvoice = {
   date?: string | null;
@@ -34,21 +35,7 @@ export function buildOpenBalanceMonthKeys(
   const openMonths = new Set<string>();
 
   for (const invoice of invoices) {
-    const debit = Number(invoice.debit) || 0;
-    const credit = Number(invoice.credit) || 0;
-    const netDebt = debit - credit;
-    const matching = String(invoice.matching || '').trim();
-    const residualRaw = invoice.residualAmount;
-    const residual =
-      residualRaw !== undefined && residualRaw !== null && Math.abs(Number(residualRaw)) > 0.01
-        ? Number(residualRaw)
-        : undefined;
-
-    const isOpen = matching
-      ? residual !== undefined && Math.abs(residual) > 0.01
-      : Math.abs(netDebt) > 0.01;
-
-    if (!isOpen) continue;
+    if (openAmountOf(invoice) === 0) continue;
 
     const parsed = parseInvoiceDate(invoice.date);
     if (!parsed || Number.isNaN(parsed.getTime())) continue;

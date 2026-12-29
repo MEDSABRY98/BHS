@@ -1,8 +1,8 @@
 'use server';
-import { requireSession } from '@/app/Admin/Utils/session';
+import { requireSession } from '@/app/Admin/Utils/Session';
 
-import { bhs_supabase } from '@/app/api/Supabase/supabase';
-import { supplierTableOf, type DebitSource } from '@/app/api/Supabase/debitSource';
+import { bhs_supabase } from '@/app/api/Supabase/Supabase';
+import { supplierTableOf, type DebitSource } from '@/app/api/Supabase/DebitSource';
 
 export async function deleteSuppliersTransactionsData(source: DebitSource) {
   await requireSession();

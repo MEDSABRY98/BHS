@@ -4,8 +4,8 @@
 // Tables: web_STAFF_ENTITLEMENTS_EMPLOYEES, web_STAFF_ENTITLEMENTS_SETTINGS (RLS on, only reachable through these actions).
 // Salaries are sensitive: a non-admin user needs an explicit tab list for this module in Admin Control.
 
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/Session';
 import {
   DEFAULT_SETTINGS,
   DEPTS,

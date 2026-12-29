@@ -8,7 +8,7 @@ import TabLoader from '../../Components/Loading/TabLoader';
 import TabFetchError from '../../Components/DataState/TabFetchError';
 import { ExportExcelButton, exportSalespersonsExcel } from '../Export/ExportExcel';
 import SalespersonDetailsView from './SalespersonDetailsView';
-import { useRepCollections, type RepAgg } from './useRepCollections';
+import { useRepCollections, type RepAgg } from './UseRepCollections';
 
 const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

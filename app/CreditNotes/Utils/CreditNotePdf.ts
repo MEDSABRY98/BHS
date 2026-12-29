@@ -6,8 +6,8 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { HEADER_NAME, ISSUED_BY, ISSUED_TO, SUPPORTING_TEXT, formatAmount, formatLongDate, type CreditNote } from './CreditNoteTypes';
 import { currencyOf } from '../../Forms/Shared/FormsCurrency';

@@ -3,8 +3,8 @@
 
 import { SupplierStatementRow, formatStatementDate } from './StatementData';
 import { STATEMENT_LOGO, STATEMENT_LOGO_RATIO } from './StatementLogo';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
-import { amountInWords } from '@/app/Components/Pdf/amountInWords';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { amountInWords } from '@/app/Components/Pdf/AmountInWords';
 
 // Its own identity (the customers statement is gold/black): brand green + Swiftline orange
 type RGB = [number, number, number];

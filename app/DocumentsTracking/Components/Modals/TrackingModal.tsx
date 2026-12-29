@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, formatDate } from '../types';
+import { Check, formatDate } from '../Types';
 
 interface TrackingModalProps {
     isOpen: boolean;

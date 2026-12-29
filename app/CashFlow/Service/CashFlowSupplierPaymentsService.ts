@@ -3,8 +3,8 @@
 // Cash Flow → Actual: what really went out to suppliers = the saved Supplier Payment forms (Suppliers Analysis → Supplier Payment).
 // Read only. Anyone who may open the Actual tab sees every saved form here (not only his own), because the totals are company wide.
 
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/Session';
 
 const SYSTEM_ID = 'expected-cash';
 const TAB = 'actual';

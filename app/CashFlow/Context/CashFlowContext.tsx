@@ -7,13 +7,13 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, ReactNode } from 'react';
 import type { InvoiceRow } from '@/types';
-import { getDebitData } from '@/app/CustomersAnalysis/Service/debit_service';
+import { getDebitData } from '@/app/CustomersAnalysis/Service/DebitService';
 import {
   fetchSuppliersList,
   fetchSupplierTransactions,
   type SupplierRecord,
   type SupplierTransaction,
-} from '@/app/SuppliersAnalysis/Service/suppliers_service';
+} from '@/app/SuppliersAnalysis/Service/SuppliersService';
 
 export type CashFlowTab = 'summary' | 'actual' | 'expenses' | 'collections' | 'payments';
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';

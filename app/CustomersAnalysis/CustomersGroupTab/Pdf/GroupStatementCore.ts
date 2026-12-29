@@ -2,7 +2,7 @@
 // shared by the browser (GroupStatementUtils.ts) and the server (Mail Center group attachment).
 
 import { addPageNumbers, drawAccountStatement } from '@/app/CustomersAnalysis/CustomerDetailsTab/Pdf/StatementCore';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 export type GroupStatementInvoice = { customerName: string; date: string; number: string; debit: number; credit: number; difference: number };
 

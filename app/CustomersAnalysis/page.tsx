@@ -27,7 +27,7 @@ import TabPanel from '@/app/Components/Layout/TabPanel';
 import DebitSidebar, { isDebitTabAllowed } from './Utils/Sidebar';
 import { useDebitTabAudit } from '@/app/Admin/Audit/Model/DebitTabAudit';
 import { DebitDataProvider, useDebitData } from './Context/DebitDataContext';
-import { useGlobalDebitFilter } from './Hooks/useGlobalDebitFilter';
+import { useGlobalDebitFilter } from './Hooks/UseGlobalDebitFilter';
 import NoPermission from '@/app/Components/DataState/NoPermission';
 
 const TABS_NEEDING_FULL_DATA = new Set([

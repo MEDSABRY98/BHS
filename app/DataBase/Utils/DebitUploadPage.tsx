@@ -5,13 +5,13 @@ import { Download, Upload, Trash2, AlertTriangle, Wand2 } from 'lucide-react';
 import DebitBridgeModal, { type SyncPlan } from './DebitBridgeModal';
 import * as XLSX from 'xlsx';
 import { toast } from '@/app/Components/Notification';
-import { deleteDebitData, deleteDebitRows, getDebitRowHashes, getDebitUploadContext, insertDebitChunk, rollbackDebitUpload } from '../Service/database_service';
+import { deleteDebitData, deleteDebitRows, getDebitRowHashes, getDebitUploadContext, insertDebitChunk, rollbackDebitUpload } from '../Service/DatabaseService';
 import { chunkRows, diffByHash, resolveReferences, rowHash } from '../Utils/UploadBatch';
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
 import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '../Utils/ExcelUploadUtils';
-import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
-import { DEBIT_SOURCE_LABELS, DEBIT_TABLES, type DebitSource } from '@/app/api/Supabase/debitSource';
+import { useDatabaseRights } from '@/app/DataBase/Utils/UseDatabaseRights';
+import { DEBIT_SOURCE_LABELS, DEBIT_TABLES, type DebitSource } from '@/app/api/Supabase/DebitSource';
 
 /** Upload / wipe screen of one debit table: source ALL (All Data) or DXB (DXB Data). */
 export default function DebitUploadPage({ source }: { source: DebitSource }) {

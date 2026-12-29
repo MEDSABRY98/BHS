@@ -3,7 +3,7 @@
 // and '<form id>-archive' for the archive), or the module the form lives in (e.g. 'suppliers-analysis' for Supplier Payment).
 // Admin (ROLE = Admin) and the module's admins always have every form and every archive.
 
-import { isAdminUser, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { isAdminUser, type SessionUserRecord } from '@/app/Admin/Utils/Session';
 import { FORMS, archiveTabId, formSystemId } from './FormsRegistry';
 
 /** the sub-tab list of the user in this system, or null = full access (no permissions set) */

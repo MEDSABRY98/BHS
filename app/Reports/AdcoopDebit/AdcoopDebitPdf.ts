@@ -5,7 +5,7 @@
 import jsPDF from 'jspdf';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { shortDate, type AdcoopReport } from './AdcoopDebitData';
-import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
+import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
 
 type RGB = [number, number, number];
 const C = {

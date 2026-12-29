@@ -9,7 +9,7 @@ import { AlertCircle, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import { UseRoi } from '../Context/RoiContext';
 import { AddSupports, DeleteSupport, ListCustomerOptions, UpdateSupport } from '../Service/RoiService';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 import { DefaultMonth } from '../Utils/RoiCalc';
 import type { CustomerOption, SalespersonOption } from '../Utils/Types';
 import SearchSelect, { type SelectOption } from '../Utils/SearchSelect';

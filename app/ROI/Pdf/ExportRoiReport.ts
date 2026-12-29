@@ -6,7 +6,7 @@
 //  monthly detail table → net sales vs support chart
 // ════════════════════════════════════════════════════════════════
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { KpiList } from '../Utils/KpiList';
 import { MonthLabel, PeriodLabel } from '../Utils/RoiCalc';

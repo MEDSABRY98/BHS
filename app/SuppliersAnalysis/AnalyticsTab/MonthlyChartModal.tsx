@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { FileDown, X } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { SupplierTransaction } from '../Service/suppliers_service';
+import type { SupplierTransaction } from '../Service/SuppliersService';
 import { buildMonthly, monthlyCards } from './AnalyticsData';
 import { generateMonthlyChartPdf } from './MonthlyChartPdf';
 

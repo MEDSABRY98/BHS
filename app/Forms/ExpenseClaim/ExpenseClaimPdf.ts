@@ -4,8 +4,8 @@
 // Part 2 (new page): the claim analysis — KPIs, spend by account bars, spend by invoice month, account breakdown table.
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount, formatDate, formatLongDate } from '../Shared/FormsUtils';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';

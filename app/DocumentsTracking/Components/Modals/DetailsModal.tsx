@@ -8,9 +8,9 @@ import {
     STATUS_NEXT,
     STATUS_NEXT_LABEL,
     formatDate
-} from '../types';
+} from '../Types';
 import { createPortal } from 'react-dom';
-import { getDeliveryPersonnel } from '../../Service/documents_tracking_service';
+import { getDeliveryPersonnel } from '../../Service/DocumentsTrackingService';
 
 interface DetailsModalProps {
     isOpen: boolean;

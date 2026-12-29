@@ -3,9 +3,9 @@
 // Aging of Suppliers — PDF (landscape, navy/gold like the forms).
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 export interface AgingPdfRow {
   id: string;

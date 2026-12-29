@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense, useRef, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { ConfirmModal } from '../Components/ConfirmModal';
 import TabLoader from '@/app/Components/Loading/TabLoader';
-import { usePermissions } from '../Hooks/usePermissions';
+import { usePermissions } from '../Hooks/UsePermissions';
 import OrderDetailsTab, { OrderDetailsTabHandle } from './Components/OrderDetailsTab';
 import { exportStyledExcel as exportInvoicesTrackingExcel } from '@/app/Components/Export/ExcelExport';
 import { useInvoicesTrackingOrderDetailsTabAudit } from '@/app/Admin/Audit/Model/InvoicesTrackingTabAudit';

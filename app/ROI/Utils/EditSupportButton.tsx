@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react';
 import { Pencil } from 'lucide-react';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 import { UseRoi } from '../Context/RoiContext';
 import type { RoiResult, SupportRecord } from './Types';
 

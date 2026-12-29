@@ -3,7 +3,7 @@
 // One ZIP with a statement PDF for every supplier (same PDF as the supplier's own statement button).
 // The Arabic font is downloaded once and reused for all the PDFs.
 
-import type { SupplierRecord, SupplierTransaction } from '../../Service/suppliers_service';
+import type { SupplierRecord, SupplierTransaction } from '../../Service/SuppliersService';
 import { buildSupplierStatement, safeFileName } from './StatementData';
 import { buildSupplierStatementDoc } from './StatementPdfCore';
 

@@ -26,10 +26,10 @@ import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { Menu } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import { getAllowedAnalysisTabIds, isFinTab, finTabOf } from './Financial/finTabs';
+import { getAllowedAnalysisTabIds, isFinTab, finTabOf } from './Financial/FinTabs';
 import FinancialPanel from './Financial/FinancialPanel';
 import FinExportButton from './Financial/FinExportButton';
-import { getSalesMetadata } from '@/app/SalesAnalysis/Service/sales_core_service';
+import { getSalesMetadata } from '@/app/SalesAnalysis/Service/SalesCoreService';
 import { trackSalesTab } from '@/app/Admin/Audit/Model/SalesTabAudit';
 import NoPermission from '@/app/Components/DataState/NoPermission';
 

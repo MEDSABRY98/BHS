@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode, useMemo, useRef, useCallback } from 'react';
 import { InvoiceRow } from '@/types';
-import { getDebitData, getPaymentRepAllocation } from '@/app/CustomersAnalysis/Service/debit_service';
+import { getDebitData, getPaymentRepAllocation } from '@/app/CustomersAnalysis/Service/DebitService';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 
 /** How each payment / refund row is split between sales reps (same rules as Salesperson Analysis). */

@@ -1,6 +1,7 @@
 import { InvoiceRow } from '@/types';
 import { parseDate } from './DateUtils';
 import { AgingBreakdown } from './InsightsTypes';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 export interface CustomerAgingResult {
   customerName: string;
@@ -78,45 +79,12 @@ export function computeCustomerAging(
   const agingBreakdown: AgingBreakdown = { ...EMPTY_AGING };
   let totalOverdue = 0;
 
-  const matchingTotals = new Map<string, number>();
-  const maxDebits = new Map<string, number>();
-  const mainInvoiceIndices = new Map<string, number>();
-
-  customerInvoices.forEach((inv, idx) => {
-    if (inv.matching) {
-      const net = inv.debit - inv.credit;
-      matchingTotals.set(inv.matching, (matchingTotals.get(inv.matching) || 0) + net);
-
-      const currentMax = maxDebits.get(inv.matching) ?? -1;
-      if (inv.debit > currentMax) {
-        maxDebits.set(inv.matching, inv.debit);
-        mainInvoiceIndices.set(inv.matching, idx);
-      } else if (!mainInvoiceIndices.has(inv.matching)) {
-        maxDebits.set(inv.matching, inv.debit);
-        mainInvoiceIndices.set(inv.matching, idx);
-      }
-    }
-  });
-
   customerInvoices.forEach((inv, idx) => {
     let amountToAge = 0;
     let shouldAge = false;
 
-    if (!inv.matching) {
-      const net = inv.debit - inv.credit;
-      if (Math.abs(net) > 0.01) {
-        amountToAge = net;
-        shouldAge = true;
-      }
-    } else {
-      if (mainInvoiceIndices.get(inv.matching) === idx) {
-        const residual = matchingTotals.get(inv.matching) || 0;
-        if (Math.abs(residual) > 0.01) {
-          amountToAge = residual;
-          shouldAge = true;
-        }
-      }
-    }
+    amountToAge = openAmountOf(inv);
+    shouldAge = amountToAge !== 0;
 
     if (shouldAge) {
       const daysOverdue = computeDaysOverdue(inv.dueDate, inv.date, ref, inv.paymentTerm, agingMode);

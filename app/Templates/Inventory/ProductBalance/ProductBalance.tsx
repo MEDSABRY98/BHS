@@ -7,8 +7,8 @@ import { Fragment, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import UploadZone from '../../Shared/UploadZone';
-import { readSheetObjects } from '../../Shared/readSheet';
-import { int } from '../../Shared/format';
+import { readSheetObjects } from '../../Shared/ReadSheet';
+import { int } from '../../Shared/Format';
 import {
   CATEGORY_GROUP_LABEL,
   CATEGORY_LABEL,
@@ -22,7 +22,7 @@ import {
   type Category,
   type ParsedStock,
   type StockReportRow,
-} from './productBalanceLogic';
+} from './ProductBalanceLogic';
 
 const card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm';
 const input = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#C4A052]';

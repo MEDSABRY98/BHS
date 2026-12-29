@@ -3,8 +3,8 @@
 // The product catalog (bhs_PRODUCTS) for the forms that pick a product by barcode / name.
 // Only a user who can open the form gets it.
 
-import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/session';
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/Session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
 import { formsOf } from './FormsPermissions';
 
 export interface FormProduct {

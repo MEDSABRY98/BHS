@@ -4,7 +4,7 @@ import { FileSpreadsheet, Loader2, Pencil, Plus, Search, Table2, Trash2 } from '
 import { exportBreakdownExcel } from './ExportExcel';
 import type { CustomerView } from '../page';
 import EditConfigsModal, { type BreakdownConfigEdit } from './EditConfigsModal';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 interface BreakdownProps {
   customers: CustomerView[];

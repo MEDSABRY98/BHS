@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ArrowLeft, Calendar, MapPin } from 'lucide-react';
-import type { RepAgg } from './useRepCollections';
+import type { RepAgg } from './UseRepCollections';
 
 const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

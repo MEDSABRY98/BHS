@@ -3,8 +3,8 @@
 // Al Marai debit PDF (landscape): 1) customers with an open balance, 2) aging pages (invoice age or payment term), 3) analysis (+ the meat invoices).
 // Same visual identity as Suppliers Payables (gold / black, Amiri for Arabic names).
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { BASIS_LABEL, VARIANTS, type MairReport } from './MairDebitData';
 

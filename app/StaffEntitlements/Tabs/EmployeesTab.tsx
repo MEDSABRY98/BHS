@@ -8,7 +8,7 @@ import SearchBox from '../Utils/SearchBox';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { toast } from '@/app/Components/Notification';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 import EmployeeHistory from './EmployeeHistory';
 import { TH, TH_ROW, type ExportFn } from './SummaryTab';
 import { deleteStaffEntEmployee, saveStaffEntEmployee, saveStaffEntSettings } from '../Service/StaffEntitlementsService';

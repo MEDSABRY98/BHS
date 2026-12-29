@@ -4,6 +4,7 @@
 import type { InvoiceRow } from '@/types';
 import { toDay, inGroup, invoiceKey, SPLIT } from '../MairDebit/MairDebitData';
 import { isReturnInvoiceNo, isSalesInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 export const ADCOOP_CUSTOMERS = ['MAIR GROUP - P.J.S.C', 'Earth Super Market LLC', 'Coops Super Market Sole Proprietorship LLC'];
 
@@ -36,11 +37,7 @@ export function buildAdcoopReport(rows: InvoiceRow[], from: string, to: string, 
   for (const r of rows) {
     const customer = wanted.get(compact(r.customerName));
     if (!customer) continue;
-    const net = (Number(r.debit) || 0) - (Number(r.credit) || 0);
-    let open: number;
-    if (r.matching) open = Math.abs(Number(r.residualAmount) || 0) > 0.01 ? Number(r.residualAmount) : 0;
-    else open = net;
-    open = round2(open);
+    const open = round2(openAmountOf(r));
     if (Math.abs(open) <= 0.01) continue;
     const date = toDay(r.date);
     if (meatKeys && inGroup(r) && date >= SPLIT && (isSalesInvoiceNo(r.number) || isReturnInvoiceNo(r.number)) && !meatKeys.has(invoiceKey(r.number))) continue;

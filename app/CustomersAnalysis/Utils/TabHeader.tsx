@@ -1,4 +1,4 @@
-import { allTabs } from './sidebarTabs';
+import { allTabs } from './SidebarTabs';
 
 // The one header of every Customers Analysis tab: same icon tile, same title as the sidebar
 export default function TabHeader({ tabId }: { tabId: string }) {

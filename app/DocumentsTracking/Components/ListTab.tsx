@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { FileText, FileSpreadsheet, MoreVertical } from 'lucide-react';
-import { Check, formatDate, toDisplayDate } from './types';
+import { Check, formatDate, toDisplayDate } from './Types';
 
 interface ListTabProps {
     checks: Check[];

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Save } from 'lucide-react';
-import { Check, normalizeDate } from '../types';
+import { Check, normalizeDate } from '../Types';
 
 interface EditCheckModalProps {
     isOpen: boolean;

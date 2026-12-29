@@ -8,8 +8,8 @@ import { Download } from 'lucide-react';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import UploadZone from '../../Shared/UploadZone';
 import KpiRow from '../../Shared/KpiRow';
-import { readFirstSheet } from '../../Shared/readSheet';
-import { readPdfLines } from '../../Shared/pdfText';
+import { readFirstSheet } from '../../Shared/ReadSheet';
+import { readPdfLines } from '../../Shared/PdfText';
 import {
   TOLERANCE,
   TYPES,
@@ -25,7 +25,7 @@ import {
   type LedgerRow,
   type Mapping,
   type MoveType,
-} from './ajmanReconciliationLogic';
+} from './AjmanReconciliationLogic';
 
 const card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm';
 const select = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#C4A052]';

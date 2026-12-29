@@ -24,7 +24,7 @@ import {
   pickCancelSignatures,
   CancelInvoicePdfRow,
 } from '@/app/InvoicesTracking/Pdf/CancelInvoicePdf';
-import { saveInvoiceCancellation } from '../Service/invoice_cancel_service';
+import { saveInvoiceCancellation } from '../Service/InvoiceCancelService';
 
 function getCurrentUserName(): string {
   if (typeof window === 'undefined') return '';

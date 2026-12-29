@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { FileText, Loader2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import type { ReportComponentProps } from '../Utils/ReportsRegistry';
-import { getDebitData } from '@/app/CustomersAnalysis/Service/debit_service';
+import { getDebitData } from '@/app/CustomersAnalysis/Service/DebitService';
 import { getSalesInvoiceKeys } from './MairDebitService';
 import { CUSTOMER_NAME, SPLIT, VARIANTS, buildMairReport, inGroup, buildOpenLines, invoiceKey, type AgingBasis, type MairVariant } from './MairDebitData';
 

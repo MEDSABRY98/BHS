@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Boxes, TrendingDown, Award, Gift } from 'lucide-react';
 import { useFinSales } from '@/app/SalesAnalysis/Financial/Context/FinSalesContext';
 import { getFinSalesProducts } from '@/app/SalesAnalysis/Financial/Service/FinancialSalesService';
-import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/UseSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';

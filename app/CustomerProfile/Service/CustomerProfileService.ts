@@ -8,16 +8,16 @@
 //  everybody else → only the customers of his own salesperson (and his team's), with his share of the ledger.
 // ═══════════════════════════════════════════════════════════
 
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/Session';
 import { getManagedReps } from '@/app/Admin/Utils/AreaManagers';
-import { getSheetData } from '@/app/api/Supabase/supabase';
+import { getSheetData } from '@/app/api/Supabase/Supabase';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
-import { applyDebitScope, buildDebitScope, hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/debit_scope';
+import { applyDebitScope, buildDebitScope, hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/DebitScope';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { loadCustomers, loadUsers } from '@/app/SalespersonAnalysis/Service/DailyReportData';
 import type { LedgerRow, Period, SalesCustomerInfo, SalesLine, SalesProductInfo, SalespersonData, SalespersonOption } from '@/app/SalespersonAnalysis/Utils/Types';
 import type { InvoiceRow } from '@/types';
-import { loadPaymentMonthMap } from '@/app/CustomersAnalysis/Service/payment_months_store';
+import { loadPaymentMonthMap } from '@/app/CustomersAnalysis/Service/PaymentMonthsStore';
 import { paymentKey } from '@/app/CustomersAnalysis/Utils/PaymentMonths';
 
 const MODULE_ID = 'customer-profile';

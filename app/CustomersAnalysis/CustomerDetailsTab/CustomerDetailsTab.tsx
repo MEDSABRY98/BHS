@@ -23,9 +23,9 @@ import { useReactTable, getCoreRowModel, getSortedRowModel, getPaginationRowMode
 import { InvoiceRow } from '@/types';
 import { Mail, FileText, ArrowLeft, X, CircleAlert } from 'lucide-react';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
-import { getCustomerNotes, createNote, updateCustomerNote, deleteCustomerNote } from '../Service/notes_service';
+import { getCustomerNotes, createNote, updateCustomerNote, deleteCustomerNote } from '../Service/NotesService';
 import { useDebitData } from '../Context/DebitDataContext';
-import { getCustomerEmails } from '@/app/Emails/Service/email_service';
+import { getCustomerEmails } from '@/app/Emails/Service/EmailService';
 import EmailStatementModal from '../CustomersTab/Modals/EmailStatementModal';
 import CustomerEmailsModal from './Modals/CustomerEmailsModal';
 import { formatDmy, parseDate, buildInvoicesWithNetDebtForExport, toNetOnlyOpenInvoicesForExport } from '../CustomersTab/CstomersUtils';
@@ -66,28 +66,10 @@ import FilterBar from './FilterBar';
 import TabsNav from './TabsNav';
 import { COMPANY_LEGAL_NAME } from '@/app/Components/Company/Company';
 import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
+import { openAmountOf, residualOf, toOpenItems } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 const invoiceColumnHelper = createColumnHelper<InvoiceWithNetDebt>();
 const overdueColumnHelper = createColumnHelper<OverdueInvoice>();
-
-const toNetOnlyOpenInvoices = (invList: InvoiceWithNetDebt[]): InvoiceWithNetDebt[] => {
-  // Keep only unmatched invoices OR the single "residual holder" invoice for open matching groups
-  return invList
-    .filter((inv) => {
-      if (!inv.matching) return Math.abs(inv.netDebt) > 0.01;
-      return inv.residual !== undefined && Math.abs(inv.residual) > 0.01;
-    })
-    .map((inv) => {
-      if (inv.matching && inv.residual !== undefined) {
-        return {
-          ...inv,
-          credit: inv.debit - inv.residual,
-          netDebt: inv.residual,
-        };
-      }
-      return inv;
-    });
-};
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const monthYearLabel = (d: Date) => `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
@@ -491,17 +473,12 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
     }
 
     return relevantInvoices.map((invoice, index) => {
-      let residual: number | undefined = undefined;
-      const parsedDate = parseInvoiceDate(invoice.date);
-
-      if (invoice.matching && invoice.residualAmount !== undefined && Math.abs(invoice.residualAmount) > 0.01) {
-        residual = invoice.residualAmount;
-      }
+            const parsedDate = parseInvoiceDate(invoice.date);
 
       return {
         ...invoice,
         netDebt: invoice.debit - invoice.credit,
-        residual,
+        residual: residualOf(invoice),
         originalIndex: index,
         parsedDate
       };
@@ -512,7 +489,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   const availableMatchingsWithResidual = useMemo(() => {
     const matchings = new Set<string>();
     invoicesWithNetDebt.forEach(inv => {
-      if (inv.matching && inv.residual !== undefined && Math.abs(inv.residual) > 0.01) {
+      if (inv.matching && inv.residual !== undefined) {
         matchings.add(inv.matching);
       }
     });
@@ -563,7 +540,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   const exportMonths = useMemo(() => {
     if (pdfExportType !== 'net') return availableMonths;
     const monthsSet = new Set<string>();
-    toNetOnlyOpenInvoices(invoicesWithNetDebt).forEach(inv => {
+    toOpenItems(invoicesWithNetDebt).forEach(inv => {
       const date = inv.date ? new Date(inv.date) : null;
       if (date && !isNaN(date.getTime())) monthsSet.add(monthYearLabel(date));
     });
@@ -620,20 +597,9 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
   const overdueInvoices = useMemo(() => {
     // 1. Filter Logic same as "Net Only" PDF Export
     // This keeps only unmatched invoices OR the single "residual holder" invoice for open matching groups
-    return invoicesWithNetDebt.filter(inv => {
-      // Keep if no matching ID (Unmatched)
-      if (!inv.matching) return Math.abs(inv.netDebt) > 0.01;
+    return invoicesWithNetDebt.filter(inv => openAmountOf(inv) !== 0).map(inv => {
+      const difference = openAmountOf(inv);
 
-      // Keep only if it carries the residual (which means it's the main open invoice of an open group)
-      return inv.residual !== undefined && Math.abs(inv.residual) > 0.01;
-    }).map(inv => {
-      let difference = inv.netDebt;
-
-      if (inv.matching && inv.residual !== undefined) {
-        // It's a condensed open invoice
-        // Difference is the residual
-        difference = inv.residual;
-      }
 
       // Calculate Days Overdue (follows the Aging Calculation Mode filter)
       const today = new Date();
@@ -1764,7 +1730,7 @@ export default function CustomerDetails({ customerName, invoices, onBack, initia
 
       // Open Transactions: keep what is still open (hand-picked rows are exported as they are)
       if (pdfExportType === 'net' && exportScope !== 'selection') {
-        finalInvoices = toNetOnlyOpenInvoices(finalInvoices);
+        finalInvoices = toOpenItems(finalInvoices);
         if (!monthsLabel.includes('(Net Only)')) {
           monthsLabel += ' (Net Only)';
         }

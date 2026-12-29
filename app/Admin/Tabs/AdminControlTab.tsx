@@ -13,7 +13,7 @@ import AdminHeader, { HEADER_BUTTON, HEADER_INPUT } from '../Components/AdminHea
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { fetchUsersList, updateUserRole } from '@/app/DataBase/Service/database_service';
+import { fetchUsersList, updateUserRole } from '@/app/DataBase/Service/DatabaseService';
 
 interface UserPermissions {
     name: string;

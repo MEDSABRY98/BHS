@@ -4,8 +4,8 @@
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { sortInvoicesByDateThenNumber } from '@/app/CustomersAnalysis/CustomerDetailsTab/Utils';
 import { STATEMENT_LOGO, STATEMENT_LOGO_RATIO } from '@/app/SuppliersAnalysis/SuppliersTab/Statement/StatementLogo';
-import { amountInWords } from '@/app/Components/Pdf/amountInWords';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { amountInWords } from '@/app/Components/Pdf/AmountInWords';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 export type StatementInvoice = { date: string; number: string; debit: number; credit: number; netDebt: number; customerName?: string };
 

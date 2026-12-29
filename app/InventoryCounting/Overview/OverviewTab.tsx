@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Archive, ClipboardList, Download, FileSpreadsheet, Layers, Loader2, PackageSearch, Trash2, User, Users, type LucideIcon } from 'lucide-react';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { exportStyledExcelTable } from '@/app/Components/Export/ExcelExport';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 import LotsStockTab from '../LotsStock/LotsStockTab';
 import { downloadArchiveExcel } from './ArchiveExcel';
 import { useICSession, useICTabRefresh } from '../Sessions/ICSessionContext';

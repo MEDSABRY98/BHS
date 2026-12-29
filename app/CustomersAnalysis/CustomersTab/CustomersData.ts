@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { InvoiceRow } from '@/types';
 import { parseDate, calculateDebtRating, generateCustomerAnalysis } from './CstomersUtils';
 import { useDebitData } from '../Context/DebitDataContext';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 export const useCustomerData = (data: InvoiceRow[] = [], filters: any, mode: any, yearlySorting: any) => {
   const { customersWithEmails, luluEmails, invoicesByCustomer, globalFilters } = useDebitData();
@@ -111,9 +112,7 @@ export const useCustomerData = (data: InvoiceRow[] = [], filters: any, mode: any
 
     // Determine the fixed set of years from all outstanding transactions across all customers
     data.forEach(row => {
-      let amount = 0;
-      if (!row.matching) amount = row.debit - row.credit;
-      else if (row.residualAmount !== undefined && Math.abs(row.residualAmount) > 0.01) amount = row.residualAmount;
+      const amount = openAmountOf(row);
       if (Math.abs(amount) > 0.01) {
         const d = parseDate(row.date);
         let yr = d ? d.getFullYear().toString() : 'Unknown';
@@ -135,9 +134,7 @@ export const useCustomerData = (data: InvoiceRow[] = [], filters: any, mode: any
     customerTransactions.forEach((invoices, customerName) => {
       let customerTotal = 0; const customerYearly: Record<string, number> = {};
       invoices.forEach(inv => {
-        let amount = 0;
-        if (!inv.matching) amount = inv.debit - inv.credit;
-        else if (inv.residualAmount !== undefined && Math.abs(inv.residualAmount) > 0.01) amount = inv.residualAmount;
+        const amount = openAmountOf(inv);
         if (Math.abs(amount) > 0.01) {
           const d = parseDate(inv.date);
           let yr = d ? d.getFullYear().toString() : 'Unknown';

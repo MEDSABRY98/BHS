@@ -10,6 +10,7 @@ import { ExportExcelButton, exportExpectedCollectionsExcel } from '../Export/Exp
 import { collectionsByMonth, type OpenCollection } from '../Utils/MonthlyProjection';
 import { discountItems } from '../Utils/CollectionDiscounts';
 import { loadMonthDiscounts, type MonthDiscount } from '@/app/CustomersDiscounts/Values/DiscountValuesMonthly';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -70,26 +71,6 @@ export default function ExpectedCollectionsTab() {
         'CITY': invoices[0]?.city || ''
       };
 
-      const matchingTotals = new Map<string, number>();
-      const maxDebits = new Map<string, number>();
-      const mainInvoiceIndices = new Map<string, number>();
-
-      invoices.forEach((inv, idx) => {
-        if (inv.matching) {
-          const net = inv.debit - inv.credit;
-          matchingTotals.set(inv.matching, (matchingTotals.get(inv.matching) || 0) + net);
-
-          const currentMax = maxDebits.get(inv.matching) ?? -1;
-          if (inv.debit > currentMax) {
-            maxDebits.set(inv.matching, inv.debit);
-            mainInvoiceIndices.set(inv.matching, idx);
-          } else if (!mainInvoiceIndices.has(inv.matching)) {
-            maxDebits.set(inv.matching, inv.debit);
-            mainInvoiceIndices.set(inv.matching, idx);
-          }
-        }
-      });
-
       const openInvoices: { amount: number; dueDate: Date; invoiceDate: string | null; include: boolean }[] = [];
       // Payments/credits not matched to an invoice yet — they reduce what is still to be collected
       let unappliedCredit = 0;
@@ -98,21 +79,8 @@ export default function ExpectedCollectionsTab() {
         let amountToUse = 0;
         let shouldProcess = false;
 
-        if (!inv.matching) {
-          const net = inv.debit - inv.credit;
-          if (Math.abs(net) > 0.01) {
-            amountToUse = net;
-            shouldProcess = true;
-          }
-        } else {
-          if (mainInvoiceIndices.get(inv.matching) === idx) {
-            const residual = matchingTotals.get(inv.matching) || 0;
-            if (Math.abs(residual) > 0.01) {
-              amountToUse = residual;
-              shouldProcess = true;
-            }
-          }
-        }
+        amountToUse = openAmountOf(inv);
+        shouldProcess = amountToUse !== 0;
 
         if (shouldProcess && amountToUse < 0) {
           unappliedCredit += -amountToUse;

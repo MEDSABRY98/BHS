@@ -8,7 +8,7 @@ import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import MergeDialog from './MergeDialog';
 import { deleteAnalyticProject, mergeAnalyticProjects, saveAnalyticProject } from '../Service/AnalyticService';
 import { byName, type AnalyticPerson, type AnalyticProject } from '../Utils/AnalyticTypes';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 interface ProjectsPanelProps {
   projects: AnalyticProject[];

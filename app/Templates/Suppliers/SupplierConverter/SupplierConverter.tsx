@@ -7,10 +7,10 @@ import { useState } from 'react';
 import { Download } from 'lucide-react';
 import UploadZone from '../../Shared/UploadZone';
 import KpiRow from '../../Shared/KpiRow';
-import { readSheetRecords } from '../../Shared/readSheet';
-import { downloadPlainExcel } from '../../Shared/plainExcel';
-import { int } from '../../Shared/format';
-import { prepareSuppliers, type SupplierPrepResult } from './supplierConverterLogic';
+import { readSheetRecords } from '../../Shared/ReadSheet';
+import { downloadPlainExcel } from '../../Shared/PlainExcel';
+import { int } from '../../Shared/Format';
+import { prepareSuppliers, type SupplierPrepResult } from './SupplierConverterLogic';
 
 type Rows = Record<string, any>[];
 type Picked = { name: string; rows: Rows } | null;

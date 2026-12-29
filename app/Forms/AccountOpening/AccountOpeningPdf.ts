@@ -4,13 +4,13 @@
 // navy/gold hairline, date + type strip, name card, the credit limit and payment term boxes, signatures.
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount, formatLongDate } from '../Shared/FormsUtils';
 import { kindLabel, type AccountOpening } from './AccountOpeningTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 type RGB = [number, number, number];
 const C = {

@@ -1,5 +1,5 @@
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { MonthGroup } from "../Utils/settlementUtils";
+import { MonthGroup } from "../Utils/SettlementUtils";
 import MonthSettlementCard from "./MonthSettlementCard";
 
 interface CD_PendingMonthsTabProps {

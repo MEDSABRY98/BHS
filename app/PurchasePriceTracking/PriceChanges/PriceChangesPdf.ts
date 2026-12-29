@@ -4,8 +4,8 @@
 // All = increase and decrease columns, Increased = increase columns only, Decreased = decrease columns only.
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME } from '../../Forms/Shared/FormsUtils';
 import { FormatPurchasePrice } from '../Utils/PriceFormat';

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from '@/app/Components/Notification';
-import { getDiscountStarts } from '../Service/discounts_service';
+import { getDiscountStarts } from '../Service/DiscountsService';
 import { Loader2, Save, Trash2, X } from 'lucide-react';
 
 type ConfigType = 'percentage' | 'fixed_amount';

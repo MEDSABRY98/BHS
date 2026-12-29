@@ -1,6 +1,6 @@
-import { bhs_supabas, hasSalesDataAccessFromDb } from '@/app/api/Supabase/supabase';
+import { bhs_supabas, hasSalesDataAccessFromDb } from '@/app/api/Supabase/Supabase';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
-import { getSession } from '@/app/Admin/Utils/session';
+import { getSession } from '@/app/Admin/Utils/Session';
 import { getManagedReps } from '@/app/Admin/Utils/AreaManagers';
 
 let globalMappingCache: Map<string, any> | null = null;

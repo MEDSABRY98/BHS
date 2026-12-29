@@ -3,8 +3,8 @@
 // Scheduled Reports — server actions for the module screen.
 // Admins only (or an admin of the Reports module: Admin → Module Admins; Edit = add / change, Delete = delete).
 
-import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/session';
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError, type SessionUserRecord } from '@/app/Admin/Utils/Session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
 import {
   EMAIL_RE,
   REPORT_PERIODS,

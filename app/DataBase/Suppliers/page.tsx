@@ -3,13 +3,13 @@
 import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useState, useEffect, useRef } from 'react';
 import { searchOrFilters } from '@/app/DataBase/Utils/SearchUtils';
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
 import { Search, Plus, Edit2, Trash2, X, Save, Loader2, Download, Upload, ChevronLeft, ChevronRight, GitMerge } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import * as XLSX from 'xlsx';
 import { ConfirmModal } from '../../InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/useDatabaseRights';
+import { useDatabaseRights as usePermissions } from '@/app/DataBase/Utils/UseDatabaseRights';
 import { exportStyledExcel as exportDatabaseExcel } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport, normalizeExcelId } from '../Utils/ExcelUploadUtils';
 import TabLoader from '@/app/Components/Loading/TabLoader';

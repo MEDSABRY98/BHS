@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { buildCustomerEmailMap, getCustomerEmail } from "@/app/api/Supabase/supabaseShared";
-import { bhs_supabase, fetchAllData, getAllCustomerEmails, getLuluEmails } from "@/app/api/Supabase/secureDb";
+import { buildCustomerEmailMap, getCustomerEmail } from "@/app/api/Supabase/SupabaseShared";
+import { bhs_supabase, fetchAllData, getAllCustomerEmails, getLuluEmails } from "@/app/api/Supabase/SecureDb";
 import ModuleSidebar from "@/app/Components/Layout/ModuleSidebar";
 import MobileDrawer from "@/app/Responsive/MobileDrawer";
 import CustomersFilterModal from "./Modals/CustomersFilterModal";
@@ -20,7 +20,7 @@ import TabFetchError from "@/app/Components/DataState/TabFetchError";
 import {
   buildMonthGroups,
   splitMonthGroups,
-} from "./Utils/settlementUtils";
+} from "./Utils/SettlementUtils";
 import {
   addDiscount,
   autoSettleClearedMonths,
@@ -30,12 +30,12 @@ import {
   updateDiscount,
   updateDiscountStart,
   updateSettlementType,
-} from "./Service/discounts_service";
+} from "./Service/DiscountsService";
 import { useCustomersDiscountsTabAudit } from '@/app/Admin/Audit/Model/CustomersDiscountsTabAudit';
 import NoPermission from '@/app/Components/DataState/NoPermission';
 import { COMPANY_LEGAL_NAME } from '@/app/Components/Company/Company';
 
-export type { MonthGroup } from "./Utils/settlementUtils";
+export type { MonthGroup } from "./Utils/SettlementUtils";
 
 type Discount = {
   id: string;

@@ -10,7 +10,7 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import { deleteAnalyticExpense, deleteAnalyticExpenseItem, deleteAnalyticExpenseMonth, importAnalyticExpenses, saveAnalyticExpense } from '../Service/AnalyticService';
 import { downloadAnalyticExpensesTemplate, readAnalyticExpensesExcel, type ParsedExpenseRow } from '../Utils/AnalyticExpensesImport';
 import { byName, formatAmount, monthTitle, nameKey, round2, type AnalyticAccount, type AnalyticProject, type ExpenseEntry } from '../Utils/AnalyticTypes';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 const BTN = 'h-10 w-10 inline-flex items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-all disabled:opacity-50';
 const FIELD = 'h-11 px-4 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-4 focus:ring-[#C4A052]/15 focus:border-[#C4A052]';

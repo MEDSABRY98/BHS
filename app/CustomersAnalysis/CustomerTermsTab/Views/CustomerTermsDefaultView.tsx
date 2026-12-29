@@ -1,6 +1,6 @@
 import { AlertCircle, Edit2 } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 interface CustomerTermsDefaultViewProps {
   filteredCustomers: any[];

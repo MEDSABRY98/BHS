@@ -5,10 +5,10 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, computeAllocation, formatAmount, formatDate, lineLabel, round2, type AllocationPerson } from './AnalyticTypes';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 export type ExportSource = { TITLE: string; ALLOC_DATE: string; AMOUNT: number; NOTES?: string; PEOPLE: AllocationPerson[] };
 

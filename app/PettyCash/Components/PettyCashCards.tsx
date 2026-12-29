@@ -11,7 +11,7 @@ import { generatePettyCashPdf } from '../Utils/PettyCashPdf';
 import { exportPettyCashExcel } from '../Utils/PettyCashExcel';
 import { generatePettyCashAnalysisPdf } from '../Utils/PettyCashAnalysisPdf';
 import { getTransferPdfData } from '@/app/TransferRequests/Service/TransferService';
-import { getVoucherById } from '@/app/Vouchers/Service/cash_voucher_service';
+import { getVoucherById } from '@/app/Vouchers/Service/CashVoucherService';
 import LinkedTransferPopup from './LinkedTransferPopup';
 import LinkedVoucherPopup from './LinkedVoucherPopup';
 
@@ -26,7 +26,7 @@ import {
   type PettyCash,
   type PettyCashStatus,
 } from '../Utils/PettyCashTypes';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 const PAGE_SIZE = 50;
 

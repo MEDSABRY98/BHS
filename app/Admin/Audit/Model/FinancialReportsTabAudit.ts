@@ -1,6 +1,6 @@
 'use client';
 
-import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/UseModuleTabAudit';
 
 export type FinancialReportsTabId = 'upload' | 'mapping' | 'manage' | 'pnl' | 'comparison' | 'breakeven';
 

@@ -1,5 +1,6 @@
 import { InvoiceRow } from '@/types';
 import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Utils/PortfolioAging';
+import { openAmountOf, residualOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 export interface OpenInvoiceRow {
   rowKey: string;
@@ -34,19 +35,11 @@ export function buildOpenInvoiceRows(
     );
 
     const invoicesWithNet = invoices.map((invoice, index) => {
-      let residual: number | undefined;
-      const parsedDate = invoice.date ? new Date(invoice.date) : null;
-      if (
-        invoice.matching &&
-        invoice.residualAmount !== undefined &&
-        Math.abs(invoice.residualAmount) > 0.01
-      ) {
-        residual = invoice.residualAmount;
-      }
+            const parsedDate = invoice.date ? new Date(invoice.date) : null;
       return {
         ...invoice,
         netDebt: invoice.debit - invoice.credit,
-        residual,
+        residual: residualOf(invoice),
         originalIndex: index,
         parsedDate,
       };
@@ -54,16 +47,10 @@ export function buildOpenInvoiceRows(
 
     const targetInvoices = includeAll
       ? invoicesWithNet
-      : invoicesWithNet.filter((inv) => {
-          if (!inv.matching) return Math.abs(inv.netDebt) > 0.01;
-          return inv.residual !== undefined && Math.abs(inv.residual) > 0.01;
-        });
+      : invoicesWithNet.filter((inv) => openAmountOf(inv) !== 0);
 
     targetInvoices.forEach((inv, index) => {
-      let openAmount = inv.netDebt;
-      if (inv.matching) {
-        openAmount = inv.residual !== undefined ? inv.residual : 0;
-      }
+      const openAmount = inv.matching ? openAmountOf(inv) : inv.netDebt;
 
       if (!includeAll && Math.abs(openAmount) <= 0.01) return;
 

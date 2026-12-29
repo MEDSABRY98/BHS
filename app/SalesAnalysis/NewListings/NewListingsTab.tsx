@@ -7,9 +7,9 @@ import NoData from '@/app/Components/DataState/NoDataTab';
 import SalesNewListingsProducts from './NewListingsProducts';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
 import SalesNewListingsCustomers from './NewListingsCustomers';
-import { getNewListingsData } from '../Service/sales_core_service';
+import { getNewListingsData } from '../Service/SalesCoreService';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
-import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/UseSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 
 interface SalesNewListingsTabProps {

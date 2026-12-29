@@ -7,9 +7,9 @@ import { exportStyledExcelWorkbook as exportSalesExcelWorkbook, recordsFromTable
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
-import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/UseSalesTabFetch';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
-import { getTop10Data } from '../Service/sales_core_service';
+import { getTop10Data } from '../Service/SalesCoreService';
 
 interface SalesTop10TabProps {
   userId: string;

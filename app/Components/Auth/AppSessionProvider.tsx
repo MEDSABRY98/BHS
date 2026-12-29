@@ -2,8 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { fetchUserSession } from '@/app/DataBase/Service/database_service';
-import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
+import { fetchUserSession } from '@/app/DataBase/Service/DatabaseService';
+import { restoreSessionUser } from '@/app/Components/Auth/SessionClient';
 import MainLoader from '@/app/Components/Loading/MainLoader';
 
 const POLL_MS = 20_000;

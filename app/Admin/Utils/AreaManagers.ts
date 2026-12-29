@@ -7,7 +7,7 @@
 //  No 'use server': these helpers must not be callable from the browser.
 // ════════════════════════════════════════════════════════════════
 
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
 
 export const AREA_MANAGERS_TABLE = 'web_AREA_MANAGERS';
 const TTL_MS = 60_000;

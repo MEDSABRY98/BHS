@@ -3,8 +3,8 @@
 // Admin → Area Managers: which salespersons each area manager supervises (table web_AREA_MANAGERS).
 // Only the admin can read or change it. A salesperson has ONE area manager. The rights apply within a minute.
 
-import { requireAdmin } from '@/app/Admin/Utils/session';
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { requireAdmin } from '@/app/Admin/Utils/Session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
 import { AREA_MANAGERS_TABLE, clearAreaManagersCache } from '@/app/Admin/Utils/AreaManagers';
 
 export type AreaUser = { id: string; name: string };

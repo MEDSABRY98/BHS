@@ -9,7 +9,7 @@ import {
   type LotStockSummary,
 } from './LotsStockService';
 import { downloadLotStockTemplate, parseLotStockExcel } from './LotsStockExcel';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 type Busy = '' | 'template' | 'upload' | 'delete';
 

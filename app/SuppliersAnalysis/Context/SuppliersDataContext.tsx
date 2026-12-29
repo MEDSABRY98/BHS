@@ -6,7 +6,7 @@ import {
   SupplierTransaction, 
   fetchSuppliersList, 
   fetchSupplierTransactions 
-} from '../Service/suppliers_service';
+} from '../Service/SuppliersService';
 
 interface SuppliersContextType {
   suppliers: SupplierRecord[];

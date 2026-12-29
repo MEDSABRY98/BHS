@@ -2,7 +2,7 @@
 import { isSalesInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
 
 import { useMemo } from 'react';
-import { SalesInvoice } from '@/app/api/Supabase/supabaseShared';
+import { SalesInvoice } from '@/app/api/Supabase/SupabaseShared';
 import { FileSpreadsheet } from 'lucide-react';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { exportStyledExcelTable as exportSalesExcelTable } from '@/app/Components/Export/ExcelExport';

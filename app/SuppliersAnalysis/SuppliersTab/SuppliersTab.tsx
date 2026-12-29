@@ -12,7 +12,7 @@ import { generateSuppliersStatementsZip } from './Statement/StatementZip';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import { toast } from '../../Components/Notification';
 import SupplierMonthlyModal from './Modal/SupplierMonthlyModal';
-import { SupplierRecord } from '../Service/suppliers_service';
+import { SupplierRecord } from '../Service/SuppliersService';
 import { 
   useReactTable, 
   getCoreRowModel, 

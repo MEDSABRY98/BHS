@@ -11,7 +11,7 @@ import { toast } from '@/app/Components/Notification';
 import type { InvoiceRow } from '@/types';
 import { getInvoiceType } from '../Utils/InvoiceType';
 import { paymentKey, type MonthPart, type PaymentMonth } from '../Utils/PaymentMonths';
-import { getPaymentMonths, savePaymentMonths } from '../Service/payment_months_service';
+import { getPaymentMonths, savePaymentMonths } from '../Service/PaymentMonthsService';
 import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 const TH = 'px-4 py-3 text-center text-[11px] font-black uppercase tracking-wider';

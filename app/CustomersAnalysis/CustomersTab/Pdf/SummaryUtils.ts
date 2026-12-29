@@ -1,7 +1,7 @@
 'use client';
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 export async function generateBulkDebitSummaryPDF(
   customers: Array<{

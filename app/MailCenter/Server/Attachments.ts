@@ -4,11 +4,11 @@
 // The customer data is limited to what the user may see (debit scope), like Customers Analysis.
 
 import ExcelJS from 'exceljs';
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
-import { getSheetData, getSupplierTableFor } from '@/app/api/Supabase/supabase';
-import type { SessionUserRecord } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
+import { getSheetData, getSupplierTableFor } from '@/app/api/Supabase/Supabase';
+import type { SessionUserRecord } from '@/app/Admin/Utils/Session';
 import type { InvoiceRow } from '@/types';
-import { applyDebitScope, buildDebitScope, hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/debit_scope';
+import { applyDebitScope, buildDebitScope, hasFullDebitAccess } from '@/app/CustomersAnalysis/Service/DebitScope';
 import { buildAccountStatementDoc } from '@/app/CustomersAnalysis/CustomerDetailsTab/Pdf/StatementCore';
 import { buildGroupStatementDoc } from '@/app/CustomersAnalysis/CustomersGroupTab/Pdf/GroupStatementCore';
 import { sortInvoicesByDateThenNumber } from '@/app/CustomersAnalysis/CustomerDetailsTab/Utils';
@@ -16,9 +16,10 @@ import { getInvoiceType } from '@/app/CustomersAnalysis/CustomersTab/ExportInvoi
 import { generateSingleCustomerExcelBlob } from '@/app/CustomersAnalysis/CustomersTab/CustomersExcelEmails';
 import { buildSupplierStatement, formatStatementDate, safeFileName, type SupplierStatementRow } from '@/app/SuppliersAnalysis/SuppliersTab/Statement/StatementData';
 import { buildSupplierStatementDoc } from '@/app/SuppliersAnalysis/SuppliersTab/Statement/StatementPdfCore';
-import type { SupplierTransaction } from '@/app/SuppliersAnalysis/Service/suppliers_service';
+import type { SupplierTransaction } from '@/app/SuppliersAnalysis/Service/SuppliersService';
 import { addArabicFontServer } from '@/app/Reports/Scheduled/Server/ServerFont';
 import { formatAmount, formatDate, uaeToday, type AttachmentSpec } from '../Utils/MailTypes';
+import { residualOf, toOpenItems } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 export type MailFile = { filename: string; content: Buffer; contentType: string };
 export type BuiltAttachment = { files: MailFile[]; party: string; vars: Record<string, string> };
@@ -58,17 +59,14 @@ function parseDate(dateStr?: string | null): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-/** same as buildInvoicesWithNetDebtForExport + toNetOnlyOpenInvoicesForExport (CustomersTab/CstomersUtils.ts) */
+/** same open-transactions rule as the screens (CustomersAnalysis/Utils/OpenItems.ts) */
 function withNetDebt(rows: InvoiceRow[]) {
   return rows.map((inv) => {
-    const residual = inv.matching && inv.residualAmount !== undefined && Math.abs(inv.residualAmount) > 0.01 ? inv.residualAmount : undefined;
-    return { ...inv, netDebt: inv.debit - inv.credit, residual };
+    return { ...inv, netDebt: inv.debit - inv.credit, residual: residualOf(inv) };
   });
 }
 function openOnly(rows: ReturnType<typeof withNetDebt>) {
-  return rows
-    .filter((inv) => (!inv.matching ? Math.abs(inv.netDebt) > 0.01 : inv.residual !== undefined && Math.abs(inv.residual) > 0.01))
-    .map((inv) => (inv.matching && inv.residual !== undefined ? { ...inv, credit: inv.debit - inv.residual, netDebt: inv.residual } : inv));
+  return toOpenItems(rows);
 }
 
 async function customerStatement(spec: Extract<AttachmentSpec, { kind: 'customer-statement' }>, user: SessionUserRecord): Promise<BuiltAttachment> {

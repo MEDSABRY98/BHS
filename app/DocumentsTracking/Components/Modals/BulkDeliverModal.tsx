@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { FileCheck } from 'lucide-react';
-import { Check } from '../types';
+import { Check } from '../Types';
 import { createPortal } from 'react-dom';
-import { getDeliveryPersonnel } from '../../Service/documents_tracking_service';
+import { getDeliveryPersonnel } from '../../Service/DocumentsTrackingService';
 
 interface BulkDeliverModalProps {
     isOpen: boolean;

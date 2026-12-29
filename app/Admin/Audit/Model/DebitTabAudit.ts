@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { TrackModuleSubTab } from '@/app/Admin/Audit/ActivityQueue';
-import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/UseModuleTabAudit';
 
 export const DEBIT_TAB_LABELS: Record<string, string> = {
   customers: 'Customers',

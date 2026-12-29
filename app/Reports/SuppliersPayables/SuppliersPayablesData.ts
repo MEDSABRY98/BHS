@@ -3,7 +3,7 @@
 // the same rule the Suppliers Analysis statement uses. The residual is today's figure, so the period only filters
 // WHICH lines (by their date) are counted — it is not a historical snapshot.
 
-import { fetchSuppliersList, fetchSupplierTransactions, type SupplierRecord, type SupplierTransaction } from '@/app/SuppliersAnalysis/Service/suppliers_service';
+import { fetchSuppliersList, fetchSupplierTransactions, type SupplierRecord, type SupplierTransaction } from '@/app/SuppliersAnalysis/Service/SuppliersService';
 
 export type PayablesScope = 'upto' | 'only';
 

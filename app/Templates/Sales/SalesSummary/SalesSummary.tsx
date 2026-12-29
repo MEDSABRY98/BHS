@@ -8,7 +8,7 @@ import { Download } from 'lucide-react';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import UploadZone from '../../Shared/UploadZone';
 import KpiRow from '../../Shared/KpiRow';
-import { int } from '../../Shared/format';
+import { int } from '../../Shared/Format';
 import {
   DEFAULT_COST,
   DEFAULT_EXCLUDED,
@@ -21,7 +21,7 @@ import {
   readSalesFile,
   type CostOverride,
   type SalesRow,
-} from './salesSummaryLogic';
+} from './SalesSummaryLogic';
 
 const COST_DECIMALS = 3;
 const cardCls = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm';

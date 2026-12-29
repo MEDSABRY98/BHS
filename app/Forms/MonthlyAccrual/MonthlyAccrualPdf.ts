@@ -3,11 +3,11 @@
 // Monthly Accrual PDF: navy/gold header, the month, the accrued expenses table and the total.
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount } from '../Shared/FormsUtils';
 import { monthLabel, rowsTotal, type MonthlyAccrual } from './MonthlyAccrualTypes';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 type RGB = [number, number, number];
 const C = {

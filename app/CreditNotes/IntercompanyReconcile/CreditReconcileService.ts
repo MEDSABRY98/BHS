@@ -3,8 +3,8 @@
 // Intercompany Reconcile (Credit Notes): every note of the module, read-only.
 // Allowed for users who have the "intercompany" tab in Credit Notes (Admin Control).
 
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
-import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
+import { getSessionUser, isAdminUser, UnauthorizedError } from '@/app/Admin/Utils/Session';
 import { RECONCILE_TAB_ID, type CreditReconcileNote } from './CreditReconcileTypes';
 
 const SYSTEM = 'credit-notes';

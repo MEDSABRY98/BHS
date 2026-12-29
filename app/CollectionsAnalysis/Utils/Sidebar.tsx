@@ -55,7 +55,7 @@ export default function PaymentSidebar({
     try {
       const [{ exportPaymentsReport }, { getPaymentRepAllocation }] = await Promise.all([
         import('../Pdf/ExportReport'),
-        import('@/app/CustomersAnalysis/Service/debit_service'),
+        import('@/app/CustomersAnalysis/Service/DebitService'),
       ]);
       // how each payment is split between sales reps (same rules the reps see)
       const repAllocation = await getPaymentRepAllocation('collections-analysis');
@@ -78,7 +78,7 @@ export default function PaymentSidebar({
     try {
       const [{ exportPaymentsReportExcel }, { getPaymentRepAllocation }] = await Promise.all([
         import('../Pdf/ExportReport'),
-        import('@/app/CustomersAnalysis/Service/debit_service'),
+        import('@/app/CustomersAnalysis/Service/DebitService'),
       ]);
       const repAllocation = await getPaymentRepAllocation('collections-analysis');
       await exportPaymentsReportExcel({ data, dateRange, selectedTags, selectedClasses, selectedCities, repAllocation });

@@ -9,7 +9,7 @@ import {
   saveVoucher,
   searchVoucherInvoices,
   type InvoiceSuggestion,
-} from '../Service/cash_voucher_service';
+} from '../Service/CashVoucherService';
 import {
   PAYMENT_METHODS,
   VOUCHER_LABELS,
@@ -21,7 +21,7 @@ import {
   type CashVoucher,
   type VoucherLine,
   type VoucherType,
-} from '../Utils/voucherTypes';
+} from '../Utils/VoucherTypes';
 import { generateVoucherPdf } from '../Utils/VoucherPdf';
 
 function ComboboxInput({

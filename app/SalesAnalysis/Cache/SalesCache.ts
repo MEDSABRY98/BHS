@@ -1,4 +1,4 @@
-import { bhs_supabas } from '@/app/api/Supabase/supabase';
+import { bhs_supabas } from '@/app/api/Supabase/Supabase';
 
 // ─────────────────────────────────────────────────────────────
 //  CONSTANTS

@@ -25,10 +25,6 @@ export interface Checkpoint {
 
 /** The SOP: every checkpoint is answered Yes / No (a "No" needs a remark). */
 export const CHECKPOINTS: Checkpoint[] = [
-  { id: 'ret-collected', section: 'Returns', text: 'All goods returned to the supplier have been collected by the supplier.' },
-  { id: 'ret-credit', section: 'Returns', text: 'Credit notes for all returned goods have been received from the supplier.' },
-  { id: 'ret-pending', section: 'Returns', text: 'There are no pending or disputed return requests.' },
-
   { id: 'q-complaints', section: 'Product Quality', text: 'There are no open quality complaints on the supplier’s products.' },
   { id: 'q-expiry', section: 'Product Quality', text: 'Expiry dates / shelf life of the delivered goods are acceptable (no expired or near-expiry stock).' },
   { id: 'q-damaged', section: 'Product Quality', text: 'There are no damaged or defective goods waiting for a claim.' },
@@ -36,6 +32,10 @@ export const CHECKPOINTS: Checkpoint[] = [
   { id: 'd-qty', section: 'Deliveries & Documents', text: 'Quantities received match the purchase orders and the supplier invoices.' },
   { id: 'd-prices', section: 'Deliveries & Documents', text: 'Invoice prices and terms match the agreed prices and payment terms.' },
   { id: 'd-short', section: 'Deliveries & Documents', text: 'There are no pending shortages or missing items.' },
+
+  { id: 'ret-collected', section: 'Returns', text: 'All goods returned to the supplier have been collected by the supplier.' },
+  { id: 'ret-credit', section: 'Returns', text: 'Credit notes for all returned goods have been received from the supplier.' },
+  { id: 'ret-pending', section: 'Returns', text: 'There are no pending or disputed return requests.' },
 
   { id: 's-claims', section: 'Settlement', text: 'There are no other claims, deductions or penalties pending against the supplier.' },
 ];

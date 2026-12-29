@@ -4,7 +4,7 @@
 //    (same rule as Suppliers Analysis / Suppliers Payables).
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getSupplierTableFor } from '@/app/api/Supabase/supabase';
+import { getSupplierTableFor } from '@/app/api/Supabase/Supabase';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const norm = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim().toLowerCase();

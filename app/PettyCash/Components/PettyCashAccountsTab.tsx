@@ -11,7 +11,7 @@ import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
 import { listAccountsSummary, mergeAccounts, type AccountSummary } from '../Service/PettyCashService';
 import { formatAmount } from '../Utils/PettyCashTypes';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();

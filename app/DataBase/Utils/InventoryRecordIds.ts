@@ -1,4 +1,4 @@
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
 
 export type InventoryTableName =
   | 'web_INVENTORY_MOVES'

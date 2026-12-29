@@ -1,4 +1,4 @@
-import type { SupplierTransaction } from '../../Service/suppliers_service';
+import type { SupplierTransaction } from '../../Service/SuppliersService';
 
 export interface SupplierStatementRow {
   date: string;

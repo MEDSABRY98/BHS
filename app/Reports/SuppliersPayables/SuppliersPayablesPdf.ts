@@ -2,8 +2,8 @@
 
 // Suppliers Payables PDF — same visual identity as the supplier statement (gold / black, Amiri for Arabic names).
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { periodLabel, type PayablesPeriod, type PayablesRow } from './SuppliersPayablesData';
 

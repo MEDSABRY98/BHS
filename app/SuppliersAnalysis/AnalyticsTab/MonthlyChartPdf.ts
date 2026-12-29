@@ -3,9 +3,9 @@
 // Monthly purchases of one supplier — PDF (landscape, navy/gold like the other supplier reports).
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
-import { enableArabicBidi, hasArabicText } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi, hasArabicText } from '@/app/Components/Pdf/Bidi';
 
 export interface MonthlyPdfData {
   name: string;

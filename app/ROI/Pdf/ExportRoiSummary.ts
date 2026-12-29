@@ -2,7 +2,7 @@
 
 // ROI — one-page SUMMARY for a salesperson (all his customers in one table).
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { MonthLabel, bySalespersonThenCustomer } from '../Utils/RoiCalc';
 import type { RoiResult } from '../Utils/Types';

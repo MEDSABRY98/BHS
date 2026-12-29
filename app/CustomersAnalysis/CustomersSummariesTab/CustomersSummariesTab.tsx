@@ -15,14 +15,15 @@ import { InvoiceRow } from '@/types';
 import { useDebitData } from '../Context/DebitDataContext';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { toast } from '@/app/Components/Notification';
-import { useDebouncedValue } from '../Hooks/useDebouncedValue';
+import { useDebouncedValue } from '../Hooks/UseDebouncedValue';
 import type {
   SummariesSalesOverlay,
   SummariesSalesSource,
 } from './Utils/SummariesTypes';
-import { fetchSummariesSalesOverlayForYears } from './Service/summaries_service';
+import { fetchSummariesSalesOverlayForYears } from './Service/SummariesService';
 import { applyCustomerSalesOverlay } from './Utils/SalesSourceOverlay';
 import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 interface CustomersSummariesTabProps {
   data: InvoiceRow[];
@@ -188,12 +189,8 @@ export default function CustomersSummariesTab({ data }: CustomersSummariesTabPro
       customerInvoices.forEach((inv) => {
         let amountToAge = 0;
         let shouldAge = false;
-        if (!inv.matching) {
-          const net = inv.debit - inv.credit;
-          if (Math.abs(net) > 0.01) { amountToAge = net; shouldAge = true; }
-        } else if (inv.residualAmount !== undefined && Math.abs(inv.residualAmount) > 0.01) {
-          amountToAge = inv.residualAmount; shouldAge = true;
-        }
+        amountToAge = openAmountOf(inv);
+        shouldAge = amountToAge !== 0;
 
         if (shouldAge) {
           let daysOverdue = 0;

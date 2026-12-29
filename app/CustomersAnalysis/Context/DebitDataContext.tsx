@@ -1,8 +1,8 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getCustomerEmails, getLuluCustomerEmails } from '@/app/Emails/Service/email_service';
-import { getDebitData, getDebitMetadata } from '../Service/debit_service';
+import { getCustomerEmails, getLuluCustomerEmails } from '@/app/Emails/Service/EmailService';
+import { getDebitData, getDebitMetadata } from '../Service/DebitService';
 import { buildInvoicesByCustomer } from '../Utils/DebitIndexes';
 import { withoutMeatInvoices } from '../Utils/MeatInvoices';
 import { getSalesInvoiceKeys } from '@/app/Reports/MairDebit/MairDebitService';

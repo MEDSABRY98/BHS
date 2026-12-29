@@ -3,8 +3,8 @@
 // Transfer Request form PDF — same house style as the Vouchers PDF.
 // Signatures (on paper): chosen when exporting (Data Base → Signatories DB)
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf, trackFileDownload } from '@/app/Admin/Audit/TrackedDownload';
 import {
   amountToWords,

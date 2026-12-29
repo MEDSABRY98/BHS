@@ -3,11 +3,11 @@
 // PDF of the partially paid sales invoices (part of them was settled, the rest is still open):
 // one page (or more, if long) per sales representative, a table of customer, date, invoice number, original value and what is still open.
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { buildOpenInvoiceRows } from '@/app/CustomersAnalysis/Utils/OpenInvoiceRows';
 import type { InvoiceRow } from '@/types';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 type RGB = [number, number, number];
 const C = {

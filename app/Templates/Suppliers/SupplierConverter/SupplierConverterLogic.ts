@@ -1,0 +1,95 @@
+// Supplier Converter: turns the journal items statement into the Suppliers file: sorts the lines, takes the invoice
+// date and changes the supplier name to its ID. Pure functions.
+
+import { parseDateValue, sortKey, toIso } from '../../Shared/ExcelDates';
+
+type Row = Record<string, any>;
+
+export interface SupplierPrepInput {
+  journal: Row[];            // Journal Item statement
+  contacts?: Row[] | null;   // Suppliers data (Supplier ID + Supplier Sub Name / Supplier Name)
+}
+
+export interface SupplierPrepResult {
+  rows: Record<string, unknown>[];
+  total: number;
+  matched: number;
+  fallbackDate: number;
+  unmatchedNames: string[];
+  hasContacts: boolean;
+}
+
+/** the first of these columns that has a value in the row */
+function pick(row: Row, keys: string[]): any {
+  for (const k of keys) if (row[k] !== undefined && row[k] !== null) return row[k];
+  return null;
+}
+
+export function prepareSuppliers(input: SupplierPrepInput): SupplierPrepResult {
+  if (!input.journal.length) throw new Error('The journal items file has no data.');
+
+  const hasContacts = !!input.contacts;
+  const nameToId = new Map<any, any>();
+  input.contacts?.forEach((row) => {
+    const name = pick(row, ['Supplier Sub Name', 'Vendor Sub Name', 'Customer Sub Name', 'Supplier Name', 'Vendor Name', 'Customer Name']);
+    const id = pick(row, ['Supplier ID', 'Vendor ID', 'Customer ID']);
+    if (name != null && !nameToId.has(name)) nameToId.set(name, id);
+  });
+
+  let fallbackDate = 0;
+  const lines = input.journal.map((r) => {
+    let dateVal = r['Invoice/Bill Date'];
+    if (dateVal === null || dateVal === undefined || dateVal === '') {
+      dateVal = r['Date'];
+      fallbackDate++;
+    }
+    const number = r['Number'];
+    return {
+      partner: r['Partner'],
+      ymd: parseDateValue(dateVal),
+      number,
+      label: r['Label'],
+      debit: r['Debit'] || 0,
+      credit: r['Credit'] || 0,
+      residual: r['Residual Amount'] || 0,
+      matching: r['Matching #'],
+    };
+  });
+
+  // supplier, then date, then invoice number
+  lines.sort((a, b) => {
+    const na = String(a.partner || '');
+    const nb = String(b.partner || '');
+    if (na !== nb) return na.localeCompare(nb);
+    const d = sortKey(a.ymd) - sortKey(b.ymd);
+    if (d !== 0) return d;
+    return String(a.number || '').localeCompare(String(b.number || ''));
+  });
+
+  const unmatched = new Set<string>();
+  let matched = 0;
+  const rows = lines.map((r) => {
+    let id: any;
+    if (hasContacts) {
+      id = nameToId.has(r.partner) ? nameToId.get(r.partner) : null;
+      if (id !== null) matched++;
+      else if (r.partner) unmatched.add(r.partner);
+    } else {
+      id = r.partner;
+      if (r.partner) matched++;
+    }
+    const numberPart = r.number != null ? String(r.number) : '';
+    const labelPart = r.label != null ? String(r.label) : '';
+    return {
+      DATE: toIso(r.ymd),
+      NUMBER: [numberPart, labelPart].filter((x) => x !== '').join(' '),
+      'SUPPLIER NAME': id,
+      DEBIT: r.debit,
+      CREDIT: r.credit,
+      'RESIDUAL AMOUNT': r.residual,
+      MATCHING: r.matching,
+    };
+  });
+
+  return { rows, total: rows.length, matched, fallbackDate, unmatchedNames: [...unmatched], hasContacts };
+}

@@ -3,7 +3,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 import type { TransferRecord } from '../Utils/InventoryTransferTypes';
-import { prepareArabicDoc } from '@/app/Components/Pdf/shared';
+import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
 
 /** Fixed signatures of the sending company's copy. */
 const SENDER_SIGNERS: Signer[] = [

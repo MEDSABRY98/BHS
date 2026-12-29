@@ -4,8 +4,8 @@
 // the GRVs table (date, branch no., branch name, reference, value), the total and the chosen signatures.
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount, formatDate } from '../Shared/FormsUtils';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';

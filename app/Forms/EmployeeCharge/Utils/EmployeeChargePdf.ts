@@ -5,10 +5,10 @@
 // details box, amount box + amount in words, acknowledgement, signatures.
 
 import jsPDF from 'jspdf';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { ACKNOWLEDGEMENT, COMPANY_NAME, formatAmount, formatLongDate, type EmployeeCharge } from './EmployeeChargeTypes';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 type RGB = [number, number, number];
 const C = {

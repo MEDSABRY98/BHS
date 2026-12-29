@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { bhs_supabas, fetchAllData } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas, fetchAllData } from '@/app/api/Supabase/SecureDb';
 import { useInvoicesTrackingData } from '../Context/InvoicesTrackingDataContext';
 import { TRACKING_TABLE } from '../Utils/TrackingTable';
 import { Send, FileText, Activity, CheckCircle2, AlertCircle, XCircle, FileSpreadsheet, Download, Upload, Loader2, X, Calendar, CloudDownload, UserCheck } from 'lucide-react';
@@ -13,7 +13,7 @@ import { toast } from '@/app/Components/Notification';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { hasPullSalesPermission } from '../Utils/PullPermission';
-import { pullSalesInvoices } from '../Service/sales_pull_service';
+import { pullSalesInvoices } from '../Service/SalesPullService';
 import { triggerTrackedDownload } from '@/app/Admin/Audit/TrackedDownload';
 
 function downloadUploadErrorsReport(errors: string[], action: 'import' | 'update') {

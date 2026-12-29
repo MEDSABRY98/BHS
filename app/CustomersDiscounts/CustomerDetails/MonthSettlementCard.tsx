@@ -1,5 +1,5 @@
 import { CheckCircle, RotateCcw } from "lucide-react";
-import { MonthGroup } from "../Utils/settlementUtils";
+import { MonthGroup } from "../Utils/SettlementUtils";
 
 type MonthCardVariant = "pending" | "semi" | "settled";
 

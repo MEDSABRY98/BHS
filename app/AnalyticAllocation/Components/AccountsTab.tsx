@@ -8,7 +8,7 @@ import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import MergeDialog from './MergeDialog';
 import { deleteAnalyticAccount, mergeAnalyticAccounts, saveAnalyticAccount } from '../Service/AnalyticService';
 import { byName, type AnalyticAccount, type AnalyticPerson } from '../Utils/AnalyticTypes';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 interface AccountsTabProps {
   accounts: AnalyticAccount[];

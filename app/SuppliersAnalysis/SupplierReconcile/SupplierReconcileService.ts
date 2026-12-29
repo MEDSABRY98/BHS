@@ -3,9 +3,9 @@
 // Supplier Reconciliation — "our statement" straight from the Suppliers DB (web_SUPPLIERS_ANALYSIS):
 // the supplier's open items (RESIDUAL AMOUNT ≠ 0) dated inside the chosen period. Read only.
 
-import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/session';
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
-import { getSupplierTableFor } from '@/app/api/Supabase/supabase';
+import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/Session';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
+import { getSupplierTableFor } from '@/app/api/Supabase/Supabase';
 import { formsOf } from '@/app/Forms/Shared/FormsPermissions';
 
 const FORM_ID = 'supplier-reconcile';

@@ -13,7 +13,7 @@ import ConfirmDialog from '../Utils/ConfirmDialog';
 import DeleteSupportButton from '../Utils/DeleteSupportButton';
 import EditSupportButton from '../Utils/EditSupportButton';
 import { PdfIconButton, Stat, money, shortMoney } from '../Utils/Mini';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 export default function CustomersTab() {
   const rights = useModuleRights('roi');

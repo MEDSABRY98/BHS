@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { Plus, Edit2, Trash2, Smartphone } from 'lucide-react';
-import { bhs_supabase } from '@/app/api/Supabase/secureDb';
+import { bhs_supabase } from '@/app/api/Supabase/SecureDb';
 import { ConfirmModal } from '@/app/InvoicesTracking/Components/ConfirmModal';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';

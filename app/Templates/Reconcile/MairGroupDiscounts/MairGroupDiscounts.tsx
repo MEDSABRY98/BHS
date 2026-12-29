@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import UploadZone from '../../Shared/UploadZone';
 import KpiRow from '../../Shared/KpiRow';
-import { readFirstSheet } from '../../Shared/readSheet';
+import { readFirstSheet } from '../../Shared/ReadSheet';
 import {
   SCOPE_LABEL,
   analyzeShare,
@@ -20,7 +20,7 @@ import {
   type FoodClass,
   type Pivot,
   type Scope,
-} from './mairGroupDiscountsLogic';
+} from './MairGroupDiscountsLogic';
 
 const card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm';
 const input = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#C4A052]';

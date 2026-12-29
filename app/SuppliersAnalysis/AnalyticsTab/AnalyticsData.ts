@@ -1,4 +1,4 @@
-import type { SupplierRecord, SupplierTransaction } from '../Service/suppliers_service';
+import type { SupplierRecord, SupplierTransaction } from '../Service/SuppliersService';
 
 export interface AnalyticsRow {
   id: string;

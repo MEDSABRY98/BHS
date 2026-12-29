@@ -4,9 +4,10 @@
 import type { InvoiceRow } from '@/types';
 import { inGroup, invoiceKey, toDay, SPLIT } from '@/app/Reports/MairDebit/MairDebitData';
 import { isReturnInvoiceNo, isSalesInvoiceNo } from '@/app/SalesAnalysis/Utils/InvoiceNumber';
+import { openAmountOf, residualOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 const net = (r: InvoiceRow) => (Number(r.debit) || 0) - (Number(r.credit) || 0);
-const openOf = (r: InvoiceRow) => (Math.abs(Number(r.residualAmount) || 0) > 0.01 ? Number(r.residualAmount) : 0);
+const openOf = (r: InvoiceRow) => residualOf(r) ?? 0;
 
 /**
  * The rows without the meat invoices. A payment matched with a meat invoice is reduced by what it paid of it,

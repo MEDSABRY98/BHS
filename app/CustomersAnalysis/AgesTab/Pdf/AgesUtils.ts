@@ -7,8 +7,8 @@
 //  Every table is sorted by debt (largest first).
 // ════════════════════════════════════════════════════════════════
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 type AgesRow = {
   customerName: string;

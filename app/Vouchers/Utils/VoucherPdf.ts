@@ -2,10 +2,10 @@
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { addArabicFont } from '@/app/Components/Pdf/shared';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf, trackFileDownload } from '@/app/Admin/Audit/TrackedDownload';
-import { COMPANY, VOUCHER_LABELS, formatAED, linesTotal, type CashVoucher } from './voucherTypes';
+import { COMPANY, VOUCHER_LABELS, formatAED, linesTotal, type CashVoucher } from './VoucherTypes';
 import { LOGOS } from '@/app/Components/Company/Company';
 
 type RGB = [number, number, number];

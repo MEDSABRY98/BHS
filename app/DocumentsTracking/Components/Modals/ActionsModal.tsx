@@ -1,8 +1,8 @@
 'use client';
 
 import { Eye, Edit, Trash2 } from 'lucide-react';
-import { Check } from '../types';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { Check } from '../Types';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 interface ActionsModalProps {
     isOpen: boolean;

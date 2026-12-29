@@ -2,8 +2,8 @@
 // Needs env APPSCRIPT_SECRET (same value as the Script Property in Apps Script).
 import { NextResponse } from 'next/server';
 import { createHash, timingSafeEqual } from 'crypto';
-import { verifyUserCredentials } from '@/app/DataBase/Service/database_service';
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { verifyUserCredentials } from '@/app/DataBase/Service/DatabaseService';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
 
 export const dynamic = 'force-dynamic';
 

@@ -10,6 +10,7 @@ import { computeDaysOverdue } from '@/app/CustomersAnalysis/DebitInsightsTab/Uti
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { getPaymentCategory } from '@/app/CollectionsAnalysis/Utils/PaymentType';
 import type { AgingMode, LedgerRow, Period, SalespersonData } from './Types';
+import { openAmountOf } from '@/app/CustomersAnalysis/Utils/OpenItems';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -390,12 +391,8 @@ type BucketKey = (typeof AGING_BUCKETS)[number]['key'];
 function openAmountsOf(rows: LedgerRow[]): Map<LedgerRow, number> {
   const out = new Map<LedgerRow, number>();
   for (const r of rows) {
-    if (!r.matching) {
-      const net = r.debit - r.credit;
-      if (Math.abs(net) > 0.01) out.set(r, net);
-    } else if (r.residualAmount !== undefined && Math.abs(r.residualAmount) > 0.01) {
-      out.set(r, r.residualAmount);
-    }
+    const open = openAmountOf(r);
+    if (open !== 0) out.set(r, open);
   }
   return out;
 }

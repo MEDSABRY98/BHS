@@ -2,7 +2,7 @@
 
 // The drawing lives in GroupStatementCore.ts (also used on the server by Mail Center).
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { printPdfInSameTab } from '@/app/InvoicesTracking/Pdf/DeliveryUtils';
 import { buildGroupStatementDoc } from './GroupStatementCore';

@@ -7,7 +7,7 @@ import MainLoader from '@/app/Components/Loading/MainLoader';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { toast } from '@/app/Components/Notification';
-import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
+import { restoreSessionUser } from '@/app/Components/Auth/SessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
 import { usePettyCashTabAudit } from '@/app/Admin/Audit/Model/PettyCashTabAudit';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';

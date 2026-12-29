@@ -2,7 +2,7 @@
 
 // Make Statement tab: the statement of an uploaded sheet, in the same design as the customer statement.
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { buildAccountStatementDoc } from '@/app/CustomersAnalysis/CustomerDetailsTab/Pdf/StatementCore';
 import { parseDate } from '@/app/CustomersAnalysis/CustomersTab/CstomersUtils';
 

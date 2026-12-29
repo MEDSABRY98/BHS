@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 import { UseRoi } from '../Context/RoiContext';
 import { DeleteSupport } from '../Service/RoiService';
 import ConfirmDialog from './ConfirmDialog';

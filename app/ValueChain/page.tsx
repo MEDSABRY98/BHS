@@ -10,7 +10,7 @@ import MainLoader from '../Components/Loading/MainLoader';
 import TabFetchError from '../Components/DataState/TabFetchError';
 import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
-import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/UseModuleTabAudit';
 import { ValueChainProvider, UseValueChain } from './Context/ValueChainContext';
 import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import FiltersModal from './Components/FiltersModal';

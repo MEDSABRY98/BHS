@@ -7,9 +7,9 @@ import { Download } from 'lucide-react';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import UploadZone from '../../Shared/UploadZone';
 import KpiRow from '../../Shared/KpiRow';
-import { readFirstSheetText } from '../../Shared/readSheet';
-import { int } from '../../Shared/format';
-import { CHEQUE_HEADERS, chequeRecords, parseCheques, type ChequeRow } from './chequesLogic';
+import { readFirstSheetText } from '../../Shared/ReadSheet';
+import { int } from '../../Shared/Format';
+import { CHEQUE_HEADERS, chequeRecords, parseCheques, type ChequeRow } from './ChequesLogic';
 
 const FIELDS: (keyof ChequeRow)[] = ['owner', 'dateReceived', 'chqDate', 'chqNo', 'amount', 'receivedBy', 'note'];
 const cell = 'w-full min-w-[110px] rounded-lg border border-transparent bg-transparent px-2 py-1 text-center text-sm outline-none focus:border-[#C4A052] focus:bg-white';

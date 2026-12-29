@@ -3,7 +3,7 @@
 import { createContext, useContext, useMemo, ReactNode } from 'react';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
-import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/UseSalesTabFetch';
 import { getFinSalesBase } from '@/app/SalesAnalysis/Financial/Service/FinancialSalesService';
 import { Cat, CatBase, enrichCats } from '@/app/SalesAnalysis/Financial/Utils/FinSalesCalculations';
 

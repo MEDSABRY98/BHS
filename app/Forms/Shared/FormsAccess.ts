@@ -1,6 +1,6 @@
 'use server';
 
-import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/session';
+import { getSessionUser, UnauthorizedError } from '@/app/Admin/Utils/Session';
 import { formsOf } from './FormsPermissions';
 
 /** Form ids the current user can open (for the Forms home page). */

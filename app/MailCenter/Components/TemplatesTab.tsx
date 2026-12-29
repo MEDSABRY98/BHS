@@ -22,7 +22,7 @@ import {
   type MailTemplate,
   type TemplateAttachment,
 } from '../Utils/MailTypes';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 interface TemplatesTabProps {
   templates: MailTemplate[];

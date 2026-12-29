@@ -5,7 +5,7 @@
 // Two sections: monthly customers, then non-monthly (settled with payment).
 // Inside each section the customers are grouped by city, then sorted by name.
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 
 export type DiscountValuesPdfRow = {

@@ -9,7 +9,7 @@ import BankModal from './BankModal';
 import BeneficiaryModal from './BeneficiaryModal';
 import { deleteTransferBank, deleteTransferBeneficiary } from '../Service/TransferService';
 import { formatIban, type TransferBank, type TransferBeneficiary } from '../Utils/TransferTypes';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 interface BeneficiariesTabProps {
   banks: TransferBank[];

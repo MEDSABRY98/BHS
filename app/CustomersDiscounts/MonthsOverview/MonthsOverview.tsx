@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import NoData from '@/app/Components/DataState/NoDataTab';
-import { fetchAllData, bhs_supabase } from "@/app/api/Supabase/secureDb";
+import { fetchAllData, bhs_supabase } from "@/app/api/Supabase/SecureDb";
 import {
   Clock,
   CheckCircle,
@@ -16,7 +16,7 @@ import {
   classifyCustomerMonth,
   getCustomerMonthStats,
   type CustomerMonthBucket,
-} from "../Utils/settlementUtils";
+} from "../Utils/SettlementUtils";
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 

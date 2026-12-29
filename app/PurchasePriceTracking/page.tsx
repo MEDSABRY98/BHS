@@ -5,7 +5,7 @@ import ModuleSidebar from '@/app/Components/Layout/ModuleSidebar';
 import MobileDrawer from '@/app/Responsive/MobileDrawer';
 import { getAllowedModuleTabIds, getCurrentUserFromStorage } from '@/app/Admin/Tabs/AdminControlTab';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
-import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/secureDb';
+import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/SecureDb';
 import ProductPriceHistory from './ProductPriceHistory/ProductPriceHistory';
 import PriceChanges from './PriceChanges/PriceChanges';
 import SupplierComparison from './SupplierComparison/SupplierComparison';

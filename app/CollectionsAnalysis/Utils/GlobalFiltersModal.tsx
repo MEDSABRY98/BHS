@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Filter, Tag, LayoutGrid, ChevronDown, Check, MapPin, RotateCcw } from 'lucide-react';
 import { useCollectionsAnalysis } from '../Context/CollectionsAnalysisContext';
-import { bhs_supabase } from '@/app/api/Supabase/secureDb';
+import { bhs_supabase } from '@/app/api/Supabase/SecureDb';
 
 interface GlobalFiltersModalProps {
   onClose: () => void;

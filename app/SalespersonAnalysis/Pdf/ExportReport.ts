@@ -6,7 +6,7 @@
 //  shows its top 10 rows.
 // ════════════════════════════════════════════════════════════════
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import {
   AGING_BUCKETS,
@@ -21,7 +21,7 @@ import {
   ShiftYear,
 } from '../Utils/SalespersonAggregations';
 import type { AgingMode, SalespersonData } from '../Utils/Types';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 const TOP = 10;
 

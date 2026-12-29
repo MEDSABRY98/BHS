@@ -11,11 +11,11 @@ import {
   rollbackSuppliersUpload,
 } from '@/app/SuppliersAnalysis/Service/UploadService';
 import { chunkRows, resolveReferences } from '../Utils/UploadBatch';
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
 import { exportStyledExcelTable as exportDatabaseExcelTable } from '@/app/Components/Export/ExcelExport';
 import { downloadUploadIssuesReport } from '@/app/DataBase/Utils/ExcelUploadUtils';
-import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
-import { DEBIT_SOURCE_LABELS, SUPPLIER_TABLES, type DebitSource } from '@/app/api/Supabase/debitSource';
+import { useDatabaseRights } from '@/app/DataBase/Utils/UseDatabaseRights';
+import { DEBIT_SOURCE_LABELS, SUPPLIER_TABLES, type DebitSource } from '@/app/api/Supabase/DebitSource';
 
 /** Upload / wipe screen of one suppliers table: source ALL (All Data) or DXB (DXB Data). */
 export default function SuppliersUploadPage({ source }: { source: DebitSource }) {

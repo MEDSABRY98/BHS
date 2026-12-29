@@ -19,7 +19,7 @@ import {
   type TransferRequest,
   type TransferType,
 } from '../Utils/TransferTypes';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 import MultiSelect from '@/app/Reports/Scheduled/Components/MultiSelect';
 
 const PAGE_SIZE = 50;

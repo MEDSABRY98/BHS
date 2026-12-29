@@ -5,9 +5,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Shuffle } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
-import { bhs_supabas } from '@/app/api/Supabase/secureDb';
-import { DATA_SOURCES_TABLE, DEBIT_MODULES, DEBIT_SOURCE_LABELS, isDebitSource, type DebitSource } from '@/app/api/Supabase/debitSource';
-import { useDatabaseRights } from '@/app/DataBase/Utils/useDatabaseRights';
+import { bhs_supabas } from '@/app/api/Supabase/SecureDb';
+import { DATA_SOURCES_TABLE, DEBIT_MODULES, DEBIT_SOURCE_LABELS, isDebitSource, type DebitSource } from '@/app/api/Supabase/DebitSource';
+import { useDatabaseRights } from '@/app/DataBase/Utils/UseDatabaseRights';
 
 const currentUserName = () => {
   try {

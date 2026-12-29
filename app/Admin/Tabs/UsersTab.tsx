@@ -3,8 +3,8 @@
 import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useState, useEffect, useRef } from 'react';
 import { cleanSearch } from '@/app/DataBase/Utils/SearchUtils';
-import { parseBoolFlag, toTextBoolFlag } from '@/app/api/Supabase/supabaseShared';
-import { adminListUsers, adminSaveUser, adminDeleteUser, adminRevealPassword, adminSetUserActive } from '@/app/DataBase/Service/database_service';
+import { parseBoolFlag, toTextBoolFlag } from '@/app/api/Supabase/SupabaseShared';
+import { adminListUsers, adminSaveUser, adminDeleteUser, adminRevealPassword, adminSetUserActive } from '@/app/DataBase/Service/DatabaseService';
 import { Search, Plus, Trash2, X, Save, Key, Loader2, Check, FilePenLine, MapPin, Eye, Copy, ChevronDown, Power, Users } from 'lucide-react';
 import { ConfirmModal } from '@/app/InvoicesTracking/Components/ConfirmModal';
 import NoData from '@/app/Components/DataState/NoDataTab';

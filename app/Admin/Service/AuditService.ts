@@ -1,7 +1,7 @@
 'use server';
-import { getSession, getSessionUser, isAdminUser } from '@/app/Admin/Utils/session';
+import { getSession, getSessionUser, isAdminUser } from '@/app/Admin/Utils/Session';
 
-import { getSupabaseAdmin } from '@/app/api/Supabase/supabaseAdmin';
+import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
 import { AllocateActivityIds } from '@/app/Admin/Audit/ActivityId';
 import {
   CountSessionDownloads,

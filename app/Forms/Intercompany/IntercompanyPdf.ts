@@ -2,12 +2,12 @@
 
 // Intercompany Reconciliation form — the analysis PDF (same look as the old Intercompany module).
 
-import { addArabicFont } from '@/app/Components/Pdf/shared';
+import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { formatAmount, formatDate, normalizeLines, round2, type IntercompanyLine } from './IntercompanyTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
-import { enableArabicBidi } from '@/app/Components/Pdf/bidi';
+import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 
 const COLORS = {
   gold: [184, 134, 11] as [number, number, number],

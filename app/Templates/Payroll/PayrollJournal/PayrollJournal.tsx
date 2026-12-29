@@ -9,8 +9,8 @@ import { Download } from 'lucide-react';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import UploadZone from '../../Shared/UploadZone';
 import SelectBox from '../../Shared/SelectBox';
-import { ACCOUNT_FIELDS, DEFAULT_EMPLOYEES, type AccountKey, type Accounts, type EmpGroup, type EmployeeSetting } from './payrollData';
-import { generatePayroll, newEmployee, readPayroll, zipFiles, type Note, type OutFile, type PayMode, type PayrollData } from './payrollJournalLogic';
+import { ACCOUNT_FIELDS, DEFAULT_EMPLOYEES, type AccountKey, type Accounts, type EmpGroup, type EmployeeSetting } from './PayrollData';
+import { generatePayroll, newEmployee, readPayroll, zipFiles, type Note, type OutFile, type PayMode, type PayrollData } from './PayrollJournalLogic';
 
 const card = 'rounded-3xl border border-slate-100 bg-white p-5 shadow-sm';
 const input = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#C4A052]';

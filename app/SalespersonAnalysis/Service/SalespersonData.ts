@@ -8,14 +8,14 @@
 //  MATCHING, the rest split equally (see debit_scope.ts).
 // ════════════════════════════════════════════════════════════════
 
-import { getSheetData } from '@/app/api/Supabase/supabase';
+import { getSheetData } from '@/app/api/Supabase/Supabase';
 import { getSalesDataServer } from '@/app/SalesAnalysis/Cache/SalesCache';
-import { applyDebitScope, buildDebitScopeFor } from '@/app/CustomersAnalysis/Service/debit_scope';
+import { applyDebitScope, buildDebitScopeFor } from '@/app/CustomersAnalysis/Service/DebitScope';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import type { InvoiceRow } from '@/types';
 import type { LedgerRow, Period, SalesCustomerInfo, SalesLine, SalesProductInfo, SalespersonData } from '../Utils/Types';
 import { loadCustomers, loadUsers } from './DailyReportData';
-import { loadPaymentMonthMap } from '@/app/CustomersAnalysis/Service/payment_months_store';
+import { loadPaymentMonthMap } from '@/app/CustomersAnalysis/Service/PaymentMonthsStore';
 import { paymentKey, type PaymentMonth } from '@/app/CustomersAnalysis/Utils/PaymentMonths';
 
 const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();

@@ -1,6 +1,6 @@
 'use client';
 
-import { useModuleTabAudit } from '@/app/Admin/Audit/useModuleTabAudit';
+import { useModuleTabAudit } from '@/app/Admin/Audit/UseModuleTabAudit';
 
 export type InventoryScrapTabId = 'record' | 'history';
 

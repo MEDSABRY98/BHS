@@ -2,9 +2,9 @@
 // by main customer when it has a single config). Used by Cash Flow → Monthly Summary. The rent part is not included.
 // A month marked Settled is already on the customer's account (the open balance is net of it), so it is left out.
 
-import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/secureDb';
+import { bhs_supabase, fetchAllData } from '@/app/api/Supabase/SecureDb';
 import { getSalesByCustomerDay } from '../Service/DiscountsSalesService';
-import { parseSettlementId } from '../Utils/settlementUtils';
+import { parseSettlementId } from '../Utils/SettlementUtils';
 
 /** The discount of one config (a customer ID, or all the IDs of a main customer) on the sales of one month. */
 export interface MonthDiscount {

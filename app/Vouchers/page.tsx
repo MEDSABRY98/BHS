@@ -8,17 +8,17 @@ import NoPermission from '@/app/Components/DataState/NoPermission';
 
 type VouchersTabId = 'in' | 'out' | 'saved';
 import { Menu } from 'lucide-react';
-import { restoreSessionUser } from '@/app/Components/Auth/sessionClient';
+import { restoreSessionUser } from '@/app/Components/Auth/SessionClient';
 import { useSyncLiveUser } from '@/app/Components/Auth/AppSessionProvider';
-import { useModuleRights } from '@/app/Components/Auth/useModuleRights';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
 
 import { useCashReceiptTabAudit } from '@/app/Admin/Audit/Model/CashReceiptTabAudit';
 
 // Unified cash vouchers (Cash In / Cash Out)
 import VoucherEntry from './Components/VoucherEntry';
 import VouchersRegister from './Components/VouchersRegister';
-import { getVoucherPermissions } from './Service/cash_voucher_service';
-import type { CashVoucher } from './Utils/voucherTypes';
+import { getVoucherPermissions } from './Service/CashVoucherService';
+import type { CashVoucher } from './Utils/VoucherTypes';
 import TabLoader, { TabLoaderActiveContext } from '@/app/Components/Loading/TabLoader';
 
 type VoucherPermissions = Awaited<ReturnType<typeof getVoucherPermissions>>;

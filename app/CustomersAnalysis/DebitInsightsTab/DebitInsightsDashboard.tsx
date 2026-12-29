@@ -17,7 +17,7 @@ import SalesTrendChart from './Charts/SalesTrendChart';
 import CollectionsTrendChart from './Charts/CollectionsTrendChart';
 import CollectionRateChart from './Charts/CollectionRateChart';
 import AgingBreakdownChart from './Charts/AgingBreakdownChart';
-import { getInsightsSalesOverlay } from './Service/insights_sales_service';
+import { getInsightsSalesOverlay } from './Service/InsightsSalesService';
 import TabHeader from '@/app/CustomersAnalysis/Utils/TabHeader';
 
 export type DebitInsightsChromeState = {

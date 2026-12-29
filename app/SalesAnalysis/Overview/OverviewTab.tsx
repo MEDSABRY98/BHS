@@ -3,8 +3,8 @@
 import { TrendingUp, Package, Users, DollarSign, BarChart3, ShoppingBag, FileText, ArrowDownLeft } from 'lucide-react';
 import { useSalesModuleFilters } from '@/app/SalesAnalysis/Model/SalesFilters';
 import { useSalesDataContext } from '@/app/SalesAnalysis/Context/SalesDataContext';
-import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/useSalesTabFetch';
-import { getOverviewData } from '@/app/SalesAnalysis/Service/sales_core_service';
+import { useSalesTabFetch } from '@/app/SalesAnalysis/Hooks/UseSalesTabFetch';
+import { getOverviewData } from '@/app/SalesAnalysis/Service/SalesCoreService';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import SalesTabLoader from '@/app/SalesAnalysis/Shared/TabLoader';

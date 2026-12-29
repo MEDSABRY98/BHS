@@ -6,9 +6,9 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import UploadZone from '../../Shared/UploadZone';
-import { readFirstSheet } from '../../Shared/readSheet';
-import { downloadPlainExcel } from '../../Shared/plainExcel';
-import { parsePurchase, toPurchaseDetails, type PurchaseRow } from './purchaseSummaryLogic';
+import { readFirstSheet } from '../../Shared/ReadSheet';
+import { downloadPlainExcel } from '../../Shared/PlainExcel';
+import { parsePurchase, toPurchaseDetails, type PurchaseRow } from './PurchaseSummaryLogic';
 
 export default function PurchaseSummary() {
   const [fileName, setFileName] = useState<string | null>(null);
