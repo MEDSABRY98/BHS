@@ -67,8 +67,6 @@ export type ValueChainRow = {
   /** PRODUCT PARENT ID ('' = no parent) and the parent's name */
   parentId: string;
   parentName: string;
-  /** Data Base → Products: Is Countable? */
-  countable: boolean;
   /** only when bought from 2+ suppliers: each supplier's last purchase (Multi Supplier tab), newest first */
   supplierCosts?: SupplierCost[];
   /** oldest purchase price inside the old-cost range */

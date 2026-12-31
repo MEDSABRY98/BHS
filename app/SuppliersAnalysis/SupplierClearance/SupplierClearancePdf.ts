@@ -13,6 +13,7 @@ import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { COMPANY_NAME, formatLongDate } from '@/app/Forms/Shared/FormsUtils';
 import { answerLabel, decisionLabel, periodLabel, previousMonth, type ClearanceDecision, type SupplierClearance } from './SupplierClearanceTypes';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -73,36 +74,7 @@ export async function generateSupplierClearancePdf(form: SupplierClearance) {
       else doc.setFont('helvetica', style);
     };
 
-    // ── Top hairline ─────────────────────────────────────────
-    doc.setFillColor(...C.navy);
-    doc.rect(0, 0, W, 5, 'F');
-    doc.setFillColor(...C.accent);
-    doc.rect(0, 5, W, 0.6, 'F');
-
-    // ── Company (left) ───────────────────────────────────────
-    doc.setFillColor(...C.navy);
-    doc.roundedRect(M, 13, 15, 15, 2.5, 2.5, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.setTextColor(...C.accent);
-    doc.text('AM', M + 7.5, 22.3, { align: 'center' });
-    doc.setTextColor(...C.navy);
-    doc.setFontSize(12.5);
-    doc.text(COMPANY_NAME, M + 19, 19, { charSpace: 0.3 });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.8);
-    doc.setTextColor(...C.grey);
-    doc.text('Forms  ·  Supplier Clearance', M + 19, 24.5);
-
-    // ── Title (right) ────────────────────────────────────────
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(15);
-    doc.setTextColor(...C.navy);
-    const sp = 1;
-    const t1 = 'SUPPLIER';
-    const t2 = 'CLEARANCE';
-    doc.text(t1, W - M - (doc.getTextWidth(t1) + sp * (t1.length - 1)), 18.5, { charSpace: sp });
-    doc.text(t2, W - M - (doc.getTextWidth(t2) + sp * (t2.length - 1)), 25, { charSpace: sp });
+    drawPdfHeader(doc, 'Supplier Clearance');
 
     // ── Date + Period + Supplier in one row (the name gets the wider box) ──
     let y = 36;
@@ -167,7 +139,7 @@ export async function generateSupplierClearancePdf(form: SupplierClearance) {
     autoTable(doc, {
       theme: 'plain',
       startY: y,
-      margin: { left: M, right: M, top: 22, bottom: 16 },
+      margin: { left: M, right: M, top: 24, bottom: 16 },
       head: [hasRemarks ? ['#', 'Checkpoint', 'Result', 'Remarks'] : ['#', 'Checkpoint', 'Result']],
       body,
       styles: { font: 'helvetica', fontSize: 8.4 - (1 - k) * 3, valign: 'middle', cellPadding: { top: 2.2 * k, bottom: 2.2 * k, left: 2.5, right: 2.5 }, textColor: C.ink, lineColor: C.border },

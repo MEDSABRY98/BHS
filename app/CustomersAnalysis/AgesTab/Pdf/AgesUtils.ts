@@ -9,6 +9,7 @@
 
 import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader, drawPdfRunningHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type AgesRow = {
   customerName: string;
@@ -100,7 +101,7 @@ async function buildAgesDoc(args: {
   const H = doc.internal.pageSize.getHeight();
   const M = 10;
   const TOP = 32; // first page (full header)
-  const TOP2 = 18; // every other page (slim label)
+  const TOP2 = 22; // every other page (slim label)
 
   const setFill = (c: RGB) => doc.setFillColor(c[0], c[1], c[2]);
   const setDraw = (c: RGB) => doc.setDrawColor(c[0], c[1], c[2]);
@@ -113,39 +114,16 @@ async function buildAgesDoc(args: {
   let heading = '';
   // full dark header only on the very first page; the other pages get just a slim section label
   const slimHeader = () => {
-    setFill(C.gold);
-    doc.roundedRect(M, 6, 1.6, 6, 0.8, 0.8, 'F');
-    doc.setFont(nameFont, 'normal');
-    doc.setFontSize(11);
-    setText(C.ink);
-    doc.text(heading, M + 4, 10.8);
-    font('normal', 7.5);
-    setText(C.muted);
-    doc.text(`As of ${todayText()}${args.agingLabel ? `   |   Aging: ${args.agingLabel}` : ''}`, W - M, 10.5, { align: 'right' });
-    setDraw(C.line);
-    doc.setLineWidth(0.2);
-    doc.line(M, 14, W - M, 14);
+    drawPdfRunningHeader(doc, heading, `As of ${todayText()}${args.agingLabel ? `   |   Aging: ${args.agingLabel}` : ''}`);
   };
   const header = () => {
     if (doc.internal.getCurrentPageInfo().pageNumber > 1) return slimHeader();
-    setFill(C.ink);
-    doc.rect(0, 0, W, 24, 'F');
-    setFill(C.gold);
-    doc.rect(0, 24, W, 1.1, 'F');
-    font('bold', 16);
-    setText(C.white);
-    doc.text('Customers Aging Report', M, 11.5);
-    doc.setFont(nameFont, 'normal');
-    doc.setFontSize(10);
-    setText(C.gold);
-    doc.text(heading, M, 18.5);
-    font('bold', 9);
-    setText(C.gold);
-    doc.text(COMPANY, W - M, 10, { align: 'right' });
-    font('normal', 8);
-    setText(C.light);
-    doc.text(`As of ${todayText()}${args.agingLabel ? `   |   Aging: ${args.agingLabel}` : ''}`, W - M, 15.5, { align: 'right' });
-    if (args.filterDescription) doc.text(`Filter: ${args.filterDescription}`, W - M, 20, { align: 'right' });
+    drawPdfHeader(doc, 'Customers Aging Report', {
+      details: [
+        `${heading}  •  As of ${todayText()}${args.agingLabel ? `   |   Aging: ${args.agingLabel}` : ''}`,
+        args.filterDescription && `Filter: ${args.filterDescription}`,
+      ],
+    });
   };
   const newPage = (title: string) => {
     if (doc.__used) doc.addPage('a4', 'l');

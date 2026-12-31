@@ -11,6 +11,7 @@ import { visibleRowIndexes, type Statement } from './IncomeStatement';
 import { exportStyledExcel } from '@/app/Components/Export/ExcelExport';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
+import { drawPdfRunningHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export type ComparisonItem = { month: { id: number; name: string }; st: Statement };
 
@@ -118,7 +119,8 @@ const wrap = (doc: Doc, s: string, width: number, size: number, bold = false): s
 };
 
 function pageHead(doc: Doc, eyebrow: string, title: string) {
-  txt(doc, eyebrow.toUpperCase(), MX, 56, { size: 8.5, bold: true, color: ORANGE, space: 1.4 });
+  drawPdfRunningHeader(doc, 'Income Statement Comparison');
+  txt(doc, eyebrow.toUpperCase(), MX, 63, { size: 8.5, bold: true, color: ORANGE, space: 1.4 });
   let size = 24;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(size);

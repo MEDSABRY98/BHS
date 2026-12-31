@@ -8,6 +8,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { buildOpenInvoiceRows } from '@/app/CustomersAnalysis/Utils/OpenInvoiceRows';
 import type { InvoiceRow } from '@/types';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -117,23 +118,7 @@ export async function exportOpenSalesPdf(reps: OpenSalesRep[], upTo?: string) {
     if (idx > 0) doc.addPage();
     pageStart.push(doc.getNumberOfPages());
 
-    let y = 16;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(...C.gray);
-    doc.text('ALMARAI ALARABIA TRADING', margin, y);
-    doc.setFont('helvetica', 'normal');
-    doc.text(upTo ? `Invoices up to ${fmtDate(upTo)}` : `As of ${fmtDate(todayIso())}`, margin + contentW, y, { align: 'right' });
-    y += 9;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(17);
-    doc.setTextColor(...C.ink);
-    doc.text('Partially Paid Sales Invoices', margin, y);
-    y += 4;
-    doc.setDrawColor(...C.ink);
-    doc.setLineWidth(0.6);
-    doc.line(margin, y, margin + contentW, y);
-    y += 8;
+    let y = drawPdfHeader(doc, 'Partially Paid Sales Invoices', { details: [upTo ? `Invoices up to ${fmtDate(upTo)}` : `As of ${fmtDate(todayIso())}`] }) + 8;
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);

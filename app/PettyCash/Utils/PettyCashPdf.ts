@@ -18,6 +18,7 @@ import {
 } from './PettyCashTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -102,33 +103,8 @@ export async function generatePettyCashPdf(items: PettyCash[], opts: { printedBy
   const signers = await pickSignatures('petty-cash', { title: 'Petty Cash', suggested: [{ title: 'Employee', name: employees.length === 1 ? employees[0] : '' }] });
   if (!signers) return; // cancelled
 
-  // ── Header band ──────────────────────────────────────────
-  doc.setFillColor(...C.ink);
-  doc.rect(0, 0, W, 27, 'F');
-  doc.setFillColor(...C.gold);
-  doc.rect(0, 27, W, 1.4, 'F');
-
-  doc.setDrawColor(...C.gold);
-  doc.setLineWidth(0.6);
-  doc.roundedRect(M, 5, 17, 17, 3, 3, 'S');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(...C.gold);
-  doc.text('AM', M + 8.5, 16.5, { align: 'center' });
-
-  doc.setTextColor(...C.white);
-  doc.setFontSize(12.5);
-  doc.text(COMPANY_NAME, M + 22, 15.6, { charSpace: 0.4 });
-
-  const rightText = (text: string, yy: number, size: number, color: RGB, spacing: number) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(size);
-    doc.setTextColor(...color);
-    const w = doc.getTextWidth(text) + spacing * (text.length - 1);
-    doc.text(text, W - M - w, yy, { charSpace: spacing });
-  };
-  rightText(single ? 'PETTY CASH CLAIM' : 'PETTY CASH STATEMENT', 12, 14, C.gold, 0.9);
-  rightText(single ? single.ID : `${items.length} CLAIMS`, 18, 7, C.white, 0.8);
+  // ── Header ──
+  drawPdfHeader(doc, single ? 'Petty Cash Claim' : 'Petty Cash Statement', { details: [single ? single.ID : `${items.length} claims`] });
 
   // ── Info boxes ───────────────────────────────────────────
   let y = 36;

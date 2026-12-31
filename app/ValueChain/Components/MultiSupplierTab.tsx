@@ -3,7 +3,7 @@
 // Multi Supplier: products bought from 2+ suppliers. Grouped by category (A-Z), products A-Z;
 // the product is written once, its suppliers under it (newest purchase first) with their last price,
 // the difference from the cheapest one, the margin on that price and the last purchase date.
-// A thicker line separates one product from the next. Filters (supplier, category, countable, profit) apply.
+// A thicker line separates one product from the next. Filters (supplier, category, profit) apply.
 
 import React, { useMemo, useState } from 'react';
 import { FileSpreadsheet, Loader2, Search, Star } from 'lucide-react';
@@ -27,7 +27,7 @@ function Kpi({ label, value, hint, tone = 'slate' }: { label: string; value: str
 }
 
 export default function MultiSupplierTab() {
-  const { data, priceMode, profitFilter, supplier, category, countableOnly, setSelected } = UseValueChain();
+  const { data, priceMode, profitFilter, supplier, category, setSelected } = UseValueChain();
   const [query, setQuery] = useState('');
   const [exporting, setExporting] = useState(false);
   const modeLabel = PRICE_MODES.find((m) => m.id === priceMode)?.label || 'Highest';
@@ -36,7 +36,6 @@ export default function MultiSupplierTab() {
     let list = (data?.rows || []).filter((r) => (r.supplierCosts?.length || 0) >= 2);
     if (supplier) list = list.filter((r) => r.supplierCosts!.some((s) => s.name === supplier));
     if (category) list = list.filter((r) => r.category === category);
-    if (countableOnly) list = list.filter((r) => r.countable);
     if (profitFilter !== 'all') {
       // a product stays when at least one of its suppliers passes the Profit filter
       list = list.filter((r) => {
@@ -48,7 +47,7 @@ export default function MultiSupplierTab() {
     if (q) list = list.filter((r) => r.name.toLowerCase().includes(q) || r.productId.toLowerCase().includes(q) || r.barcode.toLowerCase().includes(q));
     const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
     return [...list].sort((a, b) => byName(a.category, b.category) || byName(a.name, b.name));
-  }, [data, supplier, category, countableOnly, profitFilter, priceMode, query]);
+  }, [data, supplier, category, profitFilter, priceMode, query]);
 
   const kpis = useMemo(() => {
     let gapSum = 0;

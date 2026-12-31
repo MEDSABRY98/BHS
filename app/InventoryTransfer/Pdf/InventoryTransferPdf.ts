@@ -4,6 +4,7 @@ import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 import type { TransferRecord } from '../Utils/InventoryTransferTypes';
 import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 /** Fixed signatures of the sending company's copy. */
 const SENDER_SIGNERS: Signer[] = [
@@ -55,27 +56,7 @@ function drawCopy(doc: any, rec: TransferRecord, copyLabel: string, signers: Sig
   const W = doc.internal.pageSize.getWidth();
   const M = 16;
 
-  // light header: navy rule + title on the left, copy label on the right
-  doc.setFillColor(...navy);
-  doc.rect(0, 0, W, 5, 'F');
-  doc.setFillColor(...teal);
-  doc.rect(0, 5, W, 1, 'F');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(...gray);
-  doc.text('ALMARAI ALARABIA TRADING', M, 16, { charSpace: 0.6 });
-  doc.setFontSize(20);
-  doc.setTextColor(...navy);
-  doc.text('Inventory Transfer', M, 26);
-
-  doc.setFontSize(8);
-  const lw = doc.getTextWidth(copyLabel) + 8;
-  doc.setDrawColor(...teal);
-  doc.setLineWidth(0.4);
-  doc.roundedRect(W - M - lw, 12, lw, 7, 1.5, 1.5, 'S');
-  doc.setTextColor(...teal);
-  doc.text(copyLabel, W - M - lw / 2, 16.8, { align: 'center' });
+  drawPdfHeader(doc, 'Inventory Transfer', { details: [copyLabel] });
 
   // details band
   const d = rec.createdAt ? new Date(rec.createdAt) : new Date();

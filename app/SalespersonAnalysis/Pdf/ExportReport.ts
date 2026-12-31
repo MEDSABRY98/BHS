@@ -22,6 +22,7 @@ import {
 } from '../Utils/SalespersonAggregations';
 import type { AgingMode, SalespersonData } from '../Utils/Types';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 const TOP = 10;
 
@@ -121,24 +122,10 @@ export async function ExportSalespersonReport(
   // ── page header ──
   let section = opts.debitCollections ? 'Debit' : 'Sales';
   const header = () => {
-    setFill(C.ink);
-    doc.rect(0, 0, W, 30, 'F');
-    setFill(C.gold);
-    doc.rect(0, 30, W, 1.2, 'F');
-    doc.setFont(nameFont, 'normal');
-    doc.setFontSize(17);
-    setText(C.white);
-    doc.text(data.salesperson.name, M, 14);
-    font('normal', 9);
-    setText([203, 213, 225]);
-    doc.text(section === 'Debit' && opts.debitCollections ? `Debit  •  aging by ${agingMode === 'days' ? 'days past the due date' : 'invoice month + payment term'}${opts.minDays ? `  •  older than ${opts.minDays} days` : ''}` : `${section}  •  compared with ${fmtDay(data.windowStart)} - ${fmtDay(prevEnd)}`, M, 21);
-    font('bold', 9);
-    setText(C.gold);
-    doc.text(opts.debitCollections ? 'SALESPERSON DEBIT & COLLECTIONS' : 'SALESPERSON ANALYSIS', W - M, 12, { align: 'right' });
-    font('normal', 8);
-    setText([203, 213, 225]);
-    doc.text(`${fmtDay(period.start)}  -  ${fmtDay(period.end)}`, W - M, 18, { align: 'right' });
-    doc.text(`Generated ${fmtDay(todayIso())}`, W - M, 23.5, { align: 'right' });
+    const what = section === 'Debit' && opts.debitCollections ? `Debit  •  aging by ${agingMode === 'days' ? 'days past the due date' : 'invoice month + payment term'}${opts.minDays ? `  •  older than ${opts.minDays} days` : ''}` : `${section}  •  compared with ${fmtDay(data.windowStart)} - ${fmtDay(prevEnd)}`;
+    drawPdfHeader(doc, opts.debitCollections ? 'Salesperson Debit & Collections' : 'Salesperson Analysis', {
+      details: [`${data.salesperson.name}  •  ${fmtDay(period.start)} - ${fmtDay(period.end)}`, `${what}  •  generated ${fmtDay(todayIso())}`],
+    });
   };
   const newPage = (name: string) => {
     if (doc.internal.getNumberOfPages() > 1 || section !== name || doc.__used) doc.addPage();

@@ -4,6 +4,7 @@ import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { printPdfInSameTab } from '@/app/InvoicesTracking/Pdf/DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export interface PaymentReconciliationLine {
   customerName: string;
@@ -243,25 +244,9 @@ export async function generatePaymentReconciliationPDF(
   const margin = isPortrait ? 10 : 15;
   const tableMargin = isPortrait ? 5 : 12;
   const tableWidth = pageWidth - tableMargin * 2;
-  let yPosition = 20;
+  let yPosition = 0;
 
-  doc.setFontSize(18);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...RECON_COLORS.slateDark);
-  doc.text('Payment Reconciliation Memo', pageWidth / 2, yPosition, { align: 'center' });
-  yPosition += 5;
-  doc.setDrawColor(...RECON_COLORS.emeraldBorder);
-  doc.setLineWidth(0.6);
-  doc.line(margin, yPosition, pageWidth - margin, yPosition);
-  yPosition += 7;
-
-  doc.setFontSize(12);
-  doc.setTextColor(...RECON_COLORS.emeraldDark);
-  doc.text('Al Marai Al Arabia Trading Sole Proprietorship L.L.C', pageWidth / 2, yPosition, {
-    align: 'center',
-  });
-  doc.setTextColor(0, 0, 0);
-  yPosition += 10;
+  yPosition = drawPdfHeader(doc, 'Payment Reconciliation Memo') + 8;
 
   doc.setFontSize(11);
 

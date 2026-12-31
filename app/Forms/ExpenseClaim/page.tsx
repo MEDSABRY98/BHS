@@ -13,6 +13,7 @@ import { formatAmount, formatDate, round2, uaeToday } from '../Shared/FormsUtils
 import type { FormEditorContext } from '../Shared/FormsArchiveTypes';
 import { EXPENSE_CLAIM_FORM_ID, linesTotal, type ExpenseClaim } from './ExpenseClaimTypes';
 import ExpenseClaimAnalysis from './ExpenseClaimAnalysis';
+import ReplenishmentButton from './ReplenishmentButton';
 import FieldCell from '@/app/Responsive/FieldCell';
 
 export default function ExpenseClaimPage() {
@@ -25,6 +26,8 @@ export default function ExpenseClaimPage() {
       saveLabel="Save & PDF"
       renderNew={(ctx) => <ExpenseClaimForm ctx={ctx} />}
       renderAnalysis={(records) => <ExpenseClaimAnalysis records={records} />}
+      archiveShowTotal
+      archiveSelectionActions={(selected) => <ReplenishmentButton records={selected} />}
       onDownload={async (r) => {
         const { generateExpenseClaimPdf } = await import('./ExpenseClaimPdf');
         await generateExpenseClaimPdf(r.DATA, r.REF_NO);

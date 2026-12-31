@@ -6,6 +6,7 @@ import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader, drawPdfRunningHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export interface AgingPdfRow {
   id: string;
@@ -53,39 +54,16 @@ export async function generateAgingPdf(rows: AgingPdfRow[], dateLabel: string, c
   const sum = (k: keyof AgingPdfRow) => round2(rows.reduce((s, r) => s + (Number(r[k]) || 0), 0));
   const tot = { balance: sum('balance'), notDue: sum('notDue'), b1: sum('b1'), b2: sum('b2'), b3: sum('b3'), b4: sum('b4'), b5: sum('b5') };
 
-  const hairline = () => {
-    doc.setFillColor(...C.navy);
-    doc.rect(0, 0, W, 5, 'F');
-    doc.setFillColor(...C.accent);
-    doc.rect(0, 5, W, 0.6, 'F');
-  };
-  hairline();
-  doc.setFillColor(...C.navy);
-  doc.roundedRect(M, 12, 15, 15, 2.5, 2.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.accent);
-  doc.text('AM', M + 7.5, 21.3, { align: 'center' });
-  doc.setTextColor(...C.navy);
-  doc.setFontSize(12.5);
-  doc.text(company.slice(0, 40), M + 19, 18, { charSpace: 0.3 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(...C.grey);
-  doc.text('Suppliers Analysis  ·  Aging of Suppliers', M + 19, 23.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.setTextColor(...C.navy);
-  doc.text('AGING OF SUPPLIERS', W - M, 19, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.grey);
-  doc.text(`As of ${dateLabel}  ·  ${rows.length} suppliers`, W - M, 24.5, { align: 'right' });
+
+  drawPdfHeader(doc, 'Aging of Suppliers', {
+    details: [`As of ${dateLabel}  ·  ${rows.length} suppliers`],
+    company: company === 'AL MARAI AL ARABIA TRADING SPC LLC' ? undefined : company,
+  });
 
   const cols = ['b1', 'b2', 'b3', 'b4', 'b5'] as const;
   const options: any = {
     startY: 32,
-    margin: { left: M, right: M, top: 18, bottom: 14 },
+    margin: { left: M, right: M, top: 24, bottom: 14 },
     head: [['SUPPLIER NAME', 'TOTAL BALANCE', 'NOT DUE', '1-30 DAYS', '31-60 DAYS', '61-90 DAYS', '91-120 DAYS', '> 120 DAYS']],
     body: rows.map((r) => [r.name, money(r.balance), money(r.notDue), ...cols.map((k) => money(r[k]))]),
     foot: [['', money(tot.balance), money(tot.notDue), money(tot.b1), money(tot.b2), money(tot.b3), money(tot.b4), money(tot.b5)]],
@@ -108,7 +86,7 @@ export async function generateAgingPdf(rows: AgingPdfRow[], dateLabel: string, c
       }
     },
     didDrawPage: (d: any) => {
-      if (d.pageNumber > 1) hairline();
+      if (d.pageNumber > 1) drawPdfRunningHeader(doc, 'Aging of Suppliers');
     },
   };
   if (typeof (doc as any).autoTable === 'function') (doc as any).autoTable(options);

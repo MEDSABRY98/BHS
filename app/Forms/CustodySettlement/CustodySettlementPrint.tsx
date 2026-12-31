@@ -28,7 +28,7 @@ export default function CustodySettlementPrint({ f, refNo }: { f: CustodySettlem
         <Field en="Amount Spent (AED)" ar="المبلغ المصروف (درهم)"><Box value={f.AMOUNT > 0 ? formatAmount(f.AMOUNT) : ''} /></Field>
         <Field en="Amount in Words" ar="المبلغ كتابةً"><Box value={f.AMOUNT_WORDS} /></Field>
       </Row>
-      <Field en="Notes" ar="ملاحظات"><Box value={f.NOTES} height={90} /></Field>
+      <Field en="Notes" ar="ملاحظات"><Box value={f.NOTES} height={200} /></Field>
       <Bar en="Employee Acknowledgment" ar="إقرار الموظف" />
       <Declaration en={ACK_EN} ar={ACK_AR} />
       <Bar en="Approvals" ar="الاعتمادات" />

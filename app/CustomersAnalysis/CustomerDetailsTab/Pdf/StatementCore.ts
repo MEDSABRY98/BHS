@@ -6,6 +6,7 @@ import { sortInvoicesByDateThenNumber } from '@/app/CustomersAnalysis/CustomerDe
 import { STATEMENT_LOGO, STATEMENT_LOGO_RATIO } from '@/app/SuppliersAnalysis/SuppliersTab/Statement/StatementLogo';
 import { amountInWords } from '@/app/Components/Pdf/AmountInWords';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export type StatementInvoice = { date: string; number: string; debit: number; credit: number; netDebt: number; customerName?: string };
 
@@ -101,15 +102,7 @@ function drawBand(doc: any, height: number, pageWidth: number) {
 function drawHeader(doc: any, customerName: string, invoices: StatementInvoice[], pageWidth: number, group?: StatementGroup) {
   const right = pageWidth - M;
 
-  drawBand(doc, 29, pageWidth);
-  const logoW = 58;
-  doc.addImage(STATEMENT_LOGO, 'PNG', M, 14.5 - logoW / STATEMENT_LOGO_RATIO / 2, logoW, logoW / STATEMENT_LOGO_RATIO, 'logo', 'FAST');
-  // the title is centred over the company name
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  const titleCenter = right - doc.getTextWidth(COMPANY) / 2;
-  write(doc, group?.title || 'SOA Customer', titleCenter, 14.5, NAVY, 18, 'bold', { align: 'center' });
-  write(doc, COMPANY, titleCenter, 21, MUTED, 8.5, 'normal', { align: 'center' });
+  drawPdfHeader(doc, group?.title || 'SOA Customer');
 
   // the customer's name has a line of its own, the figures sit in one row under it
   const center = pageWidth / 2;

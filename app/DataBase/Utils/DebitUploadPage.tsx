@@ -133,25 +133,18 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
       }
 
       for (const row of data) row.ROW_HASH = await rowHash(row);
-      return { data, maxId: ctx.maxId };
+      return { data };
   };
 
   /** adds the rows in batches; on a failure the rows already added are removed again */
-  const insertRows = async (data: any[], maxId: number): Promise<boolean> => {
+  const insertRows = async (data: any[]): Promise<boolean> => {
       // timings are printed in the browser console (F12) so a slow step can be told apart
       const t0 = performance.now();
       const secs = (from: number) => ((performance.now() - from) / 1000).toFixed(1);
       const stamp = new Date().toISOString();
       const batches = chunkRows(data);
-      let nextNumber = maxId + 1;
       let done = 0;
       try {
-        // every batch has its own fixed R-numbers
-        const starts: number[] = [];
-        batches.forEach((b) => {
-          starts.push(nextNumber);
-          nextNumber += b.length;
-        });
         // one 1500-row batch at a time (parallel batches fight over the same table), progress moves after every batch
         const WORKERS = 1;
         let cursor = 0;
@@ -162,7 +155,7 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
             const idx = cursor++;
             const tb = performance.now();
             try {
-              const r = await insertDebitChunk(JSON.stringify(batches[idx]), starts[idx], stamp, source);
+              const r = await insertDebitChunk(JSON.stringify(batches[idx]), stamp, source);
               if (!r.success) {
                 if (!failure) failure = (r as any).error || 'Insert failed';
                 return;
@@ -203,7 +196,7 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
     try {
       const prepared = await prepareRows(input);
       if (!prepared) return false;
-      const ok = await insertRows(prepared.data, prepared.maxId);
+      const ok = await insertRows(prepared.data);
       if (ok) {
         toast.success(`${prepared.data.length} rows inserted successfully.`);
         fetchCount();
@@ -230,7 +223,7 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
         reportFailure(stored.error);
         return null;
       }
-      return { ...diffByHash(prepared.data, stored.rows), stored: stored.rows.length, maxId: prepared.maxId };
+      return { ...diffByHash(prepared.data, stored.rows), stored: stored.rows.length };
     } catch (error: any) {
       toast.error(error?.message || 'Upload failed');
       return null;
@@ -244,7 +237,7 @@ export default function DebitUploadPage({ source }: { source: DebitSource }) {
   const applySync = async (plan: SyncPlan): Promise<boolean> => {
     setLoading(true);
     try {
-      if (plan.toInsert.length > 0 && !(await insertRows(plan.toInsert, plan.maxId))) return false;
+      if (plan.toInsert.length > 0 && !(await insertRows(plan.toInsert))) return false;
       let removed = 0;
       for (const ids of chunkRows(plan.toDelete, 500)) {
         const r = await deleteDebitRows(ids, source);

@@ -1,4 +1,5 @@
 'use client';
+import { newRowId } from '@/app/Components/Ids/RowId';
 
 import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useState, useEffect, useRef } from 'react';
@@ -216,23 +217,7 @@ export default function CustomersPage() {
           if (cascadeTagError) throw cascadeTagError;
         }
       } else {
-        const { data: maxIdData, error: maxIdError } = await bhs_supabas
-          .from('bhs_CUSTOMERS_MAX_ID')
-          .select('ID')
-          .single();
-
-        if (maxIdError && maxIdError.code !== 'PGRST116') {
-          throw maxIdError;
-        }
-
-        let nextNum = 1;
-        if (maxIdData && maxIdData.ID) {
-          const match = maxIdData.ID.match(/^R-(\d+)$/i);
-          if (match) {
-            nextNum = parseInt(match[1], 10) + 1;
-          }
-        }
-        const nextId = `R-${String(nextNum).padStart(4, '0')}`;
+        const nextId = newRowId();
 
         const { error } = await bhs_supabas
           .from('bhs_CUSTOMERS')
@@ -416,18 +401,11 @@ export default function CustomersPage() {
         if (fetchErr) throw fetchErr;
 
         const dbCustomerIdToCustomerMap = new Map<string, any>();
-        let maxRecordNum = 0;
 
         (latestCustomers || []).forEach((c) => {
           const customerId = normalizeExcelId(c['CUSTOMER ID']);
           if (customerId) {
             dbCustomerIdToCustomerMap.set(customerId, c);
-          }
-          if (c.ID && c.ID.startsWith('R-')) {
-            const num = parseInt(c.ID.split('-')[1], 10);
-            if (!isNaN(num) && num > maxRecordNum) {
-              maxRecordNum = num;
-            }
           }
         });
 
@@ -484,7 +462,6 @@ export default function CustomersPage() {
         }
 
         const recordsToUpsert: any[] = [];
-        let nextRecordNum = maxRecordNum;
 
         for (let i = 0; i < data.length; i++) {
           const row = data[i];
@@ -497,8 +474,7 @@ export default function CustomersPage() {
           if (existingCustomer) {
             idToUse = existingCustomer.ID;
           } else {
-            nextRecordNum += 1;
-            idToUse = `R-${String(nextRecordNum).padStart(4, '0')}`;
+            idToUse = newRowId();
           }
 
           const subNameSource =
@@ -684,7 +660,7 @@ export default function CustomersPage() {
                 } ${canEdit ? 'hover:shadow-xl hover:border-black/5 cursor-pointer' : ''}`}
               >
                 <div>
-                  {/* Top Row with Initials/Avatar and ID */}
+                  {/* Top row with initials/avatar */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-3">
                       {canEdit && (
@@ -701,7 +677,6 @@ export default function CustomersPage() {
                         {initials}
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-gray-300 uppercase tracking-widest">{customer.ID}</span>
                   </div>
 
                   {/* Name and Customer ID */}

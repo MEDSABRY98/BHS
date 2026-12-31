@@ -12,6 +12,7 @@ import { buildDailySalesReportData } from '@/app/SalespersonAnalysis/Service/Dai
 import { addArabicFontServer } from '../Server/ServerFont';
 import { attachmentName, change as changeText, esc, money as moneyText, periodText, salespersonNames, scopeLabel, type Builder } from './Shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -167,24 +168,9 @@ export async function buildDailySalesReportPdf(
   // ── page header ──
   let section = 'Company Overview';
   const header = () => {
-    setFill(C.ink);
-    doc.rect(0, 0, W, 28, 'F');
-    setFill(C.gold);
-    doc.rect(0, 28, W, 1.2, 'F');
-    font('bold', 16);
-    setText(C.white);
-    doc.text(oneDay ? 'Daily Sales Report' : 'Sales Report', M, 13);
-    doc.setFont(nameFont, 'normal');
-    doc.setFontSize(10);
-    setText([203, 213, 225]);
-    doc.text(section, M, 20.5);
-    font('bold', 9);
-    setText(C.gold);
-    doc.text('SALESPERSON ANALYSIS', W - M, 11, { align: 'right' });
-    font('normal', 8);
-    setText([203, 213, 225]);
-    doc.text(periodText, W - M, 16.5, { align: 'right' });
-    doc.text(`compared with ${prevText}  •  generated ${nowText()}`, W - M, 22, { align: 'right' });
+    drawPdfHeader(doc, oneDay ? 'Daily Sales Report' : 'Sales Report', {
+      details: [`${section}  •  ${periodText}`, `compared with ${prevText}  •  generated ${nowText()}`],
+    });
   };
   let y = 0;
   const newPage = (name: string) => {

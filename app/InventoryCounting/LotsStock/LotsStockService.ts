@@ -49,12 +49,11 @@ interface ProductRow {
 }
 
 /** Reads every row page by page with a stable order. */
-async function fetchAll<T>(table: string, select: string, orderColumns: string[], countableOnly = false): Promise<T[]> {
+async function fetchAll<T>(table: string, select: string, orderColumns: string[]): Promise<T[]> {
   const rows: T[] = [];
   let from = 0;
   while (true) {
     let query = bhs_supabase.from(table).select(select);
-    if (countableOnly) query = query.eq('IS_COUNTABLE', true);
     for (const column of orderColumns) query = query.order(column, { ascending: true });
     const { data, error } = await query.range(from, from + PAGE_SIZE - 1);
     if (error) throw new Error(`${table}: ${error.message}`);
@@ -76,12 +75,11 @@ function loadLots() {
   return fetchAll<LotRow>(LOTS_TABLE, 'ID,PRODUCT_ID,LOT_NUMBER,EXPIRY_DATE,QTY', ['ID']);
 }
 
-function loadProducts(countableOnly: boolean) {
+function loadProducts() {
   return fetchAll<ProductRow>(
     'bhs_PRODUCTS',
     '"PRODUCT ID","PRODUCT BARCODE","PRODUCT NAME"',
     ['PRODUCT ID'],
-    countableOnly,
   );
 }
 
@@ -103,7 +101,7 @@ export async function uploadLotStock(rows: LotStockUploadRow[]): Promise<LotStoc
   await requireSession();
   if (!rows.length) return { ok: false, saved: 0, errors: ['The file has no lot rows.'] };
 
-  const products = await loadProducts(false);
+  const products = await loadProducts();
   const byId = new Set<string>();
   const byBarcode = new Map<string, string>();
   for (const p of products) {

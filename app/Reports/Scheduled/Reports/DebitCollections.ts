@@ -21,6 +21,7 @@ import { listAllSalespersons } from '@/app/SalespersonAnalysis/Service/DailyRepo
 import { addArabicFontServer } from '../Server/ServerFont';
 import { attachmentName, change, esc, money as moneyText, periodText, scopeLabel, type Builder } from './Shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 const TOP = 10;
 export const ALL_SALESPERSONS_ID = '__ALL__';
@@ -170,24 +171,12 @@ export async function BuildDebitCollectionsReportPdf(
   let owner = '';
   let section = '';
   const header = () => {
-    setFill(C.ink);
-    doc.rect(0, 0, W, 30, 'F');
-    setFill(C.gold);
-    doc.rect(0, 30, W, 1.2, 'F');
-    doc.setFont(/[؀-ۿ]/.test(owner) ? nameFont : 'helvetica', /[؀-ۿ]/.test(owner) ? 'normal' : 'bold');
-    doc.setFontSize(17);
-    setText(C.white);
-    doc.text(owner, M, 14);
-    font('normal', 9);
-    setText([203, 213, 225]);
-    doc.text(section === 'Summary' ? 'Summary by salesperson' : `${section}  •  compared with ${fmtDay(windowStart)} - ${fmtDay(prevEnd)}`, M, 21);
-    font('bold', 9);
-    setText(C.gold);
-    doc.text('DEBIT & COLLECTIONS', W - M, 12, { align: 'right' });
-    font('normal', 8);
-    setText([203, 213, 225]);
-    doc.text(`${fmtDay(period.start)}  -  ${fmtDay(period.end)}`, W - M, 18, { align: 'right' });
-    doc.text(`Generated ${fmtDay(todayIso())}`, W - M, 23.5, { align: 'right' });
+    drawPdfHeader(doc, 'Debit & Collections', {
+      details: [
+        `${owner}  •  ${fmtDay(period.start)} - ${fmtDay(period.end)}`,
+        `${section === 'Summary' ? 'Summary by salesperson' : `${section}  •  compared with ${fmtDay(windowStart)} - ${fmtDay(prevEnd)}`}  •  generated ${fmtDay(todayIso())}`,
+      ],
+    });
   };
   let started = false;
   const newPage = (who: string, name: string) => {

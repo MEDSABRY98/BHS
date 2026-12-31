@@ -7,6 +7,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import { CATEGORIES, fmtDate, isZero, money, round2, type AdvData, type AdvLine } from './StaffAdvancesTypes';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -82,23 +83,7 @@ export async function exportStaffAdvanceStatementPdf(employee: string, data: Adv
   const contentW = pageW - margin * 2;
 
   // ── header ──
-  let y = 18;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.gray);
-  doc.text('ALMARAI ALARABIA TRADING', margin, y);
-  doc.setFont('helvetica', 'normal');
-  doc.text(`Statement date: ${fmtDate(todayIso())}`, margin + contentW, y, { align: 'right' });
-  y += 9;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.setTextColor(...C.ink);
-  doc.text('Staff Advance Statement', margin, y);
-  y += 4;
-  doc.setDrawColor(...C.ink);
-  doc.setLineWidth(0.6);
-  doc.line(margin, y, margin + contentW, y);
-  y += 8;
+  let y = drawPdfHeader(doc, 'Staff Advance Statement', { details: [`Statement date: ${fmtDate(todayIso())}`] }) + 8;
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);

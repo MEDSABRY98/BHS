@@ -7,7 +7,7 @@ import { toast } from '@/app/Components/Notification';
 import ConfirmDialog from '@/app/Components/Dialog/ConfirmDialog';
 import { deleteDebitNote } from '../Service/DebitNoteService';
 import { generateDebitNotePdf } from '../Utils/DebitNotePdf';
-import { formatAmount, formatDate, round2, totalsText, type DebitNote } from '../Utils/DebitNoteTypes';
+import { formatAmount, formatDate, formatPeriod, periodOf, round2, totalsText, type DebitNote } from '../Utils/DebitNoteTypes';
 
 /** Styled dropdown for the filters pop-up (replaces the browser's plain <select>). */
 function FilterSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
@@ -190,6 +190,7 @@ export default function DebitNotesList({ notes, admin, canEdit, canDelete, onEdi
       const notesSheet: Record<string, unknown>[] = sorted.map((n) => ({
         'Debit Note No.': n.ID,
         'Date': formatDate(n.NOTE_DATE),
+        'Period': formatPeriod(periodOf(n)),
         'Description': n.LINES.map((l) => l.description).filter(Boolean).join(' | ') || n.BODY_TEXT,
         'Currency': n.CURRENCY || 'AED',
         'Amount': n.TOTAL,
@@ -198,6 +199,7 @@ export default function DebitNotesList({ notes, admin, canEdit, canDelete, onEdi
       notesSheet.push({
         'Debit Note No.': 'TOTAL',
         'Date': '',
+        'Period': '',
         'Description': `${sorted.length} notes`,
         'Currency': singleCurrency ? filtered[0]?.CURRENCY || 'AED' : 'Mixed',
         'Amount': singleCurrency ? total : '',
@@ -207,6 +209,7 @@ export default function DebitNotesList({ notes, admin, canEdit, canDelete, onEdi
         n.LINES.map((l) => ({
           'Debit Note No.': n.ID,
           'Date': formatDate(n.NOTE_DATE),
+          'Period': formatPeriod(periodOf(n)),
           'Line Description': l.description,
           'Currency': n.CURRENCY || 'AED',
           'Amount': l.amount,
@@ -242,7 +245,7 @@ export default function DebitNotesList({ notes, admin, canEdit, canDelete, onEdi
   };
 
   const grouped = !sort; // month headers only in the default order
-  const colCount = 5 + (admin ? 1 : 0);
+  const colCount = 6 + (admin ? 1 : 0);
 
   return (
     <div className="space-y-6">
@@ -285,6 +288,7 @@ export default function DebitNotesList({ notes, admin, canEdit, canDelete, onEdi
               <tr className="bg-[#1F3864] text-[11px] font-black uppercase tracking-[0.15em] text-white text-center">
                 <th className="py-4 px-3">Debit Note No.</th>
                 <th className="py-4 px-3">Date</th>
+                <th className="py-4 px-3">Period</th>
                 <th className="py-4 px-3">Description</th>
                 <th className="py-4 px-3">Amount</th>
                 {admin && <th className="py-4 px-3">Created By</th>}
@@ -317,6 +321,7 @@ export default function DebitNotesList({ notes, admin, canEdit, canDelete, onEdi
                       <tr className="text-center hover:bg-slate-50/70 transition-colors">
                         <td className="py-3 px-3 font-black text-[#1F3864] whitespace-nowrap">{n.ID}</td>
                         <td className="py-3 px-3 font-semibold text-slate-600 whitespace-nowrap">{formatDate(n.NOTE_DATE)}</td>
+                        <td className="py-3 px-3 font-semibold text-slate-600 whitespace-nowrap">{formatPeriod(periodOf(n))}</td>
                         <td className="py-3 px-3 max-w-[380px]">
                           <p className="font-bold text-slate-800 truncate" dir="auto" title={n.LINES.map((l) => l.description).join(' · ')}>
                             {n.LINES[0]?.description || '—'}

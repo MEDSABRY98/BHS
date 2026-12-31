@@ -15,6 +15,7 @@ import {
   formatNoteNumber,
   linesTotal,
   parseNoteNumber,
+  periodOf,
   round2,
   type CreditNote,
   type CreditNoteInput,
@@ -26,6 +27,7 @@ import {
 const TABLE = 'web_CREDIT_NOTES';
 const ALL_TABS: CreditNotesTabId[] = ['new', 'notes', 'intercompany'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const PERIOD_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 // ─────────────────────────────────────────────────────────────
 //  Permissions (Admin Control → 'credit-notes', tabs: new / notes)
@@ -64,6 +66,7 @@ async function requireTab(tab: CreditNotesTabId) {
 function normalize(row: any, names: Map<string, string>): CreditNote {
   return {
     ...row,
+    PERIOD: periodOf(row),
     TOTAL: Number(row.TOTAL) || 0,
     LINES: (Array.isArray(row.LINES) ? row.LINES : []).map((l: any) => ({
       description: String(l?.description ?? l?.title ?? ''), // older notes used "title"
@@ -82,9 +85,11 @@ async function userNames(ids: string[]): Promise<Map<string, string>> {
   return new Map((data || []).map((u: any) => [String(u.ID), String(u.NAME || '')]));
 }
 
-function cleanInput(input: CreditNoteInput): { NOTE_DATE: string; BODY_TEXT: string; LINES: CreditNoteLine[]; EXTRA_SIGNERS: string[]; CURRENCY: string } {
+function cleanInput(input: CreditNoteInput): { NOTE_DATE: string; PERIOD: string; BODY_TEXT: string; LINES: CreditNoteLine[]; EXTRA_SIGNERS: string[]; CURRENCY: string } {
   const date = String(input?.NOTE_DATE || '').trim();
   if (!DATE_RE.test(date)) throw new Error('Date is required');
+  const period = String(input?.PERIOD || '').trim();
+  if (!PERIOD_RE.test(period)) throw new Error('Period is required');
   const body = String(input?.BODY_TEXT || '').trim().slice(0, 1500);
   if (!body) throw new Error('The credit note text is required');
 
@@ -102,7 +107,7 @@ function cleanInput(input: CreditNoteInput): { NOTE_DATE: string; BODY_TEXT: str
     if (!(l.amount > 0)) throw new Error(`Line ${i + 1}: amount must be greater than zero`);
   });
   const currency = CURRENCIES.some((c) => c.code === input?.CURRENCY) ? String(input.CURRENCY) : 'AED';
-  return { NOTE_DATE: date, BODY_TEXT: body, LINES: lines, EXTRA_SIGNERS: cleanSigners(input?.EXTRA_SIGNERS), CURRENCY: currency };
+  return { NOTE_DATE: date, PERIOD: period, BODY_TEXT: body, LINES: lines, EXTRA_SIGNERS: cleanSigners(input?.EXTRA_SIGNERS), CURRENCY: currency };
 }
 
 async function maxNumber(year: number): Promise<number> {

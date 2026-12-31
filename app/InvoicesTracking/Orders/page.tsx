@@ -60,7 +60,7 @@ function resolveCurrentUserProfile(users: any[]) {
     if (matchedUser) return matchedUser;
 
     return {
-      ID: parsed.id || parsed.ID || 'R-0001',
+      ID: parsed.id || parsed.ID || '',
       NAME: name,
       ROLE: parsed.role || 'user',
     };
@@ -165,7 +165,7 @@ export default function OrdersPage() {
         };
 
         if (newStatus === 'Confirmed') {
-          updatePayload.OFFICE_HANDOVER_ID = userProfile.ID || 'R-0001';
+          updatePayload.OFFICE_HANDOVER_ID = userProfile.ID || '';
         }
 
         if (newStatus === 'Rejected') {
@@ -193,7 +193,7 @@ export default function OrdersPage() {
           updatePayload = {
             STATUS: 'Delivered',
             DELIVERY_TIME: new Date().toISOString(),
-            OFFICE_HANDOVER_ID: userProfile.ID || 'R-0001',
+            OFFICE_HANDOVER_ID: userProfile.ID || '',
             OFFICE_HANDOVER_STATUS: 'Confirmed',
             OFFICE_HANDOVER_TIME: new Date().toISOString(),
             TRACKING_NOTES: 'DIRECT_OFFICE_RECEIPT'
@@ -202,7 +202,7 @@ export default function OrdersPage() {
           updatePayload = {
             STATUS: 'Delivered',
             DELIVERY_TIME: new Date().toISOString(),
-            OFFICE_HANDOVER_ID: userProfile.ID || 'R-0001',
+            OFFICE_HANDOVER_ID: userProfile.ID || '',
             OFFICE_HANDOVER_STATUS: 'Confirmed',
             OFFICE_HANDOVER_TIME: new Date().toISOString(),
             TRACKING_NOTES: 'SYSTEM_CANCELLED'
@@ -255,7 +255,7 @@ export default function OrdersPage() {
           .update(deliveryUpdate({
             OFFICE_HANDOVER_STATUS: 'Confirmed',
             OFFICE_HANDOVER_TIME: now,
-            OFFICE_HANDOVER_ID: userProfile.ID || 'R-0001',
+            OFFICE_HANDOVER_ID: userProfile.ID || '',
           }))
           .eq('ID', driver.ID);
       });

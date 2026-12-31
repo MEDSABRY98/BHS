@@ -1,4 +1,5 @@
 'use server';
+import { newRowId } from '@/app/Components/Ids/RowId';
 
 import { bhs_supabase } from '@/app/api/Supabase/Supabase';
 import { getSupabaseAdmin } from '@/app/api/Supabase/SupabaseAdmin';
@@ -595,11 +596,10 @@ export async function deleteDebitRows(ids: string[], source: DebitSource) {
   }
 }
 
-/** Everything the browser needs before uploading: known customers + the highest R-#### number. */
+/** Everything the browser needs before uploading: the known customers. */
 export async function getDebitUploadContext(source: DebitSource) {
   await requireSession();
   try {
-    const table = debitTableOf(source);
     const pageSize = 1000;
 
     const customers: { id: string; name: string }[] = [];
@@ -617,45 +617,23 @@ export async function getDebitUploadContext(source: DebitSource) {
       if (data.length < pageSize) break;
     }
 
-    // Highest R-number. The numbers are zero-padded, so inside the same digit count the text order is the numeric order:
-    // one small query per digit count (in parallel) instead of reading every row of the table.
-    let maxId = 0;
-    const tops = await Promise.all(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(async (digits) => {
-        const { data, error } = await bhs_supabase
-          .from(table)
-          .select('ID')
-          .like('ID', `R-${'_'.repeat(digits)}`)
-          .order('ID', { ascending: false })
-          .limit(1);
-        if (error) throw new Error('Failed to read existing IDs: ' + error.message);
-        return String((data as any[])?.[0]?.ID ?? '');
-      }),
-    );
-    for (const id of tops) {
-      const match = id.match(/R-(\d+)/);
-      if (match) maxId = Math.max(maxId, parseInt(match[1], 10));
-    }
-
-    return { success: true as const, customers, maxId };
+    return { success: true as const, customers };
   } catch (error: any) {
     console.error('Upload context error:', error);
     return { success: false as const, error: error.message as string };
   }
 }
 
-/** Inserts one batch. IDs are R-<startNumber>, R-<startNumber+1>, ... */
-export async function insertDebitChunk(payload: string, startNumber: number, uploadTimestamp: string, source: DebitSource) {
+/** Inserts one batch. Every row gets a new UUID; the table's SEQ column keeps the upload order. */
+export async function insertDebitChunk(payload: string, uploadTimestamp: string, source: DebitSource) {
   await requireSession();
   try {
     const table = debitTableOf(source);
     const rows = JSON.parse(payload);
     if (!Array.isArray(rows)) throw new Error('Invalid data format');
-    let n = startNumber;
     const chunk = rows.map((row: any) => {
       const { ID, id, 'CUSTOMER NAME': _name, ...rest } = row; // the name was only used to find the CUSTOMER ID
-      const newId = `R-${String(n++).padStart(4, '0')}`;
-      return { ...rest, ID: newId, CREATED_AT: uploadTimestamp };
+      return { ...rest, ID: newRowId(), CREATED_AT: uploadTimestamp };
     });
     const { error } = await bhs_supabase.from(table).insert(chunk);
     if (error) throw error;
@@ -922,13 +900,7 @@ export async function adminSaveUser(
 
   if (!newPassword) throw new Error('Password is required for a new user');
 
-  const { data: maxIdData, error: maxIdError } = await db.from('bhs_USERS_MAX_ID').select('ID').single();
-  if (maxIdError && maxIdError.code !== 'PGRST116') throw new Error(maxIdError.message);
-
-  let nextNum = 1;
-  const match = String(maxIdData?.ID || '').match(/^R-(\d+)$/i);
-  if (match) nextNum = parseInt(match[1], 10) + 1;
-  const nextId = `R-${String(nextNum).padStart(4, '0')}`;
+  const nextId = newRowId();
 
   const { data, error } = await db.from('bhs_USERS').insert({ ID: nextId, ...payload, PASSWORD: '' }).select('*').single();
   if (error) throw inactiveColumnError(error);

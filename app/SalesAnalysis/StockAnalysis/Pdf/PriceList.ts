@@ -3,6 +3,7 @@
 import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export async function generateSalesPricelistPDF(
   customerName: string,
@@ -24,15 +25,7 @@ export async function generateSalesPricelistPDF(
   await addArabicFont(doc);
 
   const pageWidth = doc.internal.pageSize.getWidth();
-  let yPosition = 25;
-
-  doc.setFontSize(16); doc.setTextColor(0, 155, 77); doc.setFont('helvetica', 'bold');
-  doc.text('ALMARAI ALARABIA TRADING', pageWidth / 2, yPosition, { align: 'center' });
-  yPosition += 8;
-  doc.setFontSize(12); doc.setTextColor(100, 100, 100); 
-  const subtitle = `Price List (${pricingStrategy === 'max' ? 'Max Price' : 'Most Price'})`;
-  doc.text(subtitle, pageWidth / 2, yPosition, { align: 'center' });
-  yPosition += 8;
+  let yPosition = drawPdfHeader(doc, `Price List (${pricingStrategy === 'max' ? 'Max Price' : 'Most Price'})`) + 8;
 
   doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold');
   let fontSize = 16; let textWidth = doc.getTextWidth(customerName);

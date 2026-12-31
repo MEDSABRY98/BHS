@@ -41,7 +41,7 @@ function CostCell({ point, change }: { point: ValueChainRow['oldCost']; change?:
 }
 
 export default function ProductsTable() {
-  const { data, priceMode, profitFilter, supplier, category, countableOnly, periods, setFiltersOpen, setSelected } = UseValueChain();
+  const { data, priceMode, profitFilter, supplier, category, periods, setFiltersOpen, setSelected } = UseValueChain();
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [asc, setAsc] = useState(true);
@@ -55,7 +55,6 @@ export default function ProductsTable() {
     let list = data?.rows || [];
     if (supplier) list = list.filter((r) => r.newCost?.supplierName === supplier);
     if (category) list = list.filter((r) => r.category === category);
-    if (countableOnly) list = list.filter((r) => r.countable);
     if (profitFilter !== 'all') {
       // profit on the new cost with the chosen selling price; rounded to fils so 0.0001 counts as zero
       list = list.filter((r) => {
@@ -119,9 +118,9 @@ export default function ProductsTable() {
     return [...groups.values()]
       .sort((a, b) => byName(a[0].parentName || a[0].parentId, b[0].parentName || b[0].parentId))
       .flat();
-  }, [data, supplier, category, countableOnly, profitFilter, query, sortKey, asc, priceMode, parentView]);
+  }, [data, supplier, category, profitFilter, query, sortKey, asc, priceMode, parentView]);
 
-  useEffect(() => setPage(1), [query, supplier, category, countableOnly, profitFilter, sortKey, asc, priceMode, data, parentView]);
+  useEffect(() => setPage(1), [query, supplier, category, profitFilter, sortKey, asc, priceMode, data, parentView]);
 
   const kpis = useMemo(() => {
     let sumPct = 0;
@@ -178,7 +177,7 @@ export default function ProductsTable() {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <Kpi label="Products" value={filtered.length.toLocaleString()} hint={[supplier || 'All suppliers', category, countableOnly ? 'Countable' : ''].filter(Boolean).join(' · ')} />
+        <Kpi label="Products" value={filtered.length.toLocaleString()} hint={[supplier || 'All suppliers', category].filter(Boolean).join(' · ')} />
         <Kpi label="Average Margin" value={kpis.avg === null ? '-' : `${kpis.avg.toFixed(1)}%`} hint={`On the new cost · ${priceLabel.toLowerCase()}`} tone="gold" />
         <Kpi label="Cost Increased" value={kpis.costUp.toLocaleString()} hint="New cost above the old cost" tone="red" />
         <Kpi label="Missing Data" value={`${kpis.noCost} / ${kpis.noPrice}`} hint="No purchase cost / no sales in the period" />

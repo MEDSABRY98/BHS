@@ -7,6 +7,7 @@
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { chartScale, costAt, fmt2, fmtInt, fmtMillions, fmtPct2, fmtSignedInt, fmtSignedPct1, tickLabel, type BreakEvenCalc } from './BreakEvenCalc';
 import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const W = 595.28;
@@ -56,8 +57,7 @@ const line = (doc: Doc, x1: number, y1: number, x2: number, y2: number, c: RGB, 
 const fill = (doc: Doc, c: RGB) => doc.setFillColor(...c);
 
 function pageTitle(doc: Doc, title: string, right: string) {
-  txt(doc, title, MX, 62, { size: 19, bold: true });
-  txt(doc, right, W - MX, 62, { size: 8.5, color: GREY, align: 'right' });
+  drawPdfHeader(doc, title, { details: [right], compact: true });
 }
 
 function kpiCards(doc: Doc, y: number, cards: { value: string; label: string; color?: RGB }[]) {

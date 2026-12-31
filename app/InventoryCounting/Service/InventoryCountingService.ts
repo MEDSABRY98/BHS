@@ -1,4 +1,5 @@
 'use server';
+import { newRowId } from '@/app/Components/Ids/RowId';
 import { requireSession } from '@/app/Admin/Utils/Session';
 
 import { bhs_supabase } from '@/app/api/Supabase/Supabase';
@@ -7,8 +8,8 @@ const LIVE_STOCK_CACHE_MS = 60_000;
 const PRODUCTS_CACHE_MS = 120_000;
 
 let cachedLiveStockMap: { map: Map<string, number>; expiresAt: number } | null = null;
-let cachedCountableProducts: { rows: MixCountProductRow[]; expiresAt: number } | null = null;
-let countableProductsInflight: Promise<MixCountProductRow[]> | null = null;
+let cachedProducts: { rows: MixCountProductRow[]; expiresAt: number } | null = null;
+let productsInflight: Promise<MixCountProductRow[]> | null = null;
 let liveStockInflight: Promise<Map<string, number>> | null = null;
 
 export type CountType = 'Normal' | 'DamageExpire';
@@ -159,10 +160,6 @@ async function fetchAllMixCountRows<T>(
     let query = bhs_supabase.from(table).select(select);
     if (filter) query = query.eq(filter.column, filter.value);
 
-    if (table === 'bhs_PRODUCTS') {
-      query = query.eq('IS_COUNTABLE', true);
-    }
-
     // Fixed order so pages never overlap or skip rows
     query = query.order(table === 'bhs_PRODUCTS' ? 'PRODUCT ID' : 'ID', { ascending: true });
 
@@ -191,7 +188,7 @@ async function fetchAllArchiveRows<T>(
     let query = bhs_supabase.from(table).select(select).eq('ARCHIVE_ID', archiveId.trim());
     if (filter) query = query.eq(filter.column, filter.value);
 
-    const { data, error } = await query.order('ID', { ascending: true }).range(from, from + pageSize - 1);
+    const { data, error } = await query.order('SEQ', { ascending: true }).range(from, from + pageSize - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;
     allRows.push(...(data as T[]));
@@ -263,24 +260,24 @@ function buildProductMap(products: MixCountProductRow[]): Map<string, MixCountPr
   return new Map(products.map((p) => [p['PRODUCT ID']?.toString().trim(), p]));
 }
 
-async function loadCountableProducts(): Promise<MixCountProductRow[]> {
+async function loadCountProducts(): Promise<MixCountProductRow[]> {
   const now = Date.now();
-  if (cachedCountableProducts && cachedCountableProducts.expiresAt > now) {
-    return cachedCountableProducts.rows;
+  if (cachedProducts && cachedProducts.expiresAt > now) {
+    return cachedProducts.rows;
   }
-  if (countableProductsInflight) return countableProductsInflight;
+  if (productsInflight) return productsInflight;
 
-  countableProductsInflight = (async () => {
+  productsInflight = (async () => {
     try {
       const rows = await fetchAllMixCountRows<MixCountProductRow>('bhs_PRODUCTS', PRODUCT_SELECT);
-      cachedCountableProducts = { rows, expiresAt: Date.now() + PRODUCTS_CACHE_MS };
+      cachedProducts = { rows, expiresAt: Date.now() + PRODUCTS_CACHE_MS };
       return rows;
     } finally {
-      countableProductsInflight = null;
+      productsInflight = null;
     }
   })();
 
-  return countableProductsInflight;
+  return productsInflight;
 }
 
 /** Stock per product = the sum of the quantities of its lots (Lots tab, app_INVENTORY_COUNT_LOTS). */
@@ -334,8 +331,8 @@ async function loadAvailableQtyMap(): Promise<Map<string, number>> {
   return liveStockInflight;
 }
 
-function invalidateCountableProductsCache() {
-  cachedCountableProducts = null;
+function invalidateProductsCache() {
+  cachedProducts = null;
 }
 
 function buildICTotalItems(
@@ -389,16 +386,6 @@ function buildICRecords(
     .filter((record) => record.productId);
 }
 
-async function generateNextRowId(table: 'mix_INVENTORY_COUNT_TOTALS'): Promise<string> {
-  // Numeric max (text order would put R-9999 above R-10000)
-  const rows = await fetchAllMixCountRows<{ ID: string }>(table, 'ID');
-  const maxNum = rows.reduce((max, r) => {
-    const m = String(r.ID || '').trim().match(/^R-(\d+)$/i);
-    return m ? Math.max(max, parseInt(m[1], 10)) : max;
-  }, 0);
-  return `R-${String(maxNum + 1).padStart(4, '0')}`;
-}
-
 async function recalcICTotalForProduct(productId: string, countType: CountType): Promise<void> {
   const { data: details, error: detailsError } = await bhs_supabase
     .from('mix_INVENTORY_COUNT_DETAILS')
@@ -429,7 +416,7 @@ async function recalcICTotalForProduct(productId: string, countType: CountType):
       .eq('ID', existing[0].ID);
     if (error) throw error;
   } else if (sum > 0) {
-    const nextId = await generateNextRowId('mix_INVENTORY_COUNT_TOTALS');
+    const nextId = newRowId();
     const { error } = await bhs_supabase.from('mix_INVENTORY_COUNT_TOTALS').insert({
       ID: nextId,
       'PRODUCT ID': productId.trim(),
@@ -445,7 +432,7 @@ export async function fetchICTotalCountData() {
   await requireSession();
   try {
     const [products, normalTotals, damageTotals, liveStockMap] = await Promise.all([
-      loadCountableProducts(),
+      loadCountProducts(),
       fetchAllMixCountRows<{ 'PRODUCT ID': string; 'COUNTED QTY': number | null }>(
         'mix_INVENTORY_COUNT_TOTALS',
         '"PRODUCT ID","COUNTED QTY"',
@@ -501,7 +488,7 @@ export async function fetchICUserComparisonData() {
   try {
     const [products, normalTotals, damageTotals, normalDetails, damageDetails, liveStockMap] =
       await Promise.all([
-        loadCountableProducts(),
+        loadCountProducts(),
         fetchAllMixCountRows<{ 'PRODUCT ID': string; 'COUNTED QTY': number | null }>(
           'mix_INVENTORY_COUNT_TOTALS',
           '"PRODUCT ID","COUNTED QTY"',
@@ -586,7 +573,7 @@ export async function fetchICDetailRecords() {
   await requireSession();
   try {
     const [products, normalDetails, damageDetails] = await Promise.all([
-      loadCountableProducts(),
+      loadCountProducts(),
       fetchAllMixCountRows<MixCountDetailRow>(
         'mix_INVENTORY_COUNT_DETAILS',
         DETAIL_SELECT,
@@ -619,7 +606,7 @@ export async function fetchArchivedICDetailRecords(archiveId: string) {
   await requireSession();
   try {
     const [products, normalDetails, damageDetails] = await Promise.all([
-      loadCountableProducts(),
+      loadCountProducts(),
       fetchAllArchiveRows<MixCountDetailRow>(
         'mix_INVENTORY_COUNT_DETAILS_ARCHIVE',
         archiveId,
@@ -654,7 +641,7 @@ export async function fetchICTotal(countType: CountType) {
   await requireSession();
   try {
     const [products, totals, liveStockMap] = await Promise.all([
-      loadCountableProducts(),
+      loadCountProducts(),
       fetchAllMixCountRows<{ 'PRODUCT ID': string; 'COUNTED QTY': number | null }>(
         'mix_INVENTORY_COUNT_TOTALS',
         '"PRODUCT ID","COUNTED QTY"',
@@ -684,7 +671,7 @@ export async function fetchAllICDetails() {
         DETAIL_SELECT,
         { column: 'COUNT_TYPE', value: 'DamageExpire' }
       ),
-      loadCountableProducts(),
+      loadCountProducts(),
     ]);
 
     const productMap = buildProductMap(products);
@@ -797,7 +784,7 @@ export async function fetchICDetails(countType: CountType) {
         DETAIL_SELECT,
         { column: 'COUNT_TYPE', value: countType }
       ),
-      loadCountableProducts(),
+      loadCountProducts(),
     ]);
 
     return {
@@ -829,7 +816,7 @@ export async function updateICItem(
 
     if (error) throw error;
 
-    invalidateCountableProductsCache();
+    invalidateProductsCache();
     return { success: true, data: !!(data && data.length > 0) };
   } catch (error: any) {
     console.error('Error in updateICItem:', error);
@@ -917,7 +904,7 @@ export async function getICProductBarcodesByIds(productIds: string[]) {
   }
 }
 
-/** Search countable products by name, barcode, or ID. */
+/** Search products by name, barcode, or ID. */
 export async function searchICProducts(query: string, limit = 12) {
   await requireSession();
   try {
@@ -930,7 +917,6 @@ export async function searchICProducts(query: string, limit = 12) {
     const { data, error } = await bhs_supabase
       .from('bhs_PRODUCTS')
       .select('"PRODUCT ID","PRODUCT BARCODE","PRODUCT NAME"')
-      .eq('IS_COUNTABLE', true)
       .or(`"PRODUCT NAME".ilike.${term},"PRODUCT BARCODE".ilike.${term},"PRODUCT ID".ilike.${term}`)
       .order('PRODUCT NAME')
       .limit(limit);
@@ -962,7 +948,7 @@ export interface ICProductCategory {
   count: number;
 }
 
-async function fetchAllCountableProductsByCategory(categoryName: string): Promise<ICProductSearchResult[]> {
+async function fetchAllProductsByCategory(categoryName: string): Promise<ICProductSearchResult[]> {
   const pageSize = 1000;
   let from = 0;
   const allRows: ICProductSearchResult[] = [];
@@ -971,8 +957,7 @@ async function fetchAllCountableProductsByCategory(categoryName: string): Promis
   while (true) {
     let query = bhs_supabase
       .from('bhs_PRODUCTS')
-      .select('"PRODUCT ID","PRODUCT BARCODE","PRODUCT NAME"')
-      .eq('IS_COUNTABLE', true);
+      .select('"PRODUCT ID","PRODUCT BARCODE","PRODUCT NAME"');
 
     if (normalized === 'Uncategorized') {
       query = query.or('"PRODUCT CATEGORY".eq."","PRODUCT CATEGORY".is.null');
@@ -1001,7 +986,7 @@ async function fetchAllCountableProductsByCategory(categoryName: string): Promis
   return allRows;
 }
 
-/** Distinct product categories for countable products. */
+/** Distinct product product categories. */
 export async function fetchICProductCategories() {
   await requireSession();
   try {
@@ -1028,7 +1013,7 @@ export async function fetchICProductCategories() {
   }
 }
 
-/** All countable products in a category. */
+/** All products in a category. */
 export async function fetchICProductsByCategory(categoryName: string) {
   await requireSession();
   try {
@@ -1037,7 +1022,7 @@ export async function fetchICProductsByCategory(categoryName: string) {
       return { success: true as const, data: [] as ICProductSearchResult[] };
     }
 
-    const data = await fetchAllCountableProductsByCategory(name);
+    const data = await fetchAllProductsByCategory(name);
     return { success: true as const, data };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to fetch products by category';
@@ -1218,7 +1203,7 @@ export async function fetchArchivedICTotalCountData(archiveId: string) {
   await requireSession();
   try {
     const [products, normalTotals, damageTotals, liveStockMap] = await Promise.all([
-      loadCountableProducts(),
+      loadCountProducts(),
       fetchAllArchiveRows<{ 'PRODUCT ID': string; 'COUNTED QTY': number | null }>(
         'mix_INVENTORY_COUNT_TOTALS_ARCHIVE',
         archiveId,
@@ -1275,7 +1260,7 @@ export async function fetchArchivedICUserComparisonData(archiveId: string) {
   try {
     const [products, normalTotals, damageTotals, normalDetails, damageDetails, liveStockMap] =
       await Promise.all([
-        loadCountableProducts(),
+        loadCountProducts(),
         fetchAllArchiveRows<{ 'PRODUCT ID': string; 'COUNTED QTY': number | null }>(
           'mix_INVENTORY_COUNT_TOTALS_ARCHIVE',
           archiveId,
@@ -1372,7 +1357,7 @@ export async function fetchArchivedAllICDetails(archiveId: string) {
         DETAIL_SELECT,
         { column: 'COUNT_TYPE', value: 'DamageExpire' }
       ),
-      loadCountableProducts(),
+      loadCountProducts(),
     ]);
 
     const productMap = buildProductMap(products);

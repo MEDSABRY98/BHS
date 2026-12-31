@@ -6,6 +6,7 @@ export interface CreditReconcileNote {
   kind: 'credit';
   ID: string; // DN-2026-001 / CN-2026-001
   NOTE_DATE: string; // yyyy-mm-dd
+  PERIOD: string; // yyyy-mm: the month card the note goes to
   TOTAL: number;
   LINES: { description: string; amount: number }[];
 }
@@ -31,7 +32,7 @@ export function monthLabel(key: string): string {
 export function groupByMonth(notes: CreditReconcileNote[]): CreditReconcileMonth[] {
   const map = new Map<string, CreditReconcileMonth>();
   for (const n of notes) {
-    const key = String(n.NOTE_DATE || '').slice(0, 7);
+    const key = String(n.PERIOD || n.NOTE_DATE || '').slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(key)) continue;
     let g = map.get(key);
     if (!g) {

@@ -104,7 +104,7 @@ export async function GetValueChainData(periodsInput: ValueChainPeriods): Promis
 
   const [purchases, products, suppliers, sales, customers] = await Promise.all([
     fetchAll('web_Suppliers_Purchase', 'ID, DATE, "SUPPLIER ID", "PRODUCT ID", "UNIT PRICE", QTY', 'ID'),
-    fetchAll('bhs_PRODUCTS', '"PRODUCT ID", "PRODUCT NAME", "PRODUCT BARCODE", "PRODUCT CATEGORY", "PRODUCT PARENT ID", "PRODUCT COST", "UNIT", IS_ACTIVE, IS_COUNTABLE', 'PRODUCT ID'),
+    fetchAll('bhs_PRODUCTS', '"PRODUCT ID", "PRODUCT NAME", "PRODUCT BARCODE", "PRODUCT CATEGORY", "PRODUCT PARENT ID", "PRODUCT COST", "UNIT", IS_ACTIVE', 'PRODUCT ID'),
     fetchAll('bhs_SUPPLIERS', '"SUPPLIER ID", "SUPPLIER NAME"', 'SUPPLIER ID'),
     getSalesDataServer() as Promise<any[]>,
     fetchAll('bhs_CUSTOMERS', '"CUSTOMER ID", "CUSTOMER SUB NAME", "CUSTOMER MAIN NAME", "CUSTOMER TAG"', 'CUSTOMER ID'),
@@ -139,7 +139,7 @@ export async function GetValueChainData(periodsInput: ValueChainPeriods): Promis
     const date = dayOf(r.DATE);
     if (!pid || !productById.has(pid) || !(price > 0) || !ISO_DAY.test(date) || date > today) continue;
     const list = buysByProduct.get(pid) || [];
-    list.push({ id: Number(r.ID) || 0, date, price, supplierId: id(r['SUPPLIER ID']), qty: Math.max(0, num(r.QTY)) });
+    list.push({ id: Number(r.SEQ) || 0, date, price, supplierId: id(r['SUPPLIER ID']), qty: Math.max(0, num(r.QTY)) });
     buysByProduct.set(pid, list);
     const sid = id(r['SUPPLIER ID']);
     if (sid) purchaseSuppliers.set(sid, supplierName.get(sid) || sid);
@@ -193,7 +193,6 @@ export async function GetValueChainData(periodsInput: ValueChainPeriods): Promis
       category: id(p?.['PRODUCT CATEGORY']) || 'Uncategorized',
       parentId: CleanParentId(p?.['PRODUCT PARENT ID']),
       parentName: nameById.get(CleanParentId(p?.['PRODUCT PARENT ID'])) || '',
-      countable: p?.IS_COUNTABLE === true || String(p?.IS_COUNTABLE ?? '').trim().toLowerCase() === 'true',
       oldCost: oldest ? point(oldest) : null,
       // no purchase invoice → the cost from Data Base → Products
       newCost: latest
@@ -317,9 +316,9 @@ export async function GetProductSuppliers(productId: string): Promise<ProductSup
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db
       .from('web_Suppliers_Purchase')
-      .select('ID, DATE, "SUPPLIER ID", "UNIT PRICE", QTY')
+      .select('SEQ, DATE, "SUPPLIER ID", "UNIT PRICE", QTY')
       .eq('PRODUCT ID', pid)
-      .order('ID', { ascending: true })
+      .order('SEQ', { ascending: true })
       .range(from, from + 999);
     if (error) throw new Error(error.message);
     lines.push(...(data || []));
@@ -339,7 +338,7 @@ export async function GetProductSuppliers(productId: string): Promise<ProductSup
     const sid = id(r['SUPPLIER ID']);
     const qty = Math.max(0, num(r.QTY));
     const list = bySupplier.get(sid) || [];
-    list.push({ id: Number(r.ID) || 0, date, price, qty });
+    list.push({ id: Number(r.SEQ) || 0, date, price, qty });
     bySupplier.set(sid, list);
     totalQty += qty;
   }
@@ -377,9 +376,9 @@ export async function GetSupplierProducts(supplierId: string): Promise<SupplierP
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db
       .from('web_Suppliers_Purchase')
-      .select('ID, DATE, "PRODUCT ID", "UNIT PRICE", QTY')
+      .select('SEQ, DATE, "PRODUCT ID", "UNIT PRICE", QTY')
       .eq('SUPPLIER ID', sid)
-      .order('ID', { ascending: true })
+      .order('SEQ', { ascending: true })
       .range(from, from + 999);
     if (error) throw new Error(error.message);
     lines.push(...(data || []));
@@ -394,7 +393,7 @@ export async function GetSupplierProducts(supplierId: string): Promise<SupplierP
     const pid = id(r['PRODUCT ID']);
     if (!pid || !(price > 0) || !ISO_DAY.test(date) || date > today) continue;
     const list = byProduct.get(pid) || [];
-    list.push({ id: Number(r.ID) || 0, date, price, qty: Math.max(0, num(r.QTY)) });
+    list.push({ id: Number(r.SEQ) || 0, date, price, qty: Math.max(0, num(r.QTY)) });
     byProduct.set(pid, list);
   }
 

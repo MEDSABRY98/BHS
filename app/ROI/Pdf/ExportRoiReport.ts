@@ -11,6 +11,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { KpiList } from '../Utils/KpiList';
 import { MonthLabel, PeriodLabel } from '../Utils/RoiCalc';
 import type { RoiResult, Tone } from '../Utils/Types';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -112,37 +113,11 @@ export async function ExportRoiReport(results: RoiResult[], opts: { fileName?: s
   results.forEach((r, index) => {
     if (index > 0) doc.addPage();
 
-    // ── header: customer name first ──
-    setFill(C.ink);
-    doc.rect(0, 0, W, 30, 'F');
-    setFill(C.gold);
-    doc.rect(0, 30, W, 1.2, 'F');
-
-    doc.setFont(nameFont, 'normal');
-    let size = 19;
-    doc.setFontSize(size);
-    const maxNameW = W - M * 2 - 52;
-    while (size > 11 && doc.getTextWidth(r.support.customerName) > maxNameW) {
-      size -= 1;
-      doc.setFontSize(size);
-    }
-    setText(C.white);
-    doc.text(shape(r.support.customerName), M, 14);
-    font('normal', 9);
-    if (hasArabic && AR.test(r.support.salespersonName + r.support.city)) doc.setFont('Amiri', 'normal');
-    setText([203, 213, 225]);
+    // ── header ──
     const sub = [r.support.salespersonName, r.support.city, `Support ${PeriodLabel(r.support)}`, `Sales ${PeriodLabel({ startMonth: r.salesMonths[0].month, endMonth: r.salesMonths[r.salesMonths.length - 1].month })}`]
       .filter(Boolean)
       .join('  •  ');
-    doc.text(shape(sub), M, 22);
-
-    font('bold', 9);
-    setText(C.gold);
-    doc.text('ROI SUPPORT ANALYSIS', W - M, 12, { align: 'right' });
-    font('normal', 8);
-    setText([203, 213, 225]);
-    doc.text(`Generated ${fmtDay(todayIso())}`, W - M, 18, { align: 'right' });
-    doc.text(r.support.customerId, W - M, 23.5, { align: 'right' });
+    drawPdfHeader(doc, 'ROI Support Analysis', { details: [`${shape(r.support.customerName)}  •  ${r.support.customerId}`, shape(sub)] });
 
     // ── KPI boxes (4 per row) ──
     let y = 38;

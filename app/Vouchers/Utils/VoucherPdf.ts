@@ -7,6 +7,7 @@ import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf, trackFileDownload } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY, VOUCHER_LABELS, formatAED, linesTotal, type CashVoucher } from './VoucherTypes';
 import { LOGOS } from '@/app/Components/Company/Company';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -116,31 +117,8 @@ export async function generateVoucherPdf(v: CashVoucher, opts: VoucherPdfOptions
   const M = 16;
   const CW = W - M * 2;
 
-  // ── Header band (white, with the company logo) ───────────
-  doc.setFillColor(...C.gold);
-  doc.rect(0, 27, W, 1.4, 'F');
-
-  const logo = await loadLogo();
-  if (logo) {
-    const lh = 18;
-    doc.addImage(logo.data, 'PNG', M, 4.5, lh * logo.ratio, lh, undefined, 'FAST');
-  } else {
-    doc.setTextColor(...C.ink);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(12.5);
-    doc.text(COMPANY.shortName, M, 15.6, { charSpace: 0.4 });
-  }
-
-  // title, right aligned (manual width so letter spacing doesn't overflow)
-  const rightText = (text: string, yy: number, size: number, color: RGB, spacing: number) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(size);
-    doc.setTextColor(...color);
-    const w = doc.getTextWidth(text) + spacing * (text.length - 1);
-    doc.text(text, W - M - w, yy, { charSpace: spacing });
-  };
-  rightText(L.title, 12, 14, C.ink, 0.9);
-  rightText(v.TYPE === 'IN' ? 'CASH IN' : 'CASH OUT', 18, 7, C.goldDark, 0.8);
+  // ── Header ──
+  drawPdfHeader(doc, L.title, { details: [v.TYPE === 'IN' ? 'Cash In' : 'Cash Out'] });
 
   // ── Info boxes ───────────────────────────────────────────
   let y = 37;

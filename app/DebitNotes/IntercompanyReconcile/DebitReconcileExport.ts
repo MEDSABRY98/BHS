@@ -4,7 +4,7 @@
 
 import { exportStyledExcelWorkbook } from '@/app/Components/Export/ExcelExport';
 import type { IntercompanyLine } from '@/app/Forms/Intercompany/IntercompanyTypes';
-import { type DebitReconcileMonth } from './DebitReconcileTypes';
+import { monthLabel, type DebitReconcileMonth } from './DebitReconcileTypes';
 
 const fmtDate = (iso: string) => {
   const [y, m, d] = iso.split('-');
@@ -19,6 +19,7 @@ export async function exportDebitReconcileMonthExcel(g: DebitReconcileMonth) {
     (n.LINES.length ? n.LINES : [{ description: '', amount: n.TOTAL }]).map((l, i) => ({
       'Note No.': n.ID,
       Date: fmtDate(n.NOTE_DATE),
+      Period: monthLabel(n.PERIOD),
       Description: l.description || '-',
       Amount: l.amount,
       'Note Total': i === 0 ? n.TOTAL : '',

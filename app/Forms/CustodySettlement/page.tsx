@@ -112,7 +112,7 @@ function CustodySettlementForm({ ctx }: { ctx: FormEditorContext<CustodySettleme
           </Field>
           <Field en="Amount in Words" ar="المبلغ كتابةً"><Box value={words} readOnly /></Field>
         </Row>
-        <Field en="Notes" ar="ملاحظات"><Box value={notes} height={90} onChange={setNotes} /></Field>
+        <Field en="Notes" ar="ملاحظات"><Box value={notes} height={200} onChange={setNotes} /></Field>
         <Bar en="Employee Acknowledgment" ar="إقرار الموظف" />
         <Declaration en={ACK_EN} ar={ACK_AR} />
         <Bar en="Approvals" ar="الاعتمادات" />

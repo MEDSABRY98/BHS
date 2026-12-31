@@ -27,9 +27,6 @@ type ValueChainContextValue = {
   setSupplier: (s: string) => void;
   category: string;
   setCategory: (c: string) => void;
-  /** true = only the countable products */
-  countableOnly: boolean;
-  setCountableOnly: (v: boolean) => void;
   /** product details view (null = the products table) */
   selected: ValueChainRow | null;
   setSelected: (r: ValueChainRow | null) => void;
@@ -50,7 +47,6 @@ export function ValueChainProvider({ children }: { children: React.ReactNode }) 
   const [profitFilter, setProfitFilter] = useState<ProfitFilter>('all');
   const [supplier, setSupplier] = useState('');
   const [category, setCategory] = useState('');
-  const [countableOnly, setCountableOnly] = useState(false);
   const [selected, setSelectedState] = useState<ValueChainRow | null>(null);
   // where the products list was scrolled when a product was opened → restored on Back
   const listScroll = useRef(0);
@@ -121,8 +117,6 @@ export function ValueChainProvider({ children }: { children: React.ReactNode }) 
         setSupplier,
         category,
         setCategory,
-        countableOnly,
-        setCountableOnly,
         selected,
         setSelected,
         filtersOpen,

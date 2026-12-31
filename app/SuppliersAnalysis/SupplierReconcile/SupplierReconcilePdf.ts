@@ -10,6 +10,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount } from '@/app/Forms/Shared/FormsUtils';
 import { ONE_HEAD, PAIR_HEAD, oneRow, pairRow } from './SupplierReconcileExcel';
 import type { ReconcileResult } from './SupplierReconcileEngine';
+import { drawPdfHeader, drawPdfRunningHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -48,35 +49,7 @@ export async function generateReconcilePdf(r: ReconcileResult, supplier: string,
   const CW = W - M * 2;
   doc.setProperties({ title: `Supplier Reconciliation${supplier ? ' — ' + supplier : ''}`, author: COMPANY_NAME });
 
-  const hairline = () => {
-    doc.setFillColor(...C.navy);
-    doc.rect(0, 0, W, 5, 'F');
-    doc.setFillColor(...C.accent);
-    doc.rect(0, 5, W, 0.6, 'F');
-  };
-
-  // page 1 header
-  hairline();
-  doc.setFillColor(...C.navy);
-  doc.roundedRect(M, 13, 15, 15, 2.5, 2.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.accent);
-  doc.text('AM', M + 7.5, 22.3, { align: 'center' });
-  doc.setTextColor(...C.navy);
-  doc.setFontSize(12.5);
-  doc.text(COMPANY_NAME, M + 19, 19, { charSpace: 0.3 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(...C.grey);
-  doc.text('Forms  ·  Supplier Reconciliation', M + 19, 24.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.setTextColor(...C.navy);
-  const t1 = 'SUPPLIER STATEMENT';
-  const t2 = 'RECONCILIATION';
-  doc.text(t1, W - M - (doc.getTextWidth(t1) + (t1.length - 1)), 18.5, { charSpace: 1 });
-  doc.text(t2, W - M - (doc.getTextWidth(t2) + (t2.length - 1)), 25, { charSpace: 1 });
+  drawPdfHeader(doc, 'Supplier Statement Reconciliation');
 
   // supplier + period strip
   let y = 36;
@@ -118,8 +91,8 @@ export async function generateReconcilePdf(r: ReconcileResult, supplier: string,
   for (const [title, head, rows] of sections) {
     if (y > H - 50) {
       doc.addPage();
-      hairline();
-      y = 20;
+      drawPdfRunningHeader(doc, 'Supplier Statement Reconciliation');
+      y = 24;
     }
     doc.setFillColor(...C.accent);
     doc.rect(M, y - 3.8, 1.6, 5.4, 'F');
@@ -140,14 +113,14 @@ export async function generateReconcilePdf(r: ReconcileResult, supplier: string,
     table({
       ...base,
       startY: y,
-      margin: { left: M, right: M, top: 20, bottom: 16 },
+      margin: { left: M, right: M, top: 24, bottom: 16 },
       head: [head.map((h) => h.toUpperCase())],
       body: rows.map((row) => row.map(fmt)),
       styles: { ...base.styles, fontSize: narrow ? 8.5 : 7.4, cellPadding: narrow ? 2.4 : 1.9 },
       columnStyles: narrow ? { 0: { cellWidth: 30 }, 1: { cellWidth: 100 } } : { 1: { cellWidth: 30 }, 4: { cellWidth: 34 } },
       didParseCell: zebra,
       didDrawPage: (d: any) => {
-        if (d.pageNumber > 1) hairline();
+        if (d.pageNumber > 1) drawPdfRunningHeader(doc, 'Supplier Statement Reconciliation');
       },
     });
     y = ((doc as any).lastAutoTable?.finalY ?? y) + 11;

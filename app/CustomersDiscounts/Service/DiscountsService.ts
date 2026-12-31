@@ -1,4 +1,5 @@
 'use server';
+import { newRowId } from '@/app/Components/Ids/RowId';
 
 // Customers Discounts — all writes go through here (server side, session + tab permission checked).
 
@@ -68,15 +69,6 @@ function monthsRange(startYear: number, startMonth: number, endYear: number) {
   return rows;
 }
 
-async function nextDiscountId(): Promise<string> {
-  const rows = await fetchAll(DISCOUNTS, 'ID', 'ID');
-  const max = rows.reduce((acc: number, r: any) => {
-    const m = String(r.ID || '').match(/^R-(\d+)$/i);
-    return m ? Math.max(acc, parseInt(m[1], 10)) : acc;
-  }, 0);
-  return `R-${String(max + 1).padStart(4, '0')}`;
-}
-
 // ─────────────────────────────────────────────────────────────
 //  Discounts
 // ─────────────────────────────────────────────────────────────
@@ -106,10 +98,10 @@ export async function addDiscount(input: {
     const currentYear = new Date().getFullYear();
     const endYear = Math.max(startYear, currentYear);
 
-    // Reserve the next R-xxxx number (retry if another user took it at the same moment)
+    // New UUID for the discount
     let id = '';
     for (let attempt = 0; attempt < 5 && !id; attempt++) {
-      const candidate = await nextDiscountId();
+      const candidate = newRowId();
       const { error } = await db().from(DISCOUNTS).insert({
         ID: candidate,
         CUSTOMER_ID: customerId,

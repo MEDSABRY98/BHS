@@ -141,8 +141,7 @@ export function InvoicesTrackingDataProvider({ children }: { children: React.Rea
       setDrivers(
         rows
           .map((o: any) => o.deliveries[0])
-          .filter(Boolean)
-          .sort((a: any, b: any) => String(b.ID).localeCompare(String(a.ID), undefined, { numeric: true })),
+          .filter(Boolean),
       );
     } catch (err) {
       console.error('Failed to preload Invoices Tracking data:', err);

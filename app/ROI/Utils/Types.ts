@@ -12,6 +12,8 @@ export type SupportRecord = {
   month: string; // YYYY-MM - the month this support belongs to
   amount: number; // AED
   notes: string;
+  /** when it was saved; the rows saved together share the same value */
+  createdAt: string;
 };
 
 /** What every analysis result is about: a customer (+ salesperson) over the months that have a support. */

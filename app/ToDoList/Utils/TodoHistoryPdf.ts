@@ -6,6 +6,7 @@ import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { formatDateTime, formatDay, type TodoTask } from './TodoTypes';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 /** One history card = the tasks of one day (of one person). */
 export type TodoDayGroup = {
@@ -40,21 +41,8 @@ export async function downloadTodoHistoryPdf(group: TodoDayGroup, showPerson: bo
   const H = doc.internal.pageSize.getHeight();
   const M = 16;
 
-  // header band
-  doc.setFillColor(...ink);
-  doc.rect(0, 0, W, 27, 'F');
-  doc.setFillColor(...gold);
-  doc.rect(0, 27, W, 1.4, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12.5);
-  doc.setTextColor(255, 255, 255);
-  doc.text('ALMARAI ALARABIA TRADING', M, 15.6, { charSpace: 0.4 });
-  doc.setFontSize(14);
-  doc.setTextColor(...gold);
-  doc.text('TASKS REPORT', W - M, 15, { align: 'right', charSpace: 0.9 });
-  doc.setFontSize(8);
-  doc.setTextColor(255, 255, 255);
-  doc.text('TO DO LIST', W - M, 21, { align: 'right', charSpace: 0.8 });
+  // header
+  drawPdfHeader(doc, 'Tasks Report', { details: ['To Do List'] });
 
   const done = group.tasks.filter((t) => t.IS_DONE).length;
   const open = group.tasks.length - done;

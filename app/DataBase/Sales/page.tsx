@@ -1,4 +1,5 @@
 'use client';
+import { newRowId } from '@/app/Components/Ids/RowId';
 
 import { useState, useEffect } from 'react';
 import { Trash2, Calendar, Loader2, FileSpreadsheet, Download, Upload, X, AlertTriangle, RefreshCw } from 'lucide-react';
@@ -342,33 +343,6 @@ export default function SalesDBPage() {
     return out;
   };
 
-  /**
-   * Highest R-##### number + 1. Asks the database for only the top ID of each digit length
-   * (R-12345, R-123456, ...) instead of reading the whole table page by page.
-   */
-  const getNextSalesRecordNum = async (): Promise<number> => {
-    const lens = [5, 6, 7, 8, 9];
-    const results = await Promise.all(
-      lens.map((n) =>
-        bhs_supabas
-          .from('web_Sales_DB')
-          .select('ID')
-          .like('ID', 'R-' + '_'.repeat(n))
-          .order('ID', { ascending: false })
-          .limit(1),
-      ),
-    );
-    let maxNum = 0;
-    for (const r of results) {
-      if (r.error) throw r.error;
-      const id = r.data?.[0]?.ID as string | undefined;
-      if (id) {
-        const num = parseInt(id.substring(2), 10);
-        if (!isNaN(num) && num > maxNum) maxNum = num;
-      }
-    }
-    return maxNum + 1;
-  };
 
 
   /** Full DB export, or one month only when `target` is given (month card button). */
@@ -393,7 +367,7 @@ export default function SalesDBPage() {
           .from('web_Sales_DB')
           .select('ID, "INVOICE DATE", "INVOICE NUMBER", "CUSTOMER ID", "PRODUCT ID", "PRODUCT PRICE", "PRODUCT COST", "AMOUNT", "QTY"');
         if (range) q = q.gte('INVOICE DATE', range.from).lt('INVOICE DATE', range.to);
-        const { data, error } = await q.order('ID').range(pageIndex * limit, (pageIndex + 1) * limit - 1);
+        const { data, error } = await q.order('SEQ').range(pageIndex * limit, (pageIndex + 1) * limit - 1);
 
         if (error) throw error;
 
@@ -645,16 +619,14 @@ export default function SalesDBPage() {
         return;
       }
 
-      const [mainProductIds, shadowProductIds, customerIds, nextNumStart] = await Promise.all([
+      const [mainProductIds, shadowProductIds, customerIds] = await Promise.all([
         fetchAllColumnValues('bhs_PRODUCTS', 'PRODUCT ID'),
         fetchShadowProductIds(),
         fetchAllColumnValues('bhs_CUSTOMERS', 'CUSTOMER ID'),
-        getNextSalesRecordNum(),
       ]);
 
       // a product ID in the file is valid if it is a main PRODUCT ID or a Shadow ID
       const productIds = new Set<string>([...mainProductIds, ...shadowProductIds]);
-      let nextNum = nextNumStart;
 
       const formatExcelDate = (val: unknown): string => {
         if (!val) return '';
@@ -704,11 +676,8 @@ export default function SalesDBPage() {
         const qty = Number(row['QTY']) || 0;
         const amount = row['AMOUNT'] !== undefined ? (Number(row['AMOUNT']) || 0) : (qty * price);
 
-        const recordId = `R-${String(nextNum).padStart(5, '0')}`;
-        nextNum++;
-
         return {
-          ID: recordId,
+          ID: newRowId(),
           'INVOICE DATE': formatExcelDate(row['INVOICE DATE']),
           'INVOICE NUMBER': String(row['INVOICE NUMBER'] ?? '').trim(),
           'CUSTOMER ID': normalizeExcelId(row['CUSTOMER ID']),
@@ -841,10 +810,9 @@ export default function SalesDBPage() {
           if (!ok) lineChanges = [];
         }
       }
-      const firstNum = parseInt(String(allFormattedRows[0]?.ID || '').replace(/\D/g, ''), 10) || 1;
       const excelRowOf = new Map(allFormattedRows.map((row, index) => [row, index + 2]));
       const newRows = formattedRows.filter((r) => !existingInvoices.has(r['INVOICE NUMBER']));
-      const uploadRows = newRows.map((r, i) => ({ ...r, ID: `R-${String(firstNum + i).padStart(5, '0')}` })); // keep the row numbers continuous
+      const uploadRows = newRows;
 
       // Invoices in the database inside the file's period (first → last invoice date) that are no longer
       // in the file = removed from the accounting system after they were uploaded → delete them (after asking).

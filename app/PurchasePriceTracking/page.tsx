@@ -238,7 +238,7 @@ export default function PurchasePriceTrackingPage() {
 
       const [purchasesData, suppliersData, productsData] = await Promise.all([
         fetchAllData(() =>
-          bhs_supabase.from('web_Suppliers_Purchase').select('*').order('ID', { ascending: true }),
+          bhs_supabase.from('web_Suppliers_Purchase').select('*').order('SEQ', { ascending: true }),
         ),
         fetchAllData(() =>
           bhs_supabase

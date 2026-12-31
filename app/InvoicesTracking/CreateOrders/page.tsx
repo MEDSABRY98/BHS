@@ -1,4 +1,5 @@
 'use client';
+import { newRowId } from '@/app/Components/Ids/RowId';
 
 import { useEffect, useState } from 'react';
 import { bhs_supabas, fetchAllData } from '@/app/api/Supabase/SecureDb';
@@ -316,11 +317,11 @@ export default function CreateOrderPage() {
     setPendingOrders(pendingOrders.filter(o => o.tempId !== tempId));
   };
 
-  /** Highest R-number in a table, read as numbers (text order breaks after R-9999). */
-  async function maxRecordNumber() {
-    const rows = await fetchAllData(() => bhs_supabas.from(TRACKING_TABLE).select('ID').order('ID'));
+  /** Highest ONI-number, read as numbers (text order breaks after ONI-9999). */
+  async function maxOrderNumber() {
+    const rows = await fetchAllData(() => bhs_supabas.from(TRACKING_TABLE).select('ORDER_ID').order('ID'));
     return (rows || []).reduce((max: number, row: any) => {
-      const m = String(row.ID || '').match(/(\d+)\s*$/);
+      const m = String(row.ORDER_ID || '').match(/^ONI-(\d+)$/i);
       return m ? Math.max(max, parseInt(m[1], 10)) : max;
     }, 0);
   }
@@ -346,7 +347,7 @@ export default function CreateOrderPage() {
       let lastError: any = null;
 
       for (let attempt = 0; attempt < 5 && !saved; attempt++) {
-        const baseNum = (await maxRecordNumber()) + 1;
+        const baseNum = (await maxOrderNumber()) + 1;
         const now = new Date().toISOString();
 
         const rowsToInsert = pendingOrders.map(({ tempId, customerName, driverId, driverName, DRIVER_ID, driverUnknown, ...rest }, index) => {
@@ -357,7 +358,7 @@ export default function CreateOrderPage() {
 
           return {
             ...rest,
-            ID: `R-${num}`,
+            ID: newRowId(),
             ORDER_ID: `ONI-${num}`,
             AMOUNT: parseFloat(rest.AMOUNT) || 0,
             ORDER_DATE: orderDateVal,

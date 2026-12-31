@@ -11,6 +11,7 @@ import { COMPANY_NAME, formatAmount, formatDate, formatLongDate } from '../Share
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 import { groupByAccount, linesTotal, type ExpenseClaim } from './ExpenseClaimTypes';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -48,30 +49,7 @@ export async function generateExpenseClaimPdf(form: ExpenseClaim, refNo?: string
   const CW = W - M * 2;
   doc.setProperties({ title: `Expense Claim — ${form.EMPLOYEE_NAME}`, author: COMPANY_NAME });
 
-  doc.setFillColor(...C.navy);
-  doc.rect(0, 0, W, 5, 'F');
-  doc.setFillColor(...C.accent);
-  doc.rect(0, 5, W, 0.6, 'F');
-  doc.setFillColor(...C.navy);
-  doc.roundedRect(M, 13, 15, 15, 2.5, 2.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.accent);
-  doc.text('AM', M + 7.5, 22.3, { align: 'center' });
-  doc.setTextColor(...C.navy);
-  doc.setFontSize(12.5);
-  doc.text(COMPANY_NAME, M + 19, 19, { charSpace: 0.3 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(...C.grey);
-  doc.text('Forms  ·  Expense Claim', M + 19, 24.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.setTextColor(...C.navy);
-  const t1 = 'EXPENSE';
-  const t2 = 'CLAIM';
-  doc.text(t1, W - M - (doc.getTextWidth(t1) + (t1.length - 1)), 18.5, { charSpace: 1 });
-  doc.text(t2, W - M - (doc.getTextWidth(t2) + (t2.length - 1)), 25, { charSpace: 1 });
+  drawPdfHeader(doc, 'Expense Claim');
 
   // date + employee strip
   const y = 36;
@@ -201,25 +179,10 @@ function drawClaimAnalysis(doc: jsPDF, form: ExpenseClaim, groups: Group[], tota
   if (!lines.length) return;
 
   doc.addPage();
-  doc.setFillColor(...C.navy);
-  doc.rect(0, 0, W, 5, 'F');
-  doc.setFillColor(...C.accent);
-  doc.rect(0, 5, W, 0.6, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.setTextColor(...C.navy);
-  doc.text('CLAIM ANALYSIS', M, 19, { charSpace: 1 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.grey);
-  doc.text(`Expense Claim  ·  ${formatLongDate(form.DATE)}`, M, 25);
   const emp = form.EMPLOYEE_NAME || '-';
-  doc.setFont(hasArabic(emp) ? 'Amiri' : 'helvetica', hasArabic(emp) ? 'normal' : 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(...C.navy);
-  doc.text(emp, W - M, 22, { align: 'right' });
+  drawPdfHeader(doc, 'Claim Analysis', { details: [`Expense Claim  ·  ${formatLongDate(form.DATE)}`, emp] });
 
-  let y = 32;
+  let y = 36;
   const ensure = (h: number) => {
     if (y + h > pageH - 18) {
       doc.addPage();

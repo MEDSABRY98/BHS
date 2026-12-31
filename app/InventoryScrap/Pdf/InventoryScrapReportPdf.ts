@@ -3,6 +3,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 /** Fixed signatures of every scrap report, in this order (not selectable). */
 const SCRAP_SIGNERS: Signer[] = [
@@ -54,37 +55,8 @@ function drawReport(doc: any, data: ScrapReportData) {
   const fmt = (n: number) => String(n).padStart(2, '0');
   const reportDateStr = `${fmt(today.getDate())}/${fmt(today.getMonth() + 1)}/${today.getFullYear()}`;
 
-  // ── Header band ──────────────────────────────────────────
-  doc.setFillColor(...black);
-  doc.rect(0, 0, W, 27, 'F');
-  doc.setFillColor(...gold);
-  doc.rect(0, 27, W, 1.4, 'F');
-
-  // monogram
-  doc.setDrawColor(...gold);
-  doc.setLineWidth(0.6);
-  doc.roundedRect(M, 5, 17, 17, 3, 3, 'S');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(...gold);
-  doc.text('AM', M + 8.5, 16.5, { align: 'center' });
-
-  // company block
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12.5);
-  doc.text('ALMARAI ALARABIA TRADING', M + 22, 15.6, { charSpace: 0.4 });
-
-  // title, right aligned
-  const rightText = (text: string, yy: number, size: number, color: [number, number, number], spacing: number) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(size);
-    doc.setTextColor(...color);
-    const w = doc.getTextWidth(text) + spacing * (text.length - 1);
-    doc.text(text, W - M - w, yy, { charSpace: spacing });
-  };
-  rightText('SCRAP REPORT', 15, 14, gold, 0.9);
-  rightText('INVENTORY', 21, 8, [255, 255, 255], 0.8);
+  // ── Header ──
+  drawPdfHeader(doc, 'Scrap Report', { details: ['Inventory'] });
 
   let y = 37;
   doc.setTextColor(...gray);

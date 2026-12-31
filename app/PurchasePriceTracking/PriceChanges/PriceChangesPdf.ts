@@ -9,6 +9,7 @@ import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME } from '../../Forms/Shared/FormsUtils';
 import { FormatPurchasePrice } from '../Utils/PriceFormat';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export interface PriceChangePdfRow {
   category: string; // already "Uncategorized" when empty
@@ -62,35 +63,9 @@ export async function generatePriceChangesPdf(rows: PriceChangePdfRow[], opts: {
 
   doc.setProperties({ title: `Price Changes ${opts.fromDate} to ${opts.toDate}`, author: COMPANY_NAME });
 
-  // header
-  doc.setFillColor(...C.navy);
-  doc.rect(0, 0, W, 4, 'F');
-  doc.setFillColor(...C.accent);
-  doc.rect(0, 4, W, 0.5, 'F');
-  doc.setFillColor(...C.navy);
-  doc.roundedRect(M, 11, 13, 13, 2.5, 2.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(...C.accent);
-  doc.text('AM', M + 6.5, 19, { align: 'center' });
-  doc.setTextColor(...C.navy);
-  doc.setFontSize(11.5);
-  doc.text(COMPANY_NAME, M + 17, 16.5, { charSpace: 0.3 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(...C.grey);
-  doc.text('Purchase Price Tracking', M + 17, 21.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.setTextColor(...C.navy);
-  const title = 'PRICE CHANGES';
-  doc.text(title, W - M - (doc.getTextWidth(title) + (title.length - 1)), 17, { charSpace: 1 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.grey);
-  doc.text(`${modeLabel}  ·  ${opts.fromDate} to ${opts.toDate}  ·  ${rows.length} ${rows.length === 1 ? 'product' : 'products'}`, W - M, 22.5, { align: 'right' });
+  drawPdfHeader(doc, 'Price Changes', { details: [`${modeLabel}  ·  ${opts.fromDate} to ${opts.toDate}  ·  ${rows.length} ${rows.length === 1 ? 'product' : 'products'}`] });
 
-  const y = 30;
+  const y = 33;
 
   const head = ['#', 'BARCODE', 'PRODUCT NAME', 'OLD PRICE', 'OLD SUPPLIER', 'NEW PRICE', 'NEW SUPPLIER'];
   if (showUp) head.push('INCREASE', '%');

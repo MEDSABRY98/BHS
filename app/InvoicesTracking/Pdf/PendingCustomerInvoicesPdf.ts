@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { printPdfInSameTab } from './DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export async function generatePendingCustomerInvoicesPDF(
   customerSearchTerm: string,
@@ -99,17 +100,9 @@ function drawPageHeader(
   toDate?: string,
   driverSignature?: string | null
 ) {
-  // Header Background - Premium Slim Black Bar
-  doc.setFillColor(10, 10, 10);
-  doc.rect(0, 0, pageWidth, 20, 'F');
+  drawPdfHeader(doc, 'Pending Customer Invoices Report');
 
-  // Title - Centered Gold
-  doc.setFontSize(13);
-  doc.setTextColor(212, 175, 55); // Gold
-  doc.setFont('helvetica', 'bold');
-  doc.text('PENDING CUSTOMER INVOICES REPORT', pageWidth / 2, 13, { align: 'center' });
-
-  let y = 24;
+  let y = 34;
 
   // Metadata Box
   const hasDateFilter = !!(fromDate || toDate);

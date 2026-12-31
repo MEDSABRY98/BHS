@@ -9,6 +9,7 @@ import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, compareLines, formatAmount, formatDate, round2, type PettyCash } from './PettyCashTypes';
+import { drawPdfRunningHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -160,7 +161,7 @@ function chart(doc: jsPDF, y: number, rows: Group[], total: number, isHi: (r: Gr
 
 const baseTable = {
   theme: 'plain' as const,
-  margin: { left: M, right: M, top: 22, bottom: 22 },
+  margin: { left: M, right: M, top: 24, bottom: 22 },
   styles: { font: 'helvetica', fontSize: 8.5, halign: 'center' as const, valign: 'middle' as const, cellPadding: { top: 1.9, bottom: 1.9, left: 2, right: 2 }, textColor: C.black, lineColor: C.line },
   headStyles: { fillColor: C.black, textColor: C.white, fontStyle: 'bold' as const, halign: 'center' as const },
 };
@@ -220,17 +221,8 @@ function decorate(doc: jsPDF, period: string) {
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i);
-    doc.setFillColor(...C.black);
-    // taller band so it is not cut by the printer's own top margin
-    doc.rect(0, 0, PW, 14, 'F');
-    doc.setFillColor(...C.gold);
-    doc.rect(0, 14, PW, 1.2, 'F');
-    doc.setTextColor(...C.white);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.text(COMPANY_NAME, M, 9);
+    drawPdfRunningHeader(doc, 'Petty Cash Analysis', period || undefined);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Petty Cash Analysis${period ? '  |  ' + period : ''}`, PW - M, 9, { align: 'right' });
     doc.setFontSize(7);
     doc.setTextColor(...C.grey);
     doc.text(`Page ${i} of ${n}`, PW - M, PH - 8, { align: 'right' });
@@ -332,7 +324,7 @@ function pettyCashRowsPage(doc: jsPDF, items: PettyCash[]) {
 
   autoTable(doc, {
     startY: y,
-    margin: { left: M, right: M, top: 22, bottom: 22 },
+    margin: { left: M, right: M, top: 24, bottom: 22 },
     showFoot: 'lastPage',
     head,
     body,
@@ -443,7 +435,7 @@ export async function generatePettyCashAnalysisPdf(items: PettyCash[], opts: { g
   });
   if (y + 14 + chartHeight(D.acc.length) > PH - 17) {
     doc.addPage();
-    y = 22;
+    y = 24;
   }
   y = heading(doc, y, 'Chart: Expenses by Account');
   chart(doc, y + 2, D.acc, D.total, (r) => hiAcc.has(r.name));
@@ -454,7 +446,7 @@ export async function generatePettyCashAnalysisPdf(items: PettyCash[], opts: { g
   y = simpleTable(doc, y, D.per, 'Beneficiary', D.total, [50, 32, 20, 30, 42]) + 8;
   if (y + 14 + chartHeight(D.per.length) > PH - 17) {
     doc.addPage();
-    y = 22;
+    y = 24;
   }
   y = heading(doc, y, 'Chart: Expenses by Beneficiary');
   const cust = custodian.toLowerCase();

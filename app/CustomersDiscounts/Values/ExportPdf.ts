@@ -7,6 +7,7 @@
 
 import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export type DiscountValuesPdfRow = {
   customerName: string;
@@ -98,35 +99,10 @@ function pageNumbers(doc: any) {
   }
 }
 
-function headerBand(doc: any, title: string, subtitle: string, right: string, shape: (t: string) => string, hasArabic: boolean) {
-  const W = doc.internal.pageSize.getWidth();
-  const M = 12;
-  doc.setFillColor(...INK);
-  doc.rect(0, 0, W, 24, 'F');
-  doc.setFillColor(...GOLD);
-  doc.rect(0, 24, W, 1.1, 'F');
-  doc.rect(0, 0, 3.2, 24, 'F');
-  if (hasArabic && AR.test(title)) doc.setFont('Amiri', 'normal');
-  else doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.setTextColor(255, 255, 255);
-  doc.text(shape(title), M, 12);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(203, 213, 225);
-  doc.text(subtitle, M, 19);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...GOLD);
-  doc.text(right, W - M, 12, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(203, 213, 225);
+function headerBand(doc: any, title: string, subtitle: string, right: string) {
   const t = new Date();
-  doc.text(
-    `Generated ${String(t.getDate()).padStart(2, '0')}/${String(t.getMonth() + 1).padStart(2, '0')}/${t.getFullYear()}`,
-    W - M,
-    19,
-    { align: 'right' },
-  );
+  const generated = `Generated ${String(t.getDate()).padStart(2, '0')}/${String(t.getMonth() + 1).padStart(2, '0')}/${t.getFullYear()}`;
+  drawPdfHeader(doc, title, { details: [subtitle, `${right}  •  ${generated}`] });
 }
 
 /** The full Values PDF (all amounts), for the accounts team. */
@@ -152,9 +128,7 @@ async function buildDiscountValuesDoc(
     doc,
     'Discount Values',
     `${note ? `${note}  ·  ` : ''}From ${dmy(dateFrom)} to ${dmy(dateTo)}${rentMonths > 1 ? `  ·  Rent for ${rentMonths} months` : ''}`,
-    'CUSTOMERS DISCOUNTS',
-    shape,
-    hasArabic,
+    'CUSTOMERS DISCOUNTS'
   );
 
   // ── summary cards ──
@@ -335,7 +309,7 @@ const NEEDED_COLOR: Record<Needed, { fill: RGB; text: RGB }> = {
 async function buildCityReminderDoc(city: string, rows: DiscountValuesPdfRow[], periodLabel: string): Promise<any> {
   const { doc, autoTable, hasArabic, shape } = await newDoc();
   const M = 12;
-  headerBand(doc, city, `Customer invoices to collect  ·  ${periodLabel}`, 'REMINDER', shape, hasArabic);
+  headerBand(doc, shape(city), `Customer invoices to collect  ·  ${periodLabel}`, 'REMINDER');
 
   const list = [...rows].sort((a, b) => a.customerName.localeCompare(b.customerName));
   const needed = list.map<Needed>((r) => (r.discountValue > 0 && r.rent > 0 ? 'both' : r.rent > 0 ? 'rent' : 'rebate'));

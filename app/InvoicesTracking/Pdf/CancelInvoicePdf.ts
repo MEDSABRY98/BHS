@@ -7,6 +7,7 @@ import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export interface CancelInvoicePdfRow {
   invoiceId: string;
@@ -164,33 +165,9 @@ export async function generateCancelInvoicePDF({
     }
   });
 
-  // Header band: dark with a red edge (cancellation)
-  const bandH = 26;
-  doc.setFillColor(...C.navy);
-  doc.rect(0, 0, pageWidth, bandH, 'F');
-  doc.setFillColor(...C.red);
-  doc.rect(0, bandH, pageWidth, 1.6, 'F');
+  drawPdfHeader(doc, 'Invoice Cancellation', { details: ['Official Form  ·  CANCELLED'] });
 
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.text('INVOICE CANCELLATION', margin, 12.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.gold);
-  doc.text('OFFICIAL FORM', margin, 19, { charSpace: 1.2 });
-
-  // "CANCELLED" tag on the right
-  const tagW = 34;
-  const tagX = pageWidth - margin - tagW;
-  doc.setFillColor(...C.red);
-  doc.roundedRect(tagX, 8, tagW, 10, 5, 5, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.text('CANCELLED', tagX + tagW / 2, 14.4, { align: 'center' });
-
-  let y = bandH + 9;
+  let y = 38;
 
   // Info cards: Form No. · Date · Invoices · Total value
   const cards: { label: string; value: string; color?: RGB }[] = [

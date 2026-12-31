@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { printPdfInSameTab } from './DeliveryUtils';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 const CANCELLED_ROW_FILL: [number, number, number] = [255, 235, 235];
 
@@ -66,20 +67,10 @@ export async function generateDailyHandoverPDF(
       doc.text('COPY', pageWidth / 2, pageHeight / 2 - 20, { align: 'center', angle: 45 });
     }
 
-    // Header Background - Premium Slim Black Bar
-    doc.setFillColor(10, 10, 10);
-    doc.rect(0, 0, pageWidth, 20, 'F');
+    const titleText = isCopy ? 'Daily Driver Handover Report - Copy' : 'Daily Driver Handover Report';
+    drawPdfHeader(doc, titleText);
 
-    // Title - Centered Gold
-    doc.setFontSize(14);
-    doc.setTextColor(212, 175, 55); // Gold
-    doc.setFont('helvetica', 'bold');
-    const titleText = isCopy 
-      ? 'DAILY DRIVER HANDOVER REPORT - COPY'
-      : 'DAILY DRIVER HANDOVER REPORT';
-    doc.text(titleText, pageWidth / 2, 13, { align: 'center' });
-
-    let y = 24;
+    let y = 34;
 
     // Metadata Box
     doc.setFillColor(250, 250, 250);

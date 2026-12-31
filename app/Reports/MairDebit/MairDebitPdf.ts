@@ -7,6 +7,7 @@ import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { BASIS_LABEL, VARIANTS, type MairReport } from './MairDebitData';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -47,27 +48,8 @@ export async function generateMairDebitPdf(r: MairReport) {
   };
   const lastY = () => doc.lastAutoTable?.finalY ?? 0;
 
-  /** page header: gold rule, title, report line */
-  const header = (title: string, sub: string) => {
-    let y = 12;
-    doc.setDrawColor(...C.gold);
-    doc.setLineWidth(0.7);
-    doc.line(margin, y, margin + cw, y);
-    y += 9;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(17);
-    doc.setTextColor(...C.black);
-    doc.text(title, margin, y);
-    doc.setFontSize(10);
-    doc.setTextColor(...C.gold);
-    doc.text('ALMARAI ALARABIA TRADING', W - margin, y, { align: 'right' });
-    y += 5.5;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(...C.gray);
-    doc.text(sub, margin, y);
-    return y + 4;
-  };
+  /** page header */
+  const header = (title: string, sub: string) => drawPdfHeader(doc, title, { details: [sub] }) + 4;
 
   const kpis = (y: number, items: [string, string][]) => {
     doc.setFillColor(...C.goldLight);

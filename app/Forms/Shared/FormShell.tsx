@@ -51,6 +51,10 @@ interface FormShellProps<T> {
   archiveGroupBy?: (r: FormRecord<T>) => { key: string; label: string; noun?: string; hideSum?: boolean; asc?: boolean } | null;
   /** archive: extra buttons in each row's Actions */
   archiveRowActions?: (r: FormRecord<T>) => React.ReactNode;
+  /** archive: a total row under the Amount column */
+  archiveShowTotal?: boolean;
+  /** archive: tick rows; these buttons then appear next to the page title */
+  archiveSelectionActions?: (selected: FormRecord<T>[]) => React.ReactNode;
   /** an Analysis tab after the Archive (same saved forms as the archive: own ones, the admin sees all) */
   renderAnalysis?: (records: FormRecord<T>[]) => React.ReactNode;
   /** inside another module's page (a tab there): no login / sidebar of its own, New · Archive · Analysis as a bar on top */
@@ -63,7 +67,7 @@ interface FormShellProps<T> {
 
 const NO_ACCESS: FormAccess = { use: false, archive: false, admin: false };
 
-export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false, archiveGroupBy, archiveRowActions, renderAnalysis, embedded = false, embeddedTab, onEmbeddedTabChange }: FormShellProps<T>) {
+export default function FormShell<T = any>({ formId, title, icon, renderNew, onDownload, downloadLabel, onDownloadExcel, maxWidth = 'max-w-[1280px]', archiveShowTitle = true, saveLabel = 'Save', hideSave = false, noArchive = false, archiveGroupBy, archiveRowActions, archiveShowTotal, archiveSelectionActions, renderAnalysis, embedded = false, embeddedTab, onEmbeddedTabChange }: FormShellProps<T>) {
   const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState(embedded);
   const [isChecking, setIsChecking] = useState(!embedded);
@@ -87,6 +91,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
   const [startEmpty, setStartEmpty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [actionsEl, setActionsEl] = useState<HTMLDivElement | null>(null);
+  const [selectionEl, setSelectionEl] = useState<HTMLDivElement | null>(null);
   const saveFn = useRef<(() => FormSavePayload<T> | null) | null>(null);
 
   useEffect(() => {
@@ -278,6 +283,7 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
             <>
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-2xl sm:text-3xl font-normal text-black tracking-tighter">{heading}</h1>
+                {activeTab === 'archive' && archiveSelectionActions && <div ref={setSelectionEl} className="flex items-center gap-2" />}
                 {activeTab === 'new' && (
                   <div className="flex items-center gap-2 ml-auto">
                     {/* the form puts its own icons here */}
@@ -337,6 +343,9 @@ export default function FormShell<T = any>({ formId, title, icon, renderNew, onD
                     showTitle={archiveShowTitle}
                     groupBy={archiveGroupBy as ((r: FormRecord) => { key: string; label: string; noun?: string; hideSum?: boolean; asc?: boolean } | null) | undefined}
                     renderRowActions={archiveRowActions as ((r: FormRecord) => React.ReactNode) | undefined}
+                    showTotal={archiveShowTotal}
+                    renderSelectionActions={archiveSelectionActions as ((selected: FormRecord[]) => React.ReactNode) | undefined}
+                    selectionEl={selectionEl}
                   />
                 ))}
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CalendarDays, Hash, Loader2, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, CalendarRange, Hash, Loader2, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { CURRENCIES, amountWordsIn } from '../../Forms/Shared/FormsCurrency';
@@ -13,6 +13,7 @@ import {
   ISSUED_TO,
   MAX_LINES,
   formatAmount,
+  periodOf,
   round2,
   uaeToday,
   type DebitNote,
@@ -101,6 +102,7 @@ export default function DebitNoteForm({ editNote = null, onSaved, onCancelEdit }
   const isEdit = !!editNote;
   const init = () => ({
     date: editNote?.NOTE_DATE || uaeToday(),
+    period: editNote ? periodOf(editNote) : uaeToday().slice(0, 7),
     currency: editNote?.CURRENCY || 'AED',
     body: editNote?.BODY_TEXT || DEFAULT_BODY,
     lines: editNote?.LINES.length
@@ -108,6 +110,7 @@ export default function DebitNoteForm({ editNote = null, onSaved, onCancelEdit }
       : [emptyLine()],
   });
   const [date, setDate] = useState(init().date);
+  const [period, setPeriod] = useState(init().period);
   const [currency, setCurrency] = useState(init().currency);
   const [body, setBody] = useState(init().body);
   const [lines, setLines] = useState<FormLine[]>(init().lines);
@@ -131,6 +134,12 @@ export default function DebitNoteForm({ editNote = null, onSaved, onCancelEdit }
   const total = useMemo(() => round2(lines.reduce((s, l) => s + parseAmount(l.amount), 0)), [lines]);
   const words = total > 0 ? amountWordsIn(total, currency) : '';
 
+  // the period follows the date until a different month is chosen for it
+  const changeDate = (value: string) => {
+    if (value && period === date.slice(0, 7)) setPeriod(value.slice(0, 7));
+    setDate(value);
+  };
+
   const update = (key: number, patch: Partial<FormLine>) => {
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
     setErrors((prev) => {
@@ -145,6 +154,7 @@ export default function DebitNoteForm({ editNote = null, onSaved, onCancelEdit }
   const reset = () => {
     const i = init();
     setDate(i.date);
+    setPeriod(i.period);
     setCurrency(i.currency);
     setBody(i.body);
     setLines(i.lines);
@@ -171,11 +181,17 @@ export default function DebitNoteForm({ editNote = null, onSaved, onCancelEdit }
       return toast.error('The debit note text is required');
     }
 
+    if (!period) {
+      setStep('details');
+      return toast.error('Period is required');
+    }
+
     setSaving(true);
     try {
       const saved = await saveDebitNote({
         ID: editNote?.ID,
         NOTE_DATE: date,
+        PERIOD: period,
         CURRENCY: currency,
         BODY_TEXT: body.trim(),
         EXTRA_SIGNERS: [],
@@ -281,7 +297,7 @@ export default function DebitNoteForm({ editNote = null, onSaved, onCancelEdit }
             {/* 1. Details */}
             {step === 'details' && (
             <section>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3">
                   <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 flex items-center gap-1.5">
                     <Hash className="w-3 h-3" /> Debit Note No.
@@ -293,7 +309,13 @@ export default function DebitNoteForm({ editNote = null, onSaved, onCancelEdit }
                   <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 flex items-center gap-1.5">
                     <CalendarDays className="w-3 h-3" /> Date
                   </span>
-                  <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 w-full bg-transparent text-base font-black text-slate-900 focus:outline-none" />
+                  <input type="date" value={date} onChange={(e) => changeDate(e.target.value)} className="mt-1 w-full bg-transparent text-base font-black text-slate-900 focus:outline-none" />
+                </label>
+                <label className="rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3 block cursor-pointer focus-within:border-[#C4A052] focus-within:ring-4 focus-within:ring-[#C4A052]/15 transition-all">
+                  <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 flex items-center gap-1.5">
+                    <CalendarRange className="w-3 h-3" /> Period
+                  </span>
+                  <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="mt-1 w-full bg-transparent text-base font-black text-slate-900 focus:outline-none" />
                 </label>
                 <div className="rounded-2xl bg-[#F5F7FB] border border-slate-100 px-4 py-3">
                   <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Currency</p>

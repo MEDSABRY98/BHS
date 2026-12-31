@@ -34,6 +34,7 @@ import { getAllowedModuleTabIds } from '@/app/Admin/Tabs/AdminControlTab';
 import TabLoader from '@/app/Components/Loading/TabLoader';
 import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
 import { COMPANY_NAME } from '@/app/Components/Company/Company';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 const DOCUMENTS_TRACKING_TAB_IDS = ['register', 'list', 'receivers'] as const;
 
@@ -289,37 +290,8 @@ export default function DocumentsTrackingTab({ currentUser }: { currentUser?: an
             const labelText = type === 'received' ? 'Received From:' : 'Delivered To:';
             const titleText = type === 'received' ? 'RECEIPT' : 'HANDOVER';
 
-            // 1. Header band
-            doc.setFillColor(...black);
-            doc.rect(0, 0, W, 27, 'F');
-            doc.setFillColor(...gold);
-            doc.rect(0, 27, W, 1.4, 'F');
-
-            // 2. monogram
-            doc.setDrawColor(...gold);
-            doc.setLineWidth(0.6);
-            doc.roundedRect(M, 5, 17, 17, 3, 3, 'S');
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(11);
-            doc.setTextColor(...gold);
-            doc.text('AM', M + 8.5, 16.5, { align: 'center' });
-
-            // 3. company block
-            doc.setTextColor(255, 255, 255);
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(12.5);
-            doc.text(COMPANY_NAME, M + 22, 15.6, { charSpace: 0.4 });
-
-            // 4. title, right aligned
-            const rightText = (text: string, yy: number, size: number, color: [number, number, number], spacing: number) => {
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(size);
-                doc.setTextColor(...color);
-                const w = doc.getTextWidth(text) + spacing * (text.length - 1);
-                doc.text(text, W - M - w, yy, { charSpace: spacing });
-            };
-            rightText('CHEQUE', 14, 15, gold, 0.9);
-            rightText(titleText, 21, 8, [255, 255, 255], 0.8);
+            // 1. Header
+            drawPdfHeader(doc, type === 'received' ? 'Cheque Receipt' : 'Cheque Handover');
 
             // 5. Info Details (Date, Person)
             let currentY = 40;

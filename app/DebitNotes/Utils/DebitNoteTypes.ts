@@ -18,6 +18,7 @@ export interface DebitNoteLine {
 export interface DebitNote {
   ID: string;               // DN-2026-001
   NOTE_DATE: string;        // yyyy-mm-dd
+  PERIOD: string;           // yyyy-mm: the month the note belongs to (drives Intercompany Reconcile)
   BODY_TEXT: string;
   LINES: DebitNoteLine[];
   TOTAL: number;
@@ -34,6 +35,7 @@ export interface DebitNote {
 export type DebitNoteInput = {
   ID?: string;              // set = edit (admin)
   NOTE_DATE: string;
+  PERIOD: string;
   BODY_TEXT: string;
   LINES: DebitNoteLine[];
   EXTRA_SIGNERS?: string[];
@@ -106,6 +108,17 @@ export function formatLongDate(iso: string | null | undefined): string {
 export function formatDate(iso: string | null | undefined): string {
   const [y, m, d] = String(iso || '').slice(0, 10).split('-');
   return y && m && d ? `${d}/${m}/${y}` : String(iso || '');
+}
+
+/** The note's period (yyyy-mm); falls back to the month of its date. */
+export function periodOf(n: { PERIOD?: string | null; NOTE_DATE?: string | null }): string {
+  return String(n.PERIOD || n.NOTE_DATE || '').slice(0, 7);
+}
+
+/** 2026-10 → "October 2026" */
+export function formatPeriod(period: string | null | undefined): string {
+  const [y, m] = String(period || '').split('-');
+  return MONTHS[Number(m) - 1] ? `${MONTHS[Number(m) - 1]} ${y}` : String(period || '');
 }
 
 export function uaeToday(): string {

@@ -1,4 +1,5 @@
 'use client';
+import { newRowId } from '@/app/Components/Ids/RowId';
 
 import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useState, useEffect, useRef } from 'react';
@@ -57,7 +58,6 @@ export default function ProductsPage() {
   const [productCategory, setProductCategory] = useState('');
   const [productCost, setProductCost] = useState<string>('');
   const [qtyInBox, setQtyInBox] = useState<string>('0');
-  const [isCountable, setIsCountable] = useState<boolean>(false);
   const [isActive, setIsActive] = useState<boolean>(true);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -135,7 +135,6 @@ export default function ProductsPage() {
     setProductCategory(product ? product["PRODUCT CATEGORY"] || '' : '');
     setProductCost(product ? formatProductCost(product["PRODUCT COST"]) : '');
     setQtyInBox(product ? (product["QTY IN BOX"] ?? '0').toString() : '0');
-    setIsCountable(product ? (product["IS_COUNTABLE"] ?? false) : false);
     setIsActive(product ? (product["IS_ACTIVE"] ?? true) : true);
     setIsModalOpen(true);
   };
@@ -218,7 +217,6 @@ export default function ProductsPage() {
             "PRODUCT CATEGORY": productCategory,
             "PRODUCT COST": costValue,
             "QTY IN BOX": qtyInBox !== '' ? Number(qtyInBox) : 0,
-            "IS_COUNTABLE": isCountable,
             "IS_ACTIVE": isActive
           })
           .eq('ID', editingProduct.ID);
@@ -237,24 +235,7 @@ export default function ProductsPage() {
           }
         }
       } else {
-        // Query the database view directly to get the absolute maximum ID stored, bypass client-side limits
-        const { data: maxIdData, error: maxIdError } = await bhs_supabas
-          .from('bhs_PRODUCTS_MAX_ID')
-          .select('ID')
-          .single();
-
-        if (maxIdError && maxIdError.code !== 'PGRST116') { // PGRST116 is code for no rows returned, which is fine
-          throw maxIdError;
-        }
-
-        let nextNum = 1;
-        if (maxIdData && maxIdData.ID) {
-          const match = maxIdData.ID.match(/^R-(\d+)$/i);
-          if (match) {
-            nextNum = parseInt(match[1], 10) + 1;
-          }
-        }
-        const nextId = `R-${String(nextNum).padStart(4, '0')}`;
+        const nextId = newRowId();
 
         const { error } = await bhs_supabas
           .from('bhs_PRODUCTS')
@@ -270,7 +251,6 @@ export default function ProductsPage() {
             "PRODUCT CATEGORY": productCategory,
             "PRODUCT COST": costValue,
             "QTY IN BOX": qtyInBox !== '' ? Number(qtyInBox) : 0,
-            "IS_COUNTABLE": isCountable,
             "IS_ACTIVE": isActive
           });
         if (error) throw error;
@@ -429,7 +409,6 @@ export default function ProductsPage() {
         'ITEM CODE': p['ITEM CODE'],
         'PRODUCT COST': roundProductCost(p['PRODUCT COST']),
         'QTY IN BOX': p['QTY IN BOX'] || 0,
-        'IS_COUNTABLE': p['IS_COUNTABLE'] ? 'Yes' : 'No',
         'STATUS': p['IS_ACTIVE'] === false ? 'Inactive' : 'Active'
       }));
 
@@ -566,10 +545,15 @@ export default function ProductsPage() {
         return;
       }
 
+      // files exported before the UUID change carry R- IDs: uploading them would duplicate every product
+      if (jsonData.some((row) => /^R-\d+$/i.test(String(row['ID'] ?? '').trim()))) {
+        throw new Error('This file has old R- IDs. Export the products again and use the new file.');
+      }
+
       const formattedData = jsonData.map((row) => {
         const id = row['ID']?.toString().trim();
         return {
-          ...(id ? { ID: id } : {}),
+          ID: id || newRowId(),
           'PRODUCT NAME': row['PRODUCT NAME']?.toString().trim() || '',
           'UNIT': row['UNIT']?.toString().trim() || '',
           'PRODUCT BARCODE': row['PRODUCT BARCODE']?.toString().trim() || '',
@@ -583,7 +567,6 @@ export default function ProductsPage() {
               ? roundProductCost(row['PRODUCT COST'])
               : 0,
           'QTY IN BOX': row['QTY IN BOX'] !== undefined && row['QTY IN BOX'] !== '' ? Number(row['QTY IN BOX']) : 0,
-          'IS_COUNTABLE': String(row['IS_COUNTABLE'] || '').toLowerCase() === 'yes',
           'IS_ACTIVE': row['STATUS'] ? String(row['STATUS']).toLowerCase() === 'active' : true,
         };
       });
@@ -771,7 +754,6 @@ export default function ProductsPage() {
                         <Package className="w-5 h-5" />
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-gray-300 uppercase tracking-widest">{product.ID}</span>
                   </div>
 
                   <div className="mt-4">
@@ -1064,19 +1046,6 @@ export default function ProductsPage() {
                 </div>
 
                 <div className="flex items-center justify-center gap-8 md:col-span-2">
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      id="isCountable"
-                      checked={isCountable}
-                      onChange={(e) => setIsCountable(e.target.checked)}
-                      className="w-5 h-5 rounded border-gray-300 text-black focus:ring-black/5 cursor-pointer"
-                    />
-                    <label htmlFor="isCountable" className="text-sm font-bold text-gray-700 cursor-pointer">
-                      Is Countable?
-                    </label>
-                  </div>
-
                   <div className="flex items-center gap-3">
                     <input
                       type="checkbox"

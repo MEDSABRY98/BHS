@@ -1,10 +1,10 @@
 'use client';
 
 // Filters popup (opened from the sidebar):
-// old-cost range → selling price (highest / average / lowest) → sales period → supplier → category → products (all / countable).
+// old-cost range → selling price (highest / average / lowest) → sales period → supplier → category.
 
 import { useEffect, useMemo, useState } from 'react';
-import { Boxes, CalendarDays, History, Layers, Scale, Tag, Truck, X } from 'lucide-react';
+import { CalendarDays, History, Layers, Scale, Tag, Truck, X } from 'lucide-react';
 import NiceSelect from '@/app/Reports/Scheduled/Components/NiceSelect';
 import { UseValueChain } from '../Context/ValueChainContext';
 import { PRICE_BASES, PRICE_MODES, PROFIT_FILTERS, type PriceBasis, type ValueChainPeriods, type PriceMode, type ProfitFilter } from '../Utils/Types';
@@ -24,14 +24,13 @@ function Range({ from, to, onChange }: { from: string; to: string; onChange: (fr
 }
 
 export default function FiltersModal() {
-  const { filtersOpen, setFiltersOpen, periods, setPeriods, priceBasis, setPriceBasis, priceMode, setPriceMode, profitFilter, setProfitFilter, supplier, setSupplier, category, setCategory, countableOnly, setCountableOnly, data } = UseValueChain();
+  const { filtersOpen, setFiltersOpen, periods, setPeriods, priceBasis, setPriceBasis, priceMode, setPriceMode, profitFilter, setProfitFilter, supplier, setSupplier, category, setCategory, data } = UseValueChain();
   const [draft, setDraft] = useState<ValueChainPeriods>(periods);
   const [mode, setMode] = useState<PriceMode>(priceMode);
   const [basis, setBasis] = useState<PriceBasis>(priceBasis);
   const [profit, setProfit] = useState<ProfitFilter>(profitFilter);
   const [supp, setSupp] = useState(supplier);
   const [cat, setCat] = useState(category);
-  const [countable, setCountable] = useState(countableOnly ? 'countable' : '');
   // the two lists filter each other: a chosen supplier limits the categories, a chosen category limits the suppliers
   const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
   const categories = useMemo(
@@ -62,8 +61,7 @@ export default function FiltersModal() {
     setProfit(profitFilter);
     setSupp(supplier);
     setCat(category);
-    setCountable(countableOnly ? 'countable' : '');
-  }, [filtersOpen, periods, priceMode, priceBasis, profitFilter, supplier, category, countableOnly]);
+  }, [filtersOpen, periods, priceMode, priceBasis, profitFilter, supplier, category]);
 
   useEffect(() => {
     if (!filtersOpen) return;
@@ -91,7 +89,6 @@ export default function FiltersModal() {
     setProfitFilter(profit);
     setSupplier(supp);
     setCategory(cat);
-    setCountableOnly(countable === 'countable');
     setFiltersOpen(false);
   };
 
@@ -197,22 +194,6 @@ export default function FiltersModal() {
               onChange={setCat}
               searchPlaceholder="Search category..."
               options={[{ value: '', label: 'All categories' }, ...categories.map((c) => ({ value: c, label: c }))]}
-            />
-          </div>
-
-          {/* 7 · all / countable products */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Boxes className="w-4 h-4 text-[#B8860B]" />
-              <span className={label}>Products</span>
-            </div>
-            <NiceSelect
-              value={countable}
-              onChange={setCountable}
-              options={[
-                { value: '', label: 'All products' },
-                { value: 'countable', label: 'Countable products only' },
-              ]}
             />
           </div>
         </div>

@@ -222,6 +222,7 @@ export async function GetRoiData(): Promise<RoiData> {
       month: String(r.SUPPORT_MONTH),
       amount: Number(r.SUPPORT_AMOUNT) || 0,
       notes: String(r.NOTES || ''),
+      createdAt: String(r.CREATED_AT || ''),
     });
   }
 

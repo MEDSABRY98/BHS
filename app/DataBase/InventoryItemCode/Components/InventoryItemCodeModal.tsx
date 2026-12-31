@@ -46,13 +46,6 @@ export default function InventoryItemCodeModal({
         </div>
 
         <form onSubmit={onSubmit} className="p-8 space-y-5">
-          {editing && (
-            <div>
-              <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">Record ID</label>
-              <input value={editing.ID} readOnly className="w-full mt-2 px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-mono text-gray-500" />
-            </div>
-          )}
-
           <div>
             <label className="text-[10px] font-black text-[#D4AF37] uppercase tracking-[0.2em] ml-1">Tags</label>
             <input value={values.tags} onChange={(e) => set('tags', e.target.value)} className="w-full mt-2 px-4 py-3 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-black/5" />

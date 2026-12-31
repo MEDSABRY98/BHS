@@ -14,6 +14,7 @@ import { currencyOf } from '../../Forms/Shared/FormsCurrency';
 import type { Signer } from '@/app/Components/Signatures/SignatureTypes';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -57,34 +58,7 @@ function drawNote(doc: jsPDF, note: CreditNote, signers: Signer[]) {
     doc.text(t.toUpperCase(), x, y, { charSpace: 0.55 });
   };
 
-  // ── Top hairline ─────────────────────────────────────────
-  doc.setFillColor(...C.navy);
-  doc.rect(0, 0, W, 5, 'F');
-  doc.setFillColor(...C.accent);
-  doc.rect(0, 5, W, 0.6, 'F');
-
-  // ── Company (left) ───────────────────────────────────────
-  doc.setFillColor(...C.navy);
-  doc.roundedRect(M, 13, 15, 15, 2.5, 2.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.accent);
-  doc.text('AM', M + 7.5, 22.3, { align: 'center' });
-  doc.setTextColor(...C.navy);
-  doc.setFontSize(12.5);
-  doc.text(HEADER_NAME, M + 19, 19, { charSpace: 0.3 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(...C.grey);
-  doc.text(`${ISSUED_BY.branch}  ·  Trade License No. ${ISSUED_BY.license}`, M + 19, 24.5);
-
-  // ── Title (right) ────────────────────────────────────────
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.setTextColor(...C.navy);
-  const title = 'CREDIT NOTE';
-  const sp = 1.4;
-  doc.text(title, W - M - (doc.getTextWidth(title) + sp * (title.length - 1)), 21, { charSpace: sp });
+  drawPdfHeader(doc, 'Credit Note', { details: [`${ISSUED_BY.branch}  ·  Trade License No. ${ISSUED_BY.license}`], company: HEADER_NAME });
 
   // ── Number / Date / Currency strip ──────────────────────
   let y = 36;

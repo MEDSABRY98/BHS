@@ -145,7 +145,7 @@ export default function UsersTab() {
     if (mainUserStr) {
       const u = JSON.parse(mainUserStr);
       setCurrentAdmin({
-        id: u.id || u.ID || 'R-0001',
+        id: u.id || u.ID || '',
         name: u.name || u.NAME || 'MED Sabry'
       });
     }

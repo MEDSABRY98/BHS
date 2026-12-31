@@ -3,6 +3,7 @@
 import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export type CustomerMarginProductRow = {
   barcode: string;
@@ -25,20 +26,7 @@ export async function generateCustomerMarginProducts(
   await addArabicFont(doc);
 
   const pageWidth = doc.internal.pageSize.getWidth();
-  let yPosition = 25;
-
-  doc.setFontSize(16);
-  doc.setTextColor(0, 155, 77);
-  doc.setFont('helvetica', 'bold');
-  doc.text('ALMARAI ALARABIA TRADING', pageWidth / 2, yPosition, {
-    align: 'center',
-  });
-  yPosition += 8;
-
-  doc.setFontSize(12);
-  doc.setTextColor(100, 100, 100);
-  doc.text('Customer Margin — Product Breakdown', pageWidth / 2, yPosition, { align: 'center' });
-  yPosition += 8;
+  let yPosition = drawPdfHeader(doc, 'Customer Margin') + 8;
 
   doc.setTextColor(0, 0, 0);
   doc.setFont('helvetica', 'bold');

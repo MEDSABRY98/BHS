@@ -186,6 +186,7 @@ export const SIDEBAR_MODULES = {
     icon: TrendingUp,
     tabs: [
       { id: 'overview', label: 'Overview', icon: Plus },
+      { id: 'records', label: 'Records', icon: History },
       { id: 'salespersons', label: 'Salespersons', icon: Users },
       { id: 'customers', label: 'Customers', icon: UserRound },
       { id: 'months', label: 'Months', icon: CalendarDays },

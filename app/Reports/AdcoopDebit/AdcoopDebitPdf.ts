@@ -6,6 +6,7 @@ import jsPDF from 'jspdf';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { shortDate, type AdcoopReport } from './AdcoopDebitData';
 import { prepareArabicDoc } from '@/app/Components/Pdf/Shared';
+import { drawPdfHeader, drawPdfRunningHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -29,40 +30,17 @@ export async function generateAdcoopPdf(r: AdcoopReport, company = 'AL MARAI AL 
   const M = 14;
   doc.setProperties({ title: `Adcoop Open Debit — ${r.from} to ${r.to}`, author: company });
 
-  const hairline = () => {
-    doc.setFillColor(...C.navy);
-    doc.rect(0, 0, W, 5, 'F');
-    doc.setFillColor(...C.accent);
-    doc.rect(0, 5, W, 0.6, 'F');
-  };
-  hairline();
-  doc.setFillColor(...C.navy);
-  doc.roundedRect(M, 13, 15, 15, 2.5, 2.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.accent);
-  doc.text('AM', M + 7.5, 22.3, { align: 'center' });
-  doc.setTextColor(...C.navy);
-  doc.setFontSize(12.5);
-  doc.text(company.slice(0, 40), M + 19, 19, { charSpace: 0.3 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(...C.grey);
-  doc.text('Reports  ·  Adcoop Open Debit', M + 19, 24.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.setTextColor(...C.navy);
-  doc.text('OPEN DEBIT', W - M, 19, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.grey);
-  doc.text(`Invoices from ${shortDate(r.from)} to ${shortDate(r.to)}`, W - M, 24.5, { align: 'right' });
+
+  drawPdfHeader(doc, 'Adcoop Open Debit', {
+    details: [`Invoices from ${shortDate(r.from)} to ${shortDate(r.to)}`],
+    company: company === 'AL MARAI AL ARABIA TRADING SPC LLC' ? undefined : company,
+  });
 
   const body: any[] = r.lines.map((l) => [l.customer, shortDate(l.date), l.number || '-', money(l.open)]);
 
   const options: any = {
     startY: 36,
-    margin: { left: M, right: M, top: 18, bottom: 16 },
+    margin: { left: M, right: M, top: 24, bottom: 16 },
     head: [['CUSTOMER', 'INVOICE DATE', 'INVOICE NO', 'OPEN AMOUNT (AED)']],
     body,
     foot: [[{ content: 'TOTAL', colSpan: 3, styles: { halign: 'right' } }, money(r.total)]],
@@ -76,7 +54,7 @@ export async function generateAdcoopPdf(r: AdcoopReport, company = 'AL MARAI AL 
       if (data.section === 'body') data.cell.styles.fillColor = data.row.index % 2 === 1 ? C.soft : C.white;
     },
     didDrawPage: (d: any) => {
-      if (d.pageNumber > 1) hairline();
+      if (d.pageNumber > 1) drawPdfRunningHeader(doc, 'Adcoop Open Debit');
     },
   };
   if (typeof (doc as any).autoTable === 'function') (doc as any).autoTable(options);

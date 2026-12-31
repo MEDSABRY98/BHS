@@ -17,6 +17,7 @@ import {
 import { exportStyledExcelTable as exportInventoryCountingExcelTable } from '@/app/Components/Export/ExcelExport';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const INK: RGB = [15, 23, 42];
@@ -98,19 +99,7 @@ export async function exportCountReportPdf(rows: CountRow[], cover: CoverInfo): 
   const members = cover.committee.filter((m) => m.name.trim() || m.role.trim());
 
   // ───────────── page 1: cover ─────────────
-  doc.setFillColor(...INK);
-  doc.rect(0, 0, W, 34, 'F');
-  doc.setFillColor(...GOLD);
-  doc.rect(0, 34, W, 1.4, 'F');
-  doc.rect(0, 0, 3.4, 34, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(22);
-  doc.setTextColor(255, 255, 255);
-  doc.text('INVENTORY COUNT REPORT', M + 2, 17);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(203, 213, 225);
-  doc.text('Physical count results grouped by product category', M + 2, 25);
+  drawPdfHeader(doc, 'Inventory Count Report', { details: ['Physical count results grouped by product category'] });
 
   // info cards
   const info: [string, string][] = [
@@ -232,9 +221,9 @@ export async function exportCountReportPdf(rows: CountRow[], cover: CoverInfo): 
   });
 
   autoTable(doc, {
-    startY: 30,
+    startY: 33,
     theme: 'plain',
-    margin: { left: M, right: M, top: 30, bottom: 16 },
+    margin: { left: M, right: M, top: 33, bottom: 16 },
     head: [['Barcode', 'Product Name', 'Cost', 'Available Qty', 'Qty Count', 'Qty Amount', 'Diff Qty', 'Diff Amount']],
     body,
     foot: [[
@@ -267,21 +256,10 @@ export async function exportCountReportPdf(rows: CountRow[], cover: CoverInfo): 
     },
     didDrawPage: () => {
       // this hook belongs to the details table only, so every page it draws gets the header band
-      doc.setFillColor(...INK);
-      doc.rect(0, 0, W, 20, 'F');
-      doc.setFillColor(...GOLD);
-      doc.rect(0, 20, W, 1, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.setTextColor(255, 255, 255);
-      doc.text('INVENTORY COUNT REPORT', M, 12.5);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(203, 213, 225);
       const sub = [formatCoverDate(cover.countDate), cover.serialNo.trim() && `Serial ${cover.serialNo.trim()}`, cover.store.trim()]
         .filter(Boolean)
         .join('   |   ');
-      if (sub && !AR.test(sub)) doc.text(sub, W - M, 12.5, { align: 'right' });
+      drawPdfHeader(doc, 'Inventory Count Report', { details: [shape(sub)] });
     },
   });
 

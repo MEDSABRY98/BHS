@@ -280,6 +280,7 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
     'roi': [
         { id: 'overview', label: 'Overview' },
+        { id: 'records', label: 'Records' },
         { id: 'salespersons', label: 'Salespersons' },
         { id: 'customers', label: 'Customers' },
         { id: 'months', label: 'Months' },

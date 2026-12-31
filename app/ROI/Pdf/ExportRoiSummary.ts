@@ -8,6 +8,7 @@ import { MonthLabel, bySalespersonThenCustomer } from '../Utils/RoiCalc';
 import type { RoiResult } from '../Utils/Types';
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const INK: RGB = [15, 23, 42];
@@ -57,22 +58,7 @@ export async function ExportRoiSummary(
   const M = 12;
   const rows = [...results].sort(bySalespersonThenCustomer);
 
-  // header
-  doc.setFillColor(...INK);
-  doc.rect(0, 0, W, 24, 'F');
-  doc.setFillColor(...GOLD);
-  doc.rect(0, 24, W, 1.1, 'F');
-  doc.rect(0, 0, 3.2, 24, 'F');
-  if (hasArabic && AR.test(opts.title)) doc.setFont('Amiri', 'normal');
-  else doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.setTextColor(255, 255, 255);
-  doc.text(shape(opts.title), M, 15);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...GOLD);
-  doc.text('ROI SUPPORT SUMMARY', W - M, 12, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(203, 213, 225);
+  drawPdfHeader(doc, 'ROI Support Summary', { details: [shape(opts.title)] });
 
   const sum = (f: (r: RoiResult) => number) => rows.reduce((a, r) => a + f(r), 0);
   // sales of the SAME month as the support (support of October → sales of October), with its GRV % and ROI %
@@ -127,7 +113,7 @@ export async function ExportRoiSummary(
   autoTable(doc, {
     startY: 54,
     theme: 'plain',
-    margin: { left: M, right: M, top: 30, bottom: 14 },
+    margin: { left: M, right: M, top: 33, bottom: 14 },
     head: [['#', 'Customer', 'Support', `Net Sales (${prevLabel})`, 'GP', 'GP %', 'GRV Amount', 'GRV %', 'ROI %']],
     body,
     foot: [[

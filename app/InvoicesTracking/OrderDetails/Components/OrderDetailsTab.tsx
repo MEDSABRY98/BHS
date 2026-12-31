@@ -340,7 +340,7 @@ const OrderDetailsTab = forwardRef<OrderDetailsTabHandle, OrderDetailsTabProps>(
     setIsSavingStatus(true);
     try {
       const now = new Date().toISOString();
-      const userId = currentUser?.ID || 'R-0001';
+      const userId = currentUser?.ID || '';
       const payload =
         action === 'accept'
           ? {

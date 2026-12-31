@@ -8,6 +8,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, formatAmount } from '../Shared/FormsUtils';
 import { monthLabel, rowsTotal, type MonthlyAccrual } from './MonthlyAccrualTypes';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -40,30 +41,7 @@ export async function generateMonthlyAccrualPdf(form: MonthlyAccrual) {
   const CW = W - M * 2;
   doc.setProperties({ title: `Monthly Accrual — ${monthLabel(form.MONTH)}`, author: COMPANY_NAME });
 
-  doc.setFillColor(...C.navy);
-  doc.rect(0, 0, W, 5, 'F');
-  doc.setFillColor(...C.accent);
-  doc.rect(0, 5, W, 0.6, 'F');
-  doc.setFillColor(...C.navy);
-  doc.roundedRect(M, 13, 15, 15, 2.5, 2.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.accent);
-  doc.text('AM', M + 7.5, 22.3, { align: 'center' });
-  doc.setTextColor(...C.navy);
-  doc.setFontSize(12.5);
-  doc.text(COMPANY_NAME, M + 19, 19, { charSpace: 0.3 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(...C.grey);
-  doc.text('Forms  ·  Monthly Accrual', M + 19, 24.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.setTextColor(...C.navy);
-  const t1 = 'MONTHLY';
-  const t2 = 'ACCRUAL';
-  doc.text(t1, W - M - (doc.getTextWidth(t1) + (t1.length - 1)), 18.5, { charSpace: 1 });
-  doc.text(t2, W - M - (doc.getTextWidth(t2) + (t2.length - 1)), 25, { charSpace: 1 });
+  drawPdfHeader(doc, 'Monthly Accrual');
 
   // month strip
   const y = 36;

@@ -18,6 +18,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { getInvoiceType } from '@/app/CustomersAnalysis/Utils/InvoiceType';
 import { getPaymentCategory } from '../Utils/PaymentType';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export type PaymentsReportInput = {
   data: InvoiceRow[];
@@ -442,23 +443,7 @@ export async function exportPaymentsReport(input: PaymentsReportInput): Promise<
 
   // ── header used on every page ──
   const header = (title: string, subtitle: string) => {
-    setFill(C.ink);
-    doc.rect(0, 0, W, 30, 'F');
-    setFill(C.gold);
-    doc.rect(0, 30, W, 1.2, 'F');
-    font('bold', 17);
-    setText(C.white);
-    doc.text(title, M, 14);
-    font('normal', 9);
-    setText([203, 213, 225]);
-    doc.text(subtitle, M, 21);
-    font('bold', 9);
-    setText(C.gold);
-    doc.text('COLLECTIONS ANALYSIS', W - M, 12, { align: 'right' });
-    font('normal', 8);
-    setText([203, 213, 225]);
-    doc.text(periodText, W - M, 18, { align: 'right' });
-    doc.text(doc.splitTextToSize(filterText, 90)[0], W - M, 23.5, { align: 'right' });
+    drawPdfHeader(doc, title, { details: [subtitle, `${periodText}  •  ${filterText}`] });
   };
 
   const sectionTitle = (text: string, y: number) => {

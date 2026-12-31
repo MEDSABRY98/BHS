@@ -6,6 +6,7 @@ import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader, drawPdfRunningHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export interface MonthsPdfRow {
   id: string;
@@ -45,38 +46,15 @@ export async function generateMonthsPdf(rows: MonthsPdfRow[], monthLabel: string
   const M = 12;
   const total = round2(rows.reduce((s, r) => s + r.amount, 0));
 
-  const hairline = () => {
-    doc.setFillColor(...C.navy);
-    doc.rect(0, 0, W, 5, 'F');
-    doc.setFillColor(...C.accent);
-    doc.rect(0, 5, W, 0.6, 'F');
-  };
-  hairline();
-  doc.setFillColor(...C.navy);
-  doc.roundedRect(M, 12, 15, 15, 2.5, 2.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.accent);
-  doc.text('AM', M + 7.5, 21.3, { align: 'center' });
-  doc.setTextColor(...C.navy);
-  doc.setFontSize(11);
-  doc.text(company.slice(0, 40), M + 19, 18, { charSpace: 0.2 });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(...C.grey);
-  doc.text('Suppliers Analysis  ·  Months', M + 19, 23.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(...C.navy);
-  doc.text(monthLabel.toUpperCase(), W - M, 19, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.grey);
-  doc.text(`${rows.length} suppliers  ·  Open amount ${money(total)}`, W - M, 24.5, { align: 'right' });
+
+  drawPdfHeader(doc, 'Suppliers Months', {
+    details: [`${monthLabel}  ·  ${rows.length} suppliers  ·  Open amount ${money(total)}`],
+    company: company === 'AL MARAI AL ARABIA TRADING SPC LLC' ? undefined : company,
+  });
 
   const options: any = {
     startY: 32,
-    margin: { left: M, right: M, top: 18, bottom: 14 },
+    margin: { left: M, right: M, top: 24, bottom: 14 },
     head: [['#', 'SUPPLIER', 'OPEN AMOUNT']],
     body: rows.map((r, i) => [String(i + 1), r.name, money(r.amount)]),
     foot: [['', 'TOTAL', money(total)]],
@@ -97,7 +75,7 @@ export async function generateMonthsPdf(rows: MonthsPdfRow[], monthLabel: string
       }
     },
     didDrawPage: (d: any) => {
-      if (d.pageNumber > 1) hairline();
+      if (d.pageNumber > 1) drawPdfRunningHeader(doc, 'Suppliers Months');
     },
   };
   if (typeof (doc as any).autoTable === 'function') (doc as any).autoTable(options);

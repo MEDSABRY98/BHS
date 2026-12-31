@@ -9,6 +9,7 @@ import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { COMPANY_NAME, computeAllocation, formatAmount, formatDate, lineLabel, round2, type AllocationPerson } from './AnalyticTypes';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfRunningHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export type ExportSource = { TITLE: string; ALLOC_DATE: string; AMOUNT: number; NOTES?: string; PEOPLE: AllocationPerson[] };
 
@@ -73,7 +74,7 @@ const table = (doc: jsPDF, y: number, head: string[], body: string[][], widths: 
   autoTable(doc, {
     theme: 'plain',
     startY: y,
-    margin: { left: M, right: M, top: 22, bottom: 22 },
+    margin: { left: M, right: M, top: 24, bottom: 22 },
     head: [head],
     body,
     styles: { font: 'helvetica', fontSize: 8.5, halign: 'center', valign: 'middle', cellPadding: { top: 1.9, bottom: 1.9, left: 2, right: 2 }, textColor: C.black, lineColor: C.line },
@@ -255,16 +256,8 @@ export async function exportAllocationPdf(a: ExportSource) {
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i);
-    doc.setFillColor(...C.black);
-    doc.rect(0, 0, PW, 14, 'F');
-    doc.setFillColor(...C.gold);
-    doc.rect(0, 14, PW, 1.2, 'F');
-    doc.setTextColor(...C.white);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.text(COMPANY_NAME, M, 9);
+    drawPdfRunningHeader(doc, 'Analytic Allocation');
     doc.setFont('helvetica', 'normal');
-    doc.text('Analytic Allocation', PW - M, 9, { align: 'right' });
     doc.setFontSize(7);
     doc.setTextColor(...C.grey);
     doc.text(`Page ${i} of ${n}`, PW - M, PH - 8, { align: 'right' });

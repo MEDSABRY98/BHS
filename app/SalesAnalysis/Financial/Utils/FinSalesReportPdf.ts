@@ -11,6 +11,7 @@ import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { splitSel } from '@/app/SalesAnalysis/Utils/MultiSelect';
 import type { InsightItem } from '@/app/SalesAnalysis/Financial/Components/FinSalesUi';
 import { Cat, GROUP_ORDER, compact, f0, monthLabel, monthlyTotals, pct1, totalsOf } from '@/app/SalesAnalysis/Financial/Utils/FinSalesCalculations';
+import { drawPdfRunningHeader } from '@/app/Components/Pdf/PdfHeader';
 
 type RGB = [number, number, number];
 const C = {
@@ -76,10 +77,7 @@ function put(doc: jsPDF, text: string, x: number, y: number, size: number, color
 }
 
 function chrome(doc: jsPDF, title: string, sub?: string) {
-  doc.setFillColor(...C.ink); doc.rect(0, 0, W, 20, 'F');
-  doc.setFillColor(...C.gold); doc.rect(0, 20, W, 1, 'F');
-  put(doc, title, M, 13, 15, C.white, { bold: true });
-  if (sub) put(doc, sub, W - M, 13, 8, C.gold, { align: 'right', bold: true, maxW: 160 });
+  drawPdfRunningHeader(doc, title, sub);
 }
 function newSlide(doc: jsPDF, title: string, sub?: string) {
   doc.addPage('a4', 'landscape');

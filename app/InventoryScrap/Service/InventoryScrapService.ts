@@ -1,4 +1,5 @@
 'use server';
+import { newRowId } from '@/app/Components/Ids/RowId';
 import { requireSession } from '@/app/Admin/Utils/Session';
 
 import { bhs_supabas } from '@/app/api/Supabase/Supabase';
@@ -52,11 +53,6 @@ async function fetchAllRows<T = any>(table: string, select: string, orderBy: str
   }
   return out;
 }
-
-const rowNum = (id: unknown) => {
-  const m = String(id ?? '').match(/^R-(\d+)$/i);
-  return m ? parseInt(m[1], 10) : 0;
-};
 
 /** Full product catalog keyed by PRODUCT ID (paginated — Supabase caps at 1000/page). */
 async function fetchProductLookupMap(): Promise<Map<string, ProductLookup>> {
@@ -199,9 +195,9 @@ export async function updateProductCosts(costs: { productId: string; cost: numbe
 export async function fetchSavedScrapReports() {
   await requireSession();
   try {
-    // All report lines (no 1000-row cap), newest first by the real row number
-    const scrapData = (await fetchAllRows<any>(REPORT_TABLE, '*', 'ID'))
-      .sort((a, b) => rowNum(b.ID) - rowNum(a.ID));
+    // All report lines (no 1000-row cap), newest first by insert order
+    const scrapData = (await fetchAllRows<any>(REPORT_TABLE, '*', 'SEQ'))
+      .reverse();
 
     if (scrapData.length === 0) {
       return [];
@@ -228,13 +224,11 @@ export async function saveDirectScrapReport(items: { productId: string; qty: num
     const currentYear = new Date().getFullYear();
     const reportPattern = new RegExp(`^SCR-${currentYear}-(\\d+)$`);
 
-    // Numbers are worked out from every existing line (as numbers, not text).
-    // If another save took the same line numbers at the same moment (duplicate ID),
-    // everything is recalculated and tried again — so the report number moves on too.
+    // The report number is worked out from every existing line. If another save took the
+    // same number at the same moment, this one removes its lines and takes the next number.
     let nextReportId = '';
     for (let attempt = 0; attempt < 5; attempt++) {
       const existing = await fetchAllRows<{ ID: string; REPORT_ID: string | null }>(REPORT_TABLE, 'ID, REPORT_ID', 'ID');
-      const maxIdNum = existing.reduce((max, r) => Math.max(max, rowNum(r.ID)), 0);
       const maxReportNum = existing.reduce((max, r) => {
         const m = String(r.REPORT_ID || '').match(reportPattern);
         return m ? Math.max(max, parseInt(m[1], 10)) : max;
@@ -242,8 +236,8 @@ export async function saveDirectScrapReport(items: { productId: string; qty: num
 
       nextReportId = `SCR-${currentYear}-${String(maxReportNum + 1).padStart(4, '0')}`;
 
-      const insertPayload = items.map((item, index) => ({
-        ID: `R-${String(maxIdNum + 1 + index).padStart(4, '0')}`,
+      const insertPayload = items.map((item) => ({
+        ID: newRowId(),
         REPORT_ID: nextReportId,
         PRODUCT_ID: item.productId,
         UNIT: item.unit,
@@ -252,9 +246,16 @@ export async function saveDirectScrapReport(items: { productId: string; qty: num
       }));
 
       const { error } = await bhs_supabas.from(REPORT_TABLE).insert(insertPayload);
-      if (error) {
-        if (error.code === '23505') continue; // row number taken meanwhile
-        throw error;
+      if (error) throw error;
+
+      const myIds = insertPayload.map((r) => r.ID);
+      const { data: sameNumber, error: checkError } = await bhs_supabas.from(REPORT_TABLE).select('ID').eq('REPORT_ID', nextReportId);
+      if (checkError) throw checkError;
+      if ((sameNumber || []).length > myIds.length) {
+        const { error: undoError } = await bhs_supabas.from(REPORT_TABLE).delete().in('ID', myIds);
+        if (undoError) throw undoError;
+        await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 400));
+        continue;
       }
 
       return { reportId: nextReportId };
@@ -317,24 +318,17 @@ export async function updateScrapReport(
     // 3) insert new rows (same report number and date); retry if row numbers were taken meanwhile
     const added = clean.filter((c) => !c.rowId || !existingIds.has(c.rowId));
     if (added.length) {
-      let done = false;
-      for (let attempt = 0; attempt < 5 && !done; attempt++) {
-        const all = await fetchAllRows<{ ID: string }>(REPORT_TABLE, 'ID', 'ID');
-        const maxIdNum = all.reduce((max, r) => Math.max(max, rowNum(r.ID)), 0);
-        const payload = added.map((c, i) => ({
-          ID: `R-${String(maxIdNum + 1 + i).padStart(4, '0')}`,
-          REPORT_ID: rid,
-          PRODUCT_ID: c.productId,
-          UNIT: c.unit,
-          QTY: c.qty,
-          REASON: c.reason,
-          ...(createdAt ? { CREATED_AT: createdAt } : {}),
-        }));
-        const { error } = await bhs_supabas.from(REPORT_TABLE).insert(payload);
-        if (!error) done = true;
-        else if (error.code !== '23505') throw error;
-      }
-      if (!done) throw new Error('Could not add the new items, please try again.');
+      const payload = added.map((c) => ({
+        ID: newRowId(),
+        REPORT_ID: rid,
+        PRODUCT_ID: c.productId,
+        UNIT: c.unit,
+        QTY: c.qty,
+        REASON: c.reason,
+        ...(createdAt ? { CREATED_AT: createdAt } : {}),
+      }));
+      const { error } = await bhs_supabas.from(REPORT_TABLE).insert(payload);
+      if (error) throw error;
     }
     return { success: true };
   } catch (error: any) {

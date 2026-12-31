@@ -32,7 +32,7 @@ async function readAll(table: string, kind: DebitReconcileNote['kind']): Promise
   for (let from = 0; ; from += size) {
     const { data, error } = await getSupabaseAdmin()
       .from(table)
-      .select('ID, NOTE_DATE, TOTAL, LINES')
+      .select('ID, NOTE_DATE, PERIOD, TOTAL, LINES')
       .order('ID', { ascending: true })
       .range(from, from + size - 1);
     if (error) throw new Error(error.message);
@@ -41,6 +41,7 @@ async function readAll(table: string, kind: DebitReconcileNote['kind']): Promise
         kind,
         ID: String(r.ID),
         NOTE_DATE: String(r.NOTE_DATE || '').slice(0, 10),
+        PERIOD: String(r.PERIOD || r.NOTE_DATE || '').slice(0, 7),
         TOTAL: Number(r.TOTAL) || 0,
         LINES: (Array.isArray(r.LINES) ? r.LINES : []).map((l: any) => ({
           description: String(l?.description ?? l?.title ?? ''),

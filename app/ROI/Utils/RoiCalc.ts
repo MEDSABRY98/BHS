@@ -342,6 +342,32 @@ export function ComputeMonthly(data: RoiData): MonthGroup[] {
     .sort((a, b) => b.month.localeCompare(a.month));
 }
 
+export type RecordGroup = {
+  key: string;
+  createdAt: string;
+  month: string;
+  salespersonName: string;
+  amount: number;
+  results: RoiResult[];
+};
+
+/** every save on its own line (split by salesperson and month), newest first */
+export function ComputeRecords(data: RoiData): RecordGroup[] {
+  const keyOf = (e: SupportRecord) => `${e.createdAt}|${e.salespersonId}|${e.month}`;
+  const map = new Map<string, RecordGroup>();
+  for (const r of buildResults(data, (e) => `${keyOf(e)}|${e.customerId}`)) {
+    const e = r.months[0].entries[0];
+    const key = keyOf(e);
+    const g = map.get(key) || { key, createdAt: e.createdAt, month: e.month, salespersonName: e.salespersonName, amount: 0, results: [] };
+    g.amount += r.totalSupport;
+    g.results.push(r);
+    map.set(key, g);
+  }
+  const out = Array.from(map.values());
+  out.forEach((g) => g.results.sort(byName));
+  return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.salespersonName.localeCompare(b.salespersonName));
+}
+
 export type SalespersonGroup = { id: string; name: string; results: RoiResult[] };
 
 /** salespersons A-Z, each with his customers (over all months) A-Z */

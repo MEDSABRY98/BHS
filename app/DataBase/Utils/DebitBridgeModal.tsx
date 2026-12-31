@@ -18,7 +18,6 @@ export type SyncPlan = {
   toDelete: string[];
   unchanged: number;
   stored: number;
-  maxId: number;
 };
 
 const SLOTS: { id: Slot; title: string; optional?: boolean }[] = [

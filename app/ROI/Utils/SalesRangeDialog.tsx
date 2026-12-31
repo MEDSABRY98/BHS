@@ -31,14 +31,14 @@ export default function SalesRangeDialog({ onPick, onCancel }: { onPick: (r: Sal
         className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <h3 className="font-black text-slate-900 text-lg tracking-tight">Sales figures</h3>
+        <h3 className="font-black text-slate-900 text-lg tracking-tight">Sales Figures</h3>
         <button type="button" autoFocus className={opt} onClick={() => onPick('month')}>
           <CalendarDays className="w-5 h-5 text-[#B8860B] shrink-0" />
-          <span className="font-bold text-slate-800 text-sm">Support month only</span>
+          <span className="font-bold text-slate-800 text-sm">Support Month Only</span>
         </button>
         <button type="button" className={opt} onClick={() => onPick('three')}>
           <CalendarRange className="w-5 h-5 text-[#B8860B] shrink-0" />
-          <span className="font-bold text-slate-800 text-sm">Last 3 months (support month + 2 before)</span>
+          <span className="font-bold text-slate-800 text-sm">Last 3 Months</span>
         </button>
         <button type="button" onClick={onCancel} className="w-full py-2 text-sm font-bold text-slate-400 hover:text-slate-600">
           Cancel

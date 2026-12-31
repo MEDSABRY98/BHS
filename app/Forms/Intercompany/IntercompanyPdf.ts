@@ -8,6 +8,7 @@ import { formatAmount, formatDate, normalizeLines, round2, type IntercompanyLine
 import { pickSignatures } from '@/app/Components/Signatures/SignaturePicker';
 import { drawSignatures } from '@/app/Components/Signatures/DrawSignatures';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 const COLORS = {
   gold: [184, 134, 11] as [number, number, number],
@@ -33,53 +34,14 @@ export interface IntercompanyPdfOptions {
 
 function drawHeader(doc: any, rows: IntercompanyLine[], opts: IntercompanyPdfOptions, margin: number, pageWidth: number): number {
   const contentWidth = pageWidth - margin * 2;
-  let y = 12;
-
-  doc.setDrawColor(...COLORS.gold);
-  doc.setLineWidth(0.7);
-  doc.line(margin, y, margin + contentWidth, y);
-  y += 10;
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(opts.noteType ? 14 : 20);
-  doc.setTextColor(...COLORS.black);
-  doc.text('INTERCOMPANY RECONCILIATION', margin, y);
-  if (opts.noteType) {
-    const w = doc.getTextWidth('INTERCOMPANY RECONCILIATION');
-    doc.setTextColor(...COLORS.gold);
-    doc.text(`  -  ${opts.noteType.toUpperCase()}`, margin + w, y);
-  }
-  const titleY = y;
-  y += 6;
-
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...COLORS.gray);
-  doc.text('ALMARAI ALARABIA TRADING', margin, y);
-
-  // Same row, right side: PERIOD …
+  // Same header as the other PDFs, with the period under the company name
   const dates = rows.map((r) => r.ENTRY_DATE).sort();
   const from = opts.dateFrom || dates[0] || '';
   const to = opts.dateTo || dates[dates.length - 1] || '';
-  const parts: [string, string][] = [
-    ['PERIOD', from || to ? `${formatDate(from)}  to  ${formatDate(to)}` : '-'],
-  ];
-  let x = margin + contentWidth;
-  const periodY = opts.noteType ? titleY : y;
-  for (let k = parts.length - 1; k >= 0; k--) {
-    const [label, value] = parts[k];
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.setTextColor(...COLORS.black);
-    doc.text(value, x, periodY, { align: 'right' });
-    x -= doc.getTextWidth(value) + 2;
-    doc.setFontSize(7.5);
-    doc.setTextColor(...COLORS.gray);
-    doc.text(label, x, periodY, { align: 'right' });
-    x -= doc.getTextWidth(label) + 8;
-  }
-  y += 6;
-  if (opts.noteType) return y + 2; // Debit / Credit Notes modules: no totals boxes
+  const y = drawPdfHeader(doc, opts.noteType ? `Intercompany Reconciliation - ${opts.noteType}` : 'Intercompany Reconciliation', {
+    details: [`Period: ${from || to ? `${formatDate(from)}  to  ${formatDate(to)}` : '-'}`],
+  }) + 4;
+  if (opts.noteType) return y; // Debit / Credit Notes modules: no totals boxes
 
   // Totals
   let debit = 0;

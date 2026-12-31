@@ -3,6 +3,7 @@
 // The saved forms of one form: search, date range, download, edit (admin), delete (admin).
 
 import { Fragment, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FileDown, FileSpreadsheet, Loader2, Pencil, Search, Trash2, X } from 'lucide-react';
 import { toast } from '@/app/Components/Notification';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -28,6 +29,12 @@ interface FormArchiveListProps {
   groupBy?: (r: FormRecord) => { key: string; label: string; noun?: string; hideSum?: boolean; asc?: boolean } | null;
   /** extra buttons in the Actions column of each row */
   renderRowActions?: (r: FormRecord) => React.ReactNode;
+  /** a total row under the Amount column (the rows shown) */
+  showTotal?: boolean;
+  /** given = the rows can be ticked; these buttons appear in the header while something is ticked */
+  renderSelectionActions?: (selected: FormRecord[]) => React.ReactNode;
+  /** header slot next to the page title, for the selection buttons */
+  selectionEl?: HTMLElement | null;
 }
 
 const savedAt = (iso: string) => {
@@ -37,12 +44,13 @@ const savedAt = (iso: string) => {
     : new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
 };
 
-export default function FormArchiveList({ formId, records, admin, canEdit, canDelete, onEdit, onDeleted, onDownload, downloadLabel = 'Download PDF', onDownloadExcel, showTitle = true, groupBy, renderRowActions }: FormArchiveListProps) {
+export default function FormArchiveList({ formId, records, admin, canEdit, canDelete, onEdit, onDeleted, onDownload, downloadLabel = 'Download PDF', onDownloadExcel, showTitle = true, groupBy, renderRowActions, showTotal = false, renderSelectionActions, selectionEl }: FormArchiveListProps) {
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FormRecord | null>(null);
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -73,7 +81,18 @@ export default function FormArchiveList({ formId, records, admin, canEdit, canDe
     return out;
   }, [rows, groupBy]);
   const hasAmount = records.some((r) => r.AMOUNT !== null);
-  const cols = 4 + (showTitle ? 1 : 0) + (hasAmount ? 1 : 0) + (admin ? 1 : 0);
+  const selectable = !!renderSelectionActions;
+  const cols = 4 + (showTitle ? 1 : 0) + (hasAmount ? 1 : 0) + (admin ? 1 : 0) + (selectable ? 1 : 0);
+  // ticked rows stay ticked while searching
+  const selected = records.filter((r) => ticked.has(r.ID));
+  const allTicked = rows.length > 0 && rows.every((r) => ticked.has(r.ID));
+  const sumOf = (list: FormRecord[]) => list.reduce((t, r) => t + (Number(r.AMOUNT) || 0), 0);
+  const tick = (ids: string[], on: boolean) =>
+    setTicked((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
+      return next;
+    });
 
   const download = async (r: FormRecord) => {
     if (!onDownload) return;
@@ -116,6 +135,16 @@ export default function FormArchiveList({ formId, records, admin, canEdit, canDe
 
   return (
     <div className="space-y-5">
+      {selectionEl && selected.length > 0 &&
+        createPortal(
+          <>
+            {renderSelectionActions?.(selected)}
+            <button type="button" onClick={() => setTicked(new Set())} className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-500 hover:bg-slate-50 flex items-center gap-1.5" title="Clear the selection">
+              <X className="w-4 h-4" /> {selected.length} · {formatAmount(sumOf(selected))}
+            </button>
+          </>,
+          selectionEl,
+        )}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex flex-col lg:flex-row gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -138,6 +167,11 @@ export default function FormArchiveList({ formId, records, admin, canEdit, canDe
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-black text-[11px] font-black uppercase tracking-[0.15em] text-white text-center border-b-2 border-[#C4A052]">
+                {selectable && (
+                  <th className="py-4 px-3 w-12">
+                    <input type="checkbox" checked={allTicked} onChange={(e) => tick(rows.map((r) => r.ID), e.target.checked)} disabled={!rows.length} className="w-4 h-4 align-middle accent-[#C4A052] cursor-pointer" aria-label="Select all" title="Select all" />
+                  </th>
+                )}
                 <th className="py-4 px-3 w-12">#</th>
                 <th className="py-4 px-3">Number</th>
                 <th className="py-4 px-3">Date</th>
@@ -157,7 +191,12 @@ export default function FormArchiveList({ formId, records, admin, canEdit, canDe
                     </td>
                   </tr>
                 )}
-                <tr className="text-center align-middle hover:bg-slate-50/60">
+                <tr className={`text-center align-middle ${ticked.has(r.ID) ? 'bg-[#C4A052]/10' : 'hover:bg-slate-50/60'}`}>
+                  {selectable && (
+                    <td className="py-3 px-3">
+                      <input type="checkbox" checked={ticked.has(r.ID)} onChange={(e) => tick([r.ID], e.target.checked)} className="w-4 h-4 align-middle accent-[#C4A052] cursor-pointer" aria-label={`Select ${r.REF_NO}`} />
+                    </td>
+                  )}
                   <td className="py-3 px-3 text-xs font-bold text-slate-400 tabular-nums">{i + 1}</td>
                   <td className="py-3 px-3 font-black text-slate-900 whitespace-nowrap">{r.REF_NO}</td>
                   <td className="py-3 px-3 tabular-nums whitespace-nowrap">{r.DOC_DATE ? formatDate(r.DOC_DATE) : '-'}</td>
@@ -199,6 +238,15 @@ export default function FormArchiveList({ formId, records, admin, canEdit, canDe
               ))}
               {!rows.length && <NoData isTable colSpan={cols} title={records.length ? 'NO MATCHING FORMS' : 'NO SAVED FORMS YET'} />}
             </tbody>
+            {showTotal && hasAmount && rows.length > 0 && (
+              <tfoot>
+                <tr className="bg-[#182E56] text-white text-center">
+                  <td colSpan={3 + (showTitle ? 1 : 0) + (selectable ? 1 : 0)} className="py-3 px-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#C4A052]">Total · {rows.length}</td>
+                  <td className="py-3 px-3 font-black tabular-nums whitespace-nowrap">{formatAmount(sumOf(rows))}</td>
+                  <td colSpan={1 + (admin ? 1 : 0)} />
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </div>

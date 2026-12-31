@@ -2,6 +2,7 @@
 
 import { CustomerAnalysis } from '@/types';
 import { applyArabicFont, loadArabicFontData } from '@/app/Components/Pdf/Shared';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 const formatDmy = (date?: Date | null) => {
   if (!date) return '';
@@ -206,14 +207,12 @@ export const exportToPDF = async (data: CustomerAnalysis[], filename: string = '
           isFirstPage = false;
 
           // Header
-          doc.setFontSize(16);
           const totalDebt = customersInRating.reduce((sum, c) => sum + c.netDebt, 0);
           const formattedDebt = totalDebt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           const ratingText = ratingLabel === 'All' ? '' : ` (${ratingLabel})`;
-          doc.text(`Customers Analysis Report - ${rep}${ratingText} - ${customersInRating.length} Customers - Total Debt: ${formattedDebt}`, 14, 15);
-          doc.setFontSize(10);
-          doc.text(`Date: ${formatDmy(new Date())}`, 14, 22);
-          doc.setTextColor(0);
+          drawPdfHeader(doc, 'Customers Analysis Report', {
+            details: [`${rep}${ratingText} - ${customersInRating.length} Customers - Total Debt: ${formattedDebt}`, `Date: ${formatDmy(new Date())}`],
+          });
 
           const tableRows = customersInRating.map(customer => {
             const ratingInfo = calculateDebtRating(customer, true);
@@ -256,7 +255,7 @@ export const exportToPDF = async (data: CustomerAnalysis[], filename: string = '
             head: [tableColumn],
             body: tableRows,
             foot: [footerRow],
-            startY: 30,
+            startY: 33,
             styles: { fontSize: 9, cellPadding: 1.5, halign: 'center', textColor: 0, fontStyle: 'normal' },
             headStyles: { fillColor: [75, 85, 99], halign: 'center', valign: 'middle', textColor: 255 },
             footStyles: { fillColor: [229, 231, 235], textColor: [31, 41, 55], fontStyle: 'bold', halign: 'center' },

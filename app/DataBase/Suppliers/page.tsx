@@ -1,4 +1,5 @@
 'use client';
+import { newRowId } from '@/app/Components/Ids/RowId';
 
 import SearchInput from '@/app/Components/Layout/SearchInput';
 import { useState, useEffect, useRef } from 'react';
@@ -140,25 +141,7 @@ export default function SuppliersPage() {
           .eq('ID', editingSupplier.ID);
         if (error) throw error;
       } else {
-        // Find Max ID manually
-        const { data: allData, error: fetchErr } = await bhs_supabas
-          .from('bhs_SUPPLIERS')
-          .select('ID');
-          
-        if (fetchErr) throw fetchErr;
-        
-        let maxNum = 0;
-        if (allData && allData.length > 0) {
-          allData.forEach(row => {
-             const numStr = String(row.ID || '').split('-')[1];
-             if(numStr) {
-               const num = parseInt(numStr, 10);
-               if(!isNaN(num) && num > maxNum) maxNum = num;
-             }
-          });
-        }
-        
-        const nextId = `R-${String(maxNum + 1).padStart(4, '0')}`;
+        const nextId = newRowId();
 
         const { error } = await bhs_supabas
           .from('bhs_SUPPLIERS')
@@ -296,18 +279,11 @@ export default function SuppliersPage() {
         if (fetchErr) throw fetchErr;
 
         const dbSupplierIdToSupplierMap = new Map<string, any>();
-        let maxRecordNum = 0;
 
         (latestSuppliers || []).forEach((supplier) => {
           const supplierId = normalizeExcelId(supplier['SUPPLIER ID']);
           if (supplierId) {
             dbSupplierIdToSupplierMap.set(supplierId, supplier);
-          }
-          if (supplier.ID && supplier.ID.startsWith('R-')) {
-            const num = parseInt(supplier.ID.split('-')[1], 10);
-            if (!isNaN(num) && num > maxRecordNum) {
-              maxRecordNum = num;
-            }
           }
         });
 
@@ -352,7 +328,6 @@ export default function SuppliersPage() {
         }
 
         const recordsToUpsert: any[] = [];
-        let nextRecordNum = maxRecordNum;
         const hasEmailsColumn = data.some((r) => Object.prototype.hasOwnProperty.call(r, 'Emails'));
 
         for (let i = 0; i < data.length; i++) {
@@ -365,8 +340,7 @@ export default function SuppliersPage() {
           if (existingSupplier) {
             idToUse = existingSupplier.ID;
           } else {
-            nextRecordNum += 1;
-            idToUse = `R-${String(nextRecordNum).padStart(4, '0')}`;
+            idToUse = newRowId();
           }
 
           const record: any = {
@@ -543,7 +517,6 @@ export default function SuppliersPage() {
                         {initials}
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-gray-300 uppercase tracking-widest">{supplier.ID}</span>
                   </div>
 
                   <div className="mt-4">

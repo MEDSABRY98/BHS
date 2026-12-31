@@ -2,6 +2,7 @@
 
 import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export async function generateBulkDebitSummaryPDF(
   customers: Array<{
@@ -28,27 +29,9 @@ export async function generateBulkDebitSummaryPDF(
   const margin = 10;
   let yPosition = 20;
 
-  // Title
-  doc.setFontSize(18);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Debit Summary Report', pageWidth / 2, yPosition, { align: 'center' });
-  yPosition += 7;
-
-  // Company Name
-  doc.setFontSize(12);
-  doc.setTextColor(0, 155, 77);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Al Marai Al Arabia Trading Sole Proprietorship L.L.C', pageWidth / 2, yPosition, { align: 'center' });
-  doc.setTextColor(0, 0, 0);
-  yPosition += 10;
-
-  // Date
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
   const now = new Date();
   const currentDate = `${now.getDate()}-${now.toLocaleDateString('en-US', { month: 'short' })}-${now.getFullYear()}`;
-  doc.text(`Date: ${currentDate}`, margin, yPosition);
-  yPosition += 8;
+  yPosition = drawPdfHeader(doc, 'Debit Summary Report', { details: [`Date: ${currentDate}`] }) + 4;
 
   const sortedCustomers = [...customers].sort((a, b) => {
     const cityA = a.cities ? Array.from(a.cities).join(', ') : '';
@@ -133,13 +116,7 @@ export async function generateBulkDebitSummaryPDF(
 
   if (cityStatsMap.size > 1) {
     doc.addPage('a4', 'p');
-    yPosition = 20; const portraitPageWidth = doc.internal.pageSize.getWidth();
-    doc.setFontSize(18); doc.setFont('helvetica', 'bold');
-    doc.text('City Summary Report', portraitPageWidth / 2, yPosition, { align: 'center' });
-    yPosition += 8;
-    doc.setFontSize(12); doc.setTextColor(0, 155, 77); doc.text('Al Marai Al Arabia Trading Sole Proprietorship L.L.C', portraitPageWidth / 2, yPosition, { align: 'center' });
-    doc.setTextColor(0, 0, 0); yPosition += 10; doc.setFontSize(10); doc.setFont('helvetica', 'normal');
-    doc.text(`Date: ${currentDate}`, margin, yPosition); yPosition += 8;
+    yPosition = drawPdfHeader(doc, 'City Summary Report', { details: [`Date: ${currentDate}`] }) + 4;
     const cityTableData = Array.from(cityStatsMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([city, stats]) => [city, stats.totalDebt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), stats.customerCount.toString()]);
     cityTableData.push(['GRAND TOTAL', customers.reduce((sum, c) => sum + c.netDebt, 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), customers.length.toString()]);
     const cityTableOptions: any = {

@@ -13,10 +13,11 @@ import OverviewTab from './Overview/OverviewTab';
 import SalespersonsTab from './Salespersons/SalespersonsTab';
 import CustomersTab from './Customers/CustomersTab';
 import MonthsTab from './Months/MonthsTab';
+import RecordsTab from './Records/RecordsTab';
 
-type RoiTabId = 'overview' | 'salespersons' | 'customers' | 'months';
+type RoiTabId = 'overview' | 'records' | 'salespersons' | 'customers' | 'months';
 
-const ALL_TABS: RoiTabId[] = ['overview', 'salespersons', 'customers', 'months'];
+const ALL_TABS: RoiTabId[] = ['overview', 'records', 'salespersons', 'customers', 'months'];
 
 /** Tabs allowed by Admin Control ('roi' sub tabs); no list = all tabs. */
 function AllowedTabs(user: any): RoiTabId[] {
@@ -60,6 +61,7 @@ function RoiShell() {
     if (!data) return null;
     if (activeTab === 'customers') return <CustomersTab />;
     if (activeTab === 'months') return <MonthsTab />;
+    if (activeTab === 'records') return <RecordsTab />;
     if (activeTab === 'salespersons') return <SalespersonsTab />;
     return <OverviewTab actionsEl={actionsEl} />;
   };

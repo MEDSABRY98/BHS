@@ -210,8 +210,7 @@ export async function IngestActivityEvents(
       SESSION_MINUTES: event.SESSION_MINUTES ?? null,
     }));
 
-    // Sequential R-xxxx numbers. If two users save at the same moment and take the
-    // same number, the database rejects the duplicate and we retry with the next one.
+    // UUID row IDs: two users saving at the same moment can't take the same one.
     let rows: ReturnType<typeof buildRows> = [];
     let error: { code?: string; message: string } | null = null;
     for (let attempt = 0; attempt < 5; attempt++) {

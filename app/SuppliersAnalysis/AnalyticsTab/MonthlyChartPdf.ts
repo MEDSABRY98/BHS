@@ -6,6 +6,7 @@ import jsPDF from 'jspdf';
 import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { enableArabicBidi, hasArabicText } from '@/app/Components/Pdf/Bidi';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 export interface MonthlyPdfData {
   name: string;
@@ -39,14 +40,7 @@ function drawSupplierPage(doc: jsPDF, { name, term, year, months, cards }: Month
     doc.text(value, x, y, { align });
   };
 
-  doc.setFillColor(...C.navy);
-  doc.rect(0, 0, W, 5, 'F');
-  doc.setFillColor(...C.accent);
-  doc.rect(0, 5, W, 0.6, 'F');
-  text(name, M, 18, 15, C.navy, true);
-  text(`Payment Term: ${term} Days`, M, 24.5, 9, C.grey);
-  text('MONTHLY PURCHASES', W - M, 18, 13, C.navy, true, 'right');
-  text(`${year - 1} / ${year}`, W - M, 24.5, 9, C.grey, false, 'right');
+  drawPdfHeader(doc, 'Monthly Purchases', { details: [name, `Payment Term: ${term} Days  ·  ${year - 1} / ${year}`] });
 
   const gap = 4;
   const cardW = (W - 2 * M - gap * (cards.length - 1)) / cards.length;

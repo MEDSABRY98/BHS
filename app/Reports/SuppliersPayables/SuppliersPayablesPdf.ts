@@ -6,6 +6,7 @@ import { addArabicFont } from '@/app/Components/Pdf/Shared';
 import { enableArabicBidi } from '@/app/Components/Pdf/Bidi';
 import { saveTrackedPdf } from '@/app/Admin/Audit/TrackedDownload';
 import { periodLabel, type PayablesPeriod, type PayablesRow } from './SuppliersPayablesData';
+import { drawPdfHeader } from '@/app/Components/Pdf/PdfHeader';
 
 const C = {
   gold: [184, 134, 11] as [number, number, number],
@@ -46,20 +47,8 @@ export async function generateSuppliersPayablesMultiPdf(sections: PayablesSectio
     const total = rows.reduce((s, r) => s + r.open, 0);
 
     // header
-    let y = 15;
-    doc.setDrawColor(...C.gold);
-    doc.setLineWidth(0.7);
-    doc.line(margin, y + 4, margin + cw, y + 4);
-    y += 15;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(20);
-    doc.setTextColor(...C.black);
-    doc.text('SUPPLIERS PAYABLES', margin, y);
-    y += 6;
-    doc.setFontSize(11);
-    doc.setTextColor(...C.gold);
-    doc.text('ALMARAI ALARABIA TRADING', margin, y);
-    y += 3;
+    const y0 = drawPdfHeader(doc, 'Suppliers Payables');
+    let y = y0 + 4;
 
     doc.setFillColor(...C.goldLight);
     doc.rect(margin, y, cw, 20, 'F');
