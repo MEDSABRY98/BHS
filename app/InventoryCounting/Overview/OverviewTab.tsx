@@ -1,10 +1,13 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { Archive, ClipboardList, Download, FileSpreadsheet, Layers, Loader2, PackageSearch, Trash2, User, Users, type LucideIcon } from 'lucide-react';
+import { Archive, ClipboardList, Download, FileSpreadsheet, Layers, Loader2, PackageSearch, Settings2, Trash2, User, Users, type LucideIcon } from 'lucide-react';
 import TabFetchError from '@/app/Components/DataState/TabFetchError';
 import { exportStyledExcelTable } from '@/app/Components/Export/ExcelExport';
 import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
+import { useLiveCurrentUser } from '@/app/Components/Auth/AppSessionProvider';
+import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
+import SessionsPanel from '../Sessions/SessionsPanel';
 import LotsStockTab from '../LotsStock/LotsStockTab';
 import { downloadArchiveExcel } from './ArchiveExcel';
 import { useICSession, useICTabRefresh } from '../Sessions/ICSessionContext';
@@ -57,14 +60,17 @@ export default function OverviewTab({ active = true }: { active?: boolean }) {
   const showStock = isCountingTabAllowed('lots_stock');
   const showArchive = isCountingTabAllowed('archive');
 
+  const showSessions = isAdminRole(useLiveCurrentUser(), 'inventory-counting');
+
   const tabs = [
+    { key: 'sessions', label: 'Sessions', icon: Settings2, show: showSessions },
     { key: 'total', label: 'Total Count', icon: Layers, show: showTotal },
     { key: 'users', label: 'Users', icon: Users, show: showUsers },
     { key: 'stock', label: 'Lots Stock', icon: PackageSearch, show: showStock },
     { key: 'archive', label: 'Archive', icon: Archive, show: showArchive },
   ].filter((t) => t.show);
   const [tab, setTab] = useState('total');
-  const current = tabs.some((t) => t.key === tab) ? tab : tabs[0]?.key;
+  const current = tabs.some((t) => t.key === tab) ? tab : (tabs.find((t) => t.key !== 'sessions') ?? tabs[0])?.key;
 
   const lots = data?.lots ?? [];
   const totals = useMemo(
@@ -186,11 +192,13 @@ export default function OverviewTab({ active = true }: { active?: boolean }) {
       )}
 
       <div>
+        {current === 'sessions' && <SessionsPanel />}
+
         {current === 'total' && (
           <section className={`${cardCls} min-h-80 flex flex-col p-8 gap-6`}>
             <SectionHeader icon={Layers} title="Total Count" hint="Expected vs counted, per lot" />
             {!data ? (
-              <Empty>{loading ? 'Loading...' : 'No open count. Start one from the BHS mobile app.'}</Empty>
+              <Empty>{loading ? 'Loading...' : 'No open count. An admin opens one from the Sessions tab.'}</Empty>
             ) : (
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-auto">

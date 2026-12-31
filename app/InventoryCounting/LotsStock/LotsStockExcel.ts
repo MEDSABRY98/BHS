@@ -5,16 +5,14 @@
 import { saveTrackedAs } from '@/app/Admin/Audit/TrackedDownload';
 import type { LotStockUploadRow } from './LotsStockService';
 
-export const LOT_STOCK_HEADERS = ['Product ID', 'Barcode', 'Product Name', 'Lot Number', 'Expiry Date', 'Qty'];
+export const LOT_STOCK_HEADERS = ['Product ID', 'Lot Number', 'Expiry Date', 'Qty'];
 
-type Field = 'productId' | 'barcode' | 'lot' | 'expiry' | 'qty';
+type Field = 'productId' | 'lot' | 'expiry' | 'qty';
 
 const norm = (v: unknown) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const HEADER_KEYS: Record<string, Field> = {
   productid: 'productId',
-  barcode: 'barcode',
-  productbarcode: 'barcode',
   lotnumber: 'lot',
   lotno: 'lot',
   lot: 'lot',
@@ -78,7 +76,7 @@ export async function downloadLotStockTemplate(): Promise<void> {
   const ExcelJS = (await import('exceljs')).default;
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Lots Stock', { views: [{ showGridLines: false }] });
-  sheet.columns = LOT_STOCK_HEADERS.map((h) => ({ header: h, key: h, width: h === 'Product Name' ? 36 : 20 }));
+  sheet.columns = LOT_STOCK_HEADERS.map((h) => ({ header: h, key: h, width: 20 }));
 
   const head = sheet.getRow(1);
   head.height = 25;
@@ -124,7 +122,7 @@ export async function parseLotStockExcel(file: File): Promise<LotStockUploadRow[
       if (key) map[col] = key;
     });
     const keys = new Set(Object.values(map));
-    if (keys.has('qty') && (keys.has('productId') || keys.has('barcode'))) {
+    if (keys.has('qty') && keys.has('productId')) {
       headerRow = r;
       colMap = map;
       break;
@@ -155,7 +153,6 @@ export async function parseLotStockExcel(file: File): Promise<LotStockUploadRow[
       rows.push({
         rowNumber: r,
         productId: String(raw.productId ?? '').trim(),
-        barcode: String(raw.barcode ?? '').trim(),
         lotNumber,
         expiryDate: expiry,
         qty,

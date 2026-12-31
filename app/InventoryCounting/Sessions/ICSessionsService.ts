@@ -1,5 +1,5 @@
 'use server';
-import { requireSession } from '@/app/Admin/Utils/Session';
+import { getSessionUser, isAdminUser, requireSession } from '@/app/Admin/Utils/Session';
 
 import { bhs_supabase } from '@/app/api/Supabase/Supabase';
 
@@ -240,4 +240,51 @@ export async function deleteICSession(sessionId: number): Promise<void> {
   const { count, error: deleteError } = await bhs_supabase.from(SESSIONS_TABLE).delete({ count: 'exact' }).eq('ID', sessionId);
   if (deleteError) throw new Error(`${SESSIONS_TABLE}: ${deleteError.message}`);
   if (!count) throw new Error('The count could not be deleted (check the table permissions).');
+}
+
+// ── opening / closing counts: admins only (same rule as the other BHS apps) ──
+// Errors are returned, not thrown, so the message reaches the screen in production too.
+
+type AdminResult = { id?: number; error?: string };
+
+async function asAdmin(job: (userId: string) => Promise<number>): Promise<AdminResult> {
+  try {
+    const user = await getSessionUser();
+    if (!user) return { error: 'Your session has expired. Please log in again.' };
+    if (!isAdminUser(user, 'inventory-counting')) return { error: 'Only an admin can open or close a count.' };
+    return { id: await job(user.id) };
+  } catch (e) {
+    console.error('inventory count session', e);
+    return { error: e instanceof Error ? e.message : 'Something went wrong.' };
+  }
+}
+
+/** Opens a new count. The database function also saves the current stock of every lot as the expected quantity. */
+export async function openICSession(name: string, warehouse: string): Promise<AdminResult> {
+  return asAdmin(async (userId) => {
+    const title = text(name).slice(0, 100);
+    if (!title) throw new Error('Enter a name for the count.');
+    const { data, error } = await bhs_supabase.rpc('open_inventory_count_session', {
+      p_name: title,
+      p_warehouse: text(warehouse).slice(0, 100),
+      p_user_id: userId,
+    });
+    if (error) throw new Error(error.message);
+    return Number(data);
+  });
+}
+
+/** Closes an open count, or reopens a closed one (its records and expected stock stay as they are). */
+export async function setICSessionStatus(sessionId: number, status: 'OPEN' | 'CLOSED'): Promise<AdminResult> {
+  return asAdmin(async (userId) => {
+    const closing = status === 'CLOSED';
+    const { data, error } = await bhs_supabase
+      .from(SESSIONS_TABLE)
+      .update({ STATUS: status, CLOSED_BY: closing ? userId : null, CLOSED_AT: closing ? new Date().toISOString() : null })
+      .eq('ID', sessionId)
+      .select('ID');
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error('The count was not changed (not found, or the table permissions refused it).');
+    return sessionId;
+  });
 }

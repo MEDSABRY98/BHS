@@ -18,7 +18,6 @@ export interface LotStockSummary {
 export interface LotStockUploadRow {
   rowNumber: number;
   productId: string;
-  barcode: string;
   lotNumber: string;
   expiryDate: string | null; // yyyy-mm-dd
   qty: number;
@@ -27,6 +26,7 @@ export interface LotStockUploadRow {
 export interface LotStockUploadResult {
   ok: boolean;
   saved: number;
+  skipped?: number; // rows whose product is not in the products database
   errors: string[];
 }
 
@@ -44,8 +44,6 @@ interface LotRow {
 
 interface ProductRow {
   'PRODUCT ID': string | number | null;
-  'PRODUCT BARCODE': string | number | null;
-  'PRODUCT NAME': string | null;
 }
 
 /** Reads every row page by page with a stable order. */
@@ -78,7 +76,7 @@ function loadLots() {
 function loadProducts() {
   return fetchAll<ProductRow>(
     'bhs_PRODUCTS',
-    '"PRODUCT ID","PRODUCT BARCODE","PRODUCT NAME"',
+    '"PRODUCT ID"',
     ['PRODUCT ID'],
   );
 }
@@ -95,7 +93,8 @@ export async function fetchLotStockSummary(): Promise<LotStockSummary> {
 
 /**
  * Adds / updates lots from the uploaded sheet (key = product + lot number; a row may have no lot number, then it is the product's one lot-less row).
- * Nothing is saved when any row has an error. Lots that are not in the file are left as they are.
+ * Rows whose product is not in the products database are skipped and counted. Any other row error means nothing is saved.
+ * Lots that are not in the file are left as they are.
  */
 export async function uploadLotStock(rows: LotStockUploadRow[]): Promise<LotStockUploadResult> {
   await requireSession();
@@ -103,28 +102,24 @@ export async function uploadLotStock(rows: LotStockUploadRow[]): Promise<LotStoc
 
   const products = await loadProducts();
   const byId = new Set<string>();
-  const byBarcode = new Map<string, string>();
   for (const p of products) {
     const id = text(p['PRODUCT ID']);
-    if (!id) continue;
-    byId.add(id);
-    const barcode = text(p['PRODUCT BARCODE']);
-    if (barcode) byBarcode.set(barcode, id);
+    if (id) byId.add(id);
   }
 
   const errors: string[] = [];
+  let skipped = 0;
   const seen = new Map<string, number>();
   const payload: { PRODUCT_ID: string; LOT_NUMBER: string; EXPIRY_DATE: string | null; QTY: number }[] = [];
 
   for (const r of rows) {
     const label = `Row ${r.rowNumber}`;
     const id = text(r.productId);
-    const barcode = text(r.barcode);
-    const productId = id && byId.has(id) ? id : byBarcode.get(barcode);
+    const productId = byId.has(id) ? id : '';
     const lotNumber = text(r.lotNumber);
 
     if (!productId) {
-      errors.push(`${label}: product not found (ID "${id}", barcode "${barcode}")`);
+      skipped += 1;
       continue;
     }
     if (!Number.isFinite(r.qty) || r.qty < 0) {
@@ -159,7 +154,7 @@ export async function uploadLotStock(rows: LotStockUploadRow[]): Promise<LotStoc
     }
   }
   await invalidateLiveStockCache();
-  return { ok: true, saved: payload.length, errors: [] };
+  return { ok: true, saved: payload.length, skipped, errors: [] };
 }
 
 /**

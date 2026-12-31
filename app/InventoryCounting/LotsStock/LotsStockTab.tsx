@@ -20,6 +20,7 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
   const [summary, setSummary] = useState<LotStockSummary | null>(null);
   const [busy, setBusy] = useState<Busy>('');
   const [errors, setErrors] = useState<string[]>([]);
+  const [note, setNote] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -53,6 +54,7 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
 
   const reset = () => {
     setErrors([]);
+    setNote('');
   };
 
   const onTemplate = async () => {
@@ -75,6 +77,9 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
       const rows = await parseLotStockExcel(file);
       const result = await uploadLotStock(rows);
       if (result.ok) {
+        if (result.skipped) {
+          setNote(`Saved ${result.saved.toLocaleString()} rows, skipped ${result.skipped.toLocaleString()} (product not found).`);
+        }
         await loadSummary();
       } else {
         setErrors(result.errors);
@@ -143,6 +148,8 @@ export default function LotsStockTab({ active = true }: { active?: boolean }) {
             Stock per lot used as the expected quantity when a count starts in the mobile app
           </p>
         </div>
+
+        {note && <p className="text-xs font-bold text-slate-500">{note}</p>}
 
         <div className="grid grid-cols-3 gap-3 w-full max-w-xl mx-auto mt-auto">
           {[
