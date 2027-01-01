@@ -62,6 +62,7 @@ function CreditNoteButton({ record }: { record: FormRecord<SupplierPayment> }) {
       }
       const saved = await saveCreditNote({
         NOTE_DATE: uaeToday(),
+        PERIOD: (d.PERIOD_FROM || uaeToday()).slice(0, 7),
         BODY_TEXT: DEFAULT_BODY,
         LINES: [{ description, amount: Number(d.AMOUNT) }],
         CURRENCY: d.CURRENCY || 'AED',

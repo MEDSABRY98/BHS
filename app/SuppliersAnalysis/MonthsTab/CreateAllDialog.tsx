@@ -154,6 +154,7 @@ export default function CreateAllDialog({ supplierId, supplierName, monthKey, mo
       if (!holdPayment && !done.note) {
         done.note = await saveCreditNote({
           NOTE_DATE: date,
+          PERIOD: monthKey,
           BODY_TEXT: DEFAULT_BODY,
           LINES: [{ description: creditNoteDescription({ SUPPLIER_NAME: name, PERIOD_FROM: periodFrom }), amount }],
           CURRENCY: 'AED',
