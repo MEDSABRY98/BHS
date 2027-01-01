@@ -439,3 +439,41 @@ export async function DeleteSupport(id: string): Promise<Result> {
     return { success: false, error: errMsg(error, 'An error occurred while deleting.') };
   }
 }
+
+/**
+ * Makes several saved records one line: a line = same save moment + salesperson + month.
+ * Only CREATED_AT changes (to the newest one); the entries and their amounts stay as they are.
+ */
+export async function MergeSupports(ids: string[]): Promise<Result> {
+  try {
+    const user = await requireUser();
+    const wanted = Array.from(new Set(ids || []));
+    if (wanted.length < 2 || wanted.length > 500) return { success: false, error: 'Select at least two rows to merge.' };
+
+    const { data: rows, error: readErr } = await db().from(TABLE).select('ID, CUSTOMER_ID, SALESPERSON_ID, SUPPORT_MONTH, CREATED_AT').in('ID', wanted);
+    if (readErr) throw readErr;
+    if ((rows || []).length !== wanted.length) return { success: false, error: 'Some supports were not found, refresh and try again.' };
+
+    const [allCustomers, { idByKey }] = await Promise.all([loadCustomers(), loadUsers()]);
+    const customers = visibleCustomers(user, allCustomers);
+    const lines = new Set<string>();
+    let newest = '';
+    for (const r of rows as any[]) {
+      const c = customers.get(norm(r.CUSTOMER_ID));
+      if (!c) throw new UnauthorizedError("You can't change support for one of these customers.");
+      const sp = idByKey.get(norm(r.SALESPERSON_ID || c.rep)) || norm(r.SALESPERSON_ID || c.rep);
+      lines.add(`${sp}|${r.SUPPORT_MONTH}`);
+      if (String(r.CREATED_AT || '') > newest) newest = String(r.CREATED_AT);
+    }
+    if (lines.size > 1) return { success: false, error: 'Only rows of the same salesperson and month can be merged.' };
+    if (!newest) return { success: false, error: 'These rows have no saved date.' };
+
+    const { data: updated, error } = await db().from(TABLE).update({ CREATED_AT: newest }).in('ID', wanted).select('ID');
+    if (error) throw error;
+    if ((updated || []).length !== wanted.length) return { success: false, error: NOT_APPLIED };
+    return { success: true };
+  } catch (error) {
+    console.error('MergeSupports', error);
+    return { success: false, error: errMsg(error, 'An error occurred while merging.') };
+  }
+}

@@ -3,7 +3,8 @@
 import { isAdminRole } from '@/app/Admin/Utils/AdminRole';
 import { Fragment, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Menu } from 'lucide-react';
+import { MapPinned, Menu, PenLine, Shield, ShieldCheck, Users } from 'lucide-react';
+import TabGroup from './Components/TabGroup';
 import UserActivityTab from './Tabs/UserActivityTab';
 import AdminControlTab from './Tabs/AdminControlTab';
 import ModuleAdminsTab from './Tabs/ModuleAdminsTab';
@@ -140,23 +141,25 @@ export default function AdminControlPage() {
 
         <div className="max-w-[95%] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 flex-1 w-full">
           <Fragment key={reloadKey}>
-          <TabPanel tabId="admin-control" activeTab={activeTab} isVisited={visitedTabs.has('admin-control')}>
-            <AdminControlTab />
-          </TabPanel>
           <TabPanel tabId="users" activeTab={activeTab} isVisited={visitedTabs.has('users')}>
-            <UsersTab />
+            <TabGroup
+              items={[
+                { id: 'accounts', label: 'Users', icon: Users, content: <UsersTab /> },
+                { id: 'signatories', label: 'Signatories', icon: PenLine, content: <SignatoriesTab /> },
+              ]}
+            />
+          </TabPanel>
+          <TabPanel tabId="admin-control" activeTab={activeTab} isVisited={visitedTabs.has('admin-control')}>
+            <TabGroup
+              items={[
+                { id: 'modules', label: 'Admin Control', icon: Shield, content: <AdminControlTab /> },
+                { id: 'module-admins', label: 'Module Admins', icon: ShieldCheck, content: <ModuleAdminsTab /> },
+                { id: 'area-managers', label: 'Area Managers', icon: MapPinned, content: <AreaManagersTab /> },
+              ]}
+            />
           </TabPanel>
           <TabPanel tabId="user-activity" activeTab={activeTab} isVisited={visitedTabs.has('user-activity')}>
             <UserActivityTab adminName={adminName} />
-          </TabPanel>
-          <TabPanel tabId="module-admins" activeTab={activeTab} isVisited={visitedTabs.has('module-admins')}>
-            <ModuleAdminsTab />
-          </TabPanel>
-          <TabPanel tabId="area-managers" activeTab={activeTab} isVisited={visitedTabs.has('area-managers')}>
-            <AreaManagersTab />
-          </TabPanel>
-          <TabPanel tabId="signatories" activeTab={activeTab} isVisited={visitedTabs.has('signatories')}>
-            <SignatoriesTab />
           </TabPanel>
           <TabPanel tabId="app-versions" activeTab={activeTab} isVisited={visitedTabs.has('app-versions')}>
             <AppVersionsTab />

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, ChevronRight, Eye, EyeOff, FileSpreadsheet, FileText, Loader2, Pencil, Save, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Combine, Eye, EyeOff, FileSpreadsheet, FileText, Loader2, Pencil, Save, Search, Trash2, X } from 'lucide-react';
 import Dropdown from '../Utils/Dropdown';
 import { exportStaffAdvanceStatementExcel, exportStaffAdvanceStatementPdf, type StatementScope } from '../Utils/StaffAdvancesStatement';
 import NoData from '@/app/Components/DataState/NoDataTab';
@@ -89,6 +89,43 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
     await exportStyledExcelWorkbook([{ name: 'Summary', data: tableRows, options: { numericColumns: ['Total Amount', 'Open Amount'] } }, { name: 'Open by Category', data: sheetRows, options: { numericColumns: [...sheetCats, 'Total Open'] } }], 'Staff_Advances_Open_Balance');
   };
 
+  // merge employees: tick two or more rows, choose the name to keep; the rest move under it
+  const rights = useModuleRights('staff-advances');
+  const canMerge = canDeleteLines && rights.canEdit;
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+  const tickedNames = rows.map((r) => r.employee).filter((n) => ticked.has(n));
+  const [keep, setKeep] = useState<string | null>(null); // the name to keep (null = dialog closed)
+  const [mergingRows, setMergingRows] = useState(false);
+  const tick = (name: string, on: boolean) =>
+    setTicked((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(name);
+      else next.delete(name);
+      return next;
+    });
+
+  const mergeRows = async () => {
+    if (!keep) return;
+    setMergingRows(true);
+    let failed = '';
+    for (const name of tickedNames) {
+      if (name === keep) continue;
+      const res = await renameStaffAdvanceEmployee(name, keep);
+      if (!res.success) {
+        failed = res.error;
+        break;
+      }
+    }
+    setMergingRows(false);
+    setKeep(null);
+    if (failed) toast.error(failed);
+    else {
+      toast.success('Rows merged.');
+      setTicked(new Set());
+    }
+    onChanged();
+  };
+
   if (selected) return <EmployeeView employee={selected} data={data} canDeleteLines={canDeleteLines} canDeletePayments={canDeletePayments} onBack={() => setSelected(null)} onChanged={onChanged} onRenamed={setSelected} />;
 
   return (
@@ -107,6 +144,16 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
           </button>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          {canMerge && tickedNames.length > 1 && (
+            <>
+              <button type="button" onClick={() => setKeep(tickedNames[0])} className="h-10 w-32 shrink-0 flex items-center justify-center gap-2 rounded-xl bg-[#B8860B] text-white text-xs font-black shadow-sm hover:bg-[#9A700A]">
+                <Combine className="h-4 w-4" /> Merge ({tickedNames.length})
+              </button>
+              <button type="button" onClick={() => setTicked(new Set())} className="h-10 w-10 shrink-0 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-rose-600" title="Clear selection" aria-label="Clear selection">
+                <X className="h-4 w-4" />
+              </button>
+            </>
+          )}
           <label className="flex items-center gap-2 text-xs font-bold text-slate-500 select-none cursor-pointer">
             <input type="checkbox" checked={showSettled} onChange={(e) => setShowSettled(e.target.checked)} className="accent-[#B8860B]" /> Show settled
           </label>
@@ -128,6 +175,7 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
             <table className="w-full text-sm">
               <thead className="bg-slate-900 text-white">
                 <tr>
+                  {canMerge && <th className={`${TH} w-14`} />}
                   <th className={TH}>Employee</th>
                   <th className={TH}>Total Amount</th>
                   <th className={TH}>Open Amount</th>
@@ -138,6 +186,11 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
               <tbody className="divide-y divide-slate-50 text-center">
                 {shown.map((r) => (
                   <tr key={r.employee} onClick={() => setSelected(r.employee)} className="cursor-pointer hover:bg-amber-50/40">
+                    {canMerge && (
+                      <td className="px-4 py-3 cursor-default" onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" checked={ticked.has(r.employee)} onChange={(e) => tick(r.employee, e.target.checked)} className="w-4 h-4 align-middle accent-[#B8860B] cursor-pointer" aria-label={`Select ${r.employee}`} />
+                      </td>
+                    )}
                     <td className="px-4 py-3 font-bold text-slate-900">
                       <button type="button" className="hover:text-[#B8860B]">{r.employee}</button>
                     </td>
@@ -164,6 +217,7 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
               </tbody>
               <tfoot className="bg-slate-50/50 border-t border-slate-200 text-center font-black text-slate-900">
                 <tr>
+                  {canMerge && <td />}
                   <td className="px-4 py-3">{shown.length} employee{shown.length === 1 ? '' : 's'}</td>
                   <td className="px-4 py-3 font-mono tabular-nums">{money(grandAmount)}</td>
                   <td className="px-4 py-3 font-mono tabular-nums">{money(grand)}</td>
@@ -172,6 +226,32 @@ export default function SummaryTab({ data, canDeleteLines, canDeletePayments, on
                 </tr>
               </tfoot>
             </table>
+          </div>
+        </div>
+      )}
+
+      {keep !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && !mergingRows && setKeep(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100">
+              <h2 className="text-lg font-black text-slate-900">Merge {tickedNames.length} employees</h2>
+              <p className="text-xs font-semibold text-slate-400">Choose the name to keep. All lines and payments move under it. This cannot be undone.</p>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6 space-y-2">
+              {tickedNames.map((name) => (
+                <label key={name} className={`flex items-center gap-3 rounded-xl border px-4 py-3 cursor-pointer ${keep === name ? 'border-[#D4AF37] bg-[#FBF8EE]' : 'border-slate-200'}`}>
+                  <input type="radio" name="keep-name" checked={keep === name} onChange={() => setKeep(name)} className="accent-[#B8860B]" />
+                  <span className="flex-1 min-w-0 truncate font-bold text-slate-900">{name}</span>
+                  <span className="font-mono text-xs font-bold text-slate-500">{money(rows.find((r) => r.employee === name)?.total || 0)}</span>
+                </label>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+              <button onClick={() => setKeep(null)} disabled={mergingRows} className="h-10 w-28 rounded-xl text-sm font-bold text-slate-500 bg-slate-100 hover:bg-slate-200">Cancel</button>
+              <button onClick={() => void mergeRows()} disabled={mergingRows} className="h-10 w-28 flex items-center justify-center gap-2 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 disabled:opacity-40">
+                {mergingRows ? <Loader2 className="w-4 h-4 animate-spin" /> : <Combine className="w-4 h-4" />} Merge
+              </button>
+            </div>
           </div>
         </div>
       )}

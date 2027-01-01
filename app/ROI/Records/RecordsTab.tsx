@@ -4,7 +4,11 @@
 
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, X } from 'lucide-react';
+import { Combine, Search, X } from 'lucide-react';
+import { toast } from '@/app/Components/Notification';
+import { useModuleRights } from '@/app/Components/Auth/UseModuleRights';
+import ConfirmDialog from '../Utils/ConfirmDialog';
+import { MergeSupports } from '../Service/RoiService';
 import NoData from '@/app/Components/DataState/NoDataTab';
 import { UseRoi } from '../Context/RoiContext';
 import { ComputeMonthly, ComputeRecords, FullMonthLabel } from '../Utils/RoiCalc';
@@ -23,7 +27,10 @@ const TH = 'px-3 py-4 text-center';
 const TD = 'px-3 py-3 text-center text-sm font-bold text-slate-800';
 
 export default function RecordsTab({ actionsEl }: { actionsEl: HTMLDivElement | null }) {
-  const { data } = UseRoi();
+  const { data, refresh } = UseRoi();
+  const rights = useModuleRights('roi');
+  const [merging, setMerging] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
   const records = useMemo(() => (data ? ComputeRecords(data) : []), [data]);
 
@@ -60,6 +67,29 @@ export default function RecordsTab({ actionsEl }: { actionsEl: HTMLDivElement | 
     return { results, title, fileName, amount: selected.reduce((s, g) => s + g.amount, 0) };
   }, [data, selected]);
 
+  // one line = one salesperson + one month, so only such rows can become one
+  const canMerge = selected.length > 1 && new Set(selected.map((g) => `${g.salespersonName}|${g.month}`)).size === 1;
+
+  const askMerge = () => {
+    if (canMerge) setMerging(true);
+    else toast.error('Only rows of the same salesperson and month can be merged');
+  };
+
+  const merge = async () => {
+    setBusy(true);
+    const ids = selected.flatMap((g) => g.results.flatMap((r) => r.months.flatMap((m) => m.entries.map((e) => e.id))));
+    const res = await MergeSupports(ids);
+    setBusy(false);
+    setMerging(false);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success('Rows merged');
+    setTicked(new Set());
+    void refresh();
+  };
+
   if (!records.length) {
     return (
       <div className="flex items-center justify-center min-h-[55vh]">
@@ -81,6 +111,11 @@ export default function RecordsTab({ actionsEl }: { actionsEl: HTMLDivElement | 
               hint="Summary PDF of the selected rows (one table)"
             />
             <PdfIconButton results={picked.results} fileName={picked.fileName} title="PDF of the selected rows (page per customer)" />
+            {rights.canEdit && selected.length > 1 && (
+              <button type="button" onClick={askMerge} title="Merge the selected rows into one" className={`h-9 w-9 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-[#B8860B] hover:bg-[#D4AF37]/10 ${canMerge ? '' : 'opacity-40'}`}>
+                <Combine className="w-4 h-4" />
+              </button>
+            )}
             <button type="button" onClick={() => setTicked(new Set())} title="Clear the selection" className="h-9 px-3 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-500 hover:text-red-600 hover:bg-red-50">
               <X className="w-4 h-4" />
               {selected.length} · {money(picked.amount)}
@@ -88,6 +123,22 @@ export default function RecordsTab({ actionsEl }: { actionsEl: HTMLDivElement | 
           </>,
           actionsEl,
         )}
+
+      {merging && (
+        <ConfirmDialog
+          title={`Merge ${selected.length} rows into one?`}
+          icon={<Combine className="w-6 h-6" />}
+          confirmLabel="Merge"
+          details={[
+            { label: 'Salesperson', value: selected[0]?.salespersonName || '-' },
+            { label: 'Period', value: selected[0] ? FullMonthLabel(selected[0].month) : '-' },
+            { label: 'Total amount', value: money(selected.reduce((a, g) => a + g.amount, 0)) },
+          ]}
+          busy={busy}
+          onConfirm={() => void merge()}
+          onCancel={() => !busy && setMerging(false)}
+        />
+      )}
 
       <div className="relative">
         <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />

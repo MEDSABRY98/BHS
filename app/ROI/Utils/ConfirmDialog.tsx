@@ -13,6 +13,7 @@ export default function ConfirmDialog({
   details = [],
   confirmLabel = 'Delete',
   busy = false,
+  icon,
   onConfirm,
   onCancel,
 }: {
@@ -21,6 +22,8 @@ export default function ConfirmDialog({
   details?: ConfirmDetail[];
   confirmLabel?: string;
   busy?: boolean;
+  /** given = a normal (not deleting) action: gold look with this icon */
+  icon?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -44,8 +47,8 @@ export default function ConfirmDialog({
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="p-6 flex gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
-            <Trash2 className="w-6 h-6" />
+          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${icon ? 'bg-[#D4AF37]/15 text-[#B8860B]' : 'bg-red-50 text-red-600'}`}>
+            {icon || <Trash2 className="w-6 h-6" />}
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="font-black text-slate-900 text-lg tracking-tight">{title}</h3>
@@ -75,9 +78,9 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             disabled={busy}
             autoFocus
-            className="w-28 justify-center px-4 py-2.5 rounded-xl bg-red-600 text-white text-sm font-bold shadow-lg shadow-red-600/20 hover:bg-red-700 disabled:opacity-60 flex items-center gap-2"
+            className={`w-28 justify-center px-4 py-2.5 rounded-xl text-white text-sm font-bold shadow-lg disabled:opacity-60 flex items-center gap-2 ${icon ? 'bg-slate-900 hover:bg-slate-800' : 'bg-red-600 shadow-red-600/20 hover:bg-red-700'}`}
           >
-            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : icon ? null : <Trash2 className="w-4 h-4" />}
             {confirmLabel}
           </button>
         </div>
