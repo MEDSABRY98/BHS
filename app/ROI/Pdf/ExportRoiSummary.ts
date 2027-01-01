@@ -63,7 +63,9 @@ export async function ExportRoiSummary(
   const sum = (f: (r: RoiResult) => number) => rows.reduce((a, r) => a + f(r), 0);
   // sales of the SAME month as the support (support of October → sales of October), with its GRV % and ROI %
   const prevMonths = Array.from(new Set(rows.map((r) => r.prevMonth.label || r.prevMonth.month).filter(Boolean)));
-  const prevLabel = prevMonths.length === 1 ? (rows[0].prevMonth.label || MonthLabel(prevMonths[0])) : 'Previous Month';
+  const prevLabel = prevMonths.length === 1 ? (rows[0].prevMonth.label || MonthLabel(prevMonths[0])) : 'Selected Months';
+  const mixedMonths = new Set(rows.map((r) => r.support.endMonth)).size > 1;
+  const mixedPeople = new Set(rows.map((r) => r.support.salespersonName)).size > 1;
   const gross = sum((r) => r.prevMonth.gross);
   const returns = sum((r) => r.prevMonth.returns);
   const salesNet = sum((r) => r.prevMonth.net);
@@ -75,7 +77,7 @@ export async function ExportRoiSummary(
 
   // ── three summary cards ──
   const cards: [string, string, RGB][] = [
-    ['Outlets', String(rows.length), INK],
+    ['Outlets', String(new Set(rows.map((r) => r.support.customerId)).size), INK],
     ['Total support (AED)', money(sum((r) => r.totalSupport)), GOLD_DARK],
     [`Net sales - ${prevLabel}`, money(salesNet), INK],
   ];
@@ -100,7 +102,10 @@ export async function ExportRoiSummary(
 
   const body = rows.map((r, i) => [
     String(i + 1),
-    shape(r.support.customerName),
+    [
+      shape(r.support.customerName),
+      [mixedPeople ? shape(r.support.salespersonName) : '', mixedMonths ? MonthLabel(r.support.endMonth) : ''].filter(Boolean).join('  ·  '),
+    ].filter(Boolean).join('\n'),
     money(r.totalSupport),
     money(r.prevMonth.net),
     r.prevMonth.profit === null ? '-' : money(r.prevMonth.profit),
@@ -113,7 +118,7 @@ export async function ExportRoiSummary(
   autoTable(doc, {
     startY: 54,
     theme: 'plain',
-    margin: { left: M, right: M, top: 33, bottom: 14 },
+    margin: { left: M, right: M, top: M, bottom: 14 }, // top: continuation pages only (no header there)
     head: [['#', 'Customer', 'Support', `Net Sales (${prevLabel})`, 'GP', 'GP %', 'GRV Amount', 'GRV %', 'ROI %']],
     body,
     foot: [[

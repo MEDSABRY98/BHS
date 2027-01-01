@@ -194,22 +194,24 @@ async function resolveSalesUserContext(_userIdFromClient: string): Promise<Sales
   // The user is taken from the signed session cookie, never from the id the
   // browser sends — otherwise anyone could pass another user's id.
   const session = await getSession();
-  const cleanUserId = String(session?.uid || '').trim().toUpperCase();
-  if (!cleanUserId) return null;
+  // kept as stored: IDs are lower-case UUIDs, so an upper-cased id finds no user
+  const userId = String(session?.uid || '').trim();
+  if (!userId) return null;
+  const cleanUserId = userId.toUpperCase(); // for comparing only
 
   const cached = userContextCache.get(cleanUserId);
   if (cached && Date.now() - cached.at < USER_CONTEXT_TTL_MS) return cached.ctx;
 
-  const ctx = await fetchSalesUserContext(cleanUserId);
+  const ctx = await fetchSalesUserContext(userId);
   userContextCache.set(cleanUserId, { ctx, at: Date.now() });
   return ctx;
 }
 
-async function fetchSalesUserContext(cleanUserId: string): Promise<SalesUserContext | null> {
+async function fetchSalesUserContext(userId: string): Promise<SalesUserContext | null> {
   const { data: user } = await bhs_supabas
     .from('bhs_USERS')
     .select('*') // works before and after renaming SALES_DATA_ACCESS -> FULL_DATA_ACCESS
-    .eq('ID', cleanUserId)
+    .eq('ID', userId)
     .maybeSingle();
 
   if (!user) return null;
@@ -218,16 +220,16 @@ async function fetchSalesUserContext(cleanUserId: string): Promise<SalesUserCont
   const { data: salesAdmin } = await bhs_supabas
     .from('app_MODULE_ADMINS')
     .select('ID')
-    .eq('USER_ID', String(user.ID ?? cleanUserId))
+    .eq('USER_ID', String(user.ID ?? userId))
     .eq('MODULE_ID', 'sales')
     .limit(1);
   const isSalesAdmin = Array.isArray(salesAdmin) && salesAdmin.length > 0;
 
   return {
-    cleanUserId,
+    cleanUserId: userId.toUpperCase(),
     cleanUserName: String(user.NAME || '').trim().toUpperCase(),
     hasSalesDataAccess: isSalesAdmin || hasSalesDataAccessFromDb(user),
-    managedKeys: (await getManagedReps(String(user.ID ?? cleanUserId))).keys,
+    managedKeys: (await getManagedReps(String(user.ID ?? userId))).keys,
     canSeeCosts: isSalesAdmin || canSeeCostsFromDb(user),
   };
 }

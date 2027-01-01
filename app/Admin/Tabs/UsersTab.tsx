@@ -344,13 +344,12 @@ export default function UsersTab() {
                 className={`group bg-white border rounded-[2.5rem] p-6 hover:shadow-xl hover:border-black/5 transition-all duration-300 flex flex-col justify-between min-h-[150px] cursor-pointer ${active ? 'border-gray-100' : 'border-dashed border-red-200 bg-red-50/30'}`}
               >
                 <div>
-                  {/* Top Row with Initials/Avatar and ID */}
+                  {/* Top Row with Initials/Avatar */}
                   <div className="flex items-start justify-between">
                     <div className="w-12 h-12 rounded-2xl bg-[#0a0f1d] text-[#C4A052] flex items-center justify-center font-black text-base shadow-lg shadow-none">
                       {initials}
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
-                      <span className="text-xs font-bold text-gray-300 uppercase tracking-widest">{user.ID}</span>
                       {!active && <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-600 text-[10px] font-black uppercase tracking-wider">Inactive</span>}
                     </div>
                   </div>

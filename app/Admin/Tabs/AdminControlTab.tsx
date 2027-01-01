@@ -514,6 +514,34 @@ const SYSTEM_SUBTABS: Record<string, { id: string, label: string }[]> = {
     ],
 };
 
+// One "Sales Analysis" card for the sales tabs and the financial (Fin_) tabs, named as in the sidebar.
+// They are still saved where they were: 'sales' and 'financial-categories'.
+const FIN_MODULE = 'financial-categories';
+const FIN_TAB_PREFIX = 'fincat-';
+const MODULE_CARDS = SYSTEMS.filter((s) => s.id !== FIN_MODULE);
+const SALES_CARD_TABS = [
+    ...SYSTEM_SUBTABS['sales'],
+    ...SYSTEM_SUBTABS[FIN_MODULE].map((t) => ({ id: FIN_TAB_PREFIX + t.id, label: `Fin_${t.label}` })),
+];
+
+const isModuleOn = (perms: Record<string, any>, id: string): boolean => {
+    if (perms.systems === undefined) return true;
+    return id === 'sales'
+        ? perms.systems.includes('sales') || perms.systems.includes(FIN_MODULE)
+        : perms.systems.includes(id);
+};
+
+/** Ticked tabs of the Sales card (a blocked card shows what is saved, like the other cards) */
+const enabledSalesCardTabs = (perms: Record<string, any>): string[] => {
+    const cardOn = isModuleOn(perms, 'sales');
+    return ['sales', FIN_MODULE].flatMap((system) => {
+        if (cardOn && perms.systems !== undefined && !perms.systems.includes(system)) return [];
+        const all = SYSTEM_SUBTABS[system].map((t) => t.id);
+        const saved: string[] = perms[system] !== undefined ? perms[system].filter((id: string) => all.includes(id)) : all;
+        return system === FIN_MODULE ? saved.map((id) => FIN_TAB_PREFIX + id) : saved;
+    });
+};
+
 // optIn: off until the admin gives it (other actions are all on while the user has no saved actions)
 const SYSTEM_ACTIONS: Record<string, { id: string; label: string; icon: string; optIn?: boolean }[]> = {
     'sales': [
@@ -688,14 +716,10 @@ export default function AdminControlTab() {
         if (!selectedUser) return;
         const perms = parsePermissions(selectedUser.role);
         const currentSystems = perms.systems !== undefined ? perms.systems : SYSTEMS.map(s => s.id);
-        const isEnabled = currentSystems.includes(systemId);
-
-        let newSystems;
-        if (isEnabled) {
-            newSystems = currentSystems.filter((id: string) => id !== systemId);
-        } else {
-            newSystems = [...currentSystems, systemId];
-        }
+        const isEnabled = isModuleOn(perms, systemId);
+        const ids = systemId === 'sales' ? ['sales', FIN_MODULE] : [systemId];
+        const others = currentSystems.filter((id: string) => !ids.includes(id) && !(systemId === 'sales' && id === 'sales-analysis'));
+        const newSystems = isEnabled ? others : [...others, ...ids];
 
         setSelectedUser({
             ...selectedUser,
@@ -712,6 +736,20 @@ export default function AdminControlTab() {
             ? currentTabs.filter((id: string) => id !== tabId)
             : [...currentTabs, tabId];
         setSelectedUser({ ...selectedUser, role: JSON.stringify({ ...perms, [key]: newTabs }) });
+    };
+
+    const handleToggleSalesTab = (cardTabId: string) => {
+        if (!selectedUser) return;
+        const perms = parsePermissions(selectedUser.role);
+        const isFin = cardTabId.startsWith(FIN_TAB_PREFIX);
+        const system = isFin ? FIN_MODULE : 'sales';
+        const tabId = isFin ? cardTabId.slice(FIN_TAB_PREFIX.length) : cardTabId;
+        // its half of the card was blocked: open it with this tab only
+        if (perms.systems !== undefined && !perms.systems.includes(system)) {
+            setSelectedUser({ ...selectedUser, role: JSON.stringify({ ...perms, systems: [...perms.systems, system], [system]: [tabId] }) });
+            return;
+        }
+        handleToggleSubTab(system, tabId);
     };
 
     const handleToggleAction = (systemId: string, actionId: string) => {
@@ -781,7 +819,7 @@ export default function AdminControlTab() {
     const filteredUsers = users.filter(u => u.name.toLowerCase().includes(search.toLowerCase()));
 
     const filteredSystems = useMemo(() => {
-        const sorted = [...SYSTEMS].sort((a, b) => a.label.localeCompare(b.label));
+        const sorted = [...MODULE_CARDS].sort((a, b) => a.label.localeCompare(b.label));
         if (!systemSearch) return sorted;
         const q = systemSearch.toLowerCase();
         return sorted.filter(s => s.label.toLowerCase().includes(q));
@@ -789,8 +827,7 @@ export default function AdminControlTab() {
 
     const getEnabledSystemsCount = (roleStr: string) => {
         const perms = parsePermissions(roleStr);
-        const currentSystems = perms.systems !== undefined ? perms.systems : SYSTEMS.map(s => s.id);
-        return currentSystems.length;
+        return MODULE_CARDS.filter((s) => isModuleOn(perms, s.id)).length;
     };
 
     const openUserModules = (user: UserPermissions) => {
@@ -813,16 +850,18 @@ export default function AdminControlTab() {
     const renderSubTabModal = () => {
         if (!modalSystem || !selectedUser) return null;
         const system = SYSTEMS.find(s => s.id === modalSystem);
-        const subTabsRaw = SYSTEM_SUBTABS[modalSystem] || [];
+        const subTabsRaw = modalSystem === 'sales' ? SALES_CARD_TABS : SYSTEM_SUBTABS[modalSystem] || [];
         const subTabs = modalSystem === 'inventory-counting'
             ? subTabsRaw
             : [...subTabsRaw].sort((a, b) => a.label.localeCompare(b.label));
         const perms = parsePermissions(selectedUser.role);
         const key = modalSystem;
         const subTabIds = subTabs.map(t => t.id);
-        const enabledTabs = perms[key] !== undefined
-            ? perms[key].filter((id: string) => subTabIds.includes(id))
-            : subTabIds;
+        const enabledTabs: string[] = modalSystem === 'sales'
+            ? enabledSalesCardTabs(perms)
+            : perms[key] !== undefined
+                ? perms[key].filter((id: string) => subTabIds.includes(id))
+                : subTabIds;
         const systemActions = [...(SYSTEM_ACTIONS[modalSystem] || [])].sort((x, y) => x.label.localeCompare(y.label));
         const actionIds = systemActions.map(a => a.id);
         const actionsKey = `${modalSystem}-actions`;
@@ -888,7 +927,7 @@ export default function AdminControlTab() {
                                     return (
                                         <button
                                             key={tab.id}
-                                            onClick={() => handleToggleSubTab(modalSystem, tab.id)}
+                                            onClick={() => modalSystem === 'sales' ? handleToggleSalesTab(tab.id) : handleToggleSubTab(modalSystem, tab.id)}
                                             className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all duration-200 text-left ${isEnabled
                                                 ? 'border-[#C4A052] bg-slate-50 text-slate-900 shadow-sm'
                                                 : 'border-slate-100 bg-white text-slate-400 hover:border-slate-200 hover:text-slate-700'
@@ -1031,7 +1070,7 @@ export default function AdminControlTab() {
                                 </p>
                                 <div className="mt-auto pt-4 flex items-center justify-between">
                                     <span className="text-[10px] font-black text-slate-500 bg-slate-100 px-2 py-1 rounded-md uppercase tracking-wider">
-                                        {getEnabledSystemsCount(user.role)} / {SYSTEMS.length} Modules
+                                        {getEnabledSystemsCount(user.role)} / {MODULE_CARDS.length} Modules
                                     </span>
                                     <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-all" />
                                 </div>
@@ -1076,13 +1115,13 @@ export default function AdminControlTab() {
                         <div className={CARD_GRID}>
                             {filteredSystems.map((system) => {
                                 const permissions = parsePermissions(selectedUser.role);
-                                const isEnabled = permissions.systems !== undefined
-                                    ? permissions.systems.includes(system.id)
-                                    : true;
+                                const isEnabled = isModuleOn(permissions, system.id);
                                 const hasSubTabs = !!SYSTEM_SUBTABS[system.id];
-                                const subTabs = SYSTEM_SUBTABS[system.id] || [];
+                                const subTabs = system.id === 'sales' ? SALES_CARD_TABS : SYSTEM_SUBTABS[system.id] || [];
                                 const subTabIds = subTabs.map(t => t.id);
-                                const enabledTabsCount = subTabs.length > 0
+                                const enabledTabsCount = system.id === 'sales'
+                                    ? enabledSalesCardTabs(permissions).length
+                                    : subTabs.length > 0
                                     ? (permissions[system.id] !== undefined
                                         ? permissions[system.id].filter((id: string) => subTabIds.includes(id)).length
                                         : subTabs.length)

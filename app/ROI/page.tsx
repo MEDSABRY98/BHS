@@ -61,7 +61,7 @@ function RoiShell() {
     if (!data) return null;
     if (activeTab === 'customers') return <CustomersTab />;
     if (activeTab === 'months') return <MonthsTab />;
-    if (activeTab === 'records') return <RecordsTab />;
+    if (activeTab === 'records') return <RecordsTab actionsEl={actionsEl} />;
     if (activeTab === 'salespersons') return <SalespersonsTab />;
     return <OverviewTab actionsEl={actionsEl} />;
   };
